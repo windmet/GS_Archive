@@ -91,7 +91,6 @@ import ArchiveBrandLockup from './ArchiveBrandLockup.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import { ABOUT_CONTENT } from '../../content/aboutContent.js'
 import { SITE_LINE, SERVICE_PERIOD } from '../../content/siteLine.js'
-import { isMaintainerMode } from '../../core/maintainerMode.js'
 import { getOwnerAvatarUrl, getQqGroupQrUrl } from '../../utils/AssetResolver.js'
 import { normalizeIdolAccentColor } from '../../presentation/idolAccentColor.js'
 import { readBootstrap } from '../../../readmodels/runtime/readBootstrap.mjs'
@@ -99,8 +98,7 @@ import noticesUrl from '../../../THIRD_PARTY_NOTICES.txt?url'
 
 const CONTACT_ICONS = { issue: Bug, mail: Mail, video: Video }
 
-// Unfinished entries (a 【待填写…】 paragraph, a link without url) stay visible to maintainers, so
-// the gaps are easy to find; readers see only what is written, and a section left empty is dropped.
+// Unfinished entries (a 【待填写…】 paragraph, a link without url) are hidden from reader view.
 const isPending = text => /^【待填写/.test(text)
 function readerContent(source) {
   const paragraphs = list => list.filter(text => !isPending(text))
@@ -113,7 +111,7 @@ function readerContent(source) {
     thanks: { ...source.thanks, paragraphs: paragraphs(source.thanks.paragraphs) },
   }
 }
-const content = isMaintainerMode() ? ABOUT_CONTENT : readerContent(ABOUT_CONTENT)
+const content = readerContent(ABOUT_CONTENT)
 const owner = content.owner
 
 // Idol names and identity colors from the same build bootstrap the shell reads.

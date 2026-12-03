@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { photoBackgroundThumbnailUrl, photoVariantKeys, rankPhotoVariants, photoSceneSpot, photoSpotScene, photoSpotScenes, photoSpotVariantKeys, photoSpotVariants, photoVariantKey, photoSceneLabels } from '../src/presentation/photoSpotScenes.js'
-import { STUDIO_WEB_FILTERS, studioFilterCss } from '../src/core/PictureStudioPolicy.mjs'
+import { studioFilterCss, studioFilterEntries, studioFilterMatrix } from '../src/core/PictureStudioPolicy.mjs'
 
 // Spots own their scenes. The photo catalogue and the studio's material picker read that structure
 // through one module; the studio's filter previews and its stage read one filter table.
@@ -57,10 +57,14 @@ for (const file of ['src/components/archive/ArchivePhotoCatalog.vue', 'src/compo
   assert.ok(!source.includes('sceneIdsBySpotId'), `${file} keeps no copy of the spot-scene lookup`)
 }
 
-for (const filter of materials.filters) assert.notEqual(studioFilterCss(filter.resourceId), 'none', `filter ${filter.resourceId} has a web approximation`)
+for (const filter of materials.filters) {
+  assert.notEqual(studioFilterCss(filter.resourceId), 'none', `filter ${filter.resourceId} uses a native color preset`)
+  assert.equal(studioFilterMatrix(filter.resourceId)?.length, 20, `filter ${filter.resourceId} resolves a 4x5 Pixi matrix`)
+}
+assert.equal(studioFilterEntries().length, materials.filters.length, 'filter entries match masterdata count')
 const stage = read('src/core/StudioCompositionStage.js')
-assert.ok(stage.includes('STUDIO_WEB_FILTERS[resourceId]'), 'the stage builds filters from the shared table')
+assert.ok(stage.includes('studioFilterMatrix(resourceId)'), 'the stage builds filters from the native color matrix')
 assert.ok(!/sepia_light"\s*\?/.test(stage), 'the stage keeps no filter strengths of its own')
-assert.equal(studioFilterCss('sepia_light'), `sepia(${STUDIO_WEB_FILTERS.sepia_light.strength})`)
+assert.equal(studioFilterCss('sepia_light'), 'url(#gs-photo-filter-sepia_light)')
 
 console.log(`Photo spot scenes: ${materials.spots.length} spots own ${linked} scene links, ${variants.length} shared variants; catalogue and studio share the module; ${materials.filters.length} filters from one table`)

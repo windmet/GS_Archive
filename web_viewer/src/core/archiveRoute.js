@@ -955,7 +955,9 @@ export function writeArchiveRoute(route, { replace = false } = {}) {
 }
 
 export function onArchivePopState(handler) {
-  const listener = () => handler(readArchiveRoute())
+  const listener = () => {
+    handler(readArchiveRoute())
+  }
   window.addEventListener('popstate', listener)
   return () => window.removeEventListener('popstate', listener)
 }

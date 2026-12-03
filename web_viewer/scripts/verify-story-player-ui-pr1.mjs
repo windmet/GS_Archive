@@ -36,7 +36,7 @@ assert.doesNotMatch(storyViewer, /\{\{\s*currentStep\.type\s*\}\}/, 'production 
 assert.match(storyViewer, /:episode-label="positionLabel"/, 'top bar episode label must come from the audited positionLabel prop')
 assert.doesNotMatch(storyViewer, /:episode-label="(?!positionLabel")/, 'top bar must not derive an episode label inside StoryViewer')
 assert.doesNotMatch(storyNavigation, /currentEpisodeLabel|`EP\$\{/, 'navigation must preserve boundaries without fabricating EP labels')
-assert.match(storyViewer, /:debug-controls="RUNTIME_DEBUG"/, 'Spine debug controls must require runtimeDebug=1')
+assert.match(storyViewer, /:debug-controls="devMode"/, 'Spine debug controls must require Developer Mode')
 assert.match(spineStage, /debugControls:\s*\{\s*type:\s*Boolean,\s*default:\s*false\s*\}/, 'Spine debug controls must default off')
 
 assert.match(advUi, /bottom:\s*var\(--player-dialogue-bottom\)/, 'ADV must use the shared dialogue safe area')

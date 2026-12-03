@@ -1,8 +1,6 @@
 <template>
   <div id="story-viewer">
 
-    <StoryReleaseSoakPanel v-if="RUNTIME_DEBUG" />
-
     <ArchiveShell
       v-if="archiveShellVisible"
       :model-value="filterQuery"
@@ -616,7 +614,7 @@ import ArchiveLanguageSwitch from './components/archive/ArchiveLanguageSwitch.vu
 import { fetchSongTimelineManifest } from './utils/songPerformanceData.js'
 import { isDirectScenarioEntry, playerReturnRoute, selectPlayerQueue, selectCollectionContinuation } from './core/PlayerEntryRequest.js'
 import { withLoadDeadline } from './core/AsyncLoadBoundary.js'
-import { isMaintainerMode } from './core/maintainerMode.js'
+import { useDeveloperMode } from './core/maintainerMode.js'
 import { tracePlayer, playerTraceSnapshot } from './core/PlayerTrace.js'
 import { EXTERNAL_STORY_RESOURCES_ENABLED } from '../shared/deploy/ExternalStoryResourcePolicy.js'
 import { PRODUCER_NAME_SAMPLE } from './components/archive/producerNameSample.js'
@@ -718,8 +716,7 @@ setStoryLanguagePreferences(new PlayerPreferencesRepository().load())
 const entityTranslationRepository = new EntityTranslationRepository()
 const URL_FLAGS = new URLSearchParams(window.location.search)
 const NO_AUDIO = URL_FLAGS.get('noAudio') === '1'
-const RUNTIME_DEBUG = URL_FLAGS.get('runtimeDebug') === '1'
-const MAINTAINER = isMaintainerMode()
+const MAINTAINER = useDeveloperMode()
 
 function localStorageValue(key) {
   try { return window.localStorage.getItem(key) } catch { return null }
@@ -742,8 +739,6 @@ const chibiStageViewerLoader = () => import('./components/ChibiStageViewer.vue')
 // instead of showing nothing (the page-level components below do the same).
 const defineArchivePage = loader => defineAsyncComponent({ loader, errorComponent: ArchivePageLoadError })
 const StoryViewer = defineArchivePage(storyViewerLoader)
-// Maintainer-only (?runtimeDebug=1): keep it out of the main bundle.
-const StoryReleaseSoakPanel = defineAsyncComponent(() => import('./components/player/StoryReleaseSoakPanel.vue'))
 // Only a first visit needs it.
 const ArchiveOnboarding = defineArchivePage(() => import('./components/archive/ArchiveOnboarding.vue'))
 const ArchiveImmersiveHome = defineArchivePage(immersiveHomeLoader)
@@ -2039,7 +2034,7 @@ function navigateArchiveSection(section) {
     loading.value = false
     return openArchivePortal()
   }
-  if (!['home', 'search', 'stories', 'songs', 'scores', 'idols', 'units', 'gashas', 'cards', 'resources', 'interactions','events','collections','honors','currencies','costumes','photos','unused','live','studio','about'].includes(section)) return
+  if (!['home', 'search', 'stories', 'songs', 'scores', 'idols', 'units', 'gashas', 'cards', 'resources', 'spine_lab', 'interactions','events','collections','honors','currencies','costumes','photos','unused','live','studio','about'].includes(section)) return
   if (section !== 'portal' && section !== 'home') {
     detailSourceRoute.value = view.value === 'portal' ? buildArchiveSourceQuery(currentArchiveRoute()) : ''
   }
@@ -2061,6 +2056,7 @@ function navigateArchiveSection(section) {
   else if (section === 'unused') { filterQuery.value = ''; currentVoiceShelf.value = ''; commitView('unused_archive') }
   else if (section === 'scores') { filterQuery.value = ''; currentSoundShelf.value = ''; commitView('score_archive') }
   else if (section === 'resources') openArchiveStatus()
+  else if (section === 'spine_lab') openSpineLab()
   else if (['events','collections','honors','currencies','costumes','photos'].includes(section)) openDomainCatalog(section)
 }
 

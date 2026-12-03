@@ -5,6 +5,7 @@
        Narrower than 1100px the two side panes share one column, switched by 素材 | 属性 | 图层; under 720px that column
        sits below the picture. -->
   <article class="studio-page" :class="{ 'is-preview': previewMode }" :data-pane="pane" data-archive-scroll-container>
+    <PhotoColorFilterDefs />
     <header class="studio-bar">
       <button v-if="standalone" class="studio-bar-icon" type="button" title="返回打开摄影工作台的页面" aria-label="返回来源页" @click="handleBack"><ArrowLeft :size="20" /></button>
       <span class="studio-bar-title">
@@ -119,7 +120,7 @@
                 <span class="studio-preview-art"><img v-if="sceneImage" :src="thumbnail(sceneImage)" alt="" loading="lazy" decoding="async" :style="{ filter: studioFilterCss(filter.resourceId) }" @error="fullPicture($event, sceneImage)" /></span><span>{{ materialName('filters', filter) }}</span>
               </button>
             </div>
-            <p class="studio-boundary">滤镜为网页近似，预览用当前场景；场景天气效果尚未重建。</p>
+            <p class="studio-boundary">按原生 ColorFilter 参数预览，使用当前场景。</p>
           </template>
         </template>
       </div>
@@ -283,7 +284,6 @@
             <details v-if="maintainer && selectedActor" class="studio-source">
               <summary>预设来源</summary>
               <p>{{ selected.modelId }}<br />{{ selectedActor.media.entries[`poses:${selected.poseId}`]?.preset.label }}<br />{{ selectedActor.media.entries[`faces:${selected.faceId}`]?.preset.label }}<br />动作：{{ variantTitle(selectedActor, 'poses', selectedActor.actor.poses.find(row => row.id === selected.poseId)) }}<br />表情：{{ variantTitle(selectedActor, 'faces', selectedActor.actor.faces.find(row => row.id === selected.faceId)) }}</p>
-              <p>摄影脚本映射动作与表情；其他服装使用同一偶像的实际动作兼容校验。</p>
             </details>
           </section>
 
@@ -445,8 +445,9 @@ import ArchiveIdolPickerPanel from './terminal/ArchiveIdolPickerPanel.vue';
 import { PHOTO_STICKER_GROUPS, photoStickerGroup } from '../../presentation/photoStickerGroups.js';
 import { photoBackgroundThumbnailUrl as thumbnail, photoSceneLabels, photoSpotScene, photoSpotScenes, photoSpotVariantKeys, photoSpotVariants } from '../../presentation/photoSpotScenes.js';
 import { STUDIO_LIMITS } from '../../core/StudioDocument.mjs';
+import PhotoColorFilterDefs from './PhotoColorFilterDefs.vue';
 import { studioFilterCss } from '../../core/PictureStudioPolicy.mjs';
-import { isMaintainerMode } from '../../core/maintainerMode.js';
+import { useDeveloperMode } from '../../core/maintainerMode.js';
 import "../../styles/archive-domains.css";
 import "../../styles/picture-studio.css";
 const emit = defineEmits(['back']);
@@ -468,7 +469,7 @@ const props = defineProps({
   idolName: { type: Function, default: () => "" },
   idolSearch: { type: Function, default: () => "" },
 });
-const maintainer = isMaintainerMode();
+const maintainer = useDeveloperMode();
 const SKIP_EXIT_CONFIRM_KEY = 'sidem-studio-exit-skip-confirm';
 const canvas = ref(null), fileInput = ref(null), exitDialog = ref(null);
 const studioShell = ref(null), filesButton = ref(null), materialsBody = ref(null), inspectorBody = ref(null);

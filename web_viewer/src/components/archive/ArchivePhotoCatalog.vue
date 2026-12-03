@@ -1,5 +1,6 @@
 <template>
   <article class="domain-page photo-page" data-archive-scroll-container :aria-busy="busy">
+    <PhotoColorFilterDefs prefix="catalog-photo-filter" />
     <p class="domain-intro">查阅摄影地点（含各时段场景）和偶像的表情与动作。</p>
     <nav ref="tabsElement" class="domain-tabs" aria-label="摄影分类">
       <button
@@ -70,6 +71,7 @@
                 alt=""
                 loading="lazy"
                 decoding="async"
+                :style="photoTab === 'filters' ? { filter: studioFilterCss(row.resourceId, 'catalog-photo-filter') } : undefined"
                 @error="thumbnailFailed(row)"
               />
               <SlidersHorizontal v-else-if="photoTab === 'filters'" :size="26" aria-hidden="true" />
@@ -108,6 +110,7 @@
         :scenes="photoTab === 'spots' ? scenesForSpot : []"
         :active-scene="activeSceneId"
         :scene-media="materialMedia"
+        :filter-sample-image="filterSampleUrl"
         @close="closeDetail"
         @open-studio="emit('open-studio', $event)"
         @scene="selectRelatedScene"
@@ -127,6 +130,8 @@ import {
 import { Camera, SlidersHorizontal } from "@lucide/vue";
 import ArchivePersonPicker from "./ArchivePersonPicker.vue";
 import ArchivePhotoDetailDialog from "./ArchivePhotoDetailDialog.vue";
+import PhotoColorFilterDefs from "./PhotoColorFilterDefs.vue";
+import { studioFilterCss } from '../../core/PictureStudioPolicy.mjs';
 import {archiveText, archiveSearchText, loadArchivePhotoNames} from './useArchivePhotoText.js';
 import {studioPresetPresentation} from '../../presentation/studio-preset-labels.mjs';
 import { PHOTO_STICKER_GROUPS, photoStickerGroup } from '../../presentation/photoStickerGroups.js';
@@ -293,13 +298,24 @@ function binding(row) {
 // Spots and scenes show the game's background thumbnail; if one fails, the full picture is tried
 // once before the placeholder icon.
 const fullPictures = shallowRef(new Set());
+const filterSampleUrl = computed(() => {
+  const firstSpot = materials.value?.spots?.[0];
+  const firstScene = firstSpot ? photoSpotScenes(materials.value, firstSpot)[0] : null;
+  const direct = firstScene ? materialMedia.value?.[`scenes:${firstScene.id}`]?.image?.url : '';
+  if (direct) return direct;
+  const fallback = Object.entries(materialMedia.value || {}).find(([key, value]) => key.startsWith('scenes:') && value?.image?.url);
+  return fallback?.[1]?.image?.url || '';
+});
 function thumbnail(row) {
-  const url = binding(row)?.image?.url, key = `${photoTab.value}:${row.id}`;
-  return ["spots", "scenes"].includes(photoTab.value) && !fullPictures.value.has(key) ? photoBackgroundThumbnailUrl(url) : url;
+  const key = `${photoTab.value}:${row.id}`;
+  const url = photoTab.value === 'filters' ? filterSampleUrl.value : binding(row)?.image?.url;
+  return ["spots", "scenes", "filters"].includes(photoTab.value) && url && !fullPictures.value.has(key)
+    ? photoBackgroundThumbnailUrl(url)
+    : url;
 }
 function thumbnailFailed(row) {
   const key = `${photoTab.value}:${row.id}`;
-  if (["spots", "scenes"].includes(photoTab.value) && !fullPictures.value.has(key)) fullPictures.value = new Set([...fullPictures.value, key]);
+  if (["spots", "scenes", "filters"].includes(photoTab.value) && !fullPictures.value.has(key)) fullPictures.value = new Set([...fullPictures.value, key]);
   else failedThumbnails.value = new Set([...failedThumbnails.value, key]);
 }
 const photoBinding = computed(() =>
@@ -334,7 +350,7 @@ function photoName(row) {
     const value = studioPresetPresentation({actor: actor.value, media: actorMedia.value}, photoTab.value, row);
     return `${value.label} · ${value.number}`;
   }
-  const source = row.nameJa || row.title || row.name;
+  const source = String(row.nameJa || row.title || row.name || '').trim();
   if (source) return archiveText(`photo-${photoTab.value}`, source);
   return `${photoTabs.find((tab) => tab.id === photoTab.value)?.label} ${row.id}`;
 }
@@ -529,7 +545,8 @@ watch(
 .photo-grid.is-backgrounds .photo-card-art{aspect-ratio:16/9;border-radius:0;}
 .photo-grid.is-backgrounds .photo-card-copy{padding-inline:10px;}
 .photo-grid.is-frames .photo-card-art{aspect-ratio:16/9;}
-.photo-grid.is-filters .photo-card-art{height:56px;aspect-ratio:auto;background:var(--gs-mint-wash);}
+.photo-grid.is-filters .photo-card-art{aspect-ratio:16/9;background:var(--gs-paper);}
+.photo-grid.is-filters .photo-card-art img{object-fit:cover;}
 .photo-card-copy{min-width:0;}
 .photo-card-copy strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--gs-text-ui);line-height:1.55;font-weight:var(--gs-weight-semibold,600);overflow-wrap:anywhere;}
 .photo-card-copy small{display:block;margin-top:var(--gs-space-1);font-size:var(--gs-text-meta);line-height:1.5;color:var(--gs-ink-3);overflow-wrap:anywhere;}
