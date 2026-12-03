@@ -13,6 +13,7 @@
         <p class="gasha-category">{{ categoryLabel(gasha.category) }}<template v-if="gasha.is_reprint"> · 复刻</template></p>
         <h2>{{ gashaText(gasha.display_name) }}</h2>
         <p v-if="gashaText(gasha.display_name)!==gasha.display_name" lang="ja" class="gasha-original">{{ gasha.display_name }}</p>
+        <p v-if="summaryLine" class="gasha-meta-line">{{ summaryLine }}</p>
         <dl>
           <div><dt>开放</dt><dd>{{ formatDateTime(gasha.start_at) }}</dd></div>
           <div><dt>结束</dt><dd>{{ formatDateTime(gasha.end_at) }}</dd></div>
@@ -21,11 +22,6 @@
         <ArchiveSourceLink :url="gasha.name_source?.source_url" :label="gasha.name_source?.source_label || '名称核对来源'" />
       </div>
     </div>
-
-    <!-- Facts: what the page holds, counted; each one is a section below. -->
-    <dl v-if="facts.length" class="gasha-facts">
-      <div v-for="fact in facts" :key="fact.label"><dt>{{ fact.label }}</dt><dd><b>{{ fact.value }}</b>{{ fact.unit }}<small v-if="fact.note">{{ fact.note }}</small></dd></div>
-    </dl>
 
     <section v-if="gasha.tickets?.length" class="detail-section">
       <div class="section-heading"><h3>对应抽取道具</h3><span>{{ gasha.tickets.length }} 种</span></div>
@@ -97,18 +93,12 @@
 
     <CollectionQuickView v-if="quickEntity && client && bootstrap" :client="client" :bootstrap="bootstrap" :entity-key="quickEntity" :display-idol-name="idolName" @close="quickEntity = ''" @open-entity="emit('open-entity', $event)" @open-card="emit('open-card', $event)" />
 
-    <ArchiveTechnicalDetails :key="gasha.code" :evidence="gasha">
+    <ArchiveTechnicalDetails v-if="maintainer" :key="gasha.code">
       <dl class="evidence-grid">
         <div v-if="gasha.phase!=='ticket_record'"><dt>公告阶段</dt><dd>{{ phaseLabel(gasha.phase) }}</dd></div>
-        <div><dt>公告</dt><dd>{{ gasha.source_type==='item-masterdata'?'未收录公告，仅有道具记录':'游戏内主数据' }}</dd></div>
-        <div><dt>卡片关系</dt><dd>{{ gasha.source_type==='item-masterdata'&&!pickupCards.length?'未确认':relationEvidence }}</dd></div>
-        <div><dt>名称</dt><dd>{{ gasha.source_type==='item-masterdata'?'道具主数据名称':`人工核对：${gasha.name_source?.source_label || 'Wiki 与卡池横幅'}` }}</dd></div>
-        <div v-if="gasha.ticket_evidence"><dt>中文译名</dt><dd>{{ gasha.ticket_evidence.status==='reviewed' ? '已校对，非终稿' : '初译，待校对' }}</dd></div>
-        <div v-if="artRecord?.primary"><dt>横幅对应</dt><dd>按横幅文字「{{ artRecord.primary.banner_text }}」对应游戏内卡池编号 {{ artRecord.primary.gasha_id }}</dd></div>
-        <div v-if="detail?.pages.length"><dt>卡池规则</dt><dd>Wikiwiki 卡池页（{{ detail.pages[0].checked_at }} 核对）</dd></div>
-        <div><dt>服务端卡池信息</dt><dd>关服后未能保存（提供割合、卡池说明、阶梯与保底设定均由服务器下发）</dd></div>
-        <!-- A derived relation only: the gasha's own MovieAnnounceId was a server value and is not archived. -->
-        <div v-if="gasha.announce_movie"><dt>告知视频</dt><dd>推定关联：视频资源编号与本卡池编号一致，开放时间与公告开始时间一致；原版卡池指向视频的字段未保存在客户端数据中。已收录原始视频 {{ gasha.announce_movie.raw_file }}，尚未转为浏览器可播放的格式。</dd></div>
+        <div><dt>卡池编码</dt><dd>{{ gasha.code }}（{{ gasha.source_type === 'item-masterdata' ? '道具主数据' : '游戏内主数据' }}）</dd></div>
+        <div v-if="artRecord?.primary"><dt>横幅编号</dt><dd>{{ artRecord.primary.gasha_id }}（{{ artRecord.primary.banner_text }}）</dd></div>
+        <div v-if="gasha.announce_movie"><dt>告知视频</dt><dd>{{ gasha.announce_movie.raw_file }}</dd></div>
       </dl>
     </ArchiveTechnicalDetails>
   </section>
@@ -125,11 +115,13 @@ import ArchiveGashaRules from './ArchiveGashaRules.vue'
 import { gashaPoolArt, loadGashaPoolDetail } from '../../data/gashaPoolDetails.js'
 import { collectionKindForEntity } from '../../core/CollectionRouteState.js'
 import { getCardIconUrl } from '../../utils/CardAssetResolver.js'
-import {gashaText} from './useArchiveGashaText.js'
-import {archiveText} from './useArchiveCollectionText.js'
-import {archiveText as cardText} from './useArchiveCardTitle.js'
+import { gashaText } from './useArchiveGashaText.js'
+import { archiveText } from './useArchiveCollectionText.js'
+import { archiveText as cardText } from './useArchiveCardTitle.js'
+import { useDeveloperMode } from '../../core/maintainerMode.js'
 
 const CollectionQuickView = defineAsyncComponent(() => import('./CollectionQuickView.vue'))
+const maintainer = useDeveloperMode()
 
 const props = defineProps({
   gasha: { type: Object, default: null },
@@ -218,17 +210,16 @@ const pickupRelationItems = computed(() => pickupCards.value.map(card => ({
   payload: card,
 })))
 
-// Facts strip: only the counts this pool has; an item-only record with nothing counted shows none.
-const facts = computed(() => {
-  const rows = []
+const summaryLine = computed(() => {
+  const parts = []
   if (pickupCards.value.length) {
     const ssr = pickupCards.value.filter(card => card.rarity === 'SSR').length
-    rows.push({ label: '关联卡片', value: pickupCards.value.length, unit: '张', note: ssr ? `SSR ${ssr}` : '' })
+    parts.push(`关联卡片 ${pickupCards.value.length} 张${ssr ? `（SSR ${ssr}）` : ''}`)
   }
-  if (props.gasha?.tickets?.length) rows.push({ label: '抽取道具', value: props.gasha.tickets.length, unit: '种' })
-  if (wikiRuns.value.length) rows.push({ label: '开放记录', value: wikiRuns.value.length, unit: '次' })
-  if (artRecord.value?.variants?.length) rows.push({ label: '其他横幅', value: artRecord.value.variants.length, unit: '张' })
-  return rows
+  if (props.gasha?.tickets?.length) parts.push(`抽取道具 ${props.gasha.tickets.length} 种`)
+  if (wikiRuns.value.length) parts.push(`开放记录 ${wikiRuns.value.length} 次`)
+  if (artRecord.value?.variants?.length) parts.push(`其他横幅 ${artRecord.value.variants.length} 张`)
+  return parts.join(' · ')
 })
 
 function categoryLabel(category) {
@@ -251,46 +242,50 @@ function formatDateTime(timestamp) {
 
 <style scoped>
 .gasha-detail { height: 100%; overflow-y: auto; background: var(--gs-paper); container-type: inline-size; font-family: var(--gs-font-directory); font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); }
-.gasha-identity { display: grid; grid-template-columns: minmax(420px, 1.45fr) minmax(280px, 0.55fr); gap: var(--gs-space-7); padding: var(--gs-space-8) max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)) var(--gs-space-7); background: transparent; }
+.gasha-identity { display: grid; grid-template-columns: minmax(420px, 1.45fr) minmax(280px, 0.55fr); gap: var(--gs-space-7); padding: var(--gs-space-8) max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)) var(--gs-space-7); border-bottom: 1px solid var(--gs-line); background: transparent; }
 /* 幕: one picture on the paper, no frame. */
 .gasha-banner { align-self: start; overflow: hidden; aspect-ratio: 940 / 510; border-radius: var(--gs-radius-media); }
 .gasha-banner img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .gasha-summary { min-width: 0; padding-top: var(--gs-space-2); }
-.gasha-summary h2 { margin: 0 0 var(--gs-space-6); font-size: var(--gs-text-title); font-weight: var(--gs-weight-bold); line-height: 1.45; text-wrap: balance; overflow-wrap: anywhere; }
-.gasha-original { color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-regular);line-height:1.7;overflow-wrap:anywhere; }
-.gasha-note { color:var(--gs-color-muted);font-size:var(--gs-text-body);font-weight:var(--gs-weight-regular);line-height:1.7;overflow-wrap:anywhere; }
-.gasha-source { margin:var(--gs-space-4) 0 0; }
-.run-list { list-style:none;margin:0;padding:0;border-top:1px solid var(--gs-rule); }
-.run-list li { display:grid;gap:var(--gs-space-1);padding:var(--gs-space-4) 0;border-bottom:1px solid var(--gs-rule); }
-.run-list strong { font-size:var(--gs-text-body);font-weight:var(--gs-weight-semibold);overflow-wrap:anywhere; }
-.run-list span { color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
-.run-list .archive-source-link { justify-self:start; }
-.gasha-hero { display:grid;gap:var(--gs-space-3);margin:0;align-self:start;min-width:0; }
-.gasha-hero figcaption { color:var(--gs-ink-3);font-size:var(--gs-text-caption);line-height:1.6;overflow-wrap:anywhere; }
-.art-strip { list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:var(--gs-space-6); }
-.art-strip li { display:grid;gap:var(--gs-space-2);min-width:0; }
-.art-frame { display:block;aspect-ratio:940 / 510;overflow:hidden;border:1px solid var(--gs-line);border-radius:var(--gs-radius-media); }
-.art-strip strong { font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold); }
-.art-strip small { color:var(--gs-ink-3);font-size:var(--gs-text-caption);line-height:1.6;overflow-wrap:anywhere; }
-.ticket-banner-label { display:grid;min-height:120px;place-items:center;color:var(--gs-ink-3); }
-.gasha-identity.ticket-only { grid-template-columns:1fr;gap:var(--gs-space-4); }
-.ticket-only .gasha-banner { aspect-ratio:auto; }
-.ticket-only .ticket-banner-label { min-height:42px;margin:0;font-size:var(--gs-text-ui); }
-/* Tickets float as white reference cards on paper: icon well, localized name, concise description, chevron. */
-.ticket-list { list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:var(--gs-space-3) var(--gs-space-5); }
-.ticket-list li { min-width:0; }
-.ticket-open { display:grid;grid-template-columns:56px minmax(0,1fr) 16px;align-items:center;gap:var(--gs-space-4);width:100%;min-height:var(--gs-control-touch);margin:0;padding:var(--gs-space-3) var(--gs-space-4);border:0;border-radius:var(--gs-radius-control);background:var(--gs-surface);box-shadow:var(--gs-shadow-1);color:var(--gs-ink-2);text-align:left;cursor:pointer;font:inherit;transition:box-shadow var(--gs-motion-feedback) var(--gs-ease-out); }
-.ticket-art { display:grid;place-items:center;width:56px;height:56px;border-radius:var(--gs-radius-media);background:var(--gs-paper);color:var(--gs-mint-ink); }
-.ticket-art img { display:block;width:44px;height:44px;object-fit:contain; }
-.ticket-copy { display:grid;gap:var(--gs-space-1);min-width:0; }
-.ticket-copy strong { color:var(--gs-ink);font-size:var(--gs-text-body);font-weight:var(--gs-weight-semibold);line-height:1.45;overflow-wrap:anywhere; }
-.ticket-copy small { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--gs-ink-3);font-size:var(--gs-text-meta);line-height:1.5;overflow-wrap:anywhere; }
-.ticket-chevron { color:var(--gs-ink-3); }
+.gasha-summary h2 { margin: 0 0 var(--gs-space-4); font-size: var(--gs-text-title); font-weight: var(--gs-weight-bold); line-height: 1.45; text-wrap: balance; overflow-wrap: anywhere; }
+.gasha-original { margin: 0 0 var(--gs-space-3); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); line-height: 1.7; overflow-wrap: anywhere; }
+.gasha-meta-line { margin: 0 0 var(--gs-space-5); color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.6; overflow-wrap: anywhere; }
+.gasha-note { color: var(--gs-color-muted); font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); line-height: 1.7; overflow-wrap: anywhere; }
+.gasha-source { margin: var(--gs-space-4) 0 0; }
+.run-list { list-style: none; margin: 0; padding: 0; }
+.run-list li { display: grid; gap: var(--gs-space-1); padding: var(--gs-space-4) 0; border-bottom: 1px solid var(--gs-line); }
+.run-list li:first-child { padding-top: 0; }
+.run-list li:last-child { padding-bottom: 0; border-bottom: 0; }
+.run-list strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
+.run-list span { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.run-list .archive-source-link { justify-self: start; }
+.gasha-hero { display: grid; gap: var(--gs-space-3); margin: 0; align-self: start; min-width: 0; }
+.gasha-hero figcaption { color: var(--gs-ink-3); font-size: var(--gs-text-caption); line-height: 1.6; overflow-wrap: anywhere; }
+.art-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--gs-space-6); }
+.art-strip li { display: grid; gap: var(--gs-space-2); min-width: 0; }
+.art-frame { display: block; aspect-ratio: 940 / 510; overflow: hidden; border-radius: var(--gs-radius-media); }
+.art-strip strong { font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
+.art-strip small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); line-height: 1.6; overflow-wrap: anywhere; }
+.ticket-banner-label { display: grid; min-height: 120px; place-items: center; color: var(--gs-ink-3); }
+.gasha-identity.ticket-only { grid-template-columns: 1fr; gap: var(--gs-space-4); }
+.ticket-only .gasha-banner { aspect-ratio: auto; }
+.ticket-only .ticket-banner-label { min-height: 42px; margin: 0; font-size: var(--gs-text-ui); }
+/* Tickets sit as clean hairline rows on paper, without nested card/well frames. */
+.ticket-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 0 var(--gs-space-7); }
+.ticket-list li { min-width: 0; }
+.ticket-open { display: grid; grid-template-columns: 48px minmax(0, 1fr) 18px; align-items: center; gap: var(--gs-space-4); width: calc(100% + 2 * var(--gs-space-3)); min-height: 72px; margin-inline: calc(-1 * var(--gs-space-3)); padding: var(--gs-space-3); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: none; color: var(--gs-ink-2); text-align: left; cursor: pointer; font: inherit; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out); }
+.ticket-art { display: grid; place-items: center; width: 48px; height: 48px; color: var(--gs-mint-ink); }
+.ticket-art img { display: block; width: 44px; height: 44px; object-fit: contain; transition: transform var(--gs-motion-feedback) var(--gs-ease-out); }
+.ticket-copy { display: grid; gap: var(--gs-space-1); min-width: 0; }
+.ticket-copy strong { color: var(--gs-ink); font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.45; overflow-wrap: anywhere; }
+.ticket-copy small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; overflow-wrap: anywhere; }
+.ticket-chevron { color: var(--gs-ink-3); }
 @media (hover: hover) and (pointer: fine) {
-  .ticket-open:hover { background: var(--gs-btn-primary-hover-bg); box-shadow: 0 2px 8px rgb(19 33 58 / 10%); }
+  .ticket-open:hover { background: var(--gs-hover); }
+  .ticket-open:hover .ticket-art img { transform: scale(1.04); }
   .ticket-open:hover .ticket-chevron { color: var(--gs-ink); }
 }
-@media (prefers-reduced-motion: reduce) { .ticket-open { transition:none; } }
+@media (prefers-reduced-motion: reduce) { .ticket-open, .ticket-art img { transition: none; } }
 .gasha-summary dl { margin: 0; }
 .gasha-summary dl div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--gs-space-4); padding: var(--gs-space-3) 0; border-bottom: 1px solid var(--gs-line); font-size: var(--gs-text-meta); }
 .gasha-summary dt { color: var(--gs-ink-3); font-weight: var(--gs-weight-medium); }
@@ -300,18 +295,11 @@ function formatDateTime(timestamp) {
 .gasha-summary :deep(.archive-source-link svg) { display: inline; margin-right: var(--gs-space-2); vertical-align: middle; }
 .gasha-summary :deep(.archive-source-link small) { display: block; margin-top: var(--gs-space-2); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-regular); }
 .detail-section { padding: var(--gs-space-7) max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)); border-bottom: 1px solid var(--gs-line); background: transparent; }
-.detail-section + .detail-section { margin-top: var(--gs-space-4); }
 .section-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--gs-space-4); margin-bottom: var(--gs-space-5); }
 .section-heading > div { flex: 1 1 240px; min-width: 0; }
 .section-heading > span { font-size: var(--gs-text-meta); }
 .gasha-category { margin: 0 0 var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .gasha-zone { display: block; margin-top: var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
-.gasha-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 var(--gs-space-7); margin: 0 max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)); border-top: 1px solid var(--gs-rule); border-bottom: 1px solid var(--gs-line); }
-.gasha-facts > div { min-width: 0; padding: var(--gs-space-4) 0; }
-.gasha-facts dt { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.gasha-facts dd { display: flex; align-items: baseline; gap: 3px; margin: var(--gs-space-1) 0 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.gasha-facts b { color: var(--gs-ink); font-family: var(--gs-font-stage); font-size: var(--gs-text-section); font-weight: var(--gs-weight-semibold); line-height: 1; font-variant-numeric: tabular-nums; }
-.gasha-facts small { margin-left: var(--gs-space-2); font-size: var(--gs-text-meta); }
 .relation-count { flex: 0 0 auto; color: var(--gs-ink-3); font-size: var(--gs-text-meta); white-space: nowrap; }
 .section-heading h3 { margin: 0; color: var(--gs-ink); font-size: var(--gs-text-section); font-weight: var(--gs-weight-bold); }
 .section-heading p { margin: var(--gs-space-2) 0 0; color: var(--gs-color-muted); font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); line-height: 1.6; }
@@ -319,6 +307,13 @@ function formatDateTime(timestamp) {
 .evidence-grid div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--gs-space-4); padding: var(--gs-space-3) 0; border-bottom: 1px solid var(--gs-line); }
 .evidence-grid dt { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); }
 .evidence-grid dd { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-meta); overflow-wrap: anywhere; }
+.gasha-detail :deep(.relation-row > img) { transition: transform var(--gs-motion-feedback) var(--gs-ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .gasha-detail :deep(.relation-row:not(.static):hover > img) { transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gasha-detail :deep(.relation-row > img) { transition: none; }
+}
 .gasha-detail :deep(.relation-labels strong) { font-size: var(--gs-text-caption); font-weight: var(--gs-weight-semibold); }
 .gasha-detail :deep(.relation-labels small) { font-size: var(--gs-text-caption); font-weight: var(--gs-weight-medium); }
 .gasha-detail :deep(.relation-copy b) { font-size: var(--gs-text-body); font-weight: var(--gs-weight-bold); }
@@ -331,7 +326,6 @@ function formatDateTime(timestamp) {
 .gasha-detail :deep(button:focus-visible), .gasha-detail :deep(a:focus-visible), .gasha-detail :deep(summary:focus-visible) { outline: var(--gs-focus-ring) solid var(--gs-color-accent); outline-offset: var(--gs-focus-offset); }
 @container (max-width: 800px) {
   .gasha-identity { grid-template-columns: 1fr; gap: var(--gs-space-5); padding: var(--gs-space-5); }
-  .gasha-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 var(--gs-space-5); }
 }
 @media (max-width: 800px) {
   .detail-section { padding: var(--gs-space-6) var(--gs-space-5); }

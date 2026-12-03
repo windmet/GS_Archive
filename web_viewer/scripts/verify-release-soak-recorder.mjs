@@ -174,29 +174,22 @@ await lifecycleSession.dispose()
 assert.equal(storyReleaseProbe.inspect().story_audio_sessions_live, lifecycleBefore.story_audio_sessions_live)
 assert.equal(storyReleaseProbe.inspect().audio_contexts_live, lifecycleBefore.audio_contexts_live)
 
-const [viewerSource, stageSource, appSource, panelSource, stageManagerSource] = await Promise.all([
+const [viewerSource, stageSource, appSource, stageManagerSource] = await Promise.all([
   readFile(new URL('../src/core/StoryViewer.vue', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/SpineStage.vue', import.meta.url), 'utf8'),
   readFile(new URL('../src/App.vue', import.meta.url), 'utf8'),
-  readFile(new URL('../src/components/player/StoryReleaseSoakPanel.vue', import.meta.url), 'utf8'),
   readFile(new URL('../src/core/PixiStageManager.js', import.meta.url), 'utf8'),
 ])
-assert.match(appSource, /<StoryReleaseSoakPanel v-if="RUNTIME_DEBUG"/)
-assert.match(panelSource, /releaseSoakRecorder\.attachCollector\(\(\) => storyReleaseProbe\.collectSnapshot\(\)\)/)
-assert.match(panelSource, /story-soak-quiet/)
+assert.doesNotMatch(appSource, /StoryReleaseSoakPanel/, 'floating soak overlay is removed')
 assert.match(viewerSource, /storyReleaseProbe\.registerViewer\(collectReleaseSoakSample\)/)
 assert.match(viewerSource, /releaseSoakRecorder\.record\('viewer-detached'\)/)
 assert.match(stageSource, /storyReleaseProbe\.registerStageManager\(manager\)/)
-assert.match(viewerSource, /setInterval\(refreshRuntimeDiagnostics,\s*2000\)/)
 assert.doesNotMatch(viewerSource, /data-testid="story-soak-start"/)
-assert.match(panelSource, /data-testid="story-soak-start"/)
-assert.match(panelSource, /data-testid="story-soak-stop"/)
-assert.match(panelSource, /data-testid="story-soak-export"/)
 assert.doesNotMatch(viewerSource, /console\.warn\('\[Lifecycle\]/)
-assert.match(viewerSource, /if \(RUNTIME_DEBUG\) console\.debug\('\[Lifecycle\] StoryViewer onBeforeUnmount'\)/)
+assert.match(viewerSource, /if \(devMode\.value\) console\.debug\('\[Lifecycle\] StoryViewer onBeforeUnmount'\)/)
 assert.match(stageManagerSource, /inspectReleaseState\(\)/)
 assert.match(stageManagerSource, /active_count:\s*Object\.values\(overlays\)/)
 assert.doesNotMatch(stageManagerSource, /console\.warn\('\[SPAWN_DONE\]'/)
 assert.match(stageManagerSource, /if \(this\._debugMode\) \{?\s*console\.debug\('\[SPAWN_DONE\]'/)
 
-console.log('Release soak recorder: persistent v2 collector, bounded sampling, Story lifecycle and quiet endpoint controls verified')
+console.log('Release soak recorder: persistent v2 collector, bounded sampling and Story lifecycle hooks verified')

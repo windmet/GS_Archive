@@ -7,6 +7,7 @@ import { DomainRepository } from '../readmodels/runtime/DomainRepository.mjs'
 import { studioPresetPresentation } from '../src/presentation/studio-preset-labels.mjs'
 import * as photoStickerGroups from '../src/presentation/photoStickerGroups.js'
 import * as photoSpotScenes from '../src/presentation/photoSpotScenes.js'
+import * as pictureStudioPolicy from '../src/core/PictureStudioPolicy.mjs'
 import * as nearViewport from '../src/components/archive/useNearViewport.js'
 import { buildArchiveUrl, readArchiveRoute, buildArchiveSourceQuery, readArchiveSourceRoute, ownsArchiveSource } from '../src/core/archiveRoute.js'
 import { useArchiveNavigationState } from '../src/core/useArchiveNavigationState.js'
@@ -137,7 +138,8 @@ const modules = {
   '../../../readmodels/runtime/DomainRepository.mjs': { DomainRepository },
   '../../styles/archive-domains.css': {},
   '../../../composables/useSheetDrag.js': { useSheetDrag() {} },
-  '../../core/maintainerMode.js': { isMaintainerMode: () => false },
+  '../../core/maintainerMode.js': { isMaintainerMode: () => false, useDeveloperMode: () => Vue.ref(false) },
+  '../../core/PictureStudioPolicy.mjs': { ...pictureStudioPolicy },
 }
 async function component(file) {
   const { descriptor } = parse(read(file))
@@ -157,6 +159,7 @@ modules['./ArchivePersonPicker.vue']={default:ArchivePersonPickerStub}
 modules['./DomainMediaPreview.vue']={default:await component('src/components/archive/DomainMediaPreview.vue')}
 modules['./terminal/ArchiveTerminalDialog.vue']={default:await component('src/components/archive/terminal/ArchiveTerminalDialog.vue')}
 modules['./ArchivePhotoDetailDialog.vue']={default:await component('src/components/archive/ArchivePhotoDetailDialog.vue')}
+modules['./PhotoColorFilterDefs.vue']={default:emptyComponent}
 // The real loading indicator: the in-place status is part of the catalog's markup under test.
 modules['../GsLoadingIndicator.vue']={default:await component('src/components/GsLoadingIndicator.vue')}
 const Component=await component('src/components/archive/ArchivePhotoCatalog.vue')
@@ -284,13 +287,25 @@ for (const [kind, label] of kinds) {
   const binding = ['faces', 'poses'].includes(kind) ? actorMedia.get('1').entries[key] : materialMedia[key]
   const thumb = all(opener).find(item => item.type === 'img')
   // Background tiles show the game's own small thumbnail of the bound picture (photoBackgroundThumbnailUrl).
-  if (binding?.image?.url) assert.equal(thumb.props.src, kind === 'spots' ? photoSpotScenes.photoBackgroundThumbnailUrl(binding.image.url) : binding.image.url, 'grid uses exact thumbnail binding')
-  else assert.equal(thumb, undefined, 'unbound filters do not invent an image')
+  if (kind === 'filters') {
+    assert.ok(thumb?.props?.src, 'filters render a sample scene thumbnail preview')
+    assert.equal(thumb.props.style?.filter, pictureStudioPolicy.studioFilterCss(row.resourceId, 'catalog-photo-filter'), 'filter card applies native SVG ColorFilter matrix')
+  } else if (binding?.image?.url) {
+    assert.equal(thumb.props.src, kind === 'spots' ? photoSpotScenes.photoBackgroundThumbnailUrl(binding.image.url) : binding.image.url, 'grid uses exact thumbnail binding')
+  } else {
+    assert.equal(thumb, undefined, 'unbound category keeps icon fallback')
+  }
   const preview = all(dialog(t)).find(item => hasClass(item, 'photo-detail-preview'))
   const previewImg = preview && all(preview).find(item => item.type === 'img')
   const expected = kind === 'stickers' && binding?.full?.url ? binding.full : binding?.image
-  if (expected?.url) assert.equal(previewImg.props.src, expected.url, 'detail uses actual full sticker or source preview')
-  else assert.equal(previewImg, undefined)
+  if (kind === 'filters') {
+    assert.ok(previewImg?.props?.src, 'filter dialog shows a sample scene preview image')
+    assert.equal(previewImg.props.style?.filter, pictureStudioPolicy.studioFilterCss(row.resourceId, 'catalog-photo-filter'), 'filter dialog applies native SVG ColorFilter matrix')
+  } else if (expected?.url) {
+    assert.equal(previewImg.props.src, expected.url, 'detail uses actual full sticker or source preview')
+  } else {
+    assert.equal(previewImg, undefined)
+  }
   if (kind === 'frames') {
     const section = all(dialog(t)).find(item => hasClass(item, 'photo-frame-layers'))
     assert.deepEqual(all(section).filter(item => item.type === 'img').map(item => item.props.src), binding.layers.map(layer => layer.url), 'both frame layers retain actual URLs')
@@ -317,7 +332,7 @@ for (const [kind, label] of kinds) {
   const t = fixture({ photoEntity: 'scenes:29' }); await flush()
   assert.ok(owner); assert.equal(text(activeTab(t)), '地点', 'a scene deep link opens inside its spot')
   assert.ok(text(dialog(t)).includes(owner.name), 'scene context is the actual group FK, not a guessed category')
-  assert.ok(text(dialog(t)).includes('场景效果'), 'known weather-effect limitation remains visible')
+  assert.ok(!text(dialog(t)).includes('场景效果'), 'weather-effect limitation note stays gated to Developer Mode')
   assert.equal(studioButton(t).dataset.archiveFocusId, 'photo-studio:scenes:29', 'the studio opens the chosen scene, not the spot default')
   t.state.query = row.name; await flush()
   assert.ok(gridButtons(t).some(item => item.dataset.archiveFocusId === 'photo:spots:' + owner.id), 'spot search includes the names of its scenes')

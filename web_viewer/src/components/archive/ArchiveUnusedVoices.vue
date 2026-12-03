@@ -71,14 +71,14 @@ import ARCHIVE from '../../data/unusedVoiceArchive.json'
 import OFFICE_VOICES from '../../data/officeSystemVoices.json'
 import { archiveLineText } from './useArchiveNamedText.js'
 import { getVoiceUrl } from '../../utils/AssetResolver.js'
-import { isMaintainerMode } from '../../core/maintainerMode.js'
+import { useDeveloperMode } from '../../core/maintainerMode.js'
 // `shelf` is the address's ?voices=; an empty or unknown id opens the first shelf.
 const props = defineProps({ idolName: { type: Function, default: () => '' }, shelf: { type: String, default: '' } })
 const emit = defineEmits(['preview-office-voice', 'shelf'])
 // The office staff are not archive idols; their names come from the source.
 const STAFF = { '101ken': '山村 賢', '102sha': '齋藤 孝司' }
 // Cue prefixes and research notes are for the maintainer view; readers get where the voice is heard.
-const maintainer = isMaintainerMode()
+const maintainer = useDeveloperMode()
 const STATUS = { used: '已使用', unreleased: '未上线', unconfirmed: '用途未确认' }
 // Yamamura's login-bonus and work-menu lines: scripted ADV steps (model, faces, lip curves), so each can
 // open in the story player like a card touch voice.

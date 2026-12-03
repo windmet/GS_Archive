@@ -32,7 +32,7 @@ function viewer(steps) {
   const index = ref(0)
   const log = []
   const ctx = {
-    RUNTIME_DEBUG: false, releaseSoakRecorder: { record() {} },
+    devMode: ref(false), releaseSoakRecorder: { record() {} },
     compiledData: ref({ steps }), currentStepIndex: index, currentStep: computed(() => steps[index.value]),
     storySpeed: ref(1), autoEnabled: ref(false), autoHeld: ref(false),
     episodeFinished: ref(false), backlogOpen: ref(false), menuOpen: ref(false), viewingOfferOpen: ref(false),
