@@ -45,6 +45,35 @@ export function readerStoryTitle(index, storyFile, source, locale = 'zh-CN') {
   const title = story && index.titles.find(row => row.source === source && row.unit_id.startsWith(`story-text:v1:${story}:`))
   return title?.text || source
 }
+// Story lists that also carry loaded shards (search, story discovery) can resolve document-bound
+// titles (`record`, `title`) and translated opening lines (`opening`, for work/birthday entries).
+export function readerStoryFileBinding(index, storyFile, source, locale = 'zh-CN', { preferOpening = false } = {}) {
+  if (locale === 'ja-JP' || !index) return null
+  const shared = source ? readerStoryTitle(index, storyFile, source, locale) : ''
+  if (source && shared && shared !== source) return { text: shared, kind: 'title' }
+  const storyId = String(storyFile || '').replace(/\.json$/, '')
+  const binding = storyId ? index.documents?.[storyId] : null
+  if (!binding) return null
+  if (binding.record?.text && (!preferOpening || !source || binding.record.source === source)) {
+    return { text: binding.record.text, kind: 'record' }
+  }
+  const indexedTitle = Number.isInteger(binding.title) ? index.titles?.[binding.title] : null
+  if (indexedTitle?.text && (!source || indexedTitle.source === source)) {
+    return { text: indexedTitle.text, kind: 'title' }
+  }
+  if (binding.opening?.text) {
+    const firstLine = String(binding.opening.text).split(/\r?\n/u)[0].trim() || binding.opening.text
+    return { text: firstLine, kind: 'opening' }
+  }
+  return null
+}
+export function readerEventEpisodeLabel(index, storyFile, source, locale = 'zh-CN') {
+  if (locale === 'ja-JP' || !index || !source) return source
+  const storyId = String(storyFile || '').replace(/\.json$/, '')
+  const binding = storyId ? index.documents?.[`${storyId}_a`] : null
+  if (binding?.record?.text && (!source || binding.record.source === source)) return binding.record.text
+  return source
+}
 // A document's opening line outside the Reader (a work row): its translation binding (overlay text as
 // written, for resolveStoryText) when it is for this document revision and the same source line, else
 // null so the caller can fall back.

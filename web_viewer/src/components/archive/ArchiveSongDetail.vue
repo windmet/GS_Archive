@@ -165,7 +165,6 @@
         </a></li></ul>
         <p class="song-block-note">链接打开 Lantis 的专辑页面，可选择各音乐平台试听或购买。</p>
       </section>
-      <ArchiveTechnicalDetails :key="song.id" :evidence="song.technicalEvidence" />
       </div>
     </div>
     </div>
@@ -175,7 +174,6 @@
 <script setup>
 import { ChevronRight, Clapperboard, ExternalLink, Music, Play } from '@lucide/vue'
 import { computed, ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
-import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
 import ArchiveIdolReference from './ArchiveIdolReference.vue'
 import ArchiveRelationList from './ArchiveRelationList.vue'
 import { eventKindLabels, historicalDate } from '../../presentation/DomainPresentation.mjs'

@@ -13,18 +13,7 @@
           <li>{{ story.unitName || '315 Production' }}</li>
         </ul>
       </div>
-      <div class="idol-switcher">
-        <button type="button" class="story-icon-action" aria-label="上一位偶像" title="上一位偶像" @click="moveIdol(-1)"><ChevronLeft :size="18" /></button>
-        <label>
-          <span class="visually-hidden">偶像</span>
-          <select :value="story.idol_code" aria-label="切换偶像" @change="emit('select-idol', $event.target.value)">
-            <option v-for="entry in idols" :key="entry.idolCode" :value="entry.idolCode">
-              {{ idolName(entry.idolCode, entry.idolName) }} · {{ entry.sectionCount }} 话
-            </option>
-          </select>
-        </label>
-        <button type="button" class="story-icon-action" aria-label="下一位偶像" title="下一位偶像" @click="moveIdol(1)"><ChevronRight :size="18" /></button>
-      </div>
+      <ArchiveIdolSwitcher :idols="idols" :selected-idol="story.idol_code" @select="emit('select-idol', $event)" />
     </header>
 
     <section class="story-section chapter-section" aria-labelledby="idol-story-title">
@@ -127,12 +116,13 @@
 
 <script setup>
 import { nextTick, onMounted, ref, watch } from 'vue'
-import { BookOpen, Cake, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, FileWarning, PhoneCall, Play } from '@lucide/vue'
+import { BookOpen, Cake, ChevronDown, ChevronRight, ChevronUp, ExternalLink, FileWarning, PhoneCall, Play } from '@lucide/vue'
 import { readyEpisodeReading } from '../../data/IdolStoryReading.js'
 import { formatArchiveDate } from '../../data/idolCommunicationSelectors.js'
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
+import ArchiveIdolSwitcher from './ArchiveIdolSwitcher.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import StorySynopsisQuote from './StorySynopsisQuote.vue'
 import { useReaderTitles } from './useReaderTitles.js'
@@ -187,11 +177,6 @@ function revealFocusedSection() {
 onMounted(revealFocusedSection)
 watch(() => props.focusedSectionId, revealFocusedSection)
 
-function moveIdol(delta) {
-  const index = props.idols.findIndex(entry => entry.idolCode === props.story?.idol_code)
-  if (index < 0 || !props.idols.length) return
-  emit('select-idol', props.idols[(index + delta + props.idols.length) % props.idols.length].idolCode)
-}
 function backgroundUrl(id) { return id ? `/assets/bg/${id}.png` : '/assets/stories/story_background.png' }
 function releaseDate(value) { return formatArchiveDate(value) || '开放日未记录' }
 function sectionBirthdayAligned(section) {
@@ -224,9 +209,6 @@ function externalResourcesForSection(sectionId) {
 .idol-story-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-6); }
 .idol-story-copy { min-width: 0; }
 .idol-story-copy h2 { overflow-wrap: anywhere; }
-.idol-switcher { display: flex; align-items: center; gap: var(--gs-space-1); }
-.idol-switcher select { min-width: 220px; height: var(--gs-control-normal); padding: 0 30px 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-field); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .chapter-identity small em { color: var(--idol-accent, var(--gs-mint-ink)); font-style: normal; font-weight: var(--gs-weight-semibold); }
 /* Text and actions first; the chapter's background is a picture beside them, not a banner. */
 .chapter-lead { display: grid; grid-template-columns: minmax(0, 1fr) 260px; align-items: start; gap: var(--gs-space-6); margin: var(--gs-space-1) 0 var(--gs-space-2); }
@@ -236,16 +218,13 @@ function externalResourcesForSection(sectionId) {
 .chapter-synopsis-text { max-width: 46em; margin: 0 0 var(--gs-space-4); padding-left: var(--gs-space-5); border-left: 2px solid var(--idol-accent, var(--gs-mint)); color: var(--gs-ink-2); font-size: var(--gs-text-body); line-height: 1.85; white-space: pre-line; }
 .episode-entry.focused .episode-copy strong { color: var(--gs-mint-ink); }
 button.episode-reading-main { border: 0; background: none; cursor: pointer; font: inherit; text-align: left; }
-button.episode-reading-main:hover strong { color: var(--gs-mint-ink); }
+@media (hover: hover) { .episode-entry:hover { background: var(--gs-hover); } }
 .follow-up-call { --thumb: 40px; margin-top: var(--gs-space-4); border-top: 1px solid var(--gs-line); }
 .follow-up-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gs-mint-wash); color: var(--gs-mint-ink); }
 .story-section > .story-row { --thumb: 40px; border-top: 1px solid var(--gs-line); }
 @container story-page (max-width: 760px) {
   .idol-story-head { grid-template-columns: auto minmax(0, 1fr); gap: var(--gs-space-4); }
   .idol-switcher { grid-column: 1 / -1; min-width: 0; }
-  /* A select sizes to its longest option; let it shrink to the row instead. */
-  .idol-switcher label { flex: 1 1 0; min-width: 0; }
-  .idol-switcher select { width: 100%; min-width: 0; }
   .chapter-lead { grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-4); }
   .chapter-art { grid-column: 1; grid-row: 1; max-height: 180px; }
   .chapter-lead-copy { grid-row: 2; }

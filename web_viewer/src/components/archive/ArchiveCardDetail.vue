@@ -17,7 +17,7 @@
             </div>
             <span v-else key="missing" class="card-stage-missing"><ImageOff :size="24" aria-hidden="true" /><span>暂无卡面图像</span></span>
           </Transition>
-          <figcaption v-if="heroFrames.length > 1 || landscapeStates.length > 1 || stage.layout !== 'landscape'" class="card-stage-controls">
+          <figcaption v-if="heroFrames.length > 1 || landscapeStates.length > 1 || stage.layout !== 'landscape' || hasAnimatedCard" class="card-stage-controls">
             <div v-if="heroFrames.length > 1" class="card-tabs" role="group" aria-label="画幅">
               <button v-for="frame in heroFrames" :key="frame.id" type="button" :aria-pressed="requestedHeroFrame === frame.id" @click="switchHeroFrame(frame.id)">{{ frame.label }}</button>
             </div>
@@ -28,6 +28,7 @@
               <button type="button" :aria-pressed="artMode === 'clean'" @click="emit('update:art-mode', 'clean')">无框</button>
               <button type="button" :aria-pressed="artMode === 'framed'" @click="emit('update:art-mode', 'framed')">带框</button>
             </div>
+            <a v-if="hasAnimatedCard" class="card-stage-external" :href="`https://ssr.gs-archive.com/?card=${encodeURIComponent(card.resource_id)}`">查看动态卡面</a>
           </figcaption>
         </figure>
         <div class="card-identity">
@@ -41,7 +42,6 @@
             <p v-if="card.title && card.title !== displayCardTitle" class="card-original-title" lang="ja">{{ card.title }}</p>
           </div>
           <div class="card-facts">
-            <a v-if="animatedCards.has(card.resource_id)" :href="`https://ssr.gs-archive.com/?card=${encodeURIComponent(card.resource_id)}`">查看动态卡面</a>
             <ArchiveIdolReference v-if="ownerReference" class="card-owner" :reference="ownerReference" :data-archive-focus-id="`card-owner:${card.resource_id}:head`" density="identity" @open="emit('open-idol', $event)" />
             <p v-if="card.gameplay" class="card-metaline">
               <span v-if="Number.isFinite(card.gameplay.life)"><b>{{ card.gameplay.life }}</b>Life</span>
@@ -106,10 +106,12 @@
               <div class="skill-heading">
                 <div class="skill-title">
                   <small class="skill-kind">技能</small>
+                  <img v-if="skillIconUrl" class="skill-icon" :src="skillIconUrl" alt="" width="18" height="18" aria-hidden="true" />
                   <strong>{{ skillName }}</strong>
                   <span
                     v-if="skillCategory"
                     class="skill-category"
+                    :class="{ 'has-icon': Boolean(skillIconUrl) }"
                     :style="{ '--skill-category-color': card.gameplay.skill.category.color || '#168b83' }"
                   >
                     {{ skillCategory }}
@@ -160,13 +162,15 @@
         <h4>技能演出</h4>
         <div class="skill-movie-layout">
           <ArchiveVideoPlayer class="skill-movie-player" :src="skillMovie.url" :poster="skillMovie.poster" :width="skillMovie.width" :height="skillMovie.height" label="技能演出" :size-label="`约 ${skillMovieMegabytes} MB`" />
-          <dl class="skill-movie-facts">
-            <div><dt>时长</dt><dd>{{ (skillMovie.durationMs / 1000).toFixed(1) }} 秒</dd></div>
-            <div><dt>大小</dt><dd>约 {{ skillMovieMegabytes }} MB · 点击后才加载</dd></div>
-            <div><dt>画面</dt><dd>{{ skillMovie.width }} × {{ skillMovie.height }} · 无声</dd></div>
-          </dl>
+          <div class="skill-movie-aside">
+            <p class="skill-movie-note">游戏内发动技能时的过场动画，支持慢放、逐帧与全屏查看。</p>
+            <dl class="skill-movie-facts">
+              <div><dt>时长</dt><dd>{{ (skillMovie.durationMs / 1000).toFixed(1) }} 秒</dd></div>
+              <div><dt>大小</dt><dd>约 {{ skillMovieMegabytes }} MB</dd></div>
+              <div><dt>画面</dt><dd>{{ skillMovie.width }} × {{ skillMovie.height }} · 无声</dd></div>
+            </dl>
+          </div>
         </div>
-        <p class="skill-movie-note">游戏内发动技能时的过场动画。可以慢放、逐帧查看，或用大屏、全屏播放。</p>
       </section>
 
       <section v-if="visibleCostumes.length" class="card-detail-section">
@@ -204,29 +208,37 @@
 
       <section class="card-detail-section">
         <h4>卡面文本</h4>
-        <div v-if="card.texts?.normal?.trim() && !card.single_state" class="card-text-block">
-          <div class="card-text-heading">
-            <strong>普通</strong>
-            <div v-if="card.card_text_voices?.normal" class="card-text-voice">
-              <ArchiveVoiceRow :src="voiceUrl(card.card_text_voices.normal)" />
-              <button v-if="cardVoicePreviewStep(card, card.card_text_voices.normal)" type="button" class="voice-preview-btn" aria-label="演出预览" title="演出预览" @click="emit('preview-voice', card.card_text_voices.normal)"><MonitorPlay :size="20" aria-hidden="true" /></button>
+        <div class="voice-list">
+          <div v-if="card.texts?.normal?.trim() && !card.single_state" class="voice-row card-text-row">
+            <div class="voice-copy">
+              <div class="voice-row-head">
+                <strong>普通</strong>
+                <button v-if="card.card_text_voices?.normal && cardVoicePreviewStep(card, card.card_text_voices.normal)" type="button" class="voice-preview-inline" @click="emit('preview-voice', card.card_text_voices.normal)"><MonitorPlay :size="14" aria-hidden="true" /><span>动态演出</span></button>
+              </div>
+              <p class="card-line-quote" v-bind="cardLine('card-line', 'normal', card.texts.normal).attrs"><span class="authored-text">{{ cardLine('card-line', 'normal', card.texts.normal).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'normal', card.texts.normal).text) }}</span></p>
             </div>
+            <ArchiveVoiceRow v-if="card.card_text_voices?.normal" compact :src="voiceUrl(card.card_text_voices.normal)" />
           </div>
-          <p v-bind="cardLine('card-line', 'normal', card.texts.normal).attrs"><span class="authored-text">{{ cardLine('card-line', 'normal', card.texts.normal).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'normal', card.texts.normal).text) }}</span></p>
-        </div>
-        <div v-if="card.texts?.awakened" class="card-text-block">
-          <div class="card-text-heading">
-            <strong>{{ card.single_state ? '卡面台词' : '特训后' }}</strong>
-            <div v-if="card.card_text_voices?.awakened" class="card-text-voice">
-              <ArchiveVoiceRow :src="voiceUrl(card.card_text_voices.awakened)" />
-              <button v-if="cardVoicePreviewStep(card, card.card_text_voices.awakened)" type="button" class="voice-preview-btn" aria-label="演出预览" title="演出预览" @click="emit('preview-voice', card.card_text_voices.awakened)"><MonitorPlay :size="20" aria-hidden="true" /></button>
+          <div v-if="card.texts?.awakened" class="voice-row card-text-row">
+            <div class="voice-copy">
+              <div class="voice-row-head">
+                <strong>{{ card.single_state ? '卡面台词' : '特训后' }}</strong>
+                <button v-if="card.card_text_voices?.awakened && cardVoicePreviewStep(card, card.card_text_voices.awakened)" type="button" class="voice-preview-inline" @click="emit('preview-voice', card.card_text_voices.awakened)"><MonitorPlay :size="14" aria-hidden="true" /><span>动态演出</span></button>
+              </div>
+              <p class="card-line-quote" v-bind="cardLine('card-line', 'awakened', card.texts.awakened).attrs"><span class="authored-text">{{ cardLine('card-line', 'awakened', card.texts.awakened).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'awakened', card.texts.awakened).text) }}</span></p>
             </div>
+            <ArchiveVoiceRow v-if="card.card_text_voices?.awakened" compact :src="voiceUrl(card.card_text_voices.awakened)" />
           </div>
-          <p v-bind="cardLine('card-line', 'awakened', card.texts.awakened).attrs"><span class="authored-text">{{ cardLine('card-line', 'awakened', card.texts.awakened).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'awakened', card.texts.awakened).text) }}</span></p>
-        </div>
-        <div v-if="card.texts?.extra?.trim() && card.texts.extra !== '0'" class="card-text-block">
-          <strong>短台词</strong>
-          <p v-bind="cardLine('card-line', 'extra', card.texts.extra).attrs"><span class="authored-text">{{ cardLine('card-line', 'extra', card.texts.extra).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'extra', card.texts.extra).text) }}</span></p>
+          <div v-if="hasExtraText" class="voice-row card-text-row">
+            <div class="voice-copy">
+              <div class="voice-row-head">
+                <strong>{{ extraVoiceCue ? '招募 / 特训' : '短台词' }}</strong>
+                <button v-if="extraVoiceCue && cardVoicePreviewStep(card, extraVoiceCue)" type="button" class="voice-preview-inline" @click="emit('preview-voice', extraVoiceCue)"><MonitorPlay :size="14" aria-hidden="true" /><span>动态演出</span></button>
+              </div>
+              <p class="card-line-quote" v-bind="cardLine('card-line', 'extra', card.texts.extra).attrs"><span class="authored-text">{{ cardLine('card-line', 'extra', card.texts.extra).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'extra', card.texts.extra).text) }}</span></p>
+            </div>
+            <ArchiveVoiceRow v-if="extraVoiceCue" compact :src="voiceUrl(extraVoiceCue.cue)" />
+          </div>
         </div>
       </section>
 
@@ -235,28 +247,35 @@
         <div class="voice-list">
           <div v-for="(cue, index) in card.home_voice_cues" :key="cue.cue" class="voice-row" :data-voice-cue="cue.cue" :class="{ 'is-focused': cue.cue === arrivedVoice }">
             <div class="voice-copy">
-              <strong>触摸语音 {{ index + 1 }}</strong>
+              <div class="voice-row-head">
+                <strong>触摸语音 {{ index + 1 }}</strong>
+                <button v-if="cardVoicePreviewStep(card, cue)" type="button" class="voice-preview-inline" @click="emit('preview-voice', cue)"><MonitorPlay :size="14" aria-hidden="true" /><span>动态演出</span></button>
+              </div>
               <p v-if="cue.preview?.text" v-bind="cardLine('card-touch', 'text', cue.preview.text).attrs"><span class="authored-text">{{ cardLine('card-touch', 'text', cue.preview.text).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-touch', 'text', cue.preview.text).text) }}</span></p>
             </div>
             <ArchiveVoiceRow compact :src="voiceUrl(cue.cue)" />
-            <button v-if="cardVoicePreviewStep(card, cue)" type="button" class="voice-preview-btn" aria-label="演出预览" title="演出预览" @click="emit('preview-voice', cue)"><MonitorPlay :size="20" aria-hidden="true" /></button>
           </div>
         </div>
       </section>
 
-      <section v-if="card.operational_voice_cues?.length" class="card-detail-section">
+      <section v-if="displayOperationalVoiceCues.length" class="card-detail-section">
         <h4>演出语音</h4>
-        <div class="voice-list">
-          <div v-for="cue in card.operational_voice_cues" :key="cue.cue" class="voice-row">
+        <div v-if="textOperationalVoiceCues.length" class="voice-list">
+          <div v-for="cue in textOperationalVoiceCues" :key="cue.cue" class="voice-row">
             <div class="voice-copy">
-              <div class="voice-label">
-                <strong>{{ cue.label }}</strong>
-                <small :class="`source-${cue.text_source}`">{{ cue.text?.trim() && cue.text.trim() !== '0' ? voiceSourceLabel(cue.text_source) : '仅音频' }}</small>
+              <div class="voice-row-head">
+                <strong>{{ cue.displayLabel }}</strong>
+                <button v-if="cardVoicePreviewStep(card, cue)" type="button" class="voice-preview-inline" @click="emit('preview-voice', cue)"><MonitorPlay :size="14" aria-hidden="true" /><span>动态演出</span></button>
               </div>
-              <p v-if="cue.text?.trim() && cue.text.trim() !== '0'" v-bind="operationalLine(cue.text).attrs"><span class="authored-text">{{ operationalLine(cue.text).text }}</span><span class="reflowed-text">{{ reflowArchiveText(operationalLine(cue.text).text) }}</span></p>
+              <p v-bind="operationalLine(cue.text).attrs"><span class="authored-text">{{ operationalLine(cue.text).text }}</span><span class="reflowed-text">{{ reflowArchiveText(operationalLine(cue.text).text) }}</span></p>
             </div>
             <ArchiveVoiceRow compact :src="voiceUrl(cue.cue)" />
-            <button v-if="cardVoicePreviewStep(card, cue)" type="button" class="voice-preview-btn" aria-label="演出预览" title="演出预览" @click="emit('preview-voice', cue)"><MonitorPlay :size="20" aria-hidden="true" /></button>
+          </div>
+        </div>
+        <div v-if="audioOnlyOperationalVoiceCues.length" class="voice-chip-grid">
+          <div v-for="cue in audioOnlyOperationalVoiceCues" :key="cue.cue" class="voice-chip">
+            <span class="voice-chip-label">{{ cue.displayLabel }}</span>
+            <ArchiveVoiceRow compact :src="voiceUrl(cue.cue)" :label="cue.displayLabel" />
           </div>
         </div>
       </section>
@@ -271,27 +290,40 @@
             :disabled="!row.compiled_file"
             @click="emit('open-scenario', row)"
           >
-            <span>{{ row.title }}</span>
-            <small>{{ row.compiled_file ? row.label : `${row.label} · 暂未收录` }}</small>
+            <span class="scenario-icon" aria-hidden="true">
+              <MessageCircle v-if="row.kind === 'talk'" :size="17" />
+              <Phone v-else :size="17" />
+            </span>
+            <span class="scenario-copy">
+              <span class="scenario-title" v-bind="row.titleView.attrs">{{ row.titleView.text }}</span>
+              <small>{{ row.compiled_file ? row.label : `${row.label} · 暂未收录` }}</small>
+            </span>
+            <span v-if="row.compiled_file" class="scenario-go" aria-hidden="true">
+              <span>前往阅读</span>
+              <ChevronRight :size="16" />
+            </span>
           </button>
         </div>
       </section>
 
-      <ArchiveTechnicalDetails :key="card.resource_id" :evidence="{ card, assetStatus, rawCandidateActive, eventRelation, gashaRelation }">
-          <dl class="asset-status-grid">
-            <div v-for="item in assetRows" :key="item.label" :class="{ missing: !item.available }">
-              <component :is="item.available ? CheckCircle2 : CircleSlash" :size="15" />
-              <dt>{{ item.label }}</dt>
-              <dd>{{ item.available ? '已收录' : '未收录' }}</dd>
-            </div>
-          </dl>
+      <ArchiveTechnicalDetails
+        :key="card.resource_id"
+        :evidence="{ card, assetStatus, rawCandidateActive, eventRelation, gashaRelation }"
+        label="资源与内部编号"
+      >
+        <dl class="asset-status-grid">
+          <div v-for="item in assetRows" :key="item.label" :class="{ missing: !item.available }">
+            <component :is="item.available ? CheckCircle2 : CircleSlash" :size="15" />
+            <dt>{{ item.label }}</dt>
+            <dd>{{ item.available ? '已收录' : '未收录' }}</dd>
+          </div>
+        </dl>
         <section v-if="card.voice_candidates?.unmapped_card_only?.length" class="card-detail-section">
           <h4>未归类卡面语音候选</h4>
           <div class="voice-list">
             <div v-for="cue in card.voice_candidates.unmapped_card_only" :key="cue" class="voice-row">
               <span>{{ cue }}</span>
-              <ArchiveVoiceRow :src="voiceUrl(cue)" />
-              <button v-if="cardVoicePreviewStep(card, cue)" type="button" class="voice-preview-btn" aria-label="演出预览" title="演出预览" @click="emit('preview-voice', cue)"><MonitorPlay :size="20" aria-hidden="true" /></button>
+              <ArchiveVoiceRow compact :src="voiceUrl(cue)" />
             </div>
           </div>
         </section>
@@ -315,10 +347,12 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 // Card lines, touch voices and operational voices: the shared spoken-line path (archiveLineText).
 const animatedCards = new Set(animatedCardResources)
+const hasAnimatedCard = computed(() => Boolean(props.card?.resource_id && animatedCards.has(props.card.resource_id)))
 const lineView = ({ text, lang, pending }) => ({ text, attrs: { lang, ...(pending ? { class: 'is-pending' } : {}) } })
 const cardLine = (kind, field, source) => lineView(archiveLineText('card-lines', [[kind, field]], source))
 const operationalLine = source => lineView(archiveLineText('card-lines', ANY_CARD_LINE, source))
-import { CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, Expand, ImageOff, MonitorPlay, PackageOpen, Shirt } from '@lucide/vue'
+import { CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, Expand, ImageOff, MessageCircle, MonitorPlay, PackageOpen, Phone, Shirt } from '@lucide/vue'
+import { skillCategoryIconUrl } from '../../presentation/skillCategoryIcons.js'
 import ArchiveImageLightbox from './ArchiveImageLightbox.vue'
 import ArchiveSmoothImage from './ArchiveSmoothImage.vue'
 import ArchiveVideoPlayer from './ArchiveVideoPlayer.vue'
@@ -361,12 +395,53 @@ const props = defineProps({
   // A touch voice the reader came for (from the home dialogue): scrolled to and marked.
   focusVoice: { type: String, default: '' },
 })
+function communicationTitle(entry) {
+  const raw = cardScenarioTitle(entry)
+  if (entry?.communication_type === 'scout_talk' || raw === 'スカウト後トーク') {
+    return { text: '招募后聊天', attrs: { lang: 'zh-CN' } }
+  }
+  return lineView(archiveLineText('card-lines', [['call-title', 'title']], raw))
+}
 // What the card opens in 通信: calls after limit break, training or acquisition, and the chat
 // after scouting it. None of these is an ADV story.
 const communicationRows = computed(() => (props.card?.scenario_entries || []).map(entry => ({
-  id: entry.resource_id, title: cardScenarioTitle(entry), compiled_file: entry.compiled_file,
+  id: entry.resource_id,
+  kind: entry.communication_type === 'scout_talk' ? 'talk' : 'phone',
+  title: cardScenarioTitle(entry),
+  titleView: communicationTitle(entry),
+  compiled_file: entry.compiled_file,
   label: cardCommunicationLabel(entry),
 })))
+
+const hasExtraText = computed(() => Boolean(props.card?.texts?.extra?.trim() && props.card.texts.extra.trim() !== '0'))
+const extraVoiceCue = computed(() => {
+  if (!hasExtraText.value) return null
+  const extra = props.card.texts.extra.trim()
+  return (props.card?.operational_voice_cues || []).find(cue =>
+    cue.category === 'gasha_change' && (!cue.text?.trim() || cue.text.trim() === extra)
+  ) || null
+})
+const displayOperationalVoiceCues = computed(() => (props.card?.operational_voice_cues || [])
+  .filter(cue => !extraVoiceCue.value || cue.cue !== extraVoiceCue.value.cue)
+  .map(cue => ({ ...cue, displayLabel: operationalVoiceLabel(cue) })))
+const hasOperationalText = cue => Boolean(cue?.text?.trim() && cue.text.trim() !== '0')
+const textOperationalVoiceCues = computed(() => displayOperationalVoiceCues.value.filter(hasOperationalText))
+const audioOnlyOperationalVoiceCues = computed(() => displayOperationalVoiceCues.value.filter(cue => !hasOperationalText(cue)))
+
+const OPERATIONAL_CATEGORY_LABELS = Object.freeze({
+  gasha_change: '招募 / 特训',
+  live_start: 'LIVE 开始',
+  special_appeal_normal: '特别演出（通常）',
+  special_appeal_unit: '特别演出（组合）',
+  skill_activation: '技能发动',
+})
+function operationalVoiceLabel(cue) {
+  if (cue?.category === 'unit_formation') {
+    const suffix = String(cue.label || '').match(/(\d+)\s*$/)?.[1]
+    return suffix ? `编队 ${suffix}` : '编队'
+  }
+  return OPERATIONAL_CATEGORY_LABELS[cue?.category] || cue?.label || ''
+}
 const emit = defineEmits([
   'back',
   'preview-voice',
@@ -526,6 +601,7 @@ const centerSkillName = computed(() => archiveText('center-skill', props.card?.g
 const centerSkillCategory = computed(() => distinctLabel(centerSkillName.value,
   archiveText('center-skill', props.card?.gameplay?.center_skill?.category?.name)))
 const skillName = computed(() => archiveText('skill', props.card?.gameplay?.skill?.name))
+const skillIconUrl = computed(() => skillCategoryIconUrl(props.card?.gameplay?.skill?.category?.icon))
 const skillCategory = computed(() => distinctLabel(skillName.value,
   archiveText('skill-category', props.card?.gameplay?.skill?.category?.name)))
 
@@ -553,12 +629,6 @@ function formatDate(timestamp) {
 
 function formatNumber(value) {
   return Number.isFinite(value) ? new Intl.NumberFormat('zh-CN').format(value) : '—'
-}
-
-function voiceSourceLabel(sourceType) {
-  if (sourceType === 'masterdata') return '原始文本'
-  if (sourceType === 'curated') return '人工校对'
-  return '仅音频'
 }
 
 const lightboxItems = computed(() => {
@@ -743,24 +813,24 @@ function openRelation(item) {
 .card-stage-swap-enter-from, .card-stage-swap-leave-to { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .card-stage-swap-enter-active, .card-stage-swap-leave-active { transition: none; } }
 .card-stage-missing { display: grid; place-items: center; gap: var(--gs-space-3); aspect-ratio: 16 / 9; border-radius: var(--gs-radius-media); background: var(--gs-line); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.card-stage-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gs-space-3) var(--gs-space-7); }
+.card-stage-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--gs-space-3) var(--gs-space-7); }
 .is-single .card-stage-controls { justify-content: start; }
 .card-tabs { display: flex; gap: var(--gs-space-5); border-bottom: 1px solid var(--gs-line); }
 .card-tabs button { min-height: var(--gs-control-normal); margin-bottom: -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--gs-ink-3); font-size: var(--gs-text-ui); cursor: pointer; }
 .card-tabs button[aria-pressed="true"] { border-bottom-color: var(--gs-mint); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
+/* External animated-card link (ssr.gs-archive.com): quiet inline link in the stage control bar. */
+.card-stage-external { display: inline-flex; align-items: center; gap: var(--gs-space-1); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-mint-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); text-decoration: none; }
+.card-stage-external::after { content: "↗"; font-size: var(--gs-text-meta); }
+.card-stage-external:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+@media (hover: hover) and (pointer: fine) {
+  .card-stage-external:hover { background: var(--gs-hover); color: var(--gs-ink); }
+}
 
 /* Identity: heading on the left, owner/facts on the right under a wide stage; stacked beside a single portrait. */
 .card-identity { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--gs-space-6) var(--gs-space-8); align-items: start; min-width: 0; }
 .is-single .card-identity { grid-template-columns: minmax(0, 1fr); }
 .card-heading, .card-facts { display: grid; gap: var(--gs-space-4); align-content: start; min-width: 0; }
 .card-facts { gap: var(--gs-space-5); }
-/* External animated-card link (ssr.gs-archive.com): program-booklet action chip with 44px touch height. */
-.card-facts > a { display: inline-flex; align-items: center; gap: var(--gs-space-2); justify-self: start; min-height: var(--gs-control-touch); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-mint-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); text-decoration: none; }
-.card-facts > a::after { content: "↗"; font-size: var(--gs-text-meta); }
-.card-facts > a:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-@media (hover: hover) and (pointer: fine) {
-  .card-facts > a:hover { border-color: var(--gs-rule); background: var(--gs-hover); color: var(--gs-ink); }
-}
 .card-marks { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gs-space-3) var(--gs-space-5); }
 .card-rarity { font-family: var(--gs-font-stage); font-size: var(--gs-text-title); font-style: italic; font-weight: var(--gs-weight-bold); line-height: 1; letter-spacing: .02em; }
 .card-attribute { display: inline-flex; align-items: center; gap: var(--gs-space-2); color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
@@ -780,16 +850,18 @@ function openRelation(item) {
 /* Sections */
 .card-detail-section { display: grid; gap: var(--gs-space-5); min-width: 0; }
 .skill-movie-layout { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); align-items: start; gap: var(--gs-space-5) var(--gs-space-7); }
+.skill-movie-aside { display: grid; align-content: start; gap: var(--gs-space-5); min-width: 0; }
 .skill-movie-facts { display: grid; gap: var(--gs-space-3); margin: 0; }
-.skill-movie-facts div { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: var(--gs-space-3); padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-line); }
-.skill-movie-facts dt { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.skill-movie-facts dd { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); overflow-wrap: anywhere; }
-.skill-movie-note { margin: var(--gs-space-3) 0 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.skill-movie-facts div { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); align-items: baseline; gap: var(--gs-space-3); padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-line); }
+.skill-movie-facts dt { color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
+.skill-movie-facts dd { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.5; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.skill-movie-note { margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-ui); line-height: 1.65; }
 .card-skill-movie { container-type: inline-size; }
 @container (max-width: 820px) {
-  .skill-movie-layout { grid-template-columns: minmax(0, 560px); gap: var(--gs-space-3); }
-  .skill-movie-facts { display: flex; flex-wrap: wrap; gap: var(--gs-space-1) var(--gs-space-4); }
-  .skill-movie-facts div { display: flex; gap: var(--gs-space-2); padding: 0; border: 0; }
+  .skill-movie-layout { grid-template-columns: minmax(0, 560px); gap: var(--gs-space-4); }
+  .skill-movie-aside { gap: var(--gs-space-3); }
+  .skill-movie-facts { display: flex; flex-wrap: wrap; gap: var(--gs-space-2) var(--gs-space-5); }
+  .skill-movie-facts div { display: flex; align-items: baseline; gap: var(--gs-space-2); padding: 0; border: 0; }
 }
 .card-detail-section h4 { margin: 0; padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); font-size: var(--gs-text-section); font-weight: var(--gs-weight-bold); }
 .release-series-cards { display: flex; flex-wrap: wrap; gap: var(--gs-space-3); padding-bottom: var(--gs-space-2); }
@@ -817,12 +889,14 @@ function openRelation(item) {
 .skill-row strong { font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); line-height: 1.4; overflow-wrap: anywhere; }
 .skill-row p { margin: 0; color: var(--gs-ink-2); line-height: 1.7; overflow-wrap: anywhere; }
 .skill-heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--gs-space-4); min-width: 0; }
-.skill-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gs-space-1) var(--gs-space-3); min-width: 0; }
+.skill-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-1) var(--gs-space-3); min-width: 0; }
+.skill-icon { display: block; flex: none; width: 18px; height: 18px; object-fit: contain; }
 /* The kind sits above its name as a small eyebrow, so the name itself is never prefixed. */
 .skill-kind { flex-basis: 100%; color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); line-height: 1.5; }
-/* The game's own skill-category colour, kept as a small semantic mark. */
+/* The game's own skill-category colour, kept as a small semantic mark when no sprite icon is shown. */
 .skill-category { display: inline-flex; align-items: center; gap: var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); }
 .skill-category::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--skill-category-color, var(--gs-mint)); }
+.skill-category.has-icon::before { display: none; }
 .skill-level-stepper { display: inline-flex; flex: none; align-items: center; }
 .skill-level-stepper button { display: grid; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); cursor: pointer; }
 .skill-level-stepper button:disabled { color: var(--gs-ink-3); opacity: .4; cursor: default; }
@@ -873,40 +947,40 @@ button.costume-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-
 
 /* Card lines, voices and stories */
 .reflowed-text { display: none; }
-.card-text-block { display: grid; gap: var(--gs-space-3); padding: var(--gs-space-4) 0; border-bottom: 1px solid var(--gs-line); }
-.card-text-block:first-of-type { padding-top: 0; }
-.card-text-block > strong, .card-text-heading strong { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
-.card-text-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs-space-4); }
-.card-text-voice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3); min-width: 0; }
-.card-text-voice audio { width: min(300px, 32vw); height: 32px; }
-.card-text-block p { max-width: 44em; letter-spacing: .02em; text-wrap: pretty; line-break: strict; margin: 0; padding-left: var(--gs-space-5); border-left: 2px solid var(--gs-mint); white-space: pre-wrap; line-height: 1.85; }
 .voice-list, .scenario-link-list { display: grid; }
 .voice-list { gap: 0; }
-/* One voice, one row: copy on the left, a quiet play control and the preview on the right. */
-.voice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: var(--gs-space-4); padding: var(--gs-space-4) 0; border-bottom: 1px solid var(--gs-line); transition: background-color var(--gs-motion-sheet) var(--gs-ease-out), box-shadow var(--gs-motion-sheet) var(--gs-ease-out), padding-left var(--gs-motion-sheet) var(--gs-ease-out); }
-.voice-row > .archive-voice, .voice-row > .voice-preview-btn { align-self: center; }
+/* Unified voice rail across card text, home touch lines and voiced operational lines: copy left, single play button right. */
+.voice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-4); padding: var(--gs-space-4) 0; border-bottom: 1px solid var(--gs-line); transition: background-color var(--gs-motion-sheet) var(--gs-ease-out), box-shadow var(--gs-motion-sheet) var(--gs-ease-out), padding-left var(--gs-motion-sheet) var(--gs-ease-out); }
+.voice-row:first-child { padding-top: 0; }
+.voice-row > .archive-voice { justify-self: end; }
 .voice-row.is-focused { padding-left: var(--gs-space-4); background: var(--gs-selected-bg); box-shadow: inset 3px 0 0 var(--gs-selected-line); }
 .voice-row > span { color: var(--gs-ink-3); font-size: var(--gs-text-meta); overflow-wrap: anywhere; }
-.voice-row audio { width: 100%; height: 32px; }
 .voice-copy { min-width: 0; }
-.voice-copy strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
+.voice-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2) var(--gs-space-3); }
+.voice-row-head strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
+.card-text-row .voice-row-head strong { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .voice-copy p { max-width: 44em; letter-spacing: .02em; text-wrap: pretty; line-break: strict; margin: var(--gs-space-2) 0 0; white-space: pre-wrap; color: var(--gs-ink-2); line-height: 1.8; }
-.voice-label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3); }
-.voice-label small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.voice-label small.source-curated { color: var(--gs-mint-ink); }
-.voice-preview-btn, .scenario-link-btn { cursor: pointer; }
-/* The stage preview is a 44px icon beside the play control, like the 通信 and episode rows: no box on the row rule. */
-.voice-preview-btn { display: inline-grid; flex: none; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); }
+.voice-copy p.card-line-quote { padding-left: var(--gs-space-5); border-left: 2px solid var(--gs-mint); color: var(--gs-ink); line-height: 1.85; }
+.voice-preview-inline, .scenario-link-btn { cursor: pointer; }
+/* Inline Spine preview trigger beside the line title keeps the right-hand play column straight down the page. */
+.voice-preview-inline { display: inline-flex; align-items: center; gap: var(--gs-space-1); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-btn-surface-bg); color: var(--gs-ink-2); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); }
+.voice-chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--gs-space-3); }
+.voice-chip { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-3); min-width: 0; min-height: var(--gs-control-touch); padding: var(--gs-space-2) var(--gs-space-3) var(--gs-space-2) var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); }
+.voice-chip-label { min-width: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); overflow-wrap: anywhere; }
 .scenario-link-list { gap: 0; }
-.scenario-link-btn { display: grid; gap: var(--gs-space-1); min-height: var(--gs-control-touch); margin-inline: calc(-1 * var(--gs-space-2)); padding: var(--gs-space-3) var(--gs-space-2); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: none; text-align: left; font-size: var(--gs-text-body); }
+.scenario-link-btn { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-3); min-height: var(--gs-control-touch); margin-inline: calc(-1 * var(--gs-space-2)); padding: var(--gs-space-3) var(--gs-space-2); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: none; text-align: left; font-size: var(--gs-text-body); }
 .scenario-link-btn:disabled { color: var(--gs-ink-3); cursor: default; }
-.scenario-link-btn span { font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
-.scenario-link-btn small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-@media (hover: hover) {
+.scenario-icon { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink-2); }
+.scenario-copy { display: grid; gap: var(--gs-space-1); min-width: 0; }
+.scenario-title { color: var(--gs-ink); font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
+.scenario-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.scenario-go { display: inline-flex; align-items: center; gap: var(--gs-space-1); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) {
   .limitbreak-item-open:hover { background: var(--gs-btn-primary-hover-bg); box-shadow: 0 2px 8px rgb(19 33 58 / 10%); }
   .limitbreak-item-open:hover > svg { color: var(--gs-ink); }
-  .voice-preview-btn:hover { background: var(--gs-current-bg-inset); color: var(--gs-ink); }
+  .voice-preview-inline:hover { background: var(--gs-hover); color: var(--gs-ink); }
   .scenario-link-btn:hover:not(:disabled) { background: var(--gs-hover); }
+  .scenario-link-btn:hover:not(:disabled) .scenario-go { color: var(--gs-ink); }
 }
 
 /* Maintainer asset checklist inside the sources disclosure */
@@ -929,9 +1003,8 @@ button.costume-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-
   .is-pair .card-stage-art { flex: 0 0 84%; scroll-snap-align: start; }
   .is-single .card-stage-rail { max-width: 420px; }
   .card-stage-controls, .is-single .card-stage-controls { justify-content: start; }
-  .voice-row { grid-template-columns: auto minmax(0, 1fr); gap: var(--gs-space-2) var(--gs-space-3); }
-  .voice-row > .voice-preview-btn { justify-self: start; }
-  .voice-row > .voice-copy, .voice-row > span:first-child { grid-column: 1 / -1; }
+  .voice-row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--gs-space-3); }
+  .voice-chip-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @container card-detail (max-width: 520px) {
   .costume-matrix-head, .costume-row { grid-template-columns: 44px minmax(0, 1fr) 56px 56px 18px; gap: var(--gs-space-3); }
@@ -944,8 +1017,7 @@ button.costume-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-
   .card-identity h3 { font-size: var(--gs-text-section); }
   .authored-text { display: none; }
   .reflowed-text { display: inline; }
-  .card-tabs button { min-height: var(--gs-control-touch); }
-  .card-text-voice, .card-text-voice audio { width: 100%; }
+  .card-tabs button, .card-stage-external { min-height: var(--gs-control-touch); }
   .asset-status-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .card-stage-frame > svg { transition: none; } }

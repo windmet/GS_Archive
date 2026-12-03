@@ -16,7 +16,7 @@
     </ArchiveMediaTransport>
     <!-- Unit_serif: the mix leaves one line silent; the game plays the deck center card's take there. -->
     <div v-if="songCenterLine && centerLineAvailable" class="center-line-slot">
-      <label><span>Center 台词</span><select v-model="centerLineSelection" aria-label="Center 台词音轨"><option :value="ONESHOT_CENTER">原曲演唱位 1 · {{ defaultCenterName || '未收录' }}</option><option v-for="entry in songCenterLine.idols" :key="entry.id" :value="entry.id">{{ entry.displayName }}</option><option :value="ONESHOT_OFF">关闭 · 保留原曲留白</option></select></label>
+      <GsFilterMenu v-model="centerLineSelection" variant="row" label="Center 台词" :options="centerLineOptions" :neutral="ONESHOT_CENTER" />
       <p class="song-block-note">{{ centerLineTimes }} 原曲在此留白，游戏播放编成 Center 卡偶像的台词；这里可任选 {{ songCenterLine.idols.length }} 人试听。</p>
     </div>
     <p v-if="clockSnapshot.phase === 'waiting'" class="song-block-note" role="status">正在缓冲音频…</p>
@@ -31,6 +31,7 @@ import { PlayerPreferencesRepository } from '../../core/story-runtime/PlayerPref
 const masterVolume = new PlayerPreferencesRepository().load().volumes.master
 import ArchiveMediaTransport from './ArchiveMediaTransport.vue'
 import ArchiveSongBalance from './ArchiveSongBalance.vue'
+import GsFilterMenu from '../gs/GsFilterMenu.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import { createMediaElementClock } from '../../utils/mediaElementClock.js'
@@ -54,6 +55,14 @@ centerLine.setVolume(masterVolume)
 const centerLineSelection = centerLine.selection
 const centerLineAvailable = centerLine.available
 const defaultCenterName = computed(() => songCenterLine.value?.idols.find(entry => entry.id === songCenterLine.value.defaultIdolCode)?.displayName || '')
+const centerLineOptions = computed(() => {
+  if (!songCenterLine.value) return []
+  return [
+    { value: ONESHOT_CENTER, label: `原曲演唱位 1 · ${defaultCenterName.value || '未收录'}` },
+    ...songCenterLine.value.idols.map(entry => ({ value: entry.id, label: entry.displayName })),
+    { value: ONESHOT_OFF, label: '关闭 · 保留原曲留白' },
+  ]
+})
 const centerLineTimes = computed(() => centerLine.triggers.value.map(trigger => {
   const seconds = Math.floor(trigger.time_ms / 1000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -103,8 +112,7 @@ watch(() => props.track, () => { audioError.value = '' })
 .single-song-now span { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .single-song-now strong { color: var(--gs-ink); font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
 .center-line-slot { display: grid; gap: var(--gs-space-2); margin-top: var(--gs-space-3); }
-.center-line-slot label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--gs-space-3); color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
-.center-line-slot select { min-width: 0; min-height: var(--gs-control-touch); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-field); background: var(--gs-surface); color: var(--gs-ink); font: inherit; }
+.center-line-slot :deep(.gs-filter-trigger) { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--gs-space-4); }
 .single-song-player .center-line-slot .song-block-note { margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
 .single-song-error { margin: var(--gs-space-3) 0 0; color: var(--gs-critical); font-size: var(--gs-text-ui); }
 .song-block-heading { display: flex; gap: var(--gs-space-3); align-items: center; }

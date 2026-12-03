@@ -7,10 +7,18 @@ export const priorityRank = { critical: 0, near: 1, deferred: 2 }
 export function createStoryAssetPriority(scenario, entry = {}, nearSteps = 3) {
   const window = resolveStoryPlaybackWindow(scenario, entry)
   const nearIndices = []
-  for (let index = window.entryIndex; index < window.endIndex && nearIndices.length < nearSteps; index++) {
-    const step = scenario.steps[index]
-    if (step?.type === 'choice' || step?.flow?.advance === 'choice') break
-    nearIndices.push(index + 1)
+  if (window.introIndex != null && window.entryIndex === window.introIndex) {
+    for (let index = window.startIndex; index <= window.endIndex && nearIndices.length < nearSteps; index++) {
+      nearIndices.push(index)
+      const step = scenario.steps[index]
+      if (step?.type === 'choice' || step?.flow?.advance === 'choice') break
+    }
+  } else {
+    for (let index = window.entryIndex; index < window.endIndex && nearIndices.length < nearSteps; index++) {
+      const step = scenario.steps[index]
+      if (step?.type === 'choice' || step?.flow?.advance === 'choice') break
+      nearIndices.push(index + 1)
+    }
   }
   return { ...window, nearIndices, communicationIndices: scenario.steps.flatMap((step, stepIndex) =>
     resolveStoryPresentation({ step, stepIndex, steps: scenario.steps, scenarioId: scenario.scenario_id }).needsStage ? [] : [stepIndex]) }

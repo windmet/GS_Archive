@@ -18,6 +18,7 @@
 .domain-tools { display:flex; flex-wrap:wrap; gap:var(--gs-space-4); margin-bottom:var(--gs-space-5); }
 .domain-tools label { display:grid; flex:1; gap:var(--gs-space-2); min-width:140px; color:var(--gs-ink-3); font-size:var(--gs-text-ui); }
 .domain-tools input,.domain-tools select,.domain-table-controls select { width:100%; padding:var(--gs-space-3) var(--gs-space-4); border:1px solid var(--gs-line); border-radius:var(--gs-radius-field); background:var(--gs-surface); color:var(--gs-ink); }
+.domain-tools select,.domain-table-controls select { height:var(--gs-control-normal); padding:0 var(--gs-space-4); }
 .domain-count { margin:0 0 var(--gs-space-4); color:var(--gs-ink-3); font-size:var(--gs-text-ui); }
 
 .domain-list { display:grid; gap:1px; }
@@ -67,7 +68,7 @@
   .domain-intro { font-size:var(--gs-text-ui); }
   .domain-meta>div { grid-template-columns:80px minmax(0,1fr); gap:var(--gs-space-3); }
   .domain-table-controls { font-size:var(--gs-text-meta); }
-  .domain-table-controls select { max-width:140px; }
+  .domain-table-controls select { height:var(--gs-control-touch); max-width:140px; }
   .domain-list { max-height:310px; overflow:auto; overscroll-behavior:contain; }
   .domain-list>button { padding:var(--gs-space-3); }
   .domain-detail { scroll-margin-top:var(--gs-space-4); }

@@ -47,6 +47,7 @@ export const ARCHIVE_SECTION_GROUPS = Object.freeze([
 // card_scenarios are the same 342 calls as 通信 › 电话通信, so they carry that name.
 export const STORY_KINDS = Object.freeze({
   // The unit prequels are the game's 第零话 (Episode Zero); the alias is shown on their landing and found by search.
+  seasonal_campaign: Object.freeze({ label: '季节企划' }),
   unit_story: Object.freeze({ label: '组合前传', alias: '第零话' }),
   idol_story: Object.freeze({ label: '个人剧情' }),
   work: Object.freeze({ label: '工作剧情', shortLabel: '工作' }),

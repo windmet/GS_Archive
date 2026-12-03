@@ -46,20 +46,16 @@
         <label
           v-if="mode !== 'random'"
           class="unlock-toggle"
-          title="原游戏开放条件：仅记录原游戏中的开放条件，不影响资料馆内已收录内容的浏览与播放。"
         >
           <span>显示开放条件</span>
           <GsSwitch v-model="showUnlockConditions" aria-label="显示开放条件" />
         </label>
       </div>
+      <p v-if="mode !== 'random' && showUnlockConditions" class="unlock-helper">原游戏开放条件仅作资料记录，不影响资料馆内已收录内容的浏览与播放。</p>
 
       <aside v-if="mode === 'random'" class="random-explainer">
-        <strong>随机话题：偶像在聊天里随机聊起的日常小话题</strong>
-        <p>游戏里打开聊天时，偶像会先说一句随机的开场语，再从下面的话题中抽一个聊。能不能抽到，取决于每个话题标注的时段和「再登场间隔」。这里收录了全部 {{ randomIntroCount }} 句开场语和 {{ randomTopicCount }} 个话题，分 {{ randomBundles.length }} 组列出；它们之间没有剧情先后。</p>
-        <ul>
-          <li>点话题右侧的 <Play :size="12" fill="currentColor" aria-hidden="true" />：只看这一个话题。</li>
-          <li>点组名右侧的 <Play :size="12" fill="currentColor" aria-hidden="true" />：把这一组按脚本顺序连着看。游戏里不会这样连续出现。</li>
-        </ul>
+        <strong>随机话题：按官方「开场语 → 话题」结构收录</strong>
+        <p>共收录 {{ randomIntroCount }} 句开场语与 {{ randomTopicCount }} 个话题。点「随机组合播放」或下方任一话题都会先播 1 句按时段匹配的开场语再进入正文；底部可展开单独查看全部开场语。</p>
       </aside>
 
       <div v-if="mode !== 'random'" class="conversation-list">
@@ -76,7 +72,17 @@
             <MessageSquareText v-else :size="19" />
           </span>
           <div class="conversation-copy">
-            <small v-if="formatDate(bundle.releaseAt)">{{ formatDate(bundle.releaseAt) }}</small>
+            <template v-if="callTitle(bundle)">
+              <!-- Calls have reading documents and translations: title and first line read in Chinese. -->
+              <!-- The call title comes from card data, translated with the card lines. -->
+              <h4 class="call-title" :lang="callTitleText(bundle).lang" :class="{ 'is-pending': callTitleText(bundle).pending }">{{ callTitleText(bundle).text }}</h4>
+              <StoryLineText v-slot="line" :entry="callDocumentId(bundle)" :load-document="loadReadingDocument" :source="bundle.title">
+                <p class="call-line" :lang="line.locale" :class="{ 'is-pending': line.pending }"><template v-for="(part, index) in projectCommunicationInlineContent(line.text)" :key="`${part.type}:${index}`"><span v-if="part.type === 'text'">{{ part.text }}</span><img v-else class="inline-emoji" :src="getEmojiUrl(part.id)" :alt="part.alt" /></template></p>
+              </StoryLineText>
+            </template>
+            <h4 v-else :lang="chatText(bundle.title).lang" :class="{ 'is-pending': chatText(bundle.title).pending }"><template v-for="(part, index) in projectCommunicationInlineContent(chatText(bundle.title).text /* projectCommunicationInlineContent(bundle.title) */)" :key="`${part.type}:${index}`"><span v-if="part.type === 'text'">{{ part.text }}</span><img v-else class="inline-emoji" :src="getEmojiUrl(part.id)" :alt="part.alt" /></template></h4>
+            <small v-if="formatDate(bundle.releaseAt)" class="conversation-date">{{ formatDate(bundle.releaseAt) }}</small>
+            <p v-if="bundle.guests?.length" class="call-guests"><span class="call-guest-faces" aria-hidden="true"><ArchiveIdolAvatar v-for="code in bundle.guests" :key="code" :idol-code="code" :size="22" :ring-width="0" :gap="0" decorative /></span>{{ guestNames(bundle) }} 也在通话中</p>
             <div v-if="showUnlockConditions && consolidatedUnlocks(bundle).length" class="unlock-list">
               <template v-for="unlock in consolidatedUnlocks(bundle)" :key="unlock.id">
                 <button v-if="isRelatedUnlock(unlock)" class="related" type="button" :title="unlockTitle(unlock)" @click="openUnlock(unlock)">
@@ -87,16 +93,6 @@
                 <span v-else class="unlock-condition" :title="unlockTitle(unlock)"><Unlock :size="13" aria-hidden="true" /><span>{{ unlockText(unlock) }}</span></span>
               </template>
             </div>
-            <template v-if="callTitle(bundle)">
-              <!-- Calls have reading documents and translations: title and first line read in Chinese. -->
-              <!-- The call title comes from card data, translated with the card lines. -->
-              <h4 class="call-title" :lang="callTitleText(bundle).lang" :class="{ 'is-pending': callTitleText(bundle).pending }">{{ callTitleText(bundle).text }}</h4>
-              <StoryLineText v-slot="line" :entry="callDocumentId(bundle)" :load-document="loadReadingDocument" :source="bundle.title">
-                <p class="call-line" :lang="line.locale" :class="{ 'is-pending': line.pending }"><template v-for="(part, index) in projectCommunicationInlineContent(line.text)" :key="`${part.type}:${index}`"><span v-if="part.type === 'text'">{{ part.text }}</span><img v-else class="inline-emoji" :src="getEmojiUrl(part.id)" :alt="part.alt" /></template></p>
-              </StoryLineText>
-            </template>
-            <h4 v-else :lang="chatText(bundle.title).lang" :class="{ 'is-pending': chatText(bundle.title).pending }"><template v-for="(part, index) in projectCommunicationInlineContent(chatText(bundle.title).text /* projectCommunicationInlineContent(bundle.title) */)" :key="`${part.type}:${index}`"><span v-if="part.type === 'text'">{{ part.text }}</span><img v-else class="inline-emoji" :src="getEmojiUrl(part.id)" :alt="part.alt" /></template></h4>
-            <p v-if="bundle.guests?.length" class="call-guests"><span class="call-guest-faces" aria-hidden="true"><ArchiveIdolAvatar v-for="code in bundle.guests" :key="code" :idol-code="code" :size="22" :ring-width="0" :gap="0" decorative /></span>{{ guestNames(bundle) }} 也在通话中</p>
           </div>
           <div v-if="!bundle.exists" class="conversation-meta"><span>暂未收录</span></div>
           <button
@@ -106,8 +102,8 @@
             :title="bundlePlayAriaLabel(bundle)"
             @click="emit('play', bundle.file)"
           >
-            <Play v-if="bundle.exists" :size="17" fill="currentColor" />
-            <FileWarning v-else :size="17" />
+            <Play v-if="bundle.exists" :size="14" fill="currentColor" />
+            <FileWarning v-else :size="16" />
           </button>
         </article>
       </div>
@@ -116,14 +112,23 @@
         <article v-for="bundle in randomBundles" :key="bundle.id" class="random-bundle">
           <header>
             <div><small>话题组 · {{ bundle.topics.length }} 个话题</small><h4 :lang="chatText(bundle.title).lang"><template v-for="(part, index) in projectCommunicationInlineContent(chatText(bundle.title).text)" :key="`${part.type}:${index}`"><span v-if="part.type === 'text'">{{ part.text }}</span><img v-else class="inline-emoji" :src="getEmojiUrl(part.id)" :alt="part.alt" /></template></h4></div>
-            <button :disabled="!bundle.exists" aria-label="按脚本顺序连着看这一组" title="按脚本顺序连着看这一组" @click="emit('play', bundle.file)"><Play :size="17" fill="currentColor" /></button>
+            <button
+              type="button"
+              class="random-combo-action"
+              :disabled="!bundle.exists || !playableTopics(bundle).length"
+              title="按官服结构随机抽取 1 句开场语与 1 个话题组合播放"
+              @click="playRandomCombo(bundle)"
+            >
+              <Shuffle :size="15" aria-hidden="true" />
+              <span>随机组合播放</span>
+            </button>
           </header>
           <div class="topic-grid">
             <button
               v-for="(topic, index) in bundle.topics"
               :key="topic.id"
               :disabled="!topic.presentation"
-              :title="topic.presentation ? '只看这一个话题' : '这个话题的起止位置未能确定，暂时无法单独播放'"
+              :title="topic.presentation ? '自动搭配 1 句开场语并播放此话题' : '这个话题的起止位置未能确定，暂时无法单独播放'"
               @click="playRandomTopic(bundle, topic)"
             >
               <span>{{ String(index + 1).padStart(2, '0') }}</span>
@@ -135,11 +140,34 @@
               <FileWarning v-else :size="15" />
             </button>
           </div>
+          <details v-if="bundleIntros(bundle).length" class="intro-disclosure">
+            <summary>
+              <span>全部开场语</span>
+              <small>{{ bundleIntros(bundle).length }} 句 · 点击可单句查看播放</small>
+            </summary>
+            <div class="intro-list">
+              <button
+                v-for="(intro, index) in bundleIntros(bundle)"
+                :key="intro.id"
+                type="button"
+                class="intro-item"
+                :disabled="!intro.startStep"
+                @click="playRandomIntro(bundle, intro)"
+              >
+                <span class="intro-index">{{ String(index + 1).padStart(2, '0') }}</span>
+                <span class="intro-copy">
+                  <strong :lang="introDisplay(intro).lang">{{ introDisplay(intro).text }}</strong>
+                  <small>{{ timeWindow(intro) }}</small>
+                </span>
+                <Play v-if="intro.startStep" :size="14" fill="currentColor" aria-hidden="true" />
+                <FileWarning v-else :size="14" aria-hidden="true" />
+              </button>
+            </div>
+          </details>
         </article>
       </div>
 
       <p v-if="!contentCount" class="empty-state">当前分类没有可展示记录。</p>
-      <ArchiveTechnicalDetails :key="`${mode}:${selectedIdol}:${selectedUnit}`" :evidence="{ bundles, randomBundles: mode === 'random' ? randomBundles : [], sourceTables: mode === 'random' ? [104, 105] : undefined, randomIntros: mode === 'random' ? idolData?.view?.randomIntros || [] : [], sourceEvidence: mode === 'unit' ? unitData?.view?.sourceEvidence : idolData?.view?.sourceEvidence }" />
     </main>
     </div>
     </div>
@@ -151,8 +179,7 @@ import { archiveLineText, archiveNamedText, loadArchiveNames } from './useArchiv
 import { presentMissionText } from '../../presentation/missionText.js'
 import { uiLocale } from '../../localization/ui/UiLocaleStore.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
-import { computed, ref, watch } from 'vue'
-import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import {archiveCardFullTitle} from './useArchiveCardTitle.js'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import GsSwitch from '../gs/GsSwitch.vue'
@@ -340,13 +367,110 @@ function bundlePlayAriaLabel(bundle) {
   const displayTitle = title ? `：${title}` : ''
   return bundle.exists ? `播放通信${displayTitle}` : `本地脚本缺失${displayTitle}`
 }
+const randomIntroIndexCache = { promise: null, byId: null }
+function loadRandomIntroIndex() {
+  if (randomIntroIndexCache.byId) return Promise.resolve(randomIntroIndexCache.byId)
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return Promise.resolve(null)
+  if (!randomIntroIndexCache.promise) {
+    randomIntroIndexCache.promise = fetch('/data/masterdata/random_talk_presentation_index.json')
+      .then(response => response.ok ? response.json() : null)
+      .then(payload => {
+        randomIntroIndexCache.byId = payload?.by_intro_id || null
+        return randomIntroIndexCache.byId
+      })
+      .catch(() => null)
+  }
+  return randomIntroIndexCache.promise
+}
+const randomIntroById = shallowRef(randomIntroIndexCache.byId)
+watch(() => props.mode, mode => {
+  if (mode !== 'random' || randomIntroById.value) return
+  void loadRandomIntroIndex().then(map => {
+    if (map) randomIntroById.value = map
+  })
+}, { immediate: true })
+
 function kindLabel(kind) { return kind === 'unit_talk' ? '组合聊天' : kind === 'idol_phone' ? '电话' : '偶像聊天' }
-function playRandomTopic(bundle, topic) {
-  if (!topic.presentation) return
+function playableTopics(bundle) {
+  return (bundle?.topics || []).filter(topic => Boolean(topic?.presentation?.start_step))
+}
+function bundleIntros(bundle) {
+  const roomIds = new Set((bundle?.topics || []).map(topic => Number(topic.talk_room_id)).filter(Boolean))
+  const byId = randomIntroById.value || {}
+  return (props.idolData?.view?.randomIntros || [])
+    .filter(intro => !roomIds.size || roomIds.has(Number(intro.talk_room_id)))
+    .map(intro => {
+      const presentation = byId[String(intro.id)] || null
+      return {
+        ...intro,
+        compiledFile: presentation?.compiled_file || bundle?.file || '',
+        startStep: Number(presentation?.start_step || 0),
+        endStep: Number(presentation?.end_step || 0),
+        title: presentation?.title || '',
+      }
+    })
+    .sort((left, right) => Number(left.intro_id || 0) - Number(right.intro_id || 0))
+}
+function parseTimeMinutes(value) {
+  const match = String(value || '').match(/^(\d{1,2}):(\d{2})/)
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null
+}
+function currentJstMinutes() {
+  const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Tokyo' }).formatToParts(new Date())
+  const hour = Number(parts.find(part => part.type === 'hour')?.value || 0) % 24
+  const minute = Number(parts.find(part => part.type === 'minute')?.value || 0)
+  return hour * 60 + minute
+}
+function introMatchesTime(intro, minutes) {
+  const start = parseTimeMinutes(intro.open_time)
+  const end = parseTimeMinutes(intro.close_time)
+  if (start === null || end === null || (start === 0 && end === 0)) return true
+  return end > start ? (minutes >= start && minutes < end) : (minutes >= start || minutes < end)
+}
+async function ensureBundleIntroStep(bundle) {
+  if (!randomIntroById.value) {
+    const loaded = await loadRandomIntroIndex()
+    if (loaded) randomIntroById.value = loaded
+  }
+  const intros = bundleIntros(bundle).filter(intro => intro.startStep > 0)
+  if (!intros.length) return 0
+  const nowMinutes = currentJstMinutes()
+  const timed = intros.filter(intro => introMatchesTime(intro, nowMinutes))
+  const pool = timed.length ? timed : intros
+  const picked = pool[Math.floor(Math.random() * pool.length)]
+  return picked?.startStep || 0
+}
+function introDisplay(intro) {
+  if (!intro?.title) return { text: `开场语 ${intro.intro_id || ''}`.trim(), lang: 'zh-CN' }
+  let result = chatText(intro.title)
+  if (result?.lang === 'ja' && intro.title.includes(' ')) {
+    const newlineVariant = chatText(intro.title.replace(/ /g, '\n'))
+    if (newlineVariant?.lang && newlineVariant.lang !== 'ja') result = newlineVariant
+  }
+  return { ...result, text: presentProducerAddressingText(result?.text || intro.title, result?.lang || 'ja') }
+}
+async function playRandomTopic(bundle, topic) {
+  if (!topic?.presentation) return
+  const introStep = await ensureBundleIntroStep(bundle)
   emit('play-random-topic', {
     file: bundle.file,
     startStep: topic.presentation.start_step,
     endStep: topic.presentation.end_step,
+    ...(introStep > 0 ? { introStep } : {}),
+  })
+}
+async function playRandomCombo(bundle) {
+  const candidates = playableTopics(bundle)
+  if (!candidates.length) return
+  const picked = candidates[Math.floor(Math.random() * candidates.length)]
+  await playRandomTopic(bundle, picked)
+}
+function playRandomIntro(bundle, intro) {
+  if (!intro?.startStep) return
+  emit('play-random-topic', {
+    file: intro.compiledFile || bundle.file,
+    startStep: intro.startStep,
+    endStep: intro.endStep || intro.startStep,
   })
 }
 function formatDate(value) { return formatArchiveDate(value) }
@@ -378,7 +502,7 @@ function timeWindow(topic) {
 /* The room's status line: ordinary text with the game's emoji inline, at most three authored lines.
    Three lines are always reserved and the text sits on their bottom, so the picker below never
    moves when switching between a one-line and a three-line status. */
-.call-card-note { --note-line: 1.65; display: flex; flex-direction: column; justify-content: flex-end; height: calc(3em * var(--note-line)); margin: 0; overflow: hidden; color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: var(--note-line); }
+.call-card-note { --note-line: 1.6; display: flex; flex-direction: column; justify-content: flex-end; min-height: calc(2em * var(--note-line)); height: auto; margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: var(--note-line); }
 .call-card-note-text { display: block; white-space: pre-line; overflow-wrap: anywhere; }
 .call-card-note-text img { display: inline-block; width: 1.35em; height: 1.35em; margin-inline: .1em; vertical-align: -.32em; object-fit: contain; }
 .is-unit .call-card-note { color: var(--gs-chrome-ink); }
@@ -404,55 +528,71 @@ function timeWindow(topic) {
 .mobile-tabs button.active { border-color: var(--gs-selected-line); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
 .mobile-tabs small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-regular); }
 .mobile-content { box-sizing: border-box; max-width: var(--gs-content-width); margin: 0 auto; padding: var(--gs-space-6) var(--gs-space-7) calc(var(--gs-space-8) + var(--gs-safe-bottom)); }
-.content-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--gs-space-3); margin-bottom: var(--gs-space-3); }
+.content-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--gs-space-3); margin-bottom: var(--gs-space-2); }
 .content-heading .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .content-heading > strong { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
 .unlock-toggle { display: inline-flex; align-items: center; gap: var(--gs-space-3); color: var(--gs-ink-3); font-size: var(--gs-text-meta); cursor: pointer; user-select: none; }
+.unlock-helper { margin: 0 0 var(--gs-space-4); color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
 @container mobile-archive (max-width: 390px) {
   .unlock-toggle { margin-left: auto; }
 }
 .conversation-list, .random-list { border-top: 1px solid var(--gs-rule); }
 .conversation-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto var(--gs-control-touch); align-items: start; gap: var(--gs-space-4); padding: var(--gs-space-4) 0; border-bottom: 1px solid var(--gs-line); }
 .conversation-row.focused { background: var(--gs-current-bg-inset); }
-.conversation-type { display: grid; place-items: center; padding-top: 2px; color: var(--gs-ink-3); }
-.conversation-copy { display: grid; gap: var(--gs-space-2); min-width: 0; }
-.conversation-copy > small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
-.conversation-copy h4 { margin: 0; font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); line-height: 1.7; overflow-wrap: anywhere; }
+.conversation-type { display: grid; place-items: center; height: 22px; padding-top: 2px; color: var(--gs-ink-3); }
+.conversation-copy { display: grid; gap: var(--gs-space-1); min-width: 0; }
+.conversation-copy > small, .conversation-date { color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
+.conversation-copy h4 { margin: 0; font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); line-height: 1.6; overflow-wrap: anywhere; }
 .conversation-copy .is-pending { visibility: hidden; }
-.conversation-copy h4.call-title { font-weight: var(--gs-weight-semibold); line-height: 1.5; }
+.conversation-copy h4.call-title { font-weight: var(--gs-weight-semibold); line-height: 1.55; }
 .conversation-copy .call-line { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.6; overflow-wrap: anywhere; }
 .conversation-copy .call-line .inline-emoji,
 .conversation-copy h4 .inline-emoji, .random-bundle h4 .inline-emoji { display: inline-block; width: 1.5em; height: 1.5em; margin-inline: 2px; vertical-align: -.3em; object-fit: contain; }
-/* Opening conditions are a line of quiet text; only ones that lead somewhere are links. */
-.unlock-list { display: flex; flex-wrap: wrap; gap: var(--gs-space-1) var(--gs-space-4); min-width: 0; }
+/* Opening conditions sit quietly below the primary line; linked items keep the exact same rhythm. */
+.unlock-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-1) var(--gs-space-4); min-width: 0; margin-top: 2px; }
 .unlock-list:empty { display: none; }
 /* Others on the line: named beside their faces; the call stays its owner's. */
-.call-guests { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2); margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.6; }
+.call-guests { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2); margin: 2px 0 0; color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.6; }
 .call-guest-faces { display: inline-flex; }
 .call-guest-faces > * + * { margin-left: -6px; }
-.unlock-list button, .unlock-condition { display: inline-flex; align-items: center; gap: var(--gs-space-2); min-width: 0; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: var(--gs-text-meta); line-height: 1.6; text-align: left; }
-.unlock-list button { min-height: var(--gs-control-compact); color: var(--gs-mint-ink); cursor: pointer; }
+.unlock-list button, .unlock-condition { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; min-height: 24px; padding: 1px 0; border: 0; background: none; font: inherit; font-size: var(--gs-text-meta); line-height: 1.45; text-align: left; }
+.unlock-list button { color: var(--gs-mint-ink); cursor: pointer; }
 .unlock-condition { color: var(--gs-ink-3); }
 .unlock-list svg { flex: none; }
 .unlock-list button span, .unlock-condition span { min-width: 0; overflow-wrap: anywhere; }
 .conversation-meta { color: var(--gs-ink-3); font-size: var(--gs-text-meta); white-space: nowrap; }
-.conversation-play, .random-bundle header button { display: grid; flex: none; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: none; color: var(--gs-ink-2); cursor: pointer; }
-.conversation-play:disabled, .random-bundle header button:disabled { opacity: .35; cursor: default; }
+.conversation-play { position: relative; display: grid; flex: none; place-items: center; justify-self: end; box-sizing: border-box; width: var(--gs-control-normal); height: var(--gs-control-normal); padding: 0; border: 1px solid var(--gs-rule); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-mint-ink); cursor: pointer; transition: background var(--gs-motion-feedback), border-color var(--gs-motion-feedback); }
+.conversation-play::after { content: ""; position: absolute; top: 50%; left: 50%; width: var(--gs-control-touch); height: var(--gs-control-touch); transform: translate(-50%, -50%); }
+.conversation-play:not(:disabled) svg { margin-left: 1.5px; }
+@media (pointer: coarse) { .conversation-play { width: var(--gs-control-touch); height: var(--gs-control-touch); } }
+.conversation-play:disabled, .random-combo-action:disabled { opacity: .38; cursor: default; }
 .random-explainer { margin: 0 0 var(--gs-space-5); padding-left: var(--gs-space-4); border-left: 2px solid var(--gs-mint); }
 .random-explainer strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
 .random-explainer p { margin: var(--gs-space-2) 0 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.7; }
-.random-explainer ul { margin: var(--gs-space-2) 0 0; padding-left: 1.2em; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.7; }
-.random-explainer li svg { vertical-align: -1px; color: var(--gs-mint-ink); }
 .random-bundle { border-bottom: 1px solid var(--gs-line); }
-.random-bundle > header { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-4); padding: var(--gs-space-4) 0; }
-.random-bundle header > div { min-width: 0; }
+.random-bundle > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs-space-3) var(--gs-space-4); padding: var(--gs-space-4) 0; }
+.random-bundle header > div { flex: 1 1 240px; min-width: 0; }
 .random-bundle header small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .random-bundle h4 { margin: var(--gs-space-1) 0 0; font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); line-height: 1.6; overflow-wrap: anywhere; }
+.random-combo-action { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-rule); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; white-space: nowrap; }
 .topic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gs-space-7); padding-bottom: var(--gs-space-3); }
 .topic-grid > button { display: grid; grid-template-columns: 28px minmax(0, 1fr) 18px; align-items: center; gap: var(--gs-space-3); min-height: 56px; margin-inline: calc(-1 * var(--gs-space-2)); padding: var(--gs-space-3) var(--gs-space-2); border: 0; border-top: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.intro-disclosure { border-top: 1px solid var(--gs-line); }
+.intro-disclosure summary { display: flex; align-items: baseline; gap: var(--gs-space-3); min-height: var(--gs-control-normal); padding: var(--gs-space-3) 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
+.intro-disclosure summary small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
+.intro-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gs-space-7); padding-bottom: var(--gs-space-3); }
+.intro-item { display: grid; grid-template-columns: 24px minmax(0, 1fr) 16px; align-items: center; gap: var(--gs-space-3); min-height: var(--gs-control-touch); margin-inline: calc(-1 * var(--gs-space-2)); padding: var(--gs-space-2); border: 0; border-top: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.intro-item:disabled { color: var(--gs-ink-3); cursor: default; }
+.intro-index { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
+.intro-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.intro-copy strong { font-size: var(--gs-text-ui); font-weight: var(--gs-weight-regular); line-height: 1.5; overflow-wrap: anywhere; }
+.intro-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
+.intro-item > svg { color: var(--gs-ink-3); }
 @media (hover: hover) {
-  .conversation-play:hover:not(:disabled), .random-bundle header button:hover:not(:disabled) { background: var(--gs-hover); color: var(--gs-ink); }
+  .conversation-play:hover:not(:disabled) { border-color: var(--gs-mint); background: var(--gs-mint-wash); }
+  .random-combo-action:hover:not(:disabled), .intro-item:hover:not(:disabled) { background: var(--gs-hover); color: var(--gs-ink); }
   .topic-grid > button:hover:not(:disabled) { background: var(--gs-hover); }
+  .unlock-list button:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 .topic-grid > button:disabled { color: var(--gs-ink-3); cursor: default; }
 .topic-grid > button > span:first-child { align-self: start; color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-ui); font-variant-numeric: tabular-nums; }
@@ -464,7 +604,7 @@ function timeWindow(topic) {
 .mobile-archive :is(button, select, summary):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 .mobile-tabs button:focus-visible { outline-offset: calc(-1 * var(--gs-focus-ring)); }
 @container mobile-archive (max-width: 640px) {
-  .topic-grid { grid-template-columns: 1fr; }
+  .topic-grid, .intro-list { grid-template-columns: 1fr; }
   .conversation-row { grid-template-columns: 20px minmax(0, 1fr) var(--gs-control-touch); }
   .conversation-meta { grid-column: 2; }
 }
@@ -473,6 +613,5 @@ function timeWindow(topic) {
   .mobile-identity { top: var(--gs-space-5); }
   .mobile-tabs { padding: 0 var(--gs-space-3); }
   .mobile-content { padding: var(--gs-space-5) var(--gs-space-5) calc(var(--gs-space-7) + var(--gs-safe-bottom)); }
-  .unlock-list button { min-height: var(--gs-control-touch); }
 }
 </style>

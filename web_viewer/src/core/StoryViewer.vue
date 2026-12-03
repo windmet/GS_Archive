@@ -305,6 +305,7 @@ const props = defineProps({
   startStep: { type: Number, default: null },
   initialStep: { type: Number, default: null },
   endStep: { type: Number, default: null },
+  introStep: { type: Number, default: null },
   nextTarget: { type: Object, default: null },
   positionLabel: { type: String, default: '' },
   // The host formats episode labels; the player kernel does not know archive presentation.
@@ -707,8 +708,14 @@ watch([stageStep, communicationContext], ([step, presentation]) => {
   if (compiledData.value && presentation.needsStage) retainedStageStep.value = step
 }, { immediate: true, flush: 'sync' })
 
-const playableStepNumber = computed(() => Math.max(1, currentStepIndex.value - navigationStartIndex.value + 1))
-const playableStepTotal = computed(() => Math.max(0, navigationEndIndex.value - navigationStartIndex.value + 1))
+const playableStepNumber = computed(() => {
+  if (navigationIntroIndex.value !== null) {
+    if (currentStepIndex.value === navigationIntroIndex.value) return 1
+    return Math.max(1, currentStepIndex.value - navigationStartIndex.value + 2)
+  }
+  return Math.max(1, currentStepIndex.value - navigationStartIndex.value + 1)
+})
+const playableStepTotal = computed(() => Math.max(0, navigationEndIndex.value - navigationStartIndex.value + 1) + (navigationIntroIndex.value !== null ? 1 : 0))
 
 if (!voicePlayer) {
   voicePlayer = useVoicePlayer({
@@ -731,6 +738,7 @@ const {
   firstPlayableIndex,
   navigationStartIndex,
   navigationEndIndex,
+  navigationIntroIndex,
   currentEpisode,
   firstAvailableBg,
   langLabel,
@@ -755,6 +763,7 @@ const {
   startStep: START_STEP,
   initialStep: props.initialStep,
   endStep: END_STEP,
+  introStep: props.introStep,
   clearFadeAutoAdvance: () => clearFadeAutoAdvance(),
   ensureAudioCtx: _ensureAudioCtx,
   resetVoiceDedup: _resetVoiceDedup,

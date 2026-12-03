@@ -39,7 +39,7 @@ function cycleFocus(event) {
 }
 </script>
 <style scoped>
-.collection-quick-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgb(11 20 36 / 18%); display: flex; justify-content: flex-end; }
+.collection-quick-backdrop { position: fixed; inset: 0; z-index: 65; background: rgb(11 20 36 / 18%); display: flex; justify-content: flex-end; }
 .domain-page.collection-quick-dialog {
   --quick-safe-top: var(--gs-safe-top, env(safe-area-inset-top, 0px));
   --quick-safe-right: var(--gs-safe-right, env(safe-area-inset-right, 0px));

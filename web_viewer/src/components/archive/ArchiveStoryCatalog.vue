@@ -56,9 +56,11 @@
       <header class="story-head">
         <h2 class="shell-named">额外剧情</h2>
         <ul class="story-footprint" aria-label="额外剧情收录">
-          <li><b>{{ count(extraDomain?.meta?.officialCollectionCount) }}</b>部作品</li>
+          <li><b>{{ count(extraDomain?.meta?.officialCollectionCount) }}</b>部官方企划</li>
+          <li><b>{{ count(supplementaryExtraCards.length) }}</b>部补充特别篇</li>
           <li><b>{{ count(extraDomain?.meta?.logicalEntryCount) }}</b>章</li>
         </ul>
+        <p class="story-lede">集中收录主线与通常活动之外的官方特别篇章：包括 GROWING FES 卡池联动、1 周年纪念企划、元旦新年贺词、愚人节企划与 ProMi 线下活动后夜谈。</p>
       </header>
 
       <section class="story-section" aria-labelledby="extra-domain-heading">
@@ -66,26 +68,29 @@
           <h3 id="extra-domain-heading">官方 Extra Story</h3>
           <small>{{ officialExtraCards.length }} 部作品</small>
         </div>
-        <div class="story-rows">
-          <button
-            v-for="(card, index) in officialExtraCards"
-            :key="card.id"
-            class="story-row extra-row"
-            @click="browse('extra', card.masterId)"
-          >
-            <span class="story-row-thumb">
-              <img v-if="card.bannerUrl" :src="card.bannerUrl" alt=""
-                :loading="index < 3 ? 'eager' : 'lazy'"
-                :decoding="index < 3 ? 'auto' : 'async'"
-                :fetchpriority="index === 0 ? 'high' : 'auto'" />
-              <BookOpen v-else :size="20" aria-hidden="true" />
-            </span>
-            <span class="story-row-copy">
-              <strong>{{ card.title }}</strong>
-              <small>{{ extraMeta(card) }}</small>
-            </span>
-            <ChevronRight :size="18" aria-hidden="true" />
-          </button>
+        <div v-for="group in groupedOfficialExtraCards" :key="group.id" class="extra-group">
+          <h4 class="extra-group-title">{{ group.label }} <small>{{ group.cards.length }} 部</small></h4>
+          <div class="story-rows">
+            <button
+              v-for="card in group.cards"
+              :key="card.id"
+              class="story-row extra-row"
+              @click="browse('extra', card.masterId)"
+            >
+              <span class="story-row-thumb">
+                <img v-if="card.bannerUrl" :src="card.bannerUrl" alt=""
+                  :loading="group.id === 'fes' ? 'eager' : 'lazy'"
+                  :decoding="group.id === 'fes' ? 'auto' : 'async'" />
+                <BookOpen v-else :size="20" aria-hidden="true" />
+              </span>
+              <span class="story-row-copy">
+                <strong>{{ card.title }}</strong>
+                <p v-if="extraSummary(card)">{{ extraSummary(card) }}</p>
+                <small>{{ extraMeta(card) }}</small>
+              </span>
+              <ChevronRight :size="18" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </section>
 
@@ -94,7 +99,7 @@
           <h3 id="extra-supplementary-heading">其他特别剧情记录</h3>
           <small>{{ supplementaryExtraCards.length }} 部作品</small>
         </div>
-        <p class="story-note">以下特别剧情尚未在所核对的作品清单中确认分类，作为补充资料保留。</p>
+        <p class="story-note">以下特别剧情来自客户端游戏主数据（愚人节限定企划、线下活动联动），未列入站外百科的「Extra Story」总表，作为补充档案一并收录。</p>
         <div class="story-rows">
           <button
             v-for="card in supplementaryExtraCards"
@@ -108,7 +113,8 @@
             </span>
             <span class="story-row-copy">
               <strong>{{ card.title }}</strong>
-              <small>{{ extraMeta(card) }}</small>
+              <p v-if="extraSummary(card)">{{ extraSummary(card) }}</p>
+              <small>{{ extraCategoryLabel(card) }} · {{ extraMeta(card) }}</small>
             </span>
             <ChevronRight :size="18" aria-hidden="true" />
           </button>
@@ -261,11 +267,35 @@
         </div>
       </section>
 
-      <section class="story-section" aria-labelledby="quick-archives-title">
-        <div class="story-section-head"><h2 id="quick-archives-title">更多故事</h2></div>
-        <div class="story-rows gateway-rows">
-          <button v-for="gateway in secondaryGateways" :key="gateway.id" class="story-row no-thumb gateway-row" @click="openGateway(gateway)">
-            <span class="story-row-copy"><strong>{{ gateway.label }}</strong><small>{{ gatewayCount(gateway) }} {{ gateway.unit || '篇' }}<template v-if="storyGatewayNote(gateway, props)"> · {{ storyGatewayNote(gateway, props) }}</template></small></span>
+      <section class="story-section" aria-labelledby="idol-archives-title">
+        <div class="story-section-head">
+          <h2 id="idol-archives-title">偶像专属剧情</h2>
+          <small>个人、工作与生日</small>
+        </div>
+        <div class="story-rows gateway-rows gateway-rows-3">
+          <button v-for="gateway in idolGateways" :key="gateway.id" class="story-row no-thumb gateway-row" @click="openGateway(gateway)">
+            <span class="story-row-copy">
+              <strong>{{ gateway.label }}</strong>
+              <p v-if="gateway.summary">{{ gateway.summary }}</p>
+              <small>{{ gatewayCount(gateway) }} {{ gateway.unit || '篇' }}<template v-if="storyGatewayNote(gateway, props)"> · {{ storyGatewayNote(gateway, props) }}</template></small>
+            </span>
+            <ChevronRight :size="18" aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      <section class="story-section" aria-labelledby="special-archives-title">
+        <div class="story-section-head">
+          <h2 id="special-archives-title">节日与特别企划</h2>
+          <small>季节与限定篇章</small>
+        </div>
+        <div class="story-rows gateway-rows" :class="{ 'gateway-rows-2': specialGateways.length === 2 }">
+          <button v-for="gateway in specialGateways" :key="gateway.id" class="story-row no-thumb gateway-row" @click="openGateway(gateway)">
+            <span class="story-row-copy">
+              <strong>{{ gateway.label }}</strong>
+              <p v-if="gateway.summary">{{ gateway.summary }}</p>
+              <small>{{ gatewayCount(gateway) }} {{ gateway.unit || '篇' }}<template v-if="storyGatewayNote(gateway, props)"> · {{ storyGatewayNote(gateway, props) }}</template></small>
+            </span>
             <ChevronRight :size="18" aria-hidden="true" />
           </button>
         </div>
@@ -291,7 +321,6 @@
 
 
     </div>
-    <ArchiveTechnicalDetails :key="`${mode}:${domain}:${section}`" :evidence="mode === 'portal' ? { mainDomain, extraDomain, birthdayDomain } : { entries, filteredTotal }" />
   </section>
 </template>
 
@@ -299,10 +328,10 @@
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useStoryTitles } from './useReaderTitles.js'
 import {storyGateways,storyGatewayCount,storyGatewayNote} from '../../presentation/StoryGateways.js'
+import { EXTRA_STORY_GROUPS, extraStoryGuideFor } from '../../presentation/extraStoryGuide.js'
 import { EXTERNAL_STORY_RESOURCES_ENABLED } from '../../../shared/deploy/ExternalStoryResourcePolicy.js'
 import { computed, ref } from 'vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
-import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import { ArrowRight, BookOpen, Cake, ChevronRight, LayoutGrid, Search, X } from '@lucide/vue'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
@@ -383,6 +412,20 @@ const extraCards = computed(() => [...(props.extraDomain?.collections || [])]
   .sort((left, right) => left.releaseAt - right.releaseAt || left.masterId.localeCompare(right.masterId)))
 const officialExtraCards = computed(() => extraCards.value.filter(card => card.official))
 const supplementaryExtraCards = computed(() => extraCards.value.filter(card => !card.official))
+const groupedOfficialExtraCards = computed(() => {
+  const byGroup = new Map(EXTRA_STORY_GROUPS.map(group => [group.id, { ...group, cards: [] }]))
+  const fallback = []
+  for (const card of officialExtraCards.value) {
+    const bucket = byGroup.get(extraStoryGuideFor(card.masterId).group)
+    if (bucket) bucket.cards.push(card)
+    else fallback.push(card)
+  }
+  const groups = [...byGroup.values()].filter(group => group.cards.length)
+  if (fallback.length) groups.push({ id: 'other', label: '其他官方企划', cards: fallback })
+  return groups
+})
+function extraSummary(card) { return extraStoryGuideFor(card?.masterId).summary }
+function extraCategoryLabel(card) { return extraStoryGuideFor(card?.masterId).categoryLabel }
 const birthdayCards = computed(() => {
   const entries = new Map((props.birthdayDomain?.logicalEntries || []).map(entry => [entry.id, entry]))
   return (props.birthdayDomain?.collections || []).map(collection => ({
@@ -393,7 +436,12 @@ const birthdayCards = computed(() => {
       .length,
   }))
 })
-const secondaryGateways = storyGateways.filter(gateway => EXTERNAL_STORY_RESOURCES_ENABLED || gateway.action !== 'external-resources')
+const portalGateways = storyGateways.filter(gateway =>
+  !['event', 'unit_story'].includes(gateway.id) &&
+  (EXTERNAL_STORY_RESOURCES_ENABLED || gateway.action !== 'external-resources'),
+)
+const idolGateways = portalGateways.filter(gateway => ['idol_story', 'work', 'birthday'].includes(gateway.id))
+const specialGateways = portalGateways.filter(gateway => !['idol_story', 'work', 'birthday'].includes(gateway.id))
 const sectionLabel = computed(() => props.allEntries.find(entry => entry.domain === props.domain && entry.sectionId === props.section)?.sectionLabel || props.section)
 
 function browse(domain, section = '') { emit('browse', { domain, section }) }
@@ -448,14 +496,17 @@ function formatExtraDate(timestamp) {
 </script>
 
 <style scoped>
-.catalog-switcher { position: sticky; top: 0; z-index: 30; display: flex; justify-content: center; gap: 2px; padding: 0 var(--gs-space-5); border-bottom: 1px solid var(--gs-line); background: var(--gs-paper); }
+.catalog-switcher { position: sticky; top: 0; z-index: 6; display: flex; justify-content: center; gap: 2px; padding: 0 var(--gs-space-5); border-bottom: 1px solid var(--gs-line); background: var(--gs-paper); }
 .catalog-switcher button { display: inline-flex; align-items: center; justify-content: center; gap: var(--gs-space-3); min-width: 120px; min-height: var(--gs-control-touch); padding: 0 var(--gs-space-4); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--gs-ink-3); cursor: pointer; font: inherit; font-size: var(--gs-text-ui); }
 .catalog-switcher button.active { border-color: var(--gs-selected-line); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
 
 .story-footprint .inline-count { margin-inline: var(--gs-space-2); }
 .story-tile.placeholder .story-tile-copy strong { color: var(--gs-ink-3); }
-.extra-row { --thumb: 112px; }
-.extra-row .story-row-thumb { aspect-ratio: 1456 / 548; }
+.extra-row { --thumb: 152px; }
+.extra-row .story-row-thumb { aspect-ratio: 2 / 1; background: transparent; }
+.extra-group + .extra-group { margin-top: var(--gs-space-7); }
+.extra-group-title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gs-space-3); margin: var(--gs-space-4) 0 var(--gs-space-2); color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
+.extra-group-title small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
 .birthday-row, .gateway-row { --thumb: 40px; }
 .birthday-mark, .gateway-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gs-line); color: var(--gs-ink-2); }
 .gateway-icon { background: none; color: var(--gs-ink-2); }
@@ -500,8 +551,9 @@ function formatExtraDate(timestamp) {
 .unit-logos button:nth-child(8n) { border-right: 0; }
 .unit-logos img { width: 76%; height: 36px; object-fit: contain; }
 
-/* 更多故事: three columns of text rows. */
-.gateway-rows { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Portal gateways: 3-column row for idol stories, 2-column row for special campaigns. */
+.gateway-rows-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gateway-rows-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (hover: hover) {
   .event-four-item:hover strong, .main-start-action:hover { color: var(--gs-ink-2); }
   .unit-logos button:hover { background: var(--gs-paper-2); }
@@ -520,16 +572,19 @@ function formatExtraDate(timestamp) {
   .main-start { grid-column: 1 / -1; padding: var(--gs-space-3) 0 0; border-top: 1px solid var(--gs-line); border-left: 0; }
   .unit-grid { gap: var(--gs-space-5) var(--gs-space-4); }
   .event-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-5) var(--gs-space-4); }
-  .gateway-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gateway-rows, .gateway-rows-3, .gateway-rows-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container story-page (max-width: 560px) {
   /* Phones: chapters half-width each, no start column; the year chips leave the heading; the logos become one sideways row. */
   .main-start, .event-year-chips { display: none; }
+  .story-section-head { flex-wrap: wrap; row-gap: var(--gs-space-1); }
+  .story-section-head > small { white-space: normal; }
   .story-section-head.has-tabs { margin-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); }
   .unit-logos { grid-auto-columns: 96px; grid-auto-flow: column; grid-template-columns: none; overflow-x: auto; margin-right: calc(-1 * var(--gs-space-5)); overscroll-behavior-x: contain; scrollbar-width: none; }
   .unit-logos button, .unit-logos button:nth-child(8n) { height: 54px; border-right: 1px solid var(--gs-line); }
   .unit-logos img { width: 72px; height: 32px; }
-  .gateway-rows { grid-template-columns: 1fr; }
+  .gateway-rows, .gateway-rows-3, .gateway-rows-2 { grid-template-columns: 1fr; }
+  .extra-row { --thumb: 120px; }
   /* The unit landing lists every unit, two to a row. */
   .unit-grid-full { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .catalog-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

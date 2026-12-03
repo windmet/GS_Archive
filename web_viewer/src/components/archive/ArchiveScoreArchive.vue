@@ -26,7 +26,7 @@
           </div>
           <ul v-if="open === entry.cue" class="score-stories">
             <li v-for="story in storiesOf(entry)" :key="story.file">
-              <button type="button" :data-score-story="story.file" @click="stop(); emit('open-story', story)"><small v-if="story.domainLabel">{{ story.domainLabel }}</small><span :class="{ 'is-pending': storyTitle.pending() }">{{ storyTitle(story.file, story.title) }}</span></button>
+              <button type="button" :data-score-story="story.file" @click="stop(); emit('open-story', story)"><small v-if="story.domainLabel">{{ story.domainLabel }}</small><span :class="{ 'is-pending': storyTitle.pending() }">{{ storyTitle.title(story.file, story.title, story.domain) }}</span></button>
             </li>
             <li v-if="entry.files.length > STORY_LIMIT && !expanded.has(entry.cue)"><button type="button" class="score-more" @click="expanded = new Set([...expanded, entry.cue])">显示全部 {{ entry.files.length }} 篇</button></li>
           </ul>
@@ -42,7 +42,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { ChevronDown, Pause, Play, Search } from '@lucide/vue'
 import CATALOG from '../../data/storyAudioCatalog.json'
-import { useStoryTitles } from './useReaderTitles.js'
+import { useLocalizedStoryText } from './useReaderTitles.js'
 import { getAmbientUrl, getBgmUrl, getSeUrl } from '../../utils/AssetResolver.js'
 // `shelf` is the address's ?sound=; an empty or unknown id opens the first shelf. Cues and the stories that
 // play them come from scripts/build-story-audio-catalog.mjs.
@@ -60,7 +60,7 @@ const SHELVES = [
     note: '剧情中的单次音效：脚步、开门、手机铃声等，按资源编号列出。' },
 ]
 const STORY_LIMIT = 30
-const storyTitle = useStoryTitles()
+const storyTitle = useLocalizedStoryText()
 const shelf = computed(() => SHELVES.find(entry => entry.id === props.shelf) || SHELVES[0])
 const cues = computed(() => CATALOG[shelf.value.kind].filter(shelf.value.keep))
 const missing = computed(() => cues.value.filter(entry => !entry.available).length)

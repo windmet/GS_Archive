@@ -71,7 +71,12 @@
               <ul class="search-result-list">
                 <li v-for="item in group.rows.slice(0, GROUP_PREVIEW_LIMIT)" :key="item.key">
                   <button type="button" class="search-result-row" @click="emit('open-result', item)">
-                    <ArchiveIdolAvatar v-if="item.domain === 'idols'" :idol-code="item.idolCode" :accent-color="item.accentColor" ring="identity" :size="40" decorative />
+                    <span v-if="item.domain === 'idols'" class="search-row-avatar" aria-hidden="true">
+                      <ArchiveIdolAvatar :idol-code="item.idolCode" :accent-color="item.accentColor" ring="identity" :size="40" decorative />
+                    </span>
+                    <span v-else-if="item.avatar?.idolCode" class="search-row-avatar" aria-hidden="true">
+                      <ArchiveIdolAvatar :idol-code="item.avatar.idolCode" :accent-color="item.avatar.accentColor" :ring="item.avatar.accentColor ? 'identity' : 'group'" :size="40" decorative />
+                    </span>
                     <span v-else-if="item.domain === 'units' && item.image?.url" class="search-unit-thumb" aria-hidden="true">
                       <img :src="item.image.url" alt="" loading="lazy" decoding="async" />
                     </span>
@@ -81,12 +86,13 @@
                     </span>
                     <span class="search-row-copy">
                       <strong>{{ item.label }}</strong>
-                      <small v-if="item.subtitle">{{ item.domain === 'stories' ? formatStorySubtitle(item.subtitle) : item.subtitle }}</small>
+                      <small v-if="item.subtitle">{{ item.domain === 'stories' ? formatStorySubtitle(item) : item.subtitle }}</small>
                     </span>
                     <ArrowUpRight class="search-row-arrow" :size="16" aria-hidden="true" />
                   </button>
                 </li>
               </ul>
+              <ArchiveContinuation :remaining="group.rows.length - GROUP_PREVIEW_LIMIT" unit="条" @click="selectDomain(group.id)" />
             </section>
           </div>
 
@@ -109,7 +115,12 @@
             <ul class="search-result-list">
               <li v-for="item in activeDomainRows.slice(0, visibleLimit)" :key="item.key">
                 <button type="button" class="search-result-row" @click="emit('open-result', item)">
-                  <ArchiveIdolAvatar v-if="item.domain === 'idols'" :idol-code="item.idolCode" :accent-color="item.accentColor" ring="identity" :size="40" decorative />
+                  <span v-if="item.domain === 'idols'" class="search-row-avatar" aria-hidden="true">
+                    <ArchiveIdolAvatar :idol-code="item.idolCode" :accent-color="item.accentColor" ring="identity" :size="40" decorative />
+                  </span>
+                  <span v-else-if="item.avatar?.idolCode" class="search-row-avatar" aria-hidden="true">
+                    <ArchiveIdolAvatar :idol-code="item.avatar.idolCode" :accent-color="item.avatar.accentColor" :ring="item.avatar.accentColor ? 'identity' : 'group'" :size="40" decorative />
+                  </span>
                   <span v-else-if="item.domain === 'units' && item.image?.url" class="search-unit-thumb" aria-hidden="true">
                     <img :src="item.image.url" alt="" loading="lazy" decoding="async" />
                   </span>
@@ -119,7 +130,7 @@
                   </span>
                   <span class="search-row-copy">
                     <strong>{{ item.label }}</strong>
-                    <small v-if="item.subtitle">{{ item.domain === 'stories' ? formatStorySubtitle(item.subtitle) : item.subtitle }}</small>
+                    <small v-if="item.subtitle">{{ item.domain === 'stories' ? formatStorySubtitle(item) : item.subtitle }}</small>
                   </span>
                   <ArrowUpRight class="search-row-arrow" :size="16" aria-hidden="true" />
                 </button>
@@ -141,6 +152,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { ArrowUpRight, Box, ChevronRight, Search, X } from '@lucide/vue'
+import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
@@ -153,8 +165,7 @@ import {
 } from '../../presentation/ArchiveGlobalSearch.js'
 import { archiveText as collectionArchiveText } from './useArchiveCollectionText.js'
 import { archiveText as costumeArchiveText } from './useArchiveCostumeText.js'
-import { useStoryTitles } from './useReaderTitles.js'
-import { chapterLabel } from '../../presentation/chapterLabel.js'
+import { useLocalizedStoryText } from './useReaderTitles.js'
 
 const GROUP_PREVIEW_LIMIT = 8
 const PAGE_STEP = 60
@@ -312,8 +323,15 @@ function translateCollectionItem(kind, sourceName) {
   return collectionArchiveText(singular, sourceName)
 }
 
-const storyTitle = useStoryTitles()
-const formatStorySubtitle = text => String(text || '').split(' · ').map(chapterLabel).join(' · ')
+const storyText = useLocalizedStoryText()
+const formatStorySubtitle = item => storyText.subtitle({
+  file: item.storyFile,
+  domain: item.storyDomain,
+  episodeLabel: item.episodeLabel,
+  rawSubtitle: item.rawSubtitle || item.subtitle,
+  protagonistName: item.protagonistName,
+  domainLabel: item.domainLabel,
+})
 
 const groupedResults = computed(() => buildExtendedDomainResults({
   query: trimmedQuery.value,
@@ -324,7 +342,7 @@ const groupedResults = computed(() => buildExtendedDomainResults({
   cardTitle: props.cardTitle,
   cardSearch: props.cardSearch,
   songTitle: props.songTitle,
-  storyTitle: (file, source) => storyTitle(file, source),
+  storyTitle: (file, source, domain) => storyText.title(file, source, domain),
   gashaTitle: props.gashaTitle,
   collectionText: translateCollectionItem,
 }))
@@ -380,6 +398,7 @@ onBeforeUnmount(() => {
 .search-form:focus-within { border-color: var(--gs-mint); outline: var(--gs-focus-ring) solid color-mix(in srgb, var(--gs-mint) 25%, transparent); outline-offset: 0; }
 .search-form input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--gs-ink); font: inherit; font-size: var(--gs-text-subtitle); }
 .search-form input:focus-visible { outline: none; }
+.search-form input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .search-clear { flex: none; display: grid; place-items: center; width: var(--gs-control-normal); height: var(--gs-control-normal); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-3); cursor: pointer; }
 .search-submit { flex: none; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-5); border: 1px solid var(--gs-btn-primary-border); border-radius: var(--gs-radius-control); background: var(--gs-btn-surface-bg); color: var(--gs-btn-primary-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); white-space: nowrap; cursor: pointer; }
 @media (hover: hover) { .search-submit:not(:disabled):hover { background: var(--gs-btn-surface-hover-bg); } }
@@ -407,9 +426,12 @@ onBeforeUnmount(() => {
 
 .search-result-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .search-result-list li { border-bottom: 1px solid var(--gs-line); }
+.search-group > :deep(.archive-continuation) { margin-top: calc(-1 * var(--gs-space-2)); border-top: 0; }
 .search-result-row { display: flex; align-items: center; gap: var(--gs-space-4); width: 100%; min-width: 0; min-height: 58px; padding: var(--gs-space-3) var(--gs-space-2); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; }
 .search-row-media { margin: 0; }
-.search-unit-thumb, .search-row-icon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: var(--gs-radius-media); background: var(--gs-surface); color: var(--gs-ink-3); overflow: hidden; }
+.search-row-media :deep(img) { border-radius: var(--gs-radius-media); }
+.search-row-avatar, .search-unit-thumb, .search-row-icon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: var(--gs-radius-media); background: var(--gs-surface); color: var(--gs-ink-3); overflow: hidden; }
+.search-row-avatar { background: transparent; overflow: visible; }
 .search-unit-thumb img { width: 100%; height: 100%; object-fit: contain; padding: var(--gs-space-1); box-sizing: border-box; }
 .search-row-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .search-row-copy strong { overflow: hidden; font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }

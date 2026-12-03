@@ -88,7 +88,7 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
 .settings-group { margin-top: var(--gs-space-9); }
 .settings-group h2 { margin: 0; padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); font-size: var(--gs-text-section); font-weight: var(--gs-weight-semibold); }
 .settings-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); align-items: center; gap: var(--gs-space-5); min-height: 56px; padding: var(--gs-space-3) 0; border-bottom: 1px solid var(--gs-line); }
-.settings-row select { width: 100%; min-width: 0; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-field); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); }
+.settings-row select { width: 100%; min-width: 0; height: var(--gs-control-normal); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-field); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); }
 .settings-row .gs-switch { justify-self: end; }
 .settings-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--gs-mint-ink); }
 .volume-control { display: flex; align-items: center; gap: var(--gs-space-3); }
@@ -117,7 +117,7 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
   .settings-group { margin-top: var(--gs-space-8); }
   .settings-row { grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-2); }
   .settings-row:has(> .gs-switch) { grid-template-columns: minmax(0, 1fr) auto; }
-  .settings-row select { min-height: var(--gs-control-touch); font-size: var(--gs-text-subtitle); }
+  .settings-row select { height: var(--gs-control-touch); min-height: var(--gs-control-touch); font-size: var(--gs-text-subtitle); }
   .settings-favorite { grid-template-columns: auto minmax(0, 1fr); }
   .settings-favorite .settings-button { grid-column: 1 / -1; }
   .settings-button { min-height: var(--gs-control-touch); }

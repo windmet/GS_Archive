@@ -48,8 +48,11 @@ export async function prepareScenario(name, {
     throw new Error(`Invalid scenario ${name}: steps must be an array`)
   }
   // Lip curves are not in the asset plan; the first lines' curves load while the stage does.
-  const { entryIndex, endIndex } = resolveStoryPlaybackWindow(scenario, playbackEntry)
-  void warmLipCurves(scenario.steps.slice(entryIndex, endIndex + 1), { fetchImpl })
+  const { startIndex, entryIndex, endIndex, introIndex } = resolveStoryPlaybackWindow(scenario, playbackEntry)
+  const lipSteps = introIndex != null && entryIndex === introIndex
+    ? [scenario.steps[introIndex], ...scenario.steps.slice(startIndex, endIndex + 1)].filter(Boolean)
+    : scenario.steps.slice(entryIndex, endIndex + 1)
+  void warmLipCurves(lipSteps, { fetchImpl })
   const [digest, { createStoryAssetPlan }] = await awaitOwned(Promise.all([
     crypto.subtle.digest('SHA-256', bytes), import('../../shared/story/StoryAssetPlan.js'),
   ]))
