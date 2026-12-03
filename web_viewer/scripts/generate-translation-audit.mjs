@@ -71,20 +71,20 @@ for(const type of ['idol','npc']) {
 const operational=Object.values(read('public/data/masterdata/card_detail_index.json').cards_by_resource_id).flatMap(card=>card.operational_voice_cues||[])
 const unusedCues=read('src/data/unusedVoiceArchive.json').families.flatMap(f=>f.speakers.flatMap(s=>s.cues))
 const pending=[
- {id:'card-voice-audio-only',label:'卡面演出语音（仅有音频）',total:operational.filter(c=>c.text_source==='audio_only').length,status:'audio-only',note:'主数据与已抓取的 wiki 卡页都没有文字；剩余 wiki 卡页继续转录后会进入「卡面文本·演出语音」。'},
- {id:'home-live-result',label:'首页 LiveResult 语音',total:null,status:'audio-only',note:'主数据 343 行指向 3_2_NNN 脚本，脚本只有语音指令没有文字；需先听写音频，未计入首页语音·通用。'},
- {id:'unused-audio-only',label:'其他语音（仅有音频）',total:unusedCues.filter(c=>!c.text).length,status:'audio-only',note:'其他语音存档中没有脚本文字的条目（含标题呼号）；只有齋藤 3_1_102 的有文字条目计入「未使用语音」。'},
- {id:'hardcoded-ui',label:'尚未提取的界面文案 / 活动与歌曲专名',total:null,status:'unmeasured',note:'语言开关切换已接入的名称与说明；硬编码导航、偶像详细资料和文案尚未全量本地化，不计作已翻译。'},
- {id:'image-text',label:'图片内文字、歌词与未进入 Reader 的原始文本',total:null,status:'unmeasured',note:'本审计不覆盖这些原始资源；不能由已有目录数量推断翻译完成。'},
+ {id:'card-voice-audio-only',label:'卡面演出语音（暂无台词文本）',total:operational.filter(c=>c.text_source==='audio_only').length,status:'audio-only',note:'需继续从 Wiki 补充或听写转录，合并后将进入「卡面文本·演出语音」统计。'},
+ {id:'home-live-result',label:'首页 LiveResult 语音',total:null,status:'audio-only',note:'脚本仅包含语音触发编号（3_2_NNN），缺少原文字幕，待听写补充。'},
+ {id:'unused-audio-only',label:'其他语音（仅音频条目）',total:unusedCues.filter(c=>!c.text).length,status:'audio-only',note:'含标题呼号等无脚本文本语音；仅带文字的条目计入「未使用语音」译文统计。'},
+ {id:'hardcoded-ui',label:'部分界面固定文案',total:null,status:'unmeasured',note:'部分静态导航与偶像资料页固定文案尚未全部抽离进国际化字典。'},
+ {id:'image-text',label:'图片内嵌文字与歌词原文',total:null,status:'unmeasured',note:'未进入可读文本管线，不纳入本翻译统计。'},
 ]
 const gashaEvidence=read('public/data/editorial/gasha-ticket-evidence.json'),gashaGroup=group('gasha','卡池名称（含道具补录）')
 for(const row of gashaEvidence.rows){
  assert.equal(row.source_hash,sourceHash(row.source_name),'Gasha name source changed')
  const ticket=row.tickets.find(t=>t.id===row.translation_item_id),revision=ticket?revisions.get(`metadata:v1:item:name:${sourceHash(ticket.source_name)}`):null
  gashaGroup.total++;gashaGroup[row.status]++
- details.push({key:`metadata:v1:gasha:name:${row.source_hash}`,kind:'gasha',field:'name',source:row.source_name,sourceHash:row.source_hash,translation:row.translation,status:row.status,batch:revision?.batch_id||null,references:[...row.matched_ids.map(id=>({kind:'gasha',id,field:'display_name'})),...row.tickets.map(t=>({kind:'item',id:t.id,field:'nameJa'}))],notes:[row.matched_ids.length?'已有公告名称与道具名称对应。':'道具主数据补录名称；日期和卡片范围未确认。',...(row.matched_ids.length>1?['同名 STAGE 券无法区分两次公告。']:[])],translator:row.status==='reviewed'?'从用户已校对道具译文提取':'从用户道具译文提取（待校对）',decision:'translated'})
+ details.push({key:`metadata:v1:gasha:name:${row.source_hash}`,kind:'gasha',field:'name',source:row.source_name,sourceHash:row.source_hash,translation:row.translation,status:row.status,batch:revision?.batch_id||null,references:[...row.matched_ids.map(id=>({kind:'gasha',id,field:'display_name'})),...row.tickets.map(t=>({kind:'item',id:t.id,field:'nameJa'}))],notes:[row.matched_ids.length?'已对应历史公告卡池。':'由道具记录反查补录，开放时间与卡池阵容待核实。',...(row.matched_ids.length>1?['存在同名 STAGE 券，暂无法区分具体期次。']:[])],translator:row.status==='reviewed'?'从已校对道具译文提取':'从道具初译提取（待校对）',decision:'translated'})
 }
-const summary={schemaVersion:1,sourceDigest:corpusHash(units),scope:'当前通用资料字段 + 卡池名称与道具关联补录 + 当前 Reader 可审计文本单元；不是所有 RAW 或图片内嵌文字',general:{unique:units.length,references:units.reduce((n,u)=>n+u.references.length,0),memory:report.memory.size,orphans:report.orphans.length,invalid:report.invalid.length,unpublished},gasha:{...gashaEvidence.summary,catalog_records:gashaEvidence.summary.existing_primary+gashaEvidence.summary.supplemental_groups,translation_names:gashaEvidence.rows.length},reader:{documents:documents.length,units:allUnits.size,overlays:[...overlays.values()].filter(Boolean).length},groups:[...groups.values()],pending}
+const summary={schemaVersion:1,sourceDigest:corpusHash(units),scope:'涵盖通用资料词条、卡池补录名称与全部可阅读剧情文本',general:{unique:units.length,references:units.reduce((n,u)=>n+u.references.length,0),memory:report.memory.size,orphans:report.orphans.length,invalid:report.invalid.length,unpublished},gasha:{...gashaEvidence.summary,catalog_records:gashaEvidence.summary.existing_primary+gashaEvidence.summary.supplemental_groups,translation_names:gashaEvidence.rows.length},reader:{documents:documents.length,units:allUnits.size,overlays:[...overlays.values()].filter(Boolean).length},groups:[...groups.values()],pending}
 const out=path.join(root,'config/translation-audit');fs.mkdirSync(out,{recursive:true})
 for(const kind of new Set(details.map(d=>d.kind)))fs.writeFileSync(path.join(out,`general-${kind}.json`),JSON.stringify(details.filter(d=>d.kind===kind))+'\n')
 for(const [file,value]of [['summary',summary],['stories',documents]])fs.writeFileSync(path.join(out,`${file}.json`),JSON.stringify(value)+'\n')

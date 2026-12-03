@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "7bbb146a4fb0b09fc4476bbc7b501ed811b2b19bf18f264bbd35f2c7cba97ce8",
-  "auditedAt": "2026-11-10T04:08:30.517Z",
-  "scope": "当前客户端资料目录与本地 public/assets 文件清单；不代表在线全资源可用或设备验收",
+  "sourceDigest": "d3d5dc03f342676b8c0c3905171af7375b88d1884924834962886364f305393f",
+  "auditedAt": "2026-12-02T14:26:19.428Z",
+  "scope": "本地主数据目录与 public/assets 资源统计快照",
   "counts": [
     {
       "label": "偶像",
@@ -56,8 +56,8 @@
       "label": "事务所系统语音",
       "count": 11,
       "unit": "句",
-      "detail": "山村 賢 · 3 个场景：登录奖励、工作开始、加成日",
-      "surface": "其他语音 → 事务所 · 山村（/unused/，含演出预览；首页胶囊直达）",
+      "detail": "山村 賢 · 3 个场景（登录奖励、工作开始、加成日）",
+      "surface": "其他语音 → 事务所 · 山村（/unused/）",
       "state": "live",
       "source": "src/data/officeSystemVoices.json"
     },
@@ -66,27 +66,27 @@
       "label": "其他语音存档",
       "count": 963,
       "unit": "条",
-      "detail": "8 个编号系列（3 个已确认在用）；15 条有脚本文字，其余只有音频",
-      "surface": "收藏 → 其他语音（/unused/）",
+      "detail": "8 组编号系列（3 组已在用）；15 条附带台词文本",
+      "surface": "图鉴 → 其他语音（/unused/）",
       "state": "live",
       "source": "src/data/unusedVoiceArchive.json"
     },
     {
       "id": "card-voice-wiki",
-      "label": "卡面演出语音 · wiki 转录",
+      "label": "卡面演出语音（Wiki 转录）",
       "count": 134,
       "unit": "张卡",
-      "detail": "455 句；演出语音文字来源：主数据 486 · 转录 455 · 仅音频 2568",
-      "surface": "卡片详情（下次 read model 候选生成后显示）",
+      "detail": "共 455 句台词（主数据 486 · 转录 455 · 仅音频 2568）",
+      "surface": "卡片详情（待下次读模型重建后上线）",
       "state": "pending-release",
       "source": "data_pipeline/curated/card_voice_transcripts.json"
     },
     {
       "id": "gasha-ticket",
-      "label": "卡池名称 · 道具补录",
+      "label": "卡池名称（道具反查补录）",
       "count": 25,
       "unit": "个卡池",
-      "detail": "由 273 种抽取道具反查；2 种选择券未指明卡池",
+      "detail": "由 273 种抽取道具反查，另有 2 种自选券未关联特定卡池",
       "surface": "卡池目录",
       "state": "live",
       "source": "public/data/editorial/gasha-ticket-evidence.json"
@@ -94,21 +94,57 @@
   ],
   "supplementsUnavailable": [],
   "localAssets": {
-    "files": 288,
-    "bytes": 55875697,
-    "latestFileChange": "2026-11-10T00:46:10.905Z",
+    "files": 61643,
+    "bytes": 8365166714,
+    "latestFileChange": "2026-11-26T06:18:47.917Z",
     "groups": {
       "attributes": {
         "files": 4,
         "bytes": 14712
       },
+      "bg": {
+        "files": 753,
+        "bytes": 827609608
+      },
       "brand": {
-        "files": 2,
-        "bytes": 22032
+        "files": 4,
+        "bytes": 46420
+      },
+      "card-skill-movies": {
+        "files": 248,
+        "bytes": 270682513
+      },
+      "cards": {
+        "files": 1367,
+        "bytes": 51470689
+      },
+      "costume-renders": {
+        "files": 31,
+        "bytes": 622792
+      },
+      "emojis": {
+        "files": 44,
+        "bytes": 723077
       },
       "events": {
-        "files": 3,
-        "bytes": 760838
+        "files": 86,
+        "bytes": 26454618
+      },
+      "gasha": {
+        "files": 61,
+        "bytes": 42024096
+      },
+      "gasha-pool": {
+        "files": 83,
+        "bytes": 7110476
+      },
+      "idols": {
+        "files": 236,
+        "bytes": 23196365
+      },
+      "live-chibi": {
+        "files": 13090,
+        "bytes": 1403423328
       },
       "portal": {
         "files": 1,
@@ -142,23 +178,79 @@
         "files": 6,
         "bytes": 9460
       },
+      "song-experiment": {
+        "files": 250,
+        "bytes": 710522439
+      },
       "songs": {
         "files": 61,
         "bytes": 14822790
       },
+      "spines": {
+        "files": 10785,
+        "bytes": 1698116212
+      },
+      "stamps": {
+        "files": 15,
+        "bytes": 369672
+      },
       "stories": {
-        "files": 112,
-        "bytes": 36023478
+        "files": 133,
+        "bytes": 40654297
+      },
+      "terminal": {
+        "files": 1766,
+        "bytes": 545524118
       },
       "units": {
-        "files": 16,
-        "bytes": 559259
+        "files": 64,
+        "bytes": 12189837
+      },
+      "voice": {
+        "files": 32472,
+        "bytes": 2685916067
       }
     },
     "extensions": {
       ".png": {
-        "files": 273,
-        "bytes": 55364366
+        "files": 13332,
+        "bytes": 2626740903
+      },
+      ".webp": {
+        "files": 1788,
+        "bytes": 549808580
+      },
+      ".jpg": {
+        "files": 124,
+        "bytes": 9286349
+      },
+      ".mp4": {
+        "files": 205,
+        "bytes": 272740513
+      },
+      ".json": {
+        "files": 2163,
+        "bytes": 155914000
+      },
+      ".atlas": {
+        "files": 1278,
+        "bytes": 26243036
+      },
+      ".bin": {
+        "files": 1728,
+        "bytes": 63326931
+      },
+      ".motion": {
+        "files": 7350,
+        "bytes": 278857041
+      },
+      ".m4a": {
+        "files": 32929,
+        "bytes": 3722083693
+      },
+      ".skel": {
+        "files": 731,
+        "bytes": 659654337
       },
       ".ogg": {
         "files": 15,
@@ -170,31 +262,31 @@
   "sources": [
     {
       "file": "public/data/masterdata/card_index.json",
-      "sha256": "4271e0fc8a3310469ca5fdcf7c594fc2cc2b2cda92cc39642566f72bbd04bd84"
+      "sha256": "bcde2c6bebc5d449fb6615931ca8c28d22afb0b8ffe7fc5a0169ebda6695d71a"
     },
     {
       "file": "public/data/masterdata/costume_dictionary.json",
-      "sha256": "11a3502f3b59b02bc568f85d4b7c6da2d2b6f4a4c857065a4be2990e4645d218"
+      "sha256": "7a6e6d819097c0379766995668c6609c856d29bfcce20ebad235424c72351071"
     },
     {
       "file": "public/data/masterdata/idol_unit_dictionary.json",
-      "sha256": "00125a7496a77670509584d07cdb3653a941bd9636b3544f7b4dc6b4672ce87c"
+      "sha256": "d441c9120c6f80df2f30a684705f6297e9330afa46ef32781c70f6a1882692f5"
     },
     {
       "file": "public/data/masterdata/domains/item_catalog.json",
-      "sha256": "78898da694b62d86f8181fe31f2a0e505f2cf62abec92510b21eaf0d19e05497"
+      "sha256": "dad9722485338c646a95c7d9776aa0b38efb6e0999f14cd07727b0cf161914ff"
     },
     {
       "file": "public/data/masterdata/domains/honor_catalog.json",
-      "sha256": "b7cd6bbcce31b136f3542713a694f2e0d0354a13f3dce58d2b1a7acbb588bee7"
+      "sha256": "cfb0d8ec544d9ebfda7893fdd7fdf9f8235f6ae2453100a46ab3dd35a39476f0"
     },
     {
       "file": "public/data/masterdata/domains/photo_materials.json",
-      "sha256": "e1de8c09eb4c0087694670fc13c69ff1ec8a4ec0cec86925d0424adee0a38c22"
+      "sha256": "9cd6d9ec8dd5d1c92ba1fb3c0ad7b358486536f3797508ba9e016ebc16ec1ee4"
     },
     {
       "file": "public/data/song_catalog.json",
-      "sha256": "ea26a010e47e79cd07fb3fa5de8f1412314b9f484b3aa30d20f4f8db4f89b63d"
+      "sha256": "c5fb193616a1be0961272c9f9be7c06773504a2da2daffa152f2a38aa290042c"
     },
     {
       "file": "public/data/song_charts/manifest.json",
@@ -210,23 +302,23 @@
     },
     {
       "file": "src/data/officeSystemVoices.json",
-      "sha256": "7c52d0e26c8208a29d5ec1bf39e804ed1169bea157a18875524212b4f57b1287"
+      "sha256": "68f5b0516470fdd9dfd7865fdd70545a1dafbeb89486daca3f0d4a1ef43101dc"
     },
     {
       "file": "src/data/unusedVoiceArchive.json",
-      "sha256": "e65164dbc27c5d85c4b3e7ee904ade50e6c6072c8ccff5009f644bd1efc87721"
+      "sha256": "819535235540cbba3e1fc7ad7a78d9035e2fb74a10332fd8bf5dbf2323453df0"
     },
     {
       "file": "../data_pipeline/curated/card_voice_transcripts.json",
-      "sha256": "8fbe787473438174c103ab9aee19ce6bec824dc851d3cfe845d6c731a0b088cd"
+      "sha256": "09049fe304195ed63813af876b9966cbbe627edf5f308264b4bac91efacad8fc"
     },
     {
       "file": "public/data/masterdata/card_detail_index.json",
-      "sha256": "de129accc8bf106524d8fe289785f7c12bcf819fb4d65302433bf79bb9a34659"
+      "sha256": "7746cfc050e56174a94ac13a8173b156bd2b5d84a3ce26b358be504c6f9dc9d7"
     },
     {
       "file": "public/data/editorial/gasha-ticket-evidence.json",
-      "sha256": "9f532b911eefe8639475614c4a39096e9e9d3191cc33e82a4e6eeefc7619d8ae"
+      "sha256": "669d8939b9fc30e9bc1e4aca03ab4666723afe22e5acdfedc5dc69ad38253deb"
     }
   ],
   "storage": {
