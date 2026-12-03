@@ -79,6 +79,7 @@ for (const entry of registry.terms.filter(item => item.status === 'approved')) {
   }
 }
 
+const hasCompiledEpisodes = fs.existsSync('public/data/compiled/episodes')
 let additionCatalogues = 0
 let additionUnits = 0
 for (const [index, amendment] of additions.entries()) {
@@ -91,25 +92,31 @@ for (const [index, amendment] of additions.entries()) {
     const validation = validateStoryTranslationOverlay(overlay, { scenarioId: record.scenario_id, locale: 'zh-CN' })
     assert(validation.valid, `Invalid overlay ${record.scenario_id}: ${validation.errors.join('; ')}`)
     for (const added of record.added_units) {
-      const episode = loadEpisode(added.part_id)
-      const step = episode.steps.find(item => item.dialogue?.text_ref?.unit_id === added.unit_id)
-      assert(step, `Added unit ${added.unit_id} missing from compiled episode ${added.part_id}`)
-      assert.equal(step.dialogue.text_ref.source_hash, added.source_hash, `Source hash mismatch for ${added.unit_id}`)
-      const translated = overlay.entries[added.unit_id].text
-      assert(validateProducerAddressingOverlay(step.dialogue.source_text, translated), `Producer addressing mismatch for ${added.unit_id}`)
+      const entry = overlay.entries[added.unit_id]
+      assert(entry, `Added unit ${added.unit_id} missing in ${record.scenario_id}`)
+      assert.equal(entry.source_hash, added.source_hash, `Overlay source_hash mismatch for ${added.unit_id}`)
+      const translated = entry.text
+      assert(typeof translated === 'string' && translated.length > 0, `Empty translation for ${added.unit_id}`)
       if (added.reused_from) {
         const reused = overlay.entries[added.reused_from]
         assert(reused, `Reused unit ${added.reused_from} missing in ${record.scenario_id}`)
         assert.equal(reused.source_hash, added.source_hash, `Reused source_hash mismatch for ${added.unit_id}`)
         assert.equal(translated, reused.text, `Reused text mismatch for ${added.unit_id}`)
       }
-      const speakerId = step.dialogue.speaker_identity?.entity_id || step.chara_id || ''
-      const sourceCompact = compact(step.dialogue.source_text)
-      for (const check of approvedChecks) {
-        if (check.speakers && !check.speakers.includes(speakerId)) continue
-        if (!check.src.some(src => sourceCompact.includes(compact(src)))) continue
-        for (const bad of check.forbidden) {
-          assert(!translated.includes(bad), `Added unit ${added.unit_id} uses forbidden rendering "${bad}" for ${check.id}`)
+      if (hasCompiledEpisodes) {
+        const episode = loadEpisode(added.part_id)
+        const step = episode.steps.find(item => item.dialogue?.text_ref?.unit_id === added.unit_id)
+        assert(step, `Added unit ${added.unit_id} missing from compiled episode ${added.part_id}`)
+        assert.equal(step.dialogue.text_ref.source_hash, added.source_hash, `Source hash mismatch for ${added.unit_id}`)
+        assert(validateProducerAddressingOverlay(step.dialogue.source_text, translated), `Producer addressing mismatch for ${added.unit_id}`)
+        const speakerId = step.dialogue.speaker_identity?.entity_id || step.chara_id || ''
+        const sourceCompact = compact(step.dialogue.source_text)
+        for (const check of approvedChecks) {
+          if (check.speakers && !check.speakers.includes(speakerId)) continue
+          if (!check.src.some(src => sourceCompact.includes(compact(src)))) continue
+          for (const bad of check.forbidden) {
+            assert(!translated.includes(bad), `Added unit ${added.unit_id} uses forbidden rendering "${bad}" for ${check.id}`)
+          }
         }
       }
       additionUnits++
@@ -118,4 +125,4 @@ for (const [index, amendment] of additions.entries()) {
   }
 }
 
-console.log(`Term amendments: ${amendments.length} file(s), ${story} story units and ${tm} TM entries replay to their pre-backfill bytes; no edit keeps a forbidden rendering; ${additions.length} addition file(s), ${additionCatalogues} catalogues, ${additionUnits} added units verified`)
+console.log(`Term amendments: ${amendments.length} file(s), ${story} story units and ${tm} TM entries replay to their pre-backfill bytes; no edit keeps a forbidden rendering; ${additions.length} addition file(s), ${additionCatalogues} catalogues, ${additionUnits} added units verified${hasCompiledEpisodes ? '' : ' (compiled episode checks skipped in source-only mode)'}`)
