@@ -299,8 +299,7 @@ try {
       t.state[selected].value = 'wrong'; assert.equal(t[name].value, null)
       t.state[selected].value = 'right'; assert.equal(t[name].value.marker, name)
     }
-    assert.equal(t.idolStoryOptions.value, t.state.idolStoryReadModelCatalog.value)
-    t.state.idolStoryReadModelCatalog.value = null; assert.deepEqual(t.idolStoryOptions.value, []); t.stop()
+    t.stop()
   }
   // Catalog guards validate switch fields, order/identity, count, cancellation and cache ownership.
   for (const domain of domains) {
@@ -394,10 +393,11 @@ try {
     const t = fixture(), episodes = [{ id: 1, file: 'one.json', exists: true }, { id: 2, file: 'missing.json', exists: false }, { id: 3, exists: true }, { id: 4, file: 'four.json', exists: true }]
     t.playSeasonalCampaignStory('season.json'); t.playWorkStory('work.json')
     assert.deepEqual(t.calls.slice(0, 2), [['play', 'season.json', 'seasonal_campaign'], ['play', 'work.json', 'work_archive']])
-    // A participant's arc queues each compiled story once: 2022's two parts share a file.
-    t.playSeasonalParticipant([{ compiled_file: 'v22.json', playable: true, title: 'a', label: '2022 情人节' }, { compiled_file: 'v22.json', playable: true, title: 'b' },
+    // Parts sharing a parent play independently, followed by the single-file episode.
+    t.playSeasonalParticipant([{ compiled_file: 'v22.json', reading: { source_file: 'episodes/a.json' }, playable: true, title: 'a', label: '2022 情人节' }, { compiled_file: 'v22.json', reading: { source_file: 'episodes/b.json' }, playable: true, title: 'b' },
       { compiled_file: 'w22.json', playable: false }, { compiled_file: 'v23.json', playable: true, title: 'c', label: '2023 情人节' }])
-    assert.deepEqual(t.calls.at(-1), ['queue', [{ id: 'v22.json', file: 'v22.json', exists: true, title: 'a', label: '2022 情人节' },
+    assert.deepEqual(t.calls.at(-1), ['queue', [{ id: 'episodes/a.json', file: 'episodes/a.json', exists: true, title: 'a', label: '2022 情人节' },
+      { id: 'episodes/b.json', file: 'episodes/b.json', exists: true, title: 'b', label: '' },
       { id: 'v23.json', file: 'v23.json', exists: true, title: 'c', label: '2023 情人节' }], 0, 'seasonal_campaign'])
     const before = t.calls.length; t.playSeasonalParticipant([{ compiled_file: 'x.json', playable: false }]); assert.equal(t.calls.length, before)
     t.playIdolStorySection({ episodes }); assert.deepEqual(t.calls.at(-1), ['queue', [episodes[0], episodes[3]], 0, 'idol_story_archive'])

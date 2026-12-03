@@ -135,7 +135,6 @@
       <ArchiveRelationList :items="eventItems" @select="emit('open-event', $event.payload)" />
     </section>
 
-    <ArchiveTechnicalDetails :key="idol.idol_code" :evidence="{ idol, songs: songs.map(entry => ({ song_code: entry.song.song_code, title: entry.song.title, evidenceLabel: entry.evidenceLabel, performance_mapping: entry.song.performance_mapping })) }" />
   </article>
 </template>
 
@@ -148,7 +147,6 @@ import { getCharaSignUrl, getUnitLogoUrl, getVoiceUrl } from '../../utils/AssetR
 import { validateArchivePayload } from '../../data/archiveDataContracts.js'
 import { portalIdolPortrait } from '../../presentation/ArchivePortalPresentation.js'
 import idolVisualFocus from '../../presentation/idolVisualFocus.json'
-import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
 import {archiveText} from './useArchiveCollectionText.js'
 import { fesHonorMonth } from '../../presentation/HonorIdentity.mjs'
 import { eventBannerUrl } from '../../data/eventResourceGraph.js'

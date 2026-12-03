@@ -15,7 +15,7 @@ import {portalDailyCard,portalCardCaption} from '../../presentation/PortalBento.
 import {useNearViewport} from './useNearViewport.js'
 import ArchiveSmoothImage from './ArchiveSmoothImage.vue'
 const props=defineProps({cards:{type:Array,default:()=>[]},global:Boolean,offset:{type:Number,default:0}})
-const emit=defineEmits(['open'])
+const emit=defineEmits(['open', 'visible-count'])
 // Card art is the Portal's heaviest download and sits below the fold on phones; in the wider layout the
 // gallery is on the first screen and may be the LCP, so it loads at once.
 const root=ref(null)
@@ -55,6 +55,8 @@ watch(root,element=>{
 },{flush:'post'})
 onBeforeUnmount(()=>{resize?.disconnect(); cancelAnimationFrame(resizeFrame)})
 const shownPortraits=computed(()=>portraits.value.slice(0,wide.value ? 3 : 2))
+watch(() => lead.value ? 1 + shownPortraits.value.length : 0,
+  count => emit('visible-count', count), { immediate: true })
 // The Portal asks for the derived thumbnail first; if that object is missing (a deployment that has not
 // uploaded thumbnails yet), the picture falls back to the original art instead of staying blank.
 const failed=reactive(new Set())

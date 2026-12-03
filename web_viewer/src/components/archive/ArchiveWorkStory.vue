@@ -13,15 +13,7 @@
           </ul>
         </div>
       </div>
-      <div class="idol-controls">
-        <button class="story-icon-action" title="上一位偶像" aria-label="上一位偶像" @click="moveIdol(-1)"><ChevronLeft :size="18" /></button>
-        <select aria-label="偶像" :value="idol?.idol_code" @change="emit('select-idol', $event.target.value)">
-          <option v-for="entry in idols" :key="entry.idol_code" :value="entry.idol_code">
-            {{ name(entry) }} · {{ shortType(entry.work_type_name) }}
-          </option>
-        </select>
-        <button class="story-icon-action" title="下一位偶像" aria-label="下一位偶像" @click="moveIdol(1)"><ChevronRight :size="18" /></button>
-      </div>
+      <ArchiveIdolSwitcher :idols="idols" :selected-idol="idol?.idol_code" @select="emit('select-idol', $event)" />
     </header>
 
     <div v-if="idol" class="work-body story-section">
@@ -67,7 +59,6 @@
           </span>
         </li>
       </ul>
-      <ArchiveTechnicalDetails :key="idol.idol_code" :evidence="sourceEvidence ? { idol, sourceEvidence } : idol" />
     </div>
   </section>
 </template>
@@ -76,14 +67,13 @@
 import StoryLineText from './StoryLineText.vue'
 import { computed } from 'vue'
 import { archiveNamedText, loadArchiveNames } from './useArchiveNamedText.js'
-import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
+import ArchiveIdolSwitcher from './ArchiveIdolSwitcher.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
-import { ChevronLeft, ChevronRight, Play } from '@lucide/vue'
+import { Play } from '@lucide/vue'
 import '../../styles/archive-story.css'
 
 const props = defineProps({ idol: { type: Object, default: null }, idols: { type: Array, default: () => [] },
-  sourceEvidence: { type: Object, default: null },
   readingEntries: { type: Array, default: () => [] }, initialFile: { type: String, default: '' },
   mode: { type: String, default: 'stories' },
   idolName: { type: Function, default: () => '' }, loadReadingDocument: { type: Function, default: null } })
@@ -94,15 +84,8 @@ const activeMode = computed(() => (props.mode === 'lines' || props.idol?.scene_l
 const totalVoices = computed(() => [...(props.idol?.short_stories || []), ...(props.idol?.scene_lines || [])].reduce((sum, item) => sum + (item.voice_count || 0), 0))
 
 function name(entry) { return props.idolName(entry.idol_code) || entry.display_name }
-function moveIdol(delta) {
-  const index = props.idols.findIndex(entry => entry.idol_code === props.idol?.idol_code)
-  if (index < 0 || !props.idols.length) return
-  const next = props.idols[(index + delta + props.idols.length) % props.idols.length]
-  emit('select-idol', next.idol_code)
-}
-// Work labels (type and short-story titles) come from the profile overlay; the picker shows the type alone.
+// Work labels (type and short-story titles) come from the profile overlay.
 void loadArchiveNames('profiles').catch(() => {})
-function shortType(name = '') { return archiveNamedText('work', name, 'type').replace(/のお仕事$| 工作$/, '') }
 function workTitle(story) { return presentProducerAddressingText(archiveNamedText('work', story.title, 'title')) }
 function backgroundUrl(id) { return id ? `/assets/bg/${id}.png` : '' }
 // An unnamed location simply goes unmentioned.
@@ -117,21 +100,23 @@ function locationLabel(entry) { return entry.background_name ? archiveNamedText(
 .work-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs-space-5); }
 .idol-heading { display: flex; align-items: center; gap: var(--gs-space-5); min-width: 0; }
 .idol-heading h2 { font-size: var(--gs-text-section); }
-.idol-controls { display: flex; align-items: center; gap: var(--gs-space-2); }
-.idol-controls select { min-width: 220px; min-height: var(--gs-control-normal); padding: 0 30px 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); }
 .work-body { padding-top: 0; }
 .work-rows { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); }
 .work-row { --thumb: 96px; display: flex; align-items: center; gap: var(--gs-space-3); cursor: default; }
 .work-row-main { display: grid; flex: 1; grid-template-columns: var(--thumb) minmax(0, 1fr); align-items: center; gap: var(--gs-space-4); min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 button.work-row-main { cursor: pointer; }
-button.work-row-main:hover .story-row-copy strong { color: var(--gs-mint-ink); }
+@media (hover: hover) {
+  .work-row:hover { background: var(--gs-hover); }
+  .work-row-main:hover .story-row-thumb img { transform: scale(1.02); }
+}
+@container story-page (max-width: 760px) {
+  .idol-switcher { width: 100%; }
+}
 .work-row .story-row-thumb { aspect-ratio: 4 / 3; }
 .work-actions { display: flex; align-items: center; gap: var(--gs-space-2); }
 
 @container story-page (max-width: 560px) {
   .work-rows { grid-template-columns: 1fr; }
-  .idol-controls { width: 100%; }
-  .idol-controls select { flex: 1; min-width: 0; min-height: var(--gs-control-touch); font-size: var(--gs-text-subtitle); }
   .work-row { --thumb: 64px; }
   .work-row-main { align-items: start; }
 }

@@ -64,7 +64,7 @@ function chooseIdol() {
 .idol-select-lede { margin: var(--gs-space-3) 0 var(--gs-space-6); color: var(--gs-ink-2); font-size: var(--gs-text-body); line-height: 1.7; }
 .idol-select-notice { margin: 0 0 var(--gs-space-4); padding-left: var(--gs-space-4); border-left: 2px solid var(--gs-mint); color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.7; }
 /* The decision stays in reach: a bar pinned to the bottom of the page. */
-.idol-select-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3) var(--gs-space-5); padding: var(--gs-space-4) max(var(--gs-space-7), calc((100% - 880px) / 2 + var(--gs-space-7))); border-top: 1px solid var(--gs-line); background: var(--gs-surface); }
+.idol-select-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3) var(--gs-space-5); padding: var(--gs-space-4) max(var(--gs-space-7), calc((100% - 880px) / 2 + var(--gs-space-7))); border-top: 1px solid var(--gs-line); background: var(--gs-surface); }
 .idol-select-summary { flex: 1 1 200px; min-width: 0; margin: 0; font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
 .idol-select-summary small { display: block; color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
 .idol-select-remember { display: flex; align-items: center; gap: var(--gs-space-4); min-height: var(--gs-control-compact); color: var(--gs-ink-2); font-size: var(--gs-text-ui); }

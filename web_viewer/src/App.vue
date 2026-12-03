@@ -421,9 +421,8 @@
       <ArchiveWorkStory
         v-if="view === 'work_archive'"
         :idol="currentWorkIdol" :load-reading-document="loadSynopsisReadingDocument"
-        :idols="workReadModelCatalog || []"
+        :idols="bootstrapIdolSwitcher"
         :idol-name="idolDisplayName"
-        :source-evidence="workReadModelDetail?.view?.sourceEvidence || null"
         :reading-entries="readingCatalogEntries"
         :initial-file="currentStoryFile"
         :mode="currentWorkMode"
@@ -438,7 +437,7 @@
         :story="currentIdolStoryPage" :load-reading-document="loadSynopsisReadingDocument"
         :reading-entries="readingCatalogEntries"
         @read-episode="openIdolStoryReader"
-        :idols="idolStoryOptions"
+        :idols="bootstrapIdolSwitcher"
         :idol-name="idolDisplayName"
         :external-resources="EXTERNAL_STORY_RESOURCES_ENABLED ? currentIdolStoryExternalResources : []"
         :focused-section-id="currentStorySection"
@@ -541,6 +540,7 @@
       :start-step="currentScenarioStartStep"
       :end-step="currentScenarioEndStep"
       :initial-step="currentScenarioInitialStep"
+      :intro-step="currentScenarioIntroStep"
       :has-next-episode="hasNextPlaybackEpisode"
       :next-target="playbackController.nextTarget.value"
       :position-label="[playbackController.continuation.value?.currentLabel, presentIdolEpisodeLabel({ sourceName:playbackController.queue.current.value?.label, format:'player' })].filter(Boolean).join(' · ')"
@@ -900,6 +900,7 @@ const {
   currentPreviewCue,
   currentArchiveRoute,
 } = useArchiveNavigationState({ portalScopeShown: () => preferredArchiveIdol.value?.id || 'all' })
+const currentScenarioIntroStep = ref(null)
 const stageHandoff = ref(null)
 
 const PLAYER_TRACE = new URLSearchParams(window.location.search).get('playerTrace') === '1'
@@ -1030,7 +1031,7 @@ let pendingSongDetailRestore = null
 let pendingPortalRestore = null
 const navigation = createArchiveNavigationCoordinator({ onFinish: () => { loading.value = false; loadingPurpose.value = 'archive-data' } })
 const playbackController = useStoryPlaybackController({
-  state: { view, playMode, playerEntryRoute, currentArchiveRoute, loading, preloadProgress, currentScenarioFile, currentScenarioStartStep, currentScenarioEndStep, currentScenarioInitialStep, currentPreviewCue, returnViewAfterPlayer },
+  state: { view, playMode, playerEntryRoute, currentArchiveRoute, loading, preloadProgress, currentScenarioFile, currentScenarioStartStep, currentScenarioEndStep, currentScenarioInitialStep, currentScenarioIntroStep, currentPreviewCue, returnViewAfterPlayer },
   navigation, loadPlayer: storyViewerLoader,
   preloadAssets: (plan, progress, options) => preloadScenario(plan, progress, options),
   syncRoute: () => syncArchiveRoute(), returnTo: restorePlaybackDestination, resolveQueue: loadPlayerQueue,
@@ -1231,7 +1232,7 @@ const categoryFilterPlaceholder = computed(() => {
 const mainStoryDomain = computed(() => storyCatalogLanding.value?.main || null)
 
 const {
-  currentSeasonalPage, currentSeasonalCampaign, currentWorkIdol, idolStoryOptions, currentIdolStoryPage,
+  currentSeasonalPage, currentSeasonalCampaign, currentWorkIdol, currentIdolStoryPage,
   openSeasonalCampaign, selectSeasonalCampaign, selectSeasonalParticipant, playSeasonalCampaignStory, playSeasonalParticipant,
   openWorkArchive, selectWorkIdol, setWorkMode, playWorkStory,
   openIdolStoryArchive, selectIdolStory, openBirthdayIdolStory, openIdolBirthdayArchive,

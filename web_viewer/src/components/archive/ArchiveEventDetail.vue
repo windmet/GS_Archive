@@ -84,7 +84,7 @@
             <span class="episode-copy"><strong>{{ presentIdolEpisodeLabel({ sourceName: episode.label }) }}</strong><small>{{ event.exists ? '暂无文字版，可观看演出' : '暂未收录' }}</small></span>
           </div>
           <button class="episode-play" :disabled="!event.exists" :aria-label="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.label })}`" :title="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.label })}`" @click="emit('play-episode', episode)">
-            <Play :size="17" fill="currentColor" aria-hidden="true" />
+            <Play :size="14" fill="currentColor" aria-hidden="true" />
           </button>
         </li>
       </ol>
@@ -177,8 +177,6 @@
 
     <ArchiveImageLightbox :open="galleryIndex >= 0" :items="gallery" :initial-index="Math.max(galleryIndex, 0)" @close="galleryIndex = -1" />
 
-    <ArchiveTechnicalDetails :key="event.event_id" :evidence="{ provenance: view.provenance, file: event.file, classification: event.classification_source }">
-    </ArchiveTechnicalDetails>
   </article>
 </template>
 
@@ -188,7 +186,6 @@ import { computed,ref,watch,defineAsyncComponent } from 'vue'
 import { BookOpen, ChevronDown, ChevronRight, ExternalLink, Flag, Gauge, Maximize2, Play } from '@lucide/vue'
 import ArchiveImageLightbox from './ArchiveImageLightbox.vue'
 import { getUnitLogoUrl } from '../../utils/AssetResolver.js'
-import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
 import ArchiveSourceLink from './ArchiveSourceLink.vue'
 import {archiveText as cardText} from './useArchiveCardTitle.js'
 import {archiveText as itemText} from './useArchiveCollectionText.js'
@@ -498,8 +495,11 @@ button.episode-main { cursor: pointer; }
 .episode-copy strong { font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
 .episode-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-regular); }
 .episode-copy small:empty { display: none; }
-.episode-play { display: grid; flex: 0 0 auto; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: none; color: var(--gs-ink-2); cursor: pointer; }
+.episode-play { position: relative; display: grid; flex: 0 0 auto; place-items: center; box-sizing: border-box; width: var(--gs-control-normal); height: var(--gs-control-normal); padding: 0; border: 1px solid var(--gs-rule); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-mint-ink); cursor: pointer; transition: background var(--gs-motion-feedback), border-color var(--gs-motion-feedback); }
+.episode-play::after { content: ""; position: absolute; top: 50%; left: 50%; width: var(--gs-control-touch); height: var(--gs-control-touch); transform: translate(-50%, -50%); }
+.episode-play svg { margin-left: 1.5px; }
 .episode-play:disabled { cursor: not-allowed; opacity: .35; }
+@media (pointer: coarse) { .episode-play { width: var(--gs-control-touch); height: var(--gs-control-touch); } }
 
 /* Rewards. */
 .reward-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--gs-space-6); }
@@ -560,7 +560,8 @@ button.episode-main { cursor: pointer; }
   outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset);
 }
 @media (hover: hover) and (pointer: fine) {
-  button.episode-main:hover, .episode-play:hover:not(:disabled),
+  .episode-play:hover:not(:disabled) { border-color: var(--gs-mint); background: var(--gs-mint-wash); }
+  button.episode-main:hover,
   .event-reward-card:hover, .episode-more:hover,
   .story-action:hover:not(:disabled):not(.primary) { background: var(--gs-hover); color: var(--gs-ink); }
   .event-material-card:hover { background: var(--gs-btn-primary-hover-bg); box-shadow: 0 2px 8px rgb(19 33 58 / 10%); }

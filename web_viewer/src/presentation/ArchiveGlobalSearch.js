@@ -133,6 +133,7 @@ export function buildExtendedDomainResults({
     query,
     rowsByDomain: coreRows,
     bootstrap,
+    eventRows: Array.isArray(rowsByDomain.events) ? rowsByDomain.events : [],
     idolName,
     idolSearch,
     cardTitle,

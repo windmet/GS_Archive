@@ -223,7 +223,8 @@ const imports = {
   vue: Vue,
   '../../content/animated-card-resources.json': { default: JSON.parse(read('src/content/animated-card-resources.json')) },
   '@lucide/vue': Object.fromEntries(['Activity', 'CheckCircle2', 'ChevronLeft', 'ChevronRight', 'CircleSlash',
-    'Expand', 'HeartPulse', 'ImageOff', 'MonitorPlay', 'PackageOpen', 'Play', 'Shirt'].map(name => [name, emptyComponent])),
+    'Expand', 'HeartPulse', 'ImageOff', 'MessageCircle', 'MonitorPlay', 'PackageOpen', 'Phone', 'Play', 'Shirt'].map(name => [name, emptyComponent])),
+  '../../presentation/skillCategoryIcons.js': { skillCategoryIconUrl: () => '' },
   '../../presentation/ArchiveText.js': { reflowArchiveText },
   '../../presentation/ProducerAddressingText.js': { presentProducerAddressingText },
   '../../presentation/CardSkillDescriptionPresenter.js': { presentCardSkillDescription },
@@ -410,9 +411,13 @@ for (const real of emptyMaterials) {
 state.card = compactCard('040ren_ssr03'); state.limitbreakMaterial = null; await flush()
 const voiceSections = all(root).filter(item => item.type === 'section' && item.children.some(child =>
   child.type === 'h4' && ['卡面文本', '首页触摸语音', '演出语音'].includes(text(child))))
+const extraTrimmed = state.card.texts?.extra?.trim()
+const dedupedCue = extraTrimmed && extraTrimmed !== '0'
+  ? state.card.operational_voice_cues.find(cue => cue.category === 'gasha_change' && (!cue.text?.trim() || cue.text.trim() === extraTrimmed))?.cue
+  : ''
 const sourceTexts = [state.card.texts.normal, state.card.texts.awakened, state.card.texts.extra,
   ...state.card.home_voice_cues.map(cue => cue.preview?.text),
-  ...state.card.operational_voice_cues.map(cue => cue.text)].filter(value => value?.trim() && value.trim() !== '0')
+  ...state.card.operational_voice_cues.filter(cue => cue.cue !== dedupedCue).map(cue => cue.text)].filter(value => value?.trim() && value.trim() !== '0')
 assert.deepEqual(voiceSections.flatMap(section => all(section).filter(item => hasClass(item, 'authored-text')).map(text)),
   sourceTexts.map(presentProducerAddressingText), 'desktop retains all real authored card/voice line breaks')
 assert.deepEqual(voiceSections.flatMap(section => all(section).filter(item => hasClass(item, 'reflowed-text')).map(text)),

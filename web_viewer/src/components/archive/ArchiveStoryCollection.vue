@@ -103,7 +103,21 @@
               <small v-if="chapter.label !== chapter.title">{{ chapterLabel(chapter.label) }}</small>
               <strong :class="{ 'is-title-pending': chapterTitlePending(chapter) }">{{ chapterTitle(chapter) }}</strong>
             </span>
-            <span class="chapter-stats">{{ chapterStats(chapter) }}</span>
+            <span class="chapter-trailing">
+              <span v-if="chapterCast(chapter).idols.length" class="chapter-cast-strip" :title="chapterCastTitle(chapter)" aria-hidden="true">
+                <ArchiveIdolAvatar
+                  v-for="reference in chapterCast(chapter).idols.slice(0, 6)"
+                  :key="reference.idolCode"
+                  :idol-code="reference.idolCode"
+                  :size="22"
+                  :ring-width="0"
+                  :gap="0"
+                  decorative
+                />
+                <small v-if="chapterCast(chapter).idols.length > 6">+{{ chapterCast(chapter).idols.length - 6 }}</small>
+              </span>
+              <span class="chapter-stats">{{ chapterStats(chapter) }}</span>
+            </span>
             <ChevronUp v-if="expandedChapterId === chapter.id" :size="18" aria-hidden="true" />
             <ChevronDown v-else :size="18" aria-hidden="true" />
           </button>
@@ -115,6 +129,20 @@
             </div>
             <CollectionStorySynopsis class="chapter-synopsis" :key="chapter.id" :entry="chapter.episodes.map(readingEntry).find(Boolean)" :load-document="loadReadingDocument" :fallback="chapter.synopsis" :title="chapter.synopsis?.title || chapter.title" />
             <p v-if="!chapter.exists && !chapter.synopsis" class="story-note">这一{{ chapterUnit }}暂未收录。</p>
+
+            <div v-if="chapterCast(chapter).idols.length || chapterCast(chapter).staff.length" class="chapter-cast-block" aria-label="本话出场人物">
+              <span class="chapter-cast-label">本话出场</span>
+              <div class="chapter-cast-list">
+                <ArchiveIdolReference
+                  v-for="reference in chapterCast(chapter).idols"
+                  :key="reference.idolCode"
+                  :reference="reference"
+                  density="identity"
+                  @open="emit('open-idol', $event)"
+                />
+                <span v-for="npc in chapterCast(chapter).staff" :key="npc.code" class="chapter-cast-staff">{{ npc.name }}</span>
+              </div>
+            </div>
 
             <div v-if="!chapter.canonicalRelation" class="chapter-actions" aria-label="本话观看方式">
               <button class="story-action primary" @click="readChapter(chapter)"><BookOpen :size="16" />{{ soleEpisode(chapter) ? '阅读本篇' : '阅读本话' }}</button>
@@ -151,14 +179,12 @@
         </li>
       </ol>
     </section>
-    <ArchiveTechnicalDetails :key="collection.id" :evidence="collection" />
   </article>
 </template>
 
 <script setup>
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { computed, ref, watch } from 'vue'
-import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import ArchiveIdolReference from './ArchiveIdolReference.vue'
 import { buildIdolReference } from '../../presentation/IdolReferencePresentation.js'
@@ -197,6 +223,47 @@ watch(() => [props.collection?.id, props.unitCode], () => { heroVisualFailed.val
 const memberReferences = computed(() => props.members.map(code =>
   buildIdolReference(code, props.identity, props.manifest, `collection:${props.collection?.id || ''}`))
   .map(reference => reference.actionable ? { ...reference, displayName: props.idolName(reference.idolCode) || reference.displayName, unitName: props.collection?.domain === 'unit_story' ? '' : reference.unitName } : reference))
+
+const KNOWN_STORY_STAFF = Object.freeze({
+  '101ken': '山村贤',
+  '102sha': '斋藤孝司',
+})
+const castByChapterId = computed(() => {
+  const map = new Map()
+  const contextId = `collection:${props.collection?.id || ''}`
+  for (const chapter of props.collection?.chapters || []) {
+    const rawCodes = [
+      ...(chapter.story?.characters || []),
+      ...chapter.episodes.flatMap(episode => episode.characters || []),
+    ]
+    const seen = new Set()
+    const idols = []
+    const staff = []
+    for (const raw of rawCodes) {
+      const code = String(raw || '').trim().slice(0, 6)
+      if (!code || seen.has(code)) continue
+      seen.add(code)
+      const reference = buildIdolReference(code, props.identity, props.manifest, `${contextId}:${chapter.id}`)
+      if (reference.actionable) {
+        idols.push({
+          ...reference,
+          displayName: props.idolName(reference.idolCode) || reference.displayName,
+          unitName: '',
+        })
+      } else if (KNOWN_STORY_STAFF[code]) {
+        staff.push({ code, name: KNOWN_STORY_STAFF[code] })
+      }
+    }
+    map.set(chapter.id, { idols, staff })
+  }
+  return map
+})
+const EMPTY_CAST = Object.freeze({ idols: [], staff: [] })
+const chapterCast = chapter => castByChapterId.value.get(chapter?.id) || EMPTY_CAST
+const chapterCastTitle = chapter => {
+  const cast = chapterCast(chapter)
+  return [...cast.idols.map(item => item.displayName), ...cast.staff.map(item => item.name)].join('、')
+}
 // The April Fools series link the song their story leads into (extraStoryTaxonomy.js); read models stay unchanged.
 const relatedSong = computed(() => props.collection?.domain === 'extra' ? extraStorySeriesDefinition(props.collection.sectionId).song : null)
 const readingByFile = computed(() => { const map = new Map(); for (const entry of props.readingEntries) { if (!entry.source_file) continue; const existing = map.get(entry.source_file); map.set(entry.source_file, existing === undefined ? entry : null) } return map })
@@ -283,7 +350,25 @@ function externalResourcesForChapter(chapterId) {
 .collection-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gs-space-4); flex-wrap: wrap; }
 .collection-copy h2 { overflow-wrap: anywhere; }
 .hero-members { display: flex; flex-wrap: wrap; gap: var(--gs-space-2) var(--gs-space-3); margin-top: var(--gs-space-4); }
-.hero-members :deep(.idol-reference-arrow) { display: none; }
+.hero-members :deep(.idol-reference-arrow),
+.chapter-cast-list :deep(.idol-reference-arrow) { display: none; }
+.chapter-trailing { display: inline-flex; align-items: center; gap: var(--gs-space-4); min-width: 0; }
+.chapter-cast-strip { display: inline-flex; align-items: center; flex: none; }
+.chapter-cast-strip > :deep(.idol-avatar-shell) { border-radius: 50%; box-shadow: 0 0 0 1.5px var(--gs-paper); }
+.chapter-cast-strip > :deep(.idol-avatar-shell + .idol-avatar-shell) { margin-left: -4px; }
+.chapter-cast-strip > small { margin-left: 5px; color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-variant-numeric: tabular-nums; }
+.chapter-cast-block { display: grid; gap: var(--gs-space-2); margin: 0 0 var(--gs-space-4); }
+.chapter-cast-label { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.chapter-cast-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-1) var(--gs-space-2); }
+.chapter-cast-list :deep(.archive-idol-reference.density-identity) { min-height: 36px; padding: 2px 8px 2px 2px; font-size: var(--gs-text-ui); }
+.chapter-cast-list :deep(.archive-idol-reference.density-identity .idol-avatar-shell) { --idol-avatar-override-size: 28px; }
+.chapter-cast-staff { padding: 2px var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.6; }
+@container story-page (max-width: 680px) {
+  .chapter-cast-strip { display: none; }
+}
+@container story-page (max-width: 560px) {
+  .chapter-trailing { display: none; }
+}
 .story-footprint .inline-count { margin-inline: var(--gs-space-2); }
 .collection-copy .story-note { margin-top: var(--gs-space-4); }
 .collection-relations { display: grid; justify-items: start; gap: var(--gs-space-2); margin-top: var(--gs-space-4); }

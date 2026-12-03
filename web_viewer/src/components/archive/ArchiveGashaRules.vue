@@ -198,27 +198,29 @@ function formatDate(timestamp) {
 .rule-page { display: grid; gap: var(--gs-space-3); }
 .rule-page + .rule-page { margin-top: var(--gs-space-7); padding-top: var(--gs-space-7); border-top: 1px solid var(--gs-rule); }
 .rule-page h4 { margin: 0; font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
-.rule-facts { margin: 0; border-top: 1px solid var(--gs-rule); }
+.rule-facts { margin: 0; }
 .rule-row { display: grid; grid-template-columns: 8em minmax(0, 1fr); gap: var(--gs-space-2) var(--gs-space-5); padding: var(--gs-space-4) 0; border-bottom: 1px solid var(--gs-line); }
+.rule-row:first-child { padding-top: 0; }
+.rule-row:last-child { border-bottom: 0; }
 .rule-row dt { color: var(--gs-ink-3); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); line-height: 1.7; }
 .rule-row dd { display: grid; gap: var(--gs-space-3); min-width: 0; margin: 0; }
 .rule-row ul, .rule-row ol { display: grid; gap: var(--gs-space-2); margin: 0; padding: 0; list-style: none; }
 .rule-row li { color: var(--gs-ink); font-size: var(--gs-text-body); line-height: 1.7; overflow-wrap: anywhere; }
 .rule-number { font-variant-numeric: tabular-nums; }
 .rule-row dt small { display: block; color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
-.rule-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--gs-space-3); }
+.rule-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gs-space-1) var(--gs-space-3); }
 .rule-item > span:last-child { flex: 1 1 16em; min-width: 0; }
-.rule-tag { flex: 0 0 auto; padding: 0 var(--gs-space-3); border-radius: var(--gs-radius-pill); background: var(--gs-mint-wash); color: var(--gs-mint-ink); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); line-height: 1.8; white-space: nowrap; }
+.rule-tag { flex: 0 0 auto; padding: 1px var(--gs-space-2); border-radius: var(--gs-radius-control); background: var(--gs-mint-wash); color: var(--gs-mint-ink); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-semibold); line-height: 1.5; white-space: nowrap; }
 .rule-tag[title] { cursor: help; }
-.rule-topic { flex: 0 0 auto; min-width: 4.5em; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
+.rule-topic { flex: 0 0 auto; min-width: 4em; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 .rule-aside { margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.6; }
 .rule-wide { display: block; }
 .rule-row .rule-missing { color: var(--gs-ink-3); }
 .step-list li { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: var(--gs-space-3); font-variant-numeric: tabular-nums; }
 .step-list span { color: var(--gs-ink-3); }
 .rule-row .exchange-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 var(--gs-space-5); }
-.exchange-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-4); width: 100%; min-height: var(--gs-control-touch); padding: var(--gs-space-2); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); font: inherit; text-align: left; cursor: pointer; }
-.exchange-card img { width: 48px; height: 48px; border-radius: var(--gs-radius-media); object-fit: cover; background: var(--gs-surface); }
+.exchange-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-4); width: 100%; min-height: var(--gs-control-touch); margin-inline: calc(-1 * var(--gs-space-2)); padding: var(--gs-space-2); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out); }
+.exchange-card img { width: 48px; height: 48px; border-radius: var(--gs-radius-media); object-fit: cover; background: var(--gs-surface); transition: transform var(--gs-motion-feedback) var(--gs-ease-out); }
 .exchange-card span { display: grid; min-width: 0; }
 .exchange-card strong { color: var(--gs-ink); font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
 .exchange-card small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
@@ -226,15 +228,17 @@ function formatDate(timestamp) {
 .exchange-card:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @media (hover: hover) and (pointer: fine) {
   .exchange-card:hover { background: var(--gs-hover); }
+  .exchange-card:hover img { transform: scale(1.04); }
 }
-.rule-footer { display: grid; justify-items: start; }
+@media (prefers-reduced-motion: reduce) { .exchange-card, .exchange-card img { transition: none; } }
+.rule-footer { display: grid; justify-items: start; margin-top: var(--gs-space-2); border-top: 1px solid var(--gs-line); }
 .rule-source { justify-self: stretch; }
 .rule-source summary { min-height: var(--gs-control-touch); display: flex; align-items: center; color: var(--gs-mint-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
 .rule-source > div { padding: var(--gs-space-2) 0 var(--gs-space-4); color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.7; }
 .rule-source h6 { margin: var(--gs-space-4) 0 var(--gs-space-1); color: var(--gs-ink); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
 .rule-source p { margin: 0; overflow-wrap: anywhere; }
-.rule-callout { display: flex; align-items: flex-start; gap: var(--gs-space-3); margin: var(--gs-space-5) 0 0; padding: var(--gs-space-4) var(--gs-space-5); border-radius: var(--gs-radius-control); background: var(--gs-line); color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.7; }
-.rule-callout svg { flex: 0 0 16px; margin-top: 3px; color: var(--gs-ink-3); }
+.rule-callout { display: flex; align-items: flex-start; gap: var(--gs-space-2); margin: var(--gs-space-4) 0 0; padding: var(--gs-space-1) 0 var(--gs-space-1) var(--gs-space-4); border-left: 2px solid var(--gs-mint); color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.7; }
+.rule-callout svg { flex: 0 0 15px; margin-top: 3px; color: var(--gs-mint-ink); }
 @container (max-width: 560px) {
   .rule-row { grid-template-columns: minmax(0, 1fr); padding: var(--gs-space-3) 0; }
   .rule-row dt { font-size: var(--gs-text-meta); }

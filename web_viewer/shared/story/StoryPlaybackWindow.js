@@ -13,7 +13,7 @@ export function episodeEndIndex(episode) {
 }
 
 /** Public entry coordinates are one-based array positions, never step IDs. */
-export function resolveStoryPlaybackWindow(scenario, { startStep, initialStep, endStep } = {}) {
+export function resolveStoryPlaybackWindow(scenario, { startStep, initialStep, endStep, introStep } = {}) {
   const steps = scenario?.steps || []
   const found = steps.findIndex(step => step?.type !== 'synopsis')
   const firstPlayableIndex = found < 0 ? 0 : found
@@ -27,7 +27,17 @@ export function resolveStoryPlaybackWindow(scenario, { startStep, initialStep, e
     : Math.max(firstPlayableIndex, Math.min(lastIndex, startStep - 1))
   const requestedEnd = Number.isFinite(endStep) ? endStep - 1 : episodeEndIndex(startEpisode)
   const endIndex = !Number.isFinite(requestedEnd) ? lastIndex : Math.max(startIndex, Math.min(lastIndex, requestedEnd))
-  const requested = Number.isFinite(initialStep) ? initialStep : startStep
-  const entryIndex = !Number.isFinite(requested) ? startIndex : Math.max(startIndex, Math.min(endIndex, requested - 1))
-  return { startIndex, endIndex, entryIndex, firstPlayableIndex }
+  const candidateIntro = Number.isFinite(introStep) && introStep > 0 && steps[introStep - 1]
+    ? Math.max(firstPlayableIndex, Math.min(lastIndex, introStep - 1))
+    : null
+  const introIndex = candidateIntro !== null && candidateIntro !== startIndex && steps[candidateIntro]?.type !== 'synopsis'
+    ? candidateIntro
+    : null
+  const requested = Number.isFinite(initialStep) ? initialStep : null
+  const entryIndex = requested !== null
+    ? (introIndex !== null && requested - 1 === introIndex
+      ? introIndex
+      : Math.max(startIndex, Math.min(endIndex, requested - 1)))
+    : (introIndex !== null ? introIndex : startIndex)
+  return { startIndex, endIndex, entryIndex, firstPlayableIndex, introIndex }
 }

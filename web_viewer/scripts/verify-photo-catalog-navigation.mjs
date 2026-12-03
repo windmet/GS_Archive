@@ -109,6 +109,22 @@ const context = vm.createContext({ AbortController, setTimeout, clearTimeout,
   console: { ...console, error: (...args) => expectedErrors.push(args) },
 })
 const emptyComponent = { render: () => null }
+const ArchivePersonPickerStub = {
+  props: { idols: Array, modelValue: String, idolName: Function, idolSearch: Function, label: String, allowAll: Boolean },
+  emits: ['update:modelValue'],
+  setup(props, { emit }) {
+    const current = Vue.computed(() => (props.idols || []).find(entry => entry.id === props.modelValue) || null)
+    const currentName = Vue.computed(() => current.value ? (props.idolName?.(current.value.id) || current.value.name || '') : '')
+    return () => Vue.h('div', { class: 'person-picker' }, [
+      Vue.h('button', {
+        type: 'button',
+        class: 'person-trigger',
+        'aria-label': `${props.label}：${currentName.value}，更换`,
+        onChoose: code => emit('update:modelValue', code),
+      }, currentName.value),
+    ])
+  },
+}
 const modules = {
   vue: Vue,
   '@lucide/vue': { Camera: emptyComponent, SlidersHorizontal: emptyComponent, ImageOff: emptyComponent, RefreshCw: emptyComponent, X: emptyComponent },
@@ -137,6 +153,7 @@ async function component(file) {
   await module.evaluate()
   return module.namespace.default
 }
+modules['./ArchivePersonPicker.vue']={default:ArchivePersonPickerStub}
 modules['./DomainMediaPreview.vue']={default:await component('src/components/archive/DomainMediaPreview.vue')}
 modules['./terminal/ArchiveTerminalDialog.vue']={default:await component('src/components/archive/terminal/ArchiveTerminalDialog.vue')}
 modules['./ArchivePhotoDetailDialog.vue']={default:await component('src/components/archive/ArchivePhotoDetailDialog.vue')}
@@ -221,7 +238,8 @@ function fixture(initial, {saved=null,leaveOnReady=false,disposeOnReady=false,qu
 const dialog = t => all(t.root).find(item => item.type === 'dialog' && item.open)
 const gridButtons = t => all(t.root).filter(item => item.type === 'button' && item.dataset?.archiveFocusId?.startsWith('photo:'))
 const detailTitle = t => { const heading = dialog(t) && all(dialog(t)).find(item => item.type === 'h2'); return heading ? text(heading) : '' }
-const tools = t => ({ input: all(t.root).find(item => item.type === 'input'), select: all(t.root).find(item => item.type === 'select') })
+const tools = t => ({ input: all(t.root).find(item => item.type === 'input'), picker: all(t.root).find(item => hasClass(item, 'person-trigger')) })
+const chooseIdol = (t, id) => tools(t).picker.props.onChoose(dictionary.by_numeric_id[id].idol_code)
 const studioButton = t => dialog(t) && all(dialog(t)).find(item => hasClass(item, 'domain-action'))
 const count = t => text(all(t.root).find(item => hasClass(item, 'domain-count')))
 const tabButton = (t, label) => all(t.root).find(item => item.type === 'button' && text(item).trim() === label)
@@ -290,7 +308,7 @@ for (const [kind, label] of kinds) {
   assert.equal(detailTitle(t), row.name)
   assert.ok(gridButtons(t).some(item => item.dataset.archiveFocusId === 'photo:spots:' + row.id), 'explicit deep key selects the real directory page')
   assert.equal(t.events.length, 0); assert.equal(t.root.scrolls.length, 0)
-  assert.equal(tools(t).select, undefined, 'material categories do not expose an unrelated actor selector')
+  assert.equal(tools(t).picker, undefined, 'material categories do not expose an unrelated actor selector')
   t.dispose()
 }
 {
@@ -320,14 +338,13 @@ for (const [kind, label] of kinds) {
 for (const kind of ['faces', 'poses']) {
   const t = fixture({ photoEntity: kind + ':' + actors.get('1')[kind][0].id }); await flush()
   const original = tools(t)
-  const option = all(t.root).find(item => item.type === 'option' && item.props.value === '2')
-  assert.equal(text(option), translations.entries[dictionary.by_numeric_id['2'].idol_code].name, 'localized name does not change the numeric actor identity')
-  original.select.focus(); original.select.props.onChange({ target: { value: '2' } }); await flush()
+  original.picker.focus(); chooseIdol(t, '2'); await flush()
+  assert.equal(text(original.picker), translations.entries[dictionary.by_numeric_id['2'].idol_code].name, 'localized name does not change the numeric actor identity')
   const key = kind + ':' + actors.get('2')[kind][0].id
   assert.equal(t.events.at(-1), key); assert.equal(t.state.photoEntity, key)
   assert.equal(dialog(t), undefined, 'new actor canonical first entry does not auto-open')
-  assert.equal(tools(t).input, original.input); assert.equal(tools(t).select, original.select)
-  assert.equal(t.root.activeElement, original.select)
+  assert.equal(tools(t).input, original.input); assert.equal(tools(t).picker, original.picker)
+  assert.equal(t.root.activeElement, original.picker)
   assert.equal(t.loads.filter(job => job.url === '2').length, 1, 'canonical feedback does not reload the actor')
   const saved = readArchiveRoute(buildArchiveUrl('http://localhost/', { view: 'photo_catalog', photoIdol: t.state.photoIdol, photoEntity: key }))
   t.dispose()
@@ -338,7 +355,7 @@ for (const kind of ['faces', 'poses']) {
 }
 {
   const t = fixture({ photoIdol: '2', photoEntity: 'faces:10201002', displayIdolName: () => '' }); await flush()
-  assert.equal(text(all(t.root).find(item => item.type === 'option' && item.props.value === '2')), dictionary.by_numeric_id['2'].display_name, 'missing translation retains source name')
+  assert.equal(text(tools(t).picker), dictionary.by_numeric_id['2'].display_name, 'missing translation retains source name')
   assert.equal(t.events.length, 0); t.dispose()
 }
 {
@@ -354,16 +371,16 @@ for (const kind of ['faces', 'poses']) {
 }
 {
   const t = fixture({ photoEntity: 'faces:10101001' }); await flush()
-  const original = tools(t), old = t.pause('2'); original.select.focus()
-  original.select.props.onChange({ target: { value: '2' } }); await flush()
+  const original = tools(t), old = t.pause('2'); original.picker.focus()
+  chooseIdol(t, '2'); await flush()
   assert.equal(count(t), '正在读取…'); assert.equal(dialog(t), undefined)
   assert.ok(text(t.root).includes(translations.entries[dictionary.by_numeric_id['2'].idol_code].name + '的摄影资料'))
   const signal = t.loads.find(job => job.url === '2').signal
   original.input.props.onInput({ target: { value: '__no_matching_photo__' } })
-  original.select.props.onChange({ target: { value: '29' } }); await flush()
+  chooseIdol(t, '29'); await flush()
   assert.equal(signal.aborted, true); assert.equal(t.state.photoEntity, 'faces:12901029')
   assert.equal(count(t), '0 条资料'); assert.equal(dialog(t), undefined)
-  assert.equal(tools(t).input, original.input); assert.equal(tools(t).select, original.select)
+  assert.equal(tools(t).input, original.input); assert.equal(tools(t).picker, original.picker)
   const events = t.events.length, ready = t.ready.length
   old.resolve(); await flush()
   assert.equal(t.events.length, events); assert.equal(t.ready.length, ready)
@@ -373,13 +390,13 @@ for (const kind of ['faces', 'poses']) {
 {
   const t = fixture({ photoEntity: 'poses:10101' }); await flush()
   const errors = expectedErrors.length
-  t.failures.add('2'); tools(t).select.props.onChange({ target: { value: '2' } }); await flush()
+  t.failures.add('2'); chooseIdol(t, '2'); await flush()
   assert.equal(expectedErrors.length, errors + 1); assert.equal(dialog(t), undefined)
   assert.ok(all(t.root).some(item => item.props.role === 'alert')); assert.equal(count(t), '结果暂不可用')
   t.failures.clear()
   await tabButton(t, '重试').props.onClick(); await flush()
   assert.equal(t.state.photoEntity, 'poses:10201'); assert.equal(dialog(t), undefined)
-  const leaving = t.pause('29'); tools(t).select.props.onChange({ target: { value: '29' } }); await flush()
+  const leaving = t.pause('29'); chooseIdol(t, '29'); await flush()
   const events = t.events.length, ready = t.ready.length
   t.dispose(); leaving.resolve(); await flush()
   assert.equal(t.events.length, events); assert.equal(t.ready.length, ready, 'unmounted actor request cannot emit selection or ready')
@@ -388,9 +405,9 @@ for (const mismatch of ['actor', 'media']) {
   const t = fixture({ photoEntity: 'faces:10101001' }); await flush()
   const errors = expectedErrors.length
   t.payloadOverrides.set('2', { id: '2', view: { actor: actors.get(mismatch === 'actor' ? '1' : '2'), media: { idolId: mismatch === 'media' ? '1' : '2', entries: {} } } })
-  tools(t).select.props.onChange({ target: { value: '2' } }); await flush()
+  chooseIdol(t, '2'); await flush()
   assert.equal(expectedErrors.length, errors + 1); assert.equal(t.ready.length, 1); assert.equal(count(t), '结果暂不可用')
-  assert.equal(dialog(t), undefined); assert.ok(tools(t).input && tools(t).select)
+  assert.equal(dialog(t), undefined); assert.ok(tools(t).input && tools(t).picker)
   t.payloadOverrides.clear(); await tabButton(t, '重试').props.onClick(); await flush()
   assert.equal(t.ready.length, 2); assert.equal(t.state.photoEntity, 'faces:10201002'); assert.equal(dialog(t), undefined)
   t.dispose()

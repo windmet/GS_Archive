@@ -18,25 +18,26 @@
       {{ error }}<button type="button" @click="load">重试</button>
     </p>
       <section class="photo-directory" aria-label="资料目录">
-        <div class="domain-tools">
-          <label
-            >搜索<input
+        <div class="domain-tools photo-tools">
+          <label class="photo-search"
+            ><span>搜索</span><input
               ref="searchElement"
+              type="search"
               :value="query"
-              placeholder="名称"
+              placeholder="搜索摄影资料名称…"
               @input="emit('query', $event.target.value)"
             />
           </label>
-          <label v-if="['faces', 'poses'].includes(photoTab)"
-            >偶像<select
-              :value="actorId"
-              @change="emit('photo-idol', $event.target.value)"
-            >
-              <option v-for="idol in actors" :key="idol.id" :value="idol.id">
-                {{ displayIdolName(idol.idolCode) || idol.nameJa }}
-              </option>
-            </select>
-          </label>
+          <ArchivePersonPicker
+            v-if="['faces', 'poses'].includes(photoTab)"
+            class="photo-idol-picker"
+            :idols="pickerIdols"
+            :model-value="selectedIdolCode"
+            :idol-name="pickerIdolName"
+            :idol-search="pickerIdolSearch"
+            label="偶像"
+            @update:model-value="selectPickerIdol"
+          />
         </div>
         <nav v-if="photoTab === 'spots' && variants.length" class="photo-variants" aria-label="时段与天气">
           <button type="button" :aria-pressed="!variant" @click="setVariant('')">全部</button>
@@ -124,6 +125,7 @@ import {
   watch,
 } from "vue";
 import { Camera, SlidersHorizontal } from "@lucide/vue";
+import ArchivePersonPicker from "./ArchivePersonPicker.vue";
 import ArchivePhotoDetailDialog from "./ArchivePhotoDetailDialog.vue";
 import {archiveText, archiveSearchText, loadArchivePhotoNames} from './useArchivePhotoText.js';
 import {studioPresetPresentation} from '../../presentation/studio-preset-labels.mjs';
@@ -203,6 +205,38 @@ const sceneOwnerId = computed(() => {
 });
 const effectiveSelection = computed(() => photoSelection.value || sceneOwnerId.value);
 const actorId = computed(() => props.photoIdol || actors.value[0]?.id || "");
+const bootstrapIdolMap = computed(() => new Map((props.bootstrap?.idols || []).map((row) => [row.id, row])));
+const pickerIdols = computed(() =>
+  actors.value.map((row) => {
+    const meta = bootstrapIdolMap.value.get(row.idolCode);
+    return {
+      id: row.idolCode,
+      name: row.nameJa,
+      color: meta?.color || "",
+      unitCode: meta?.unitCode || "",
+      unitName: meta?.unitName || "",
+      kana: meta?.kana || "",
+    };
+  }),
+);
+const selectedIdolCode = computed(
+  () => actors.value.find((row) => row.id === actorId.value)?.idolCode || "",
+);
+const pickerIdolName = (code) => {
+  const row = actors.value.find((entry) => entry.idolCode === code);
+  return (code && props.displayIdolName(code)) || row?.nameJa || "";
+};
+const pickerIdolSearch = (code) => {
+  const row = actors.value.find((entry) => entry.idolCode === code);
+  const meta = bootstrapIdolMap.value.get(code);
+  return [pickerIdolName(code), row?.nameJa, meta?.kana, meta?.unitName, code]
+    .filter(Boolean)
+    .join(" ");
+};
+function selectPickerIdol(code) {
+  const row = actors.value.find((entry) => entry.idolCode === code);
+  if (row) emit("photo-idol", row.id);
+}
 const loadingActorName = computed(() => {
   const entry = actors.value.find(row => row.id === loadingActorId.value);
   return entry ? props.displayIdolName(entry.idolCode) || entry.nameJa : loadingActorId.value ? `偶像 ${loadingActorId.value}` : '';
@@ -464,14 +498,16 @@ watch(
 <style scoped>
 .photo-page{font-family:var(--gs-font-directory);font-size:var(--gs-text-body);font-weight:var(--gs-weight-regular);min-width:0;}
 .photo-page .domain-intro{margin-bottom:var(--gs-space-6);}
-.photo-page button,.photo-page input,.photo-page select{font:inherit;min-height:var(--gs-control-touch);font-size:var(--gs-text-ui);}
+.photo-page button,.photo-page input{font:inherit;min-height:var(--gs-control-touch);font-size:var(--gs-text-ui);}
 .photo-page button{font-weight:var(--gs-weight-semibold);}
 .photo-page .domain-tabs{gap:var(--gs-space-3);margin-bottom:var(--gs-space-5);}
 .photo-page .domain-tabs button{min-height:var(--gs-control-compact);font-weight:var(--gs-weight-regular);}
 .photo-page .domain-tabs button[aria-pressed=true]{font-weight:var(--gs-weight-semibold);}
-.photo-page .domain-tools{gap:var(--gs-space-4);margin-bottom:var(--gs-space-5);}
-.photo-page .domain-tools label{min-width:0;flex:1 1 140px;gap:var(--gs-space-2);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);}
-.photo-page .domain-tools input,.photo-page .domain-tools select{min-height:var(--gs-control-normal);padding:0 var(--gs-space-4);border-radius:var(--gs-radius-field);font-weight:var(--gs-weight-regular);}
+.photo-page .photo-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gs-space-4);margin-bottom:var(--gs-space-5);}
+.photo-page .photo-search{position:relative;display:flex;flex:1 1 200px;min-width:0;}
+.photo-page .photo-search>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+.photo-page .photo-search input{width:100%;height:var(--gs-control-toolbar);min-height:var(--gs-control-toolbar);padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-field);background:var(--gs-surface);color:var(--gs-ink);font-weight:var(--gs-weight-regular);}
+.photo-page .photo-idol-picker{flex:0 1 240px;min-width:180px;}
 .photo-variants{display:flex;flex-wrap:wrap;gap:var(--gs-space-2);margin:0 0 var(--gs-space-4);}
 .photo-variants button{display:inline-flex;align-items:center;gap:6px;min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);font-weight:var(--gs-weight-regular);border:1px solid var(--gs-line);border-radius:var(--gs-radius-pill);background:var(--gs-surface);color:var(--gs-ink-2);cursor:pointer;white-space:nowrap;}
 .photo-variants button small{color:var(--gs-ink-3);font-size:var(--gs-text-caption);font-weight:var(--gs-weight-regular);}
@@ -501,10 +537,10 @@ watch(
 @media(hover:hover) and (pointer:fine){.photo-grid>button:not([aria-pressed=true]):hover{background:var(--gs-hover);}}
 @media(prefers-reduced-motion:reduce){.photo-grid>button{transition:none;}}
 @media(max-width:760px), (pointer:coarse){
- .photo-page .domain-tools input,.photo-page .domain-tools select{min-height:var(--gs-control-touch);font-size:var(--gs-text-subtitle);}
+ .photo-page .photo-search input{height:var(--gs-control-touch);min-height:var(--gs-control-touch);font-size:var(--gs-text-subtitle);}
  .photo-variants button,.photo-page .domain-tabs button{min-height:var(--gs-control-touch);}
 }
 @media(max-width:760px){.photo-variants{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * var(--gs-space-4));padding-inline:var(--gs-space-4);}.photo-variants button{flex:none;}}
-@media(max-width:760px){.photo-page .domain-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;}.photo-page .domain-tabs button{flex:none;}.photo-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}.photo-grid>button{padding:6px;gap:6px;}.photo-grid.is-backgrounds,.photo-grid.is-frames{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.photo-grid.is-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.photo-page .domain-tools{margin-bottom:12px;}}
+@media(max-width:760px){.photo-page .domain-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;}.photo-page .domain-tabs button{flex:none;}.photo-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}.photo-grid>button{padding:6px;gap:6px;}.photo-grid.is-backgrounds,.photo-grid.is-frames{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.photo-grid.is-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.photo-page .photo-tools{margin-bottom:var(--gs-space-4);}.photo-page .photo-idol-picker{flex:1 1 100%;min-width:0;}}
 @media(max-width:360px){.photo-grid:not(.is-backgrounds):not(.is-frames):not(.is-filters){grid-template-columns:repeat(3,minmax(0,1fr));}}
 </style>

@@ -38,11 +38,15 @@
               <header><h3 :id="`portal-search-${group.domain}`">{{ domainLabel(group.domain) }} <span>{{ formatCount(group.total) }} 条</span></h3><button type="button" :data-archive-focus-id="`portal-search-directory:${group.domain}`" @click="openFullSearch(group.domain)">查看全部<ChevronRight :size="15" aria-hidden="true" /></button></header>
               <ul>
             <li v-for="result in group.rows" :key="result.key">
-              <DomainMediaPreview v-if="result.image?.url" class="overview-result-image" :binding="result.image" :name="result.label" compact />
+              <span v-if="result.avatar?.idolCode" class="overview-result-avatar" aria-hidden="true">
+                <ArchiveIdolAvatar :idol-code="result.avatar.idolCode" :accent-color="result.avatar.accentColor" :ring="result.avatar.accentColor ? 'identity' : 'group'" :size="40" decorative />
+              </span>
+              <DomainMediaPreview v-else-if="result.image?.url" class="overview-result-image" :binding="result.image" :name="result.label" compact />
               <span v-else class="overview-result-kind" aria-hidden="true"><component :is="archiveNavigationIcons[result.domain] || Search" :size="21" /></span>
-              <button type="button" :disabled="!result.target" :data-archive-focus-id="`portal-search:${result.key}`" @click="setSearchCollapsed(false); emit('open-result', result)"><span class="overview-result-copy"><small>{{ domainLabel(result.domain) }}</small><strong>{{ result.domain === 'stories' ? storyTitle(result.target?.file, result.label) : result.label }}</strong><span v-if="result.subtitle">{{ result.domain === 'stories' ? storySubtitle(result.subtitle) : result.subtitle }}</span></span><ArrowUpRight :size="18" aria-hidden="true" /></button>
+              <button type="button" :disabled="!result.target" :data-archive-focus-id="`portal-search:${result.key}`" @click="setSearchCollapsed(false); emit('open-result', result)"><span class="overview-result-copy"><small>{{ domainLabel(result.domain) }}</small><strong>{{ result.domain === 'stories' ? storyTitle.title(result.storyFile || result.target?.file, result.label, result.storyDomain) : result.label }}</strong><span v-if="result.subtitle">{{ result.domain === 'stories' ? searchStorySubtitle(result) : result.subtitle }}</span></span><ArrowUpRight :size="18" aria-hidden="true" /></button>
             </li>
               </ul>
+              <ArchiveContinuation :remaining="group.total - group.rows.length" unit="条" @click="openFullSearch(group.domain)" />
             </section>
           </template>
           <div v-else-if="!globalSearch.loading && !globalSearch.error" class="overview-search-empty-box">
@@ -125,7 +129,8 @@
             <header class="overview-section-heading overview-card-heading overview-chip-heading"><h3 id="portal-card-preview-title">{{ preferredReference?.actionable ? '精选卡片' : '卡面探索' }} <small v-if="desktopOverview.cardCounts?.total">{{ formatCount(desktopOverview.cardCounts.total) }}</small></h3>
               <nav v-if="!preferredReference?.actionable" class="overview-heading-chips overview-card-filters" aria-label="按属性与稀有度探索卡片"><button v-for="attribute in cardFilters.attributes" :key="attribute.id" class="is-attribute" type="button" :disabled="!cardFilters.attributeAvailable" :title="cardFilters.attributeAvailable ? '' : '属性索引暂不可用'" :style="{'--attribute':attribute.color,'--attribute-icon':attribute.icon}" @click="openDirectory('cards',{attribute:attribute.id})">{{ attribute.label }} <small>{{ attribute.count ?? '—' }}</small></button><button v-for="rarity in cardFilters.rarities" :key="rarity.id" type="button" @click="openDirectory('cards',{rarity:rarity.id})">{{ rarity.id }} <small>{{ rarity.count }}</small></button></nav>
               <span class="overview-heading-actions"><button v-if="!preferredReference?.actionable" class="overview-shuffle" type="button" @click="shuffleCards">换一组<Shuffle :size="15" aria-hidden="true" /></button><button type="button" data-archive-focus-id="portal-cards-all" @click="openDirectory('cards')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></span></header>
-            <PortalCardBento :cards="collections.cards || []" :global="!preferredReference?.actionable" :offset="cardOffset" @open="emit('open-result',$event)" />
+            <PortalCardBento :cards="collections.cards || []" :global="!preferredReference?.actionable" :offset="cardOffset" @visible-count="visibleCardCount = $event" @open="emit('open-result',$event)" />
+            <ArchiveContinuation :remaining="(desktopOverview.cardCounts?.total || 0) - visibleCardCount" unit="张" @click="openDirectory('cards')" />
           </div>
       </section>
 
@@ -141,12 +146,14 @@
               </article>
             </div>
             <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取歌曲预览…' : '暂无可展示的歌曲预览，可前往目录查阅。' }}</p>
+          <ArchiveContinuation :remaining="songTotal - songs.length" unit="首" @click="openDirectory('songs')" />
           </section>
         <section class="overview-panel overview-stories" aria-labelledby="portal-story-preview-title">
           <header class="overview-section-heading" :class="{'overview-chip-heading':preferredReference?.actionable}"><h2 id="portal-story-preview-title">{{ preferredReference?.actionable ? '出场故事' : '故事档案' }} <small>{{ preferredReference?.actionable ? collectionCount('stories') : `${readableMainCollections.length} 章` }}</small></h2><div v-if="preferredReference?.actionable" ref="storyChipsRef" class="overview-heading-chips overview-story-tabs" :class="{'has-overflow': storyChipsOverflow}" @scroll="updateStoryChipsOverflow" role="group" aria-label="故事分类"><button v-for="tab in storyTabs" :key="tab.id" type="button" :aria-pressed="storyTab === tab.id" @click="storyTab = tab.id">{{ tab.label }} <small v-if="tab.id !== 'all'">{{ tab.count }}</small></button></div><button type="button" data-archive-focus-id="portal-stories-all" @click="openDirectory('stories')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></header>
           <div v-if="!preferredReference?.actionable" class="overview-story-hub">          <div class="overview-main-index"><article v-for="chapter in readableMainCollections" :key="chapter.id"><button type="button" @click="emit('open-result', chapter)"><DomainMediaPreview v-if="chapter.image" :binding="chapter.image" :name="chapter.title" deferred /><span><strong>{{ chapterLabel(chapter.title) }}</strong><small>{{ chapter.chapterCount }} 节 · {{ chapter.episodeCount }} 话</small><ChevronRight :size="16" /></span></button></article></div><div class="overview-story-gateways"><button v-for="gateway in gateways" :key="gateway.id" type="button" @click="emit('open-result',{target:{view:'story_gateway',gateway:gateway.id}})"><component :is="gateway.icon" :size="18" /><span><strong>{{ gateway.label }}</strong><small v-if="gatewayCount(gateway) !== null" :title="storyGatewayNote(gateway, desktopOverview.gatewayCounts) || undefined">{{ formatCount(gatewayCount(gateway)) }} {{ gateway.unit || '篇' }}</small></span><ArrowUpRight :size="14" /></button></div></div>
-          <div v-else-if="stories.length" class="overview-story-list"><article v-for="story in stories" :key="story.id" class="overview-story"><DomainMediaPreview v-if="story.image?.url" class="overview-story-image" :binding="story.image" :name="story.title" deferred /><span v-else class="overview-story-mark" aria-hidden="true"><BookOpen :size="21" /></span><button type="button" :disabled="!story.target" :data-archive-focus-id="`portal-story:${story.id}`" @click="emit('open-result', story)"><span class="overview-story-copy"><small v-if="story.subtitle">{{ storySubtitle(story.subtitle) }}</small><strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ storyTitle(story.id, story.title) }}</strong></span><span v-if="story.cast?.length" class="overview-story-cast" role="img" :aria-label="`登场偶像：${story.cast.map(idol => idol.name).join('、')}`"><ArchiveIdolAvatar v-for="idol in story.cast.slice(0, 3)" :key="idol.id" :idol-code="idol.id" :accent-color="idol.accentColor" :size="24" :ring-width="1" :gap="1" decorative /><small v-if="story.cast.length > 3">+{{ story.cast.length - 3 }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
+          <div v-else-if="stories.length" class="overview-story-list"><article v-for="story in stories" :key="story.id" class="overview-story"><DomainMediaPreview v-if="story.image?.url" class="overview-story-image" :binding="story.image" :name="story.title" deferred /><span v-else class="overview-story-mark" aria-hidden="true"><BookOpen :size="21" /></span><button type="button" :disabled="!story.target" :data-archive-focus-id="`portal-story:${story.id}`" @click="emit('open-result', story)"><span class="overview-story-copy"><small v-if="story.subtitle">{{ overviewStorySubtitle(story) }}</small><strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ storyTitle.title(story.id, story.title, story.domain) }}</strong></span><span v-if="story.cast?.length" class="overview-story-cast" role="img" :aria-label="`登场偶像：${story.cast.map(idol => idol.name).join('、')}`"><ArchiveIdolAvatar v-for="idol in story.cast.slice(0, 3)" :key="idol.id" :idol-code="idol.id" :accent-color="idol.accentColor" :size="24" :ring-width="1" :gap="1" decorative /><small v-if="story.cast.length > 3">+{{ story.cast.length - 3 }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
           <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取故事预览…' : '暂无可展示的故事预览，可前往目录查阅。' }}</p>
+          <ArchiveContinuation v-if="preferredReference?.actionable" :remaining="storyTotal - stories.length" unit="篇" @click="openDirectory('stories')" />
         </section>
         <section v-if="!preferredReference?.actionable" class="overview-panel overview-hub" aria-labelledby="portal-hub-title">
           <header class="overview-section-heading"><h2 id="portal-hub-title">通信与图鉴</h2></header>
@@ -187,6 +194,7 @@
           </div>
           <div v-else-if="preferredReference?.actionable && events.length" class="overview-event-grid"><article v-for="event in events" :key="event.id" class="overview-event"><DomainMediaPreview v-if="event.image?.url" class="overview-event-image" :binding="event.image" :name="event.title" deferred /><button type="button" :disabled="!event.target" :data-archive-focus-id="`portal-event:${event.id}`" @click="emit('open-result', event)"><span><strong>{{ event.title }}</strong><small v-if="event.subtitle">{{ event.subtitle }}</small><small v-if="event.relationLabel" class="overview-relation">{{ event.relationLabel }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
           <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取活动预览…' : preferredReference?.actionable ? '暂无可展示的活动记录，可前往目录查阅。' : '岁时记暂时无法载入，可前往活动目录查阅。' }}</p>
+          <ArchiveContinuation v-if="preferredReference?.actionable" :remaining="eventTotal - events.length" unit="场" @click="openDirectory('events')" />
         </section>
       </div>
       <ArchiveTerminalDialog class="portal-scope-dialog" :open="scopeOpen" title="切换资料馆视角" title-id="portal-scope-title" @close="scopeOpen = false">
@@ -201,9 +209,10 @@
 
 <script setup>
 import { chapterLabel } from '../../presentation/chapterLabel.js'
-import { useStoryTitles } from './useReaderTitles.js'
+import { useLocalizedStoryText } from './useReaderTitles.js'
 import { computed, defineAsyncComponent, inject, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { ArrowLeft, ArrowUpRight, BookOpen, BriefcaseBusiness, ChevronLeft, ChevronRight, ChevronsUpDown, ContactRound, Layers, MessageCircle, Phone, Play, Search, Shuffle, Users, X } from '@lucide/vue'
+import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
@@ -241,8 +250,23 @@ const props = defineProps({
 const readableMainCollections = computed(() => (props.desktopOverview.mainCollections || []).filter(row => row.target && row.episodeCount > 0))
 // Story rows carry only their file: the title comes from the Reader title index when one is bound,
 // and "主线剧情 · 第5話" shows its chapter word in the reader's language.
-const storyTitle = useStoryTitles()
-const storySubtitle = text => String(text || '').split(' · ').map(chapterLabel).join(' · ')
+const storyTitle = useLocalizedStoryText()
+const searchStorySubtitle = item => storyTitle.subtitle({
+  file: item.storyFile,
+  domain: item.storyDomain,
+  episodeLabel: item.episodeLabel,
+  rawSubtitle: item.rawSubtitle || item.subtitle,
+  protagonistName: item.protagonistName,
+  domainLabel: item.domainLabel,
+})
+const overviewStorySubtitle = story => {
+  const parts = String(story?.subtitle || '').split(' · ').filter(Boolean)
+  if (story.domain === 'card_scenarios') return ['电话通信', story.cast?.[0]?.name].filter(Boolean).join(' · ')
+  if (story.domain === 'work') return ['工作剧情', story.cast?.[0]?.name].filter(Boolean).join(' · ')
+  if (story.domain === 'extra') return storyTitle.subtitle({ file: story.id, domain: 'extra', domainLabel: parts[0] || '额外剧情' })
+  if (story.domain === 'event') return storyTitle.subtitle({ file: story.id, domain: 'event', episodeLabel: parts.slice(1).join(' · '), domainLabel: parts[0] })
+  return parts.map(chapterLabel).join(' · ')
+}
 const emit = defineEmits(['back', 'open-home', 'navigate', 'edit-personal', 'open-preferred', 'search', 'open-search', 'open-result', 'open-directory', 'open-stage', 'retry-overview', 'select-scope', 'save-preferred', 'expand-cards'])
 const SEARCH_COLLAPSED_KEY = 'sidem:portal-search-collapsed'
 function isSearchCollapsed() {
@@ -391,6 +415,7 @@ const storyTabs = computed(() => [{id:'all',label:'全部',count:props.desktopOv
 function storyGroup(row) { return ['main','event'].includes(row.domain) ? row.domain : ['idol_story','card_scenarios','work','birthday'].includes(row.domain) ? 'personal' : 'other' }
 watch(storyTabs, () => { nextTick(updateStoryChipsOverflow); });
 watch(() => props.desktopOverview.scopeId, () => { storyTab.value = 'all'; portraitFailed.value = false })
+const visibleCardCount = ref(0)
 const cardOffset = ref(0)
 function shuffleCards() { cardOffset.value += 1; emit('expand-cards') }
 const songCategory = ref('configurable_formation')
@@ -398,6 +423,11 @@ const songCategories = computed(() => [['configurable_formation','代表曲'],['
 const songs = computed(() => props.preferredReference?.actionable ? props.desktopOverview.songs || [] : (collections.value.songs || []).filter(row => songCategory.value==='all' || classifySongLineup(row) === songCategory.value).slice(0,songCategory.value==='configurable_formation' ? 5 : 4))
 const stories = computed(() => (collections.value.stories || []).filter(row => storyTab.value === 'all' || storyGroup(row) === storyTab.value).slice(0, 4))
 const events = computed(() => collections.value.events || props.desktopOverview.events || [])
+const storyTotal = computed(() => storyTabs.value.find(tab => tab.id === storyTab.value)?.count || 0)
+const songTotal = computed(() => props.preferredReference?.actionable
+  ? props.desktopOverview.songCounts?.all ?? footprints.value.find(row => row.id === 'songs')?.value ?? 0
+  : songCategories.value.find(category => category.id === songCategory.value)?.count || 0)
+const eventTotal = computed(() => footprints.value.find(row => row.id === 'events')?.value || 0)
 const query = computed(() => props.globalSearch.query || '')
 const searchResults = computed(() => props.globalSearch.results || [])
 const searchGroups = computed(() => ['idols', 'cards', 'songs', 'stories'].map(domain => {
@@ -506,6 +536,9 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-result-copy small, .overview-result-copy > span { color:var(--gs-ink-3);font-size:var(--gs-text-meta);overflow-wrap:anywhere; }
 .overview-result-copy strong { font-size:var(--gs-text-ui);font-weight:var(--gs-weight-semibold);overflow-wrap:anywhere; }
 .overview-result-kind { display:grid;place-items:center;flex:none;width:var(--gs-control-touch);height:var(--gs-control-touch);color:var(--gs-ink-3); }
+.overview-result-avatar { display:grid;place-items:center;flex:none;width:44px;height:44px; }
+.overview-result-image { margin:0; }
+.overview-result-image :deep(img) { border-radius:var(--gs-radius-media); }
 
 /* Footprint: one line of counts that open their directories. */
 .overview-footprint { display:flex;flex-wrap:wrap;gap:var(--gs-space-2) var(--gs-space-6);margin:var(--gs-space-4) 0 0;color:var(--gs-ink-3);font-size:var(--gs-text-ui); }
@@ -553,6 +586,8 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-featured { display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gs-space-8);margin-top:var(--gs-space-7);--idol-soft-bg:color-mix(in srgb,var(--hero-wash,var(--gs-mint-wash)) 75%,var(--gs-surface));--idol-ink:var(--hero-ink,var(--gs-mint-ink)); }
 .overview-unit-hub + .overview-featured { margin-top:var(--gs-space-section); }
 .overview-personal, .overview-card-showcase { min-width:0; }
+.overview-card-showcase > :deep(.archive-continuation) { margin-top:var(--gs-space-3); }
+.overview-song-list + :deep(.archive-continuation), .overview-story-list + :deep(.archive-continuation), .overview-event-grid + :deep(.archive-continuation) { border-top:0; }
 /* The 担当 banner on wide pages: the hero card and its four tiles share the page's one 50:50 axis (the same
    column gap as the lists below), stretched to one height; the gallery then takes the full row. */
 .overview-personal-stats { display:none; }

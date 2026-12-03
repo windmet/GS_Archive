@@ -15,18 +15,28 @@ export function useStoryNavigation({
   startStep,
   initialStep,
   endStep,
+  introStep = null,
   clearFadeAutoAdvance,
   ensureAudioCtx,
   resetVoiceDedup,
   beforeStepChange = () => {},
 }) {
-  const playbackWindow = computed(() => resolveStoryPlaybackWindow(compiledData.value, { startStep, initialStep, endStep }))
+  const playbackWindow = computed(() => resolveStoryPlaybackWindow(compiledData.value, { startStep, initialStep, endStep, introStep }))
   const firstPlayableIndex = computed(() => playbackWindow.value.firstPlayableIndex)
   const navigationStartIndex = computed(() => playbackWindow.value.startIndex)
   const navigationEndIndex = computed(() => playbackWindow.value.endIndex)
-  const isFirstStep = computed(() => historyStack.value.length === 0 && currentStepIndex.value <= navigationStartIndex.value)
-  const isLastStep = computed(() => !compiledData.value || currentStepIndex.value >= navigationEndIndex.value
-    || finiteBranchNextIndex(compiledData.value, currentStepIndex.value) > navigationEndIndex.value)
+  const navigationIntroIndex = computed(() => playbackWindow.value.introIndex ?? null)
+  const isAtIntro = computed(() => navigationIntroIndex.value !== null && currentStepIndex.value === navigationIntroIndex.value)
+  const isFirstStep = computed(() => {
+    if (historyStack.value.length > 0) return false
+    return isAtIntro.value || (navigationIntroIndex.value === null && currentStepIndex.value <= navigationStartIndex.value)
+  })
+  const isLastStep = computed(() => {
+    if (!compiledData.value) return true
+    if (isAtIntro.value) return false
+    return currentStepIndex.value >= navigationEndIndex.value
+      || finiteBranchNextIndex(compiledData.value, currentStepIndex.value) > navigationEndIndex.value
+  })
 
   const currentEpisode = computed(() => {
     const episodes = compiledData.value?.episodes || []
@@ -76,6 +86,17 @@ export function useStoryNavigation({
   function goNext() {
     clearFadeAutoAdvance()
     ensureAudioCtx()
+    if (isAtIntro.value) {
+      const target = navigationStartIndex.value
+      const step = compiledData.value?.steps?.[currentStepIndex.value]
+      if (!isTransitionStep(step)) {
+        historyStack.value.push(currentStepIndex.value)
+      }
+      beforeStepChange(target)
+      currentStepIndex.value = target
+      resetVoiceDedup()
+      return true
+    }
     if (!isLastStep.value) {
       // Enter every authored step. Transition timers carry the scene to the
       // next reading boundary without dropping its animations or silent text.
@@ -93,23 +114,30 @@ export function useStoryNavigation({
     return false
   }
 
+  function isWithinNavigationRange(candidate) {
+    return Number.isInteger(candidate) && (
+      candidate === navigationIntroIndex.value ||
+      (candidate >= navigationStartIndex.value && candidate <= navigationEndIndex.value)
+    )
+  }
+
   function goPrev() {
     clearFadeAutoAdvance()
     ensureAudioCtx()
     if (historyStack.value.length > 0) {
       let target = historyStack.value.pop()
-      while (target > navigationStartIndex.value && isTransitionStep(compiledData.value?.steps?.[target])) {
+      while (target > navigationStartIndex.value && target !== navigationIntroIndex.value && isTransitionStep(compiledData.value?.steps?.[target])) {
         if (historyStack.value.length === 0) {
           target = Math.max(navigationStartIndex.value, target - 1)
           continue
         }
         target = historyStack.value.pop()
       }
-      target = Math.max(navigationStartIndex.value, target)
+      if (target !== navigationIntroIndex.value) target = Math.max(navigationStartIndex.value, target)
       beforeStepChange(target)
       currentStepIndex.value = target
       resetVoiceDedup()
-    } else if (currentStepIndex.value > navigationStartIndex.value) {
+    } else if (currentStepIndex.value > navigationStartIndex.value && !isAtIntro.value) {
       let target = currentStepIndex.value - 1
       while (target > navigationStartIndex.value && isTransitionStep(compiledData.value?.steps?.[target])) {
         target--
@@ -151,14 +179,10 @@ export function useStoryNavigation({
   function restoreToStep(index, { historyIndices = [] } = {}) {
     clearFadeAutoAdvance()
     ensureAudioCtx()
-    if (!compiledData.value || index < navigationStartIndex.value || index > navigationEndIndex.value) {
+    if (!compiledData.value || !isWithinNavigationRange(index)) {
       return false
     }
-    historyStack.value = historyIndices.filter(candidate =>
-      Number.isInteger(candidate)
-      && candidate >= navigationStartIndex.value
-      && candidate <= navigationEndIndex.value,
-    )
+    historyStack.value = historyIndices.filter(candidate => isWithinNavigationRange(candidate))
     beforeStepChange(index)
     currentStepIndex.value = index
     resetVoiceDedup()
@@ -171,6 +195,7 @@ export function useStoryNavigation({
     firstPlayableIndex,
     navigationStartIndex,
     navigationEndIndex,
+    navigationIntroIndex,
     currentEpisode,
     firstAvailableBg,
     langLabel,

@@ -4,12 +4,13 @@
 .collection-page .collection-directory { min-width:0; }
 
 /* Toolbar: search with the count beside it, then one row of category filters. */
-.collection-page .collection-filters { display:flex;align-items:end;gap:var(--gs-space-4);flex-wrap:wrap;margin:var(--gs-space-4) 0; }
+.collection-page .collection-filters { display:flex;align-items:center;gap:var(--gs-space-4);flex-wrap:wrap;margin:var(--gs-space-4) 0; }
 .collection-page .collection-filters label { display:grid;gap:var(--gs-space-2);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);color:var(--gs-ink-3); }
 .collection-page .collection-search { flex:1;min-width:200px; }
 .collection-page .collection-filters label>span { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
-.collection-page .collection-filters input,.collection-page .collection-filters select { min-height:var(--gs-control-normal);min-width:0;padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-field);background:var(--gs-surface);color:var(--gs-ink);font:inherit;font-size:var(--gs-text-ui);font-weight:var(--gs-weight-regular); }
-.collection-page .collection-count { padding-bottom:var(--gs-space-4);color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-variant-numeric:tabular-nums; }
+.collection-page .collection-filters input,.collection-page .collection-filters select { height:var(--gs-control-toolbar);min-height:var(--gs-control-toolbar);min-width:0;padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-field);background:var(--gs-surface);color:var(--gs-ink);font:inherit;font-size:var(--gs-text-ui);font-weight:var(--gs-weight-regular); }
+.collection-page .collection-filters .gs-filter-trigger { min-height:var(--gs-control-toolbar);border-radius:var(--gs-radius-field); }
+.collection-page .collection-count { padding-bottom:0;color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-variant-numeric:tabular-nums; }
 .collection-page .collection-chips { display:flex;gap:var(--gs-space-2);flex-wrap:wrap;margin:0 0 var(--gs-space-4); }
 .collection-page .collection-chips button { display:inline-flex;align-items:center;gap:var(--gs-space-3);min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-pill);background:var(--gs-surface);color:var(--gs-ink-2);font:inherit;font-size:var(--gs-text-ui);font-weight:var(--gs-weight-regular);cursor:pointer; }
 .collection-page .collection-chips button small { color:var(--gs-ink-3);font-size:var(--gs-text-caption);font-weight:var(--gs-weight-medium); }
@@ -79,7 +80,7 @@
  .collection-page .collection-cards.is-honors { --honor-plate:160px;grid-template-columns:1fr; }
 }
 @media(max-width:760px),(pointer:coarse){
- .collection-page .collection-chips button,.collection-page .collection-filters input,.collection-page .collection-filters select { min-height:var(--gs-control-touch); }
+ .collection-page .collection-chips button,.collection-page .collection-filters input,.collection-page .collection-filters select,.collection-page .collection-filters .person-trigger,.collection-page .collection-filters .gs-filter-trigger { height:var(--gs-control-touch);min-height:var(--gs-control-touch); }
  .collection-page .collection-filters input,.collection-page .collection-filters select { font-size:var(--gs-text-subtitle); }
 }
 
