@@ -338,6 +338,7 @@
         :entries="visibleStoryCatalogEntries"
         :scope-idol="catalogScopeIdol" @clear-idol="clearCatalogIdol"
         :all-entries="catalogStoryEntries"
+        :unscoped-entries="storyCatalogEntries"
         :search-entries="filteredStoryCatalog"
         :idol-directory="archiveBootstrap.idols"
         :search-query="filterQuery" @update:search-query="updateArchiveFilter('filterQuery',$event)"

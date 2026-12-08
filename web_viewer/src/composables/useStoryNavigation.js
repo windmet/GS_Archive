@@ -141,6 +141,8 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
     currentStoryMode.value = mode === 'search' ? 'search' : 'portal'
     if (currentStoryMode.value === 'portal') {
       filterQuery.value = ''
+      currentCharacterId.value = ''
+      currentStoryAvailability.value = 'all'
       currentStoryDomain.value = ''
       currentStorySection.value = ''
     }

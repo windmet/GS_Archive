@@ -1,8 +1,7 @@
 <template>
   <section class="story-catalog story-page" data-archive-scroll-container>
-    <ArchiveCatalogScope :idol="scopeIdol" :name="scopeIdol ? idolName(scopeIdol.id) : ''" @clear="emit('clear-idol')" />
-    <div v-if="!scopeIdol" class="catalog-switcher" role="group" aria-label="故事浏览方式">
-      <button v-if="!scopeIdol" :class="{ active: mode === 'portal' }" :aria-pressed="mode === 'portal'" @click="emit('update:mode', 'portal')">
+    <div class="catalog-switcher" role="group" aria-label="故事浏览方式">
+      <button :class="{ active: mode === 'portal' }" :aria-pressed="mode === 'portal'" @click="emit('update:mode', 'portal')">
         <LayoutGrid :size="16" />
         <span>分类入口</span>
       </button>
@@ -304,18 +303,18 @@
     </div>
 
     <div v-else-if="mode!=='portal'" class="search-view">
-      <StoryDiscovery :external-filters-active="Boolean(domain || section || (domain === 'event' && eventScope !== 'all') || sort !== 'domain')" :active-chips="activeExternalChips" @reset-filters="emit('update:domain','');emit('update:event-scope','all');emit('clear-section');emit('update:availability','all');emit('update:sort','domain')" :entries="searchEntries" :query="searchQuery" @update:query="emit('update:search-query',$event)" :idol-directory="idolDirectory" :idol-name="idolName" :idol-search="idolSearch" @series-change="emit('update:domain','');emit('clear-section')" @select="emit('select',$event)">
+      <StoryDiscovery :scope-idol="scopeIdol" :extra-banner-by-file="extraBannerByFile" :external-filters-active="Boolean(domain || section || (domain === 'event' && eventScope !== 'all') || sort !== 'domain')" :active-chips="activeExternalChips" @clear-idol="emit('clear-idol')" @reset-filters="emit('clear-idol');emit('update:domain','');emit('update:event-scope','all');emit('clear-section');emit('update:availability','all');emit('update:sort','domain')" :entries="searchBaseEntries" :query="searchQuery" @update:query="emit('update:search-query',$event)" :idol-directory="idolDirectory" :idol-name="idolName" :idol-search="idolSearch" @series-change="emit('update:domain','');emit('clear-section')" @select="emit('select',$event)">
       <template #category-filters>
         <div class="catalog-category-filters">
           <div class="filter-chip-row" role="group" aria-label="故事分类">
-            <button type="button" :aria-pressed="domain === ''" @click="emit('update:domain', '')">全部 <small>{{ catalogTotal }}</small></button>
-            <button v-for="option in domainOptions" :key="option.id" type="button" :aria-pressed="domain === option.id" @click="emit('update:domain', option.id)">{{ option.label }} <small>{{ option.count }}</small></button>
+            <button type="button" :aria-pressed="domain === ''" @click="emit('update:domain', '')">全部 <small>{{ effectiveCatalogTotal }}</small></button>
+            <button v-for="option in effectiveDomainOptions" :key="option.id" type="button" :aria-pressed="domain === option.id" @click="emit('update:domain', option.id)">{{ option.label }} <small>{{ option.count }}</small></button>
           </div>
-          <div v-if="domain === 'event' && eventScopeOptions.length" class="filter-sub-group">
+          <div v-if="domain === 'event' && effectiveEventScopeOptions.length" class="filter-sub-group">
             <span class="filter-sub-label">活动类型</span>
             <div class="filter-chip-row" role="group" aria-label="活动类型">
               <button type="button" :aria-pressed="eventScope === 'all'" @click="emit('update:event-scope', 'all')">全部活动</button>
-              <button v-for="option in eventScopeOptions" :key="option.id" type="button" :aria-pressed="eventScope === option.id" @click="emit('update:event-scope', option.id)">{{ option.label }} <small>{{ option.count }}</small></button>
+              <button v-for="option in effectiveEventScopeOptions" :key="option.id" type="button" :aria-pressed="eventScope === option.id" @click="emit('update:event-scope', option.id)">{{ option.label }} <small>{{ option.count }}</small></button>
             </div>
           </div>
           <button v-if="section" type="button" class="section-filter" @click="emit('clear-section')">
@@ -351,15 +350,16 @@ import EventResourceImage from './EventResourceImage.vue'
 import { storyEventResources, storyEventTitle } from '../../data/eventResourceGraph.js'
 import { getUnitLogoUrl } from '../../utils/AssetResolver.js'
 import { STORY_KINDS } from '../../core/archiveSections.js'
+import { storyDiscoveryState } from '../../data/storyDiscoveryState.js'
 import StoryDiscovery from './StoryDiscovery.vue'
 import '../../styles/archive-story.css'
 
-import ArchiveCatalogScope from './ArchiveCatalogScope.vue'
 const props = defineProps({
   scopeIdol: { type: Object, default: null },
   idolName:{type:Function,default:()=>''},
   idolSearch:{type:Function,default:()=>''},
   entries: { type: Array, default: () => [] }, allEntries: { type: Array, default: () => [] },
+  unscopedEntries: { type: Array, default: () => [] },
   searchEntries: { type: Array, default: () => [] },
   idolDirectory: { type: Array, default: () => [] },
   searchQuery: {type:String,default:''},
@@ -382,9 +382,10 @@ const emit = defineEmits([
   'clear-idol','select', 'read-event', 'open-event', 'browse', 'open-seasonal', 'open-work', 'open-idol-story', 'open-external-resources', 'load-more', 'clear-section', 'update:mode', 'update:domain', 'update:event-scope', 'update:availability', 'update:sort','update:search-query'])
 const storyTitle = useStoryTitles()
 
+const baseEntries = computed(() => (props.unscopedEntries.length ? props.unscopedEntries : props.allEntries))
 const groupEntries = domain => {
   const groups = new Map()
-  for (const entry of props.allEntries.filter(item => item.domain === domain)) {
+  for (const entry of baseEntries.value.filter(item => item.domain === domain)) {
     const id = entry.sectionId || 'unclassified'
     const group = groups.get(id) || { id, label: entry.sectionLabel || entry.unitName || '未分类', entries: [] }
     group.entries.push(entry)
@@ -397,7 +398,7 @@ const unitGateways = computed(() => groupEntries('unit_story'))
 // The chapter band starts at chapter 1's first published entry (there is no reading history to resume from).
 const mainStart = computed(() => mainSections.value[0]?.entries.find(entry => entry.exists !== false) || null)
 // The newest four events, equal width, narrowed by one of the three latest years.
-const eventEntries = computed(() => props.allEntries.filter(entry => entry.domain === 'event'))
+const eventEntries = computed(() => baseEntries.value.filter(entry => entry.domain === 'event'))
 const eventCount = computed(() => eventEntries.value.length)
 const eventYear = ref('')
 const yearOf = entry => entry.releaseAt ? new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Tokyo' }).format(new Date(entry.releaseAt * 1000)) : ''
@@ -405,7 +406,7 @@ const recentEventYears = computed(() => [...new Set(eventEntries.value.map(yearO
 const featuredEvents = computed(() => [...eventEntries.value]
   .filter(entry => !eventYear.value || yearOf(entry) === eventYear.value)
   .sort((a, b) => b.releaseAt - a.releaseAt).slice(0, 4))
-const eventEpisodeCount = computed(() => props.allEntries.length
+const eventEpisodeCount = computed(() => baseEntries.value.length
   ? eventEntries.value.reduce((sum, entry) => sum + (storyEventResources(entry)?.episodeCount || 0), 0) : null)
 // The event landing: newest year first, each year's events newest first, under the chosen event type.
 const eventYears = computed(() => {
@@ -453,16 +454,80 @@ const portalGateways = storyGateways.filter(gateway =>
 )
 const idolGateways = portalGateways.filter(gateway => ['idol_story', 'work', 'birthday'].includes(gateway.id))
 const specialGateways = portalGateways.filter(gateway => !['idol_story', 'work', 'birthday'].includes(gateway.id))
-const sectionLabel = computed(() => props.allEntries.find(entry => entry.domain === props.domain && entry.sectionId === props.section)?.sectionLabel || props.section)
+const searchAvailabilityEntries = computed(() => baseEntries.value.filter(entry =>
+  props.availability === 'all' || (props.availability === 'playable' ? entry.exists : !entry.exists)))
+const searchBaseEntries = computed(() => {
+  const entries = searchAvailabilityEntries.value.filter(entry =>
+    (!props.domain || entry.domain === props.domain) &&
+    (!props.section || entry.sectionId === props.section) &&
+    (props.domain !== 'event' || props.eventScope === 'all' || entry.eventScope === props.eventScope),
+  )
+  const sorted = [...entries]
+  if (props.sort === 'latest') sorted.sort((a, b) => b.releaseAt - a.releaseAt)
+  else if (props.sort === 'title') sorted.sort((a, b) => a.title.localeCompare(b.title, 'ja'))
+  else if (props.sort === 'resource') sorted.sort((a, b) => a.resourceId.localeCompare(b.resourceId))
+  else if (props.sort === 'steps_desc') sorted.sort((a, b) => (b.summary?.step_count || 0) - (a.summary?.step_count || 0))
+  else sorted.sort((a, b) => a.domainOrder - b.domainOrder || a.resourceId.localeCompare(b.resourceId))
+  return sorted
+})
+const idolUnitById = computed(() => new Map(props.idolDirectory.map(row => [row.id, row.unitName || ''])))
+const entryCastCodes = entry => {
+  const resourceCast = storyEventResources(entry)?.storyCast
+  return resourceCast ? [...new Set([...resourceCast, ...(entry.characters || [])])] : (entry.characters || [])
+}
+const idolScopedBaseEntries = computed(() => {
+  const selectedIdols = storyDiscoveryState.idols
+  const selectedUnit = storyDiscoveryState.unit
+  if (!selectedIdols.length && !selectedUnit) return searchAvailabilityEntries.value
+  return searchAvailabilityEntries.value.filter(entry => {
+    const codes = entryCastCodes(entry)
+    if (selectedIdols.length && !selectedIdols.some(code => codes.includes(code))) return false
+    if (selectedUnit && !codes.some(code => idolUnitById.value.get(code) === selectedUnit)) return false
+    return true
+  })
+})
+const effectiveCatalogTotal = computed(() => idolScopedBaseEntries.value.length)
+const effectiveDomainOptions = computed(() => {
+  const counts = new Map()
+  const labels = new Map()
+  for (const entry of idolScopedBaseEntries.value) {
+    counts.set(entry.domain, (counts.get(entry.domain) || 0) + 1)
+    labels.set(entry.domain, entry.domainLabel)
+  }
+  return [...counts.entries()].map(([id, count]) => ({ id, count, label: labels.get(id) || id }))
+})
+const effectiveEventScopeOptions = computed(() => {
+  const labels = {
+    fixed_unit_event: '固定组合团活',
+    attribute_event: '属性团曲',
+    mixed_unit_event: '跨组合团活',
+  }
+  return Object.entries(labels).map(([id, label]) => ({
+    id,
+    label,
+    count: idolScopedBaseEntries.value.filter(entry => entry.domain === 'event' && entry.eventScope === id).length,
+  }))
+})
+const extraBannerByFile = computed(() => {
+  const bySeries = new Map((props.extraDomain?.collections || []).map(collection => [String(collection.masterId), collection.bannerUrl || '']))
+  const map = {}
+  for (const entry of props.extraDomain?.logicalEntries || []) {
+    const url = bySeries.get(String(entry.seriesId))
+    if (entry.compiledFile && url) map[entry.compiledFile] = url
+  }
+  return map
+})
+
+const sectionLabel = computed(() => baseEntries.value.find(entry => entry.domain === props.domain && entry.sectionId === props.section)?.sectionLabel || props.section)
 const sortLabels = { latest: '最新优先', title: '标题' }
 const activeExternalChips = computed(() => {
   const chips = []
   if (props.domain) {
-    const label = props.domainOptions.find(option => option.id === props.domain)?.label || STORY_KINDS[props.domain]?.label || props.domain
+    const label = effectiveDomainOptions.value.find(option => option.id === props.domain)?.label || STORY_KINDS[props.domain]?.label || props.domain
     chips.push({ key: `domain:${props.domain}`, label: `分类：${label}`, clear: () => { emit('update:domain', ''); emit('update:event-scope', 'all') } })
   }
   if (props.domain === 'event' && props.eventScope && props.eventScope !== 'all') {
-    const label = props.eventScopeOptions.find(option => option.id === props.eventScope)?.label || props.eventScope
+    const label = effectiveEventScopeOptions.value.find(option => option.id === props.eventScope)?.label || props.eventScope
     chips.push({ key: `eventScope:${props.eventScope}`, label: `活动：${label}`, clear: () => emit('update:event-scope', 'all') })
   }
   if (props.section) {
@@ -476,8 +541,8 @@ const activeExternalChips = computed(() => {
 
 function browse(domain, section = '') { emit('browse', { domain, section }) }
 function openDomain(domain) { emit('browse', { domain, section: '', mode: 'portal' }) }
-function domainCount(domain) { return props.allEntries.filter(entry => entry.domain === domain).length }
-function gatewayCount(gateway) {return storyGatewayCount(gateway,props.allEntries,props)}
+function domainCount(domain) { return baseEntries.value.filter(entry => entry.domain === domain).length }
+function gatewayCount(gateway) {return storyGatewayCount(gateway,baseEntries.value,props)}
 function openGateway(gateway) {
   if (gateway.action === 'external-resources') emit('open-external-resources')
   else if (gateway.action === 'seasonal') emit('open-seasonal')
