@@ -16,7 +16,7 @@
     <section class="story-section ledger-section" aria-labelledby="seasonal-ledger-title">
       <div class="story-section-head">
         <h3 id="seasonal-ledger-title">交换记录</h3>
-        <small>每年情人节收到巧克力，白色情人节回礼</small>
+        <small>情人节由制作人赠出巧克力，白色情人节由偶像与事务所成员回礼</small>
       </div>
 
       <!-- Narrow pages pick one campaign here; wide pages use the column heads. -->
@@ -45,7 +45,9 @@
           <tr class="ledger-row common-row" :class="{ selected: participantCode === COMMON }" @click="open(COMMON)">
             <th scope="row"><button type="button" class="who-button" @click.stop="open(COMMON)"><span class="who-mark" aria-hidden="true"><Users :size="16" /></span><span class="who-name">共通导入</span></button></th>
             <td v-for="campaign in campaigns" :key="campaign.id" :class="{ focused: focusId === campaign.id }">
-              <span v-for="episode in campaign.introduction" :key="episode.id" class="ledger-title">{{ episodeTitle(episode) }}</span>
+              <div class="ledger-cell">
+                <span v-for="episode in campaign.introduction" :key="episode.id" class="ledger-title">{{ episodeTitle(episode) }}</span>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -59,9 +61,11 @@
               </button>
             </th>
             <td v-for="campaign in campaigns" :key="campaign.id" :class="{ focused: focusId === campaign.id }">
-              <span v-for="(episode, index) in row.episodes[campaign.id]" :key="episode.id" class="ledger-title">
-                <span v-if="row.episodes[campaign.id].length > 1" class="part-mark" aria-hidden="true">{{ PARTS[index] }}</span><span>{{ episodeTitle(episode) }}</span>
-              </span>
+              <div class="ledger-cell">
+                <span v-for="(episode, index) in row.episodes[campaign.id]" :key="episode.id" class="ledger-title">
+                  <span v-if="row.episodes[campaign.id].length > 1" class="part-mark" aria-hidden="true">{{ PARTS[index] }}</span><span>{{ episodeTitle(episode) }}</span>
+                </span>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -73,7 +77,7 @@
           <span class="who-mark" aria-hidden="true"><Users :size="18" /></span>
           <span class="list-copy">
             <strong>共通导入</strong>
-            <span v-for="line in listLines({ episodes: commonEpisodes })" :key="line.key" class="list-line"><small>{{ line.label }}</small><span>{{ line.title }}</span></span>
+            <span v-for="line in listLines({ episodes: commonEpisodes })" :key="line.key" class="list-line"><small>{{ line.label }}</small><span class="list-title">{{ line.title }}</span><em v-if="line.count > 1" class="list-count">共 {{ line.count }} 段</em></span>
           </span>
           <ChevronRight :size="18" aria-hidden="true" />
         </button>
@@ -83,16 +87,12 @@
             <ArchiveIdolAvatar :idol-code="row.participant_code" :accent-color="row.color" :size="40" :ring-width="2" decorative :fallback-text="row.name.slice(0, 1)" />
             <span class="list-copy">
               <strong>{{ row.name }}</strong>
-              <span v-for="line in listLines(row)" :key="line.key" class="list-line"><small>{{ line.label }}</small><span>{{ line.title }}</span></span>
+              <span v-for="line in listLines(row)" :key="line.key" class="list-line"><small>{{ line.label }}</small><span class="list-title">{{ line.title }}</span><em v-if="line.count > 1" class="list-count">共 {{ line.count }} 段</em></span>
             </span>
             <ChevronRight :size="18" aria-hidden="true" />
           </button>
         </template>
       </div>
-    </section>
-
-    <section v-if="page.campaign" class="story-section">
-      <ArchiveTechnicalDetails :key="page.campaign.id" :evidence="page.sourceEvidence ? { campaign: page.campaign, sourceEvidence: page.sourceEvidence } : page.campaign" />
     </section>
 
     <Teleport to="body">
@@ -116,7 +116,7 @@
                 <div class="drawer-campaign-head">
                   <span class="drawer-campaign-name"><component :is="seasonIcon(block.campaign)" :size="15" aria-hidden="true" />{{ seasonLabel(block.campaign) }}</span>
                   <small>{{ termText(block.campaign) }}</small>
-                  <button v-if="block.playable" type="button" class="drawer-play" :aria-label="`播放 ${block.campaign.year} ${seasonLabel(block.campaign)}`" :title="`播放 ${block.campaign.year} ${seasonLabel(block.campaign)}`" @click="emit('play', block.playable.compiled_file)"><Play :size="15" fill="currentColor" /></button>
+                  <button v-if="block.playable && block.episodes.length > 1" type="button" class="drawer-play" :aria-label="`播放 ${block.campaign.year} ${seasonLabel(block.campaign)}`" :title="`播放 ${block.campaign.year} ${seasonLabel(block.campaign)}`" @click="emit('play-participant', block.episodes)"><Play :size="14" fill="currentColor" /></button>
                 </div>
                 <ol class="drawer-episodes">
                   <li v-for="(episode, index) in block.episodes" :key="episode.id">
@@ -124,12 +124,20 @@
                       <span v-if="block.episodes.length > 1" class="part-mark" aria-hidden="true">{{ PARTS[index] }}</span>
                       <span class="drawer-episode-copy">
                         <strong>{{ episodeTitle(episode) }}</strong>
-                        <small v-if="episode.level">Lv.{{ episode.level }} 解锁</small>
+                        <small v-if="episode.level">{{ unlockText(block.campaign, episode.level, drawer.isStaff) }}</small>
                       </span>
                       <BookOpen :size="16" aria-hidden="true" />
                     </button>
+                    <button v-if="episode.playable" type="button" class="drawer-play" :aria-label="`播放 ${episodeTitle(episode)}`" @click="emit('play', episode.reading?.source_file || episode.compiled_file)"><Play :size="14" fill="currentColor" /></button>
                   </li>
                 </ol>
+                <button v-if="block.reaction" type="button" class="gift-reaction" @click="emit('play', block.reaction.file)">
+                  <span class="gift-reaction-copy">
+                    <strong>赠礼反应台词</strong>
+                    <small>{{ block.reaction.description }}</small>
+                  </span>
+                  <span class="drawer-play" aria-hidden="true"><Play :size="14" fill="currentColor" /></span>
+                </button>
               </div>
             </section>
           </div>
@@ -149,7 +157,6 @@
 import { computed, nextTick, ref, watch, onBeforeUnmount } from 'vue'
 import { BookOpen, ChevronRight, Gift, Heart, Play, Users, X } from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
-import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
 import { useReaderTitles } from './useReaderTitles.js'
 import { useSheetDrag } from '../../composables/useSheetDrag.js'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
@@ -207,10 +214,29 @@ function listLines(row) {
   return shown.flatMap(campaign => {
     const episodes = row.episodes[campaign.id] || []
     if (props.focusId) return episodes.map((episode, index) => ({ key: episode.id, title: episodeTitle(episode),
-      label: episodes.length > 1 ? PARTS[index] : seasonLabel(campaign) }))
-    return episodes.length ? [{ key: campaign.id, title: episodeTitle(episodes[0]) + (episodes.length > 1 ? ` 等 ${episodes.length} 段` : ''),
-      label: `${String(campaign.year).slice(2)} ${seasonLabel(campaign)}` }] : []
+      label: episodes.length > 1 ? PARTS[index] : seasonLabel(campaign), count: 1 }))
+    return episodes.length ? [{ key: campaign.id, title: episodeTitle(episodes[0]),
+      label: `${String(campaign.year).slice(2)} ${seasonLabel(campaign)}`, count: episodes.length }] : []
   })
+}
+
+function unlockText(campaign, level, isStaff) {
+  const count = (isStaff ? [0, 1] : [0, 5, 15, 30, 50, 80])[level - 1]
+  const prefix = campaign.season === 'white_day' ? `沿用 ${campaign.year} 情人节 ` : ''
+  const condition = count === 0 ? '参与即解锁' : `累计赠出 ${count} 份巧克力`
+  return `${prefix}Lv.${level} · ${condition}`
+}
+
+function giftReaction(campaign, code, isStaff) {
+  if (code === COMMON) return null
+  const number = code.slice(0, 3)
+  if (campaign.id === 'valentine_2022') return {
+    file: `episodes/5_01_${number}_22_e.json`, description: '送出巧克力时的 1 句即时道谢',
+  }
+  if (campaign.id === 'valentine_2023') return {
+    file: `episodes/5_01_${number}_23_b.json`, description: `送出巧克力时的 ${isStaff ? 3 : 5} 句即时反应`,
+  }
+  return null
 }
 
 const drawer = computed(() => {
@@ -219,12 +245,13 @@ const drawer = computed(() => {
   const row = code === COMMON ? { name: '共通导入', group: '每期开场', episodes: commonEpisodes.value, color: '' }
     : rows.value.find(entry => entry.participant_code === code)
   if (!row) return null
+  const isStaff = code !== COMMON && row.participant_type !== 'idol'
   const blocks = campaigns.value.map(campaign => {
     const episodes = row.episodes[campaign.id] || []
-    return { campaign, episodes, playable: episodes.find(episode => episode.playable && episode.compiled_file) || null }
+    return { campaign, episodes, reaction: giftReaction(campaign, code, isStaff), playable: episodes.some(episode => episode.playable) }
   }).filter(block => block.episodes.length)
   const episodes = blocks.flatMap(block => block.episodes.map(episode => ({ ...episode, label: `${block.campaign.year} ${seasonLabel(block.campaign)}` })))
-  return { code, name: row.name, color: row.color, group: code === COMMON ? row.group : row.participant_type === 'idol' ? row.unitName : '事务所',
+  return { code, isStaff, name: row.name, color: row.color, group: code === COMMON ? row.group : row.participant_type === 'idol' ? row.unitName : '事务所',
     years: years.value.map(year => ({ year, campaigns: blocks.filter(block => block.campaign.year === year) })).filter(year => year.campaigns.length),
     campaignCount: blocks.length, episodes, firstReading: episodes.find(episode => episode.reading)?.reading.document_id || '',
     playableCount: episodes.filter(episode => episode.playable).length }
@@ -271,7 +298,7 @@ function cycleFocus(event) {
 /* Wide pages: a table on the paper. Rows are hairlines, the head sits on a rule. */
 .campaign-chips { display: none; }
 .seasonal-ledger { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--gs-text-ui); }
-.who-column { width: 184px; }
+.who-column { width: 176px; }
 .seasonal-ledger thead th { padding: 0; border-bottom: 1px solid var(--gs-rule); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); text-align: left; vertical-align: bottom; }
 .seasonal-ledger .who-head { padding: var(--gs-space-3) 0; }
 .campaign-head { display: grid; gap: var(--gs-space-1); width: 100%; padding: var(--gs-space-3) var(--gs-space-4); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--gs-ink-2); cursor: pointer; font: inherit; text-align: left; transition: color var(--gs-motion-feedback) var(--gs-motion-ease); }
@@ -281,11 +308,15 @@ function cycleFocus(event) {
 .campaign-name { display: inline-flex; align-items: center; gap: var(--gs-space-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 .campaign-head small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
 
-.seasonal-ledger td, .seasonal-ledger tbody th { padding: var(--gs-space-3) var(--gs-space-4); border-bottom: 1px solid var(--gs-line); text-align: left; vertical-align: top; }
+.seasonal-ledger td, .seasonal-ledger tbody th { padding: var(--gs-space-4); border-bottom: 1px solid var(--gs-line); text-align: left; vertical-align: top; }
 .seasonal-ledger tbody th { padding-left: 0; font-weight: var(--gs-weight-regular); }
 .seasonal-ledger td.focused, .seasonal-ledger th.focused { background: var(--gs-selected-bg); }
+.ledger-cell { display: grid; gap: var(--gs-space-2); }
 .ledger-row { cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .ledger-row:hover .who-name { color: var(--gs-mint-ink); } }
+@media (hover: hover) and (pointer: fine) {
+  .ledger-row:hover > * { background: var(--gs-hover); }
+  .ledger-row:hover .who-name { color: var(--gs-mint-ink); }
+}
 .ledger-row.selected > * { background: var(--gs-selected-bg); }
 .group-row th { padding: var(--gs-space-6) 0 var(--gs-space-2); border-bottom: 1px solid var(--gs-line); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); text-align: left; }
 
@@ -294,7 +325,7 @@ function cycleFocus(event) {
 .common-row .who-name { color: var(--gs-mint-ink); }
 .who-mark { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: var(--gs-radius-pill); background: var(--gs-line); color: var(--gs-ink-2); }
 .who-mark.large { width: 52px; height: 52px; }
-.ledger-title { display: flex; gap: var(--gs-space-2); min-width: 0; overflow: hidden; color: var(--gs-ink-2); line-height: 1.6; text-overflow: ellipsis; white-space: nowrap; }
+.ledger-title { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; color: var(--gs-ink-2); line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
 .ledger-title > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .part-mark { flex: none; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 
@@ -305,11 +336,12 @@ function cycleFocus(event) {
 .list-row > svg { align-self: center; color: var(--gs-ink-3); }
 .list-row .who-mark { width: 40px; height: 40px; }
 .list-row.selected { background: var(--gs-selected-bg); }
-.list-copy { display: flex; flex-direction: column; gap: var(--gs-space-1); min-width: 0; }
-.list-copy strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
-.list-line { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--gs-space-3); min-width: 0; color: var(--gs-ink-2); font-size: var(--gs-text-meta); }
+.list-copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.list-copy strong { margin-bottom: 2px; font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
+.list-line { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; align-items: baseline; gap: var(--gs-space-3); min-width: 0; color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.5; }
 .list-line small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); white-space: nowrap; }
-.list-line > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-count { color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-style: normal; white-space: nowrap; }
 
 @container story-page (max-width: 720px) {
   .campaign-chips { display: flex; }
@@ -319,7 +351,7 @@ function cycleFocus(event) {
 }
 
 /* Side drawer (480px); a bottom sheet on phones. */
-.seasonal-drawer-backdrop { position: fixed; inset: 0; z-index: 3000; display: flex; justify-content: flex-end; background: color-mix(in srgb, var(--gs-chrome) calc(32% * var(--sheet-backdrop, 1)), transparent); }
+.seasonal-drawer-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: flex-end; background: color-mix(in srgb, var(--gs-chrome) calc(32% * var(--sheet-backdrop, 1)), transparent); }
 .seasonal-drawer { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(var(--gs-surface-drawer-width), 100%); height: 100dvh; box-sizing: border-box; padding-top: var(--gs-safe-top); padding-right: var(--gs-safe-right); background: var(--gs-surface); box-shadow: var(--gs-shadow-float); color: var(--gs-ink); font-family: var(--gs-font-body); font-size: var(--gs-text-body); }
 .drawer-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-4); padding: var(--gs-space-5) var(--gs-space-5) var(--gs-space-4); border-bottom: 1px solid var(--gs-rule); }
 .drawer-identity { display: flex; flex-direction: column; gap: var(--gs-space-1); min-width: 0; }
@@ -334,8 +366,20 @@ function cycleFocus(event) {
 .drawer-campaign-name { display: inline-flex; align-items: center; gap: var(--gs-space-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 .drawer-campaign.focused .drawer-campaign-name { color: var(--gs-selected-ink); }
 .drawer-campaign-head small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
-.drawer-play { position: relative; display: grid; place-items: center; width: var(--gs-control-normal); height: var(--gs-control-normal); margin-left: auto; border: 0; border-radius: var(--gs-radius-pill); background: var(--gs-play-bg); color: var(--gs-play-ink); cursor: pointer; }
+.drawer-play { position: relative; display: grid; flex: none; place-items: center; box-sizing: border-box; width: var(--gs-control-normal); height: var(--gs-control-normal); margin-left: auto; padding: 0; border: 1px solid var(--gs-rule); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-mint-ink); cursor: pointer; transition: background var(--gs-motion-feedback), border-color var(--gs-motion-feedback); }
 .drawer-play::after { content: ""; position: absolute; top: 50%; left: 50%; width: var(--gs-control-touch); height: var(--gs-control-touch); transform: translate(-50%, -50%); }
+.drawer-play svg { margin-left: 1.5px; }
+@media (hover: hover) and (pointer: fine) { .drawer-play:hover:not(:disabled) { border-color: var(--gs-mint); background: var(--gs-mint-wash); } }
+.drawer-episodes li { display: flex; align-items: center; gap: var(--gs-space-3); }
+.drawer-episodes .drawer-play { flex: none; }
+.gift-reaction { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-3); width: 100%; min-height: var(--gs-control-touch); padding: var(--gs-space-2) 0; border: 0; border-top: 1px dashed var(--gs-line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gift-reaction-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gift-reaction-copy strong { font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
+.gift-reaction-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+@media (hover: hover) and (pointer: fine) {
+  .gift-reaction:hover strong { color: var(--gs-mint-ink); }
+  .gift-reaction:hover .drawer-play { border-color: var(--gs-mint); background: var(--gs-mint-wash); }
+}
 .drawer-episodes { margin: 0; padding: 0; list-style: none; }
 .drawer-episode { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-3); width: 100%; min-height: var(--gs-control-touch); padding: var(--gs-space-2) 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-align: left; }
 .drawer-episode:not(:has(.part-mark)) { grid-template-columns: minmax(0, 1fr) auto; }

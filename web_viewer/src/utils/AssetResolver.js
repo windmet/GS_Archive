@@ -133,7 +133,9 @@ function collapseDuplicatedVoicePrefix(filename) {
 }
 
 function expandVoiceAliases(filename) {
-  const aliases = [filename]
+  // Valentine gift cues carry the shared bank's name before their published cue name.
+  const published = filename.replace(/^5_01_999_(22|23)_(5_01_\d{3}_\1_[bc]\d+\.m4a)$/, '$2')
+  const aliases = published === filename ? [filename] : [published, filename]
   const add = value => {
     if (value && !aliases.includes(value)) aliases.push(value)
   }

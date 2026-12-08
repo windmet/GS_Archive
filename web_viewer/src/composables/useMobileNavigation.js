@@ -135,10 +135,12 @@ export function useMobileNavigation({
 
   function playRandomTalkTopic(topic) {
     if (!topic?.file || !Number(topic.startStep)) return
-    loadScenario(topic.file, 'mobile_archive', {
+    const options = {
       startStep: topic.startStep,
       endStep: topic.endStep,
-    })
+    }
+    if (Number(topic.introStep) > 0) options.introStep = Number(topic.introStep)
+    loadScenario(topic.file, 'mobile_archive', options)
   }
 
   async function openMobileCard(cardId) {

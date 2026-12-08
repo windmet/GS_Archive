@@ -24,8 +24,6 @@ export function useStoryArchiveNavigation({
   const currentWorkIdol = computed(() => workReadModelDetail.value?.id === currentCharacterId.value
     ? workReadModelDetail.value.view.idol : null)
 
-  const idolStoryOptions = computed(() => idolStoryReadModelCatalog.value || [])
-
   const currentIdolStoryPage = computed(() => idolStoryReadModelDetail.value?.id === currentCharacterId.value
     ? idolStoryReadModelDetail.value.view.page : null)
 
@@ -204,12 +202,12 @@ export function useStoryArchiveNavigation({
     if (file) loadScenario(file, 'seasonal_campaign')
   }
 
-  // A participant's arc plays file by file: 2022's two parts share one compiled story.
   function playSeasonalParticipant(episodes) {
     const queue = []
     for (const episode of episodes || []) {
-      if (!episode?.playable || !episode.compiled_file || queue.some(entry => entry.file === episode.compiled_file)) continue
-      queue.push({ id: episode.compiled_file, file: episode.compiled_file, exists: true, title: episode.title, label: episode.label || '' })
+      const file = episode?.reading?.source_file || episode?.compiled_file
+      if (!episode?.playable || !file) continue
+      queue.push({ id: file, file, exists: true, title: episode.title, label: episode.label || '' })
     }
     if (queue.length) startEpisodeQueue(queue, 0, 'seasonal_campaign')
   }
@@ -460,7 +458,7 @@ export function useStoryArchiveNavigation({
   }
 
   return {
-    currentSeasonalPage, currentSeasonalCampaign, currentWorkIdol, idolStoryOptions, currentIdolStoryPage,
+    currentSeasonalPage, currentSeasonalCampaign, currentWorkIdol, currentIdolStoryPage,
     openSeasonalCampaign, selectSeasonalCampaign, selectSeasonalParticipant, playSeasonalCampaignStory, playSeasonalParticipant,
     openWorkArchive, selectWorkIdol, setWorkMode, playWorkStory,
     openIdolStoryArchive, selectIdolStory, openBirthdayIdolStory, openIdolBirthdayArchive,

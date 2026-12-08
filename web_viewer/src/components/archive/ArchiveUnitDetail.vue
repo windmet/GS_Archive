@@ -88,7 +88,7 @@
               @click="emit('open-story', story)"
             >
               <span class="unit-story-number">{{ index + 1 }}</span>
-              <strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ storyTitle(story.file, story.title) }}</strong>
+              <strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ storyTitle.title(story.file, story.title, 'unit_story') }}</strong>
               <ChevronRight :size="16" aria-hidden="true" />
             </button>
           </li>
@@ -106,14 +106,6 @@
       <ArchiveRelationList :items="displayedEventItems" layout="grid" @select="emit('open-event', $event.payload)" />
     </section>
 
-    <ArchiveTechnicalDetails
-      :key="unit.unit_code"
-      :evidence="{
-        unit,
-        songs: songs.map(song => ({ song_code: song.song_code, title: song.title, performance_mapping: song.performance_mapping })),
-        stories: stories.map(story => ({ title: story.title, resourceId: story.resourceId, file: story.file, summary: story.summary })),
-      }"
-    />
   </article>
 </template>
 
@@ -123,7 +115,6 @@ void loadArchiveNames('profiles').catch(() => {})
 import { computed, ref, watch } from 'vue'
 import { ChevronRight, Music } from '@lucide/vue'
 import { idolThemeProperties } from '../../presentation/idolStageLight.js'
-import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
 import ArchiveRelationList from './ArchiveRelationList.vue'
 import GsTabs from '../gs/GsTabs.vue'
 import { eventBannerUrl } from '../../data/eventResourceGraph.js'
@@ -132,7 +123,7 @@ import { buildIdolReference } from '../../presentation/IdolReferencePresentation
 import { getUnitLogoUrl } from '../../utils/AssetResolver.js'
 import { reflowText } from '../../../shared/reading/ReadingTypography.js'
 import { unitIntroImageUrl, unitStoryBannerUrl } from '../../data/storyCollections.js'
-import { useStoryTitles } from './useReaderTitles.js'
+import { useLocalizedStoryText } from './useReaderTitles.js'
 
 const props = defineProps({
   unit: { type: Object, default: null },
@@ -158,7 +149,7 @@ const unitDescription = computed(() => {
 // The unit colour gives the hero its wash, ink and bar the same way an idol's colour does on the idol page.
 const themeStyle = computed(() => idolThemeProperties(props.unit?.unit_color))
 const logoFailed = ref(false)
-const storyTitle = useStoryTitles()
+const storyTitle = useLocalizedStoryText()
 
 // The group picture is cut at the hips: the frame shows its top ART_SHOWN, so the frame's ratio follows
 // the picture's (read on load; the pictures run 496–828 wide by 537–704 tall).

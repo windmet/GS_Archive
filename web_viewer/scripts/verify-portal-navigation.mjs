@@ -364,13 +364,22 @@ assert.match(readFileSync(new URL('./prepare-pages-package.mjs', import.meta.url
   assert.equal(archiveDocumentTitle('search'), '全站搜索 · GROWING STARS 资料馆')
   const bootstrap = {
     release: '0'.repeat(64),
-    idols: [{ id: '001tom', name: '天ヶ瀬 冬馬', kana: 'あまがせ とうま', unitCode: '01jup', unitName: 'Jupiter', color: '#f32836' }],
+    idols: [{ id: '001tom', name: '天ヶ瀬 冬馬', kana: 'あまがせ とうま', unitId: 1, unitCode: '01jup', unitName: 'Jupiter', color: '#f32836' }],
   }
+  const storyDetail = { kind: 'stories.detail', sha256: '0'.repeat(64), bytes: 128, url: `/_catalog/v/${bootstrap.release}/stories/detail/00.json` }
   const results = buildExtendedDomainResults({
     query: 'jupiter',
     bootstrap,
     rowsByDomain: {
-      events: [{ id: '410001', title: 'Jupiter Live Event', eventKind: 'theater', release_at: 1650000000 }],
+      events: [{ id: '410001', event_code: '10001', title: 'Jupiter Live Event', eventKind: 'theater', release_at: 1650000000, image: { url: '/assets/domain-images/event/theater/10001/permanent/image_event_banner_10001.png', status: 'verified-local-file' } }],
+      stories: [
+        { id: '1_4_001_00.json', file: '1_4_001_00.json', domain: 'main', sectionId: '101', exists: true, title: 'Jupiter Main', characters: ['001tom'], detail: storyDetail },
+        { id: '1_3_10001_01.json', file: '1_3_10001_01.json', domain: 'event', sectionId: '10001', exists: true, title: 'Jupiter Event Story', characters: ['001tom'], detail: storyDetail },
+        { id: '1_1_001jup_01_1_1_001_01.json', file: '1_1_001jup_01_1_1_001_01.json', domain: 'unit_story', sectionId: '1', unitId: '1', exists: true, title: 'Jupiter Unit', characters: ['001tom'], detail: storyDetail },
+        { id: '1_2_001tom_01_1_2_001_01.json', file: '1_2_001tom_01_1_2_001_01.json', domain: 'idol_story', sectionId: '001tom', exists: true, title: 'Jupiter Idol Story', characters: ['001tom'], detail: storyDetail },
+        { id: '5_00_000_22_5_00_000_22.json', file: '5_00_000_22_5_00_000_22.json', domain: 'extra', sectionId: '', exists: true, title: 'Jupiter New Year', characters: ['101ken'], detail: storyDetail },
+        { id: '5_03_000_22.json', file: '5_03_000_22.json', domain: 'extra', sectionId: '', exists: true, title: 'Jupiter April Fools', characters: ['001tom'], detail: storyDetail },
+      ],
       gashas: [{ id: '210003', display_name: 'Jupiter Pickup', category: 'standard_pickup', start_at: 1650000000, derived_pickup_cards: [] }],
       items: [{ id: '10101', nameJa: 'Jupiter Badge', displayName: 'Jupiter Badge' }],
     },
@@ -378,6 +387,14 @@ assert.match(readFileSync(new URL('./prepare-pages-package.mjs', import.meta.url
   assert.equal(results.idols.length, 1)
   assert.equal(results.units.length, 1)
   assert.equal(results.events.length, 1)
+  assert.equal(results.stories.length, 6)
+  assert.equal(results.stories[0].image?.url, '/assets/stories/main/image_story_main_button_01.png')
+  assert.equal(results.stories[1].image?.url, '/assets/domain-images/event/theater/10001/permanent/image_event_banner_10001.png')
+  assert.equal(results.stories[2].image?.url, '/assets/stories/units/image_unit_story_button_01jup.png')
+  assert.equal(results.stories[3].avatar?.idolCode, '001tom')
+  assert.equal(results.stories[3].image?.url, '/assets/idols/icons/image_chara_icon_001tom.png')
+  assert.equal(results.stories[4].image?.url, '/assets/stories/extra/image_extra_banner_1010010.png')
+  assert.equal(results.stories[5].image, null)
   assert.equal(results.gashas.length, 1)
   assert.equal(results.collection.length, 1)
   assert.equal(results.collection[0].target.entityKey, 'item:10101')

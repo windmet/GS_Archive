@@ -17,6 +17,7 @@ export function useStoryPlaybackController({ state, navigation, loadPlayer, prel
   const currentScenario = state.currentScenario || ref(null)
   const currentScenarioInstance = state.currentScenarioInstance || ref(0)
   const currentScenarioInitialStep = state.currentScenarioInitialStep || ref(null)
+  const currentScenarioIntroStep = state.currentScenarioIntroStep || ref(null)
   const error = ref(''), preloadStatus = ref(null), playbackBuffering = ref(false)
   const playbackReadiness = ref(null), canRetry = ref(false), pendingEntry = ref(null)
   const queueStatus = ref('ready'), queueError = ref('')
@@ -54,6 +55,7 @@ export function useStoryPlaybackController({ state, navigation, loadPlayer, prel
     currentScenarioFile.value = ''
     currentScenarioStartStep.value = null
     currentScenarioInitialStep.value = null
+    currentScenarioIntroStep.value = null
     currentScenarioEndStep.value = null
     currentPreviewCue.value = ''
     if (state.playerEntryRoute) state.playerEntryRoute.value = null
@@ -107,6 +109,7 @@ export function useStoryPlaybackController({ state, navigation, loadPlayer, prel
     currentScenarioFile.value = owner.name
     currentScenarioStartStep.value = boundary(options.startStep)
     currentScenarioInitialStep.value = boundary(options.initialStep)
+    currentScenarioIntroStep.value = boundary(options.introStep)
     currentScenarioEndStep.value = boundary(options.endStep)
     currentScenarioInstance.value += 1
     currentPreviewCue.value = options.previewCue || ''
@@ -143,7 +146,7 @@ export function useStoryPlaybackController({ state, navigation, loadPlayer, prel
           onBackgroundReady: (start, updatePriority, controls = {}) => {
             owner.warmup = { start, updatePriority, ...controls }
           },
-          playbackEntry: { startStep: boundary(options.startStep), initialStep: boundary(options.initialStep), endStep: boundary(options.endStep) },
+          playbackEntry: { startStep: boundary(options.startStep), initialStep: boundary(options.initialStep), endStep: boundary(options.endStep), introStep: boundary(options.introStep) },
           onProgress: pct => { if (owner.current()) preloadProgress.value = pct },
           onStatus: status => { if (owner.current()) preloadStatus.value = status },
         })
@@ -322,6 +325,7 @@ export function useStoryPlaybackController({ state, navigation, loadPlayer, prel
     const initialStep = Number.isInteger(stepIndex) ? stepIndex + 1 : currentScenarioInitialStep.value
     return load(currentScenarioFile.value, returnViewAfterPlayer.value, {
       startStep: currentScenarioStartStep.value, endStep: currentScenarioEndStep.value,
+      introStep: currentScenarioIntroStep.value,
       initialStep, preserveQueue: true,
       readScenario: active?.options.readScenario, returnRoute: active?.returnRoute,
     })
@@ -332,12 +336,14 @@ export function useStoryPlaybackController({ state, navigation, loadPlayer, prel
     const scenario = currentScenario.value
     const startStep = currentScenarioStartStep.value || 1
     const endStep = currentScenarioEndStep.value || scenario?.steps?.length
-    if (!Number.isInteger(stepIndex) || stepIndex < startStep - 1 || stepIndex >= endStep) return
+    const introStep = currentScenarioIntroStep.value
+    const atIntro = Number.isInteger(introStep) && introStep > 0 && stepIndex === introStep - 1
+    if (!Number.isInteger(stepIndex) || (!atIntro && (stepIndex < startStep - 1 || stepIndex >= endStep))) return
     owner.warmup?.setPaused?.(true)
-    owner.warmup?.updatePriority?.(createStoryAssetPriority(scenario, { startStep, endStep, initialStep: stepIndex + 1 }))
+    owner.warmup?.updatePriority?.(createStoryAssetPriority(scenario, { startStep, endStep, introStep, initialStep: stepIndex + 1 }))
   }
   function dispose() { navigation.invalidate(); reset(); loading.value = false }
-  return { currentScenario, currentScenarioInstance, currentScenarioInitialStep, error, preloadStatus,
+  return { currentScenario, currentScenarioInstance, currentScenarioInitialStep, currentScenarioIntroStep, error, preloadStatus,
     playbackBuffering, playbackReadiness, pendingEntry, canRetry, queue, hasNext: computed(() => nextTarget.value?.kind === 'segment' && nextTarget.value.available), continuationOverride, setContinuous, selectEpisode,
     queueStatus, queueError, ensureQueue, continuation, nextTarget,
     inspect: () => ({ file: active?.name, firstPlayable: active?.firstPlayable, queueStatus: queueStatus.value,

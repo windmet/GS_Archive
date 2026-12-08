@@ -337,11 +337,67 @@ export function buildPortalDesktopOverview({ bootstrap, cards = [], songs = [], 
   }
 }
 
-export function buildPortalSearchResults({ query = '', rowsByDomain = {}, bootstrap, idolName, idolSearch,
+const EXTRA_STORY_BANNER_PATTERNS = Object.freeze([
+  [/^5_00_.*_22/u, '/assets/stories/extra/image_extra_banner_1010010.png'],
+  [/^5_05_001_00/u, '/assets/stories/extra/image_extra_banner_1010040.png'],
+  [/^5_05_002_00/u, '/assets/stories/extra/image_extra_banner_1010060.png'],
+  [/^5_06_.*_22/u, '/assets/stories/extra/image_extra_banner_1010070.png'],
+  [/^5_05_003_00/u, '/assets/stories/extra/image_extra_banner_1010080.png'],
+  [/^5_00_.*_23/u, '/assets/stories/extra/image_extra_banner_1010090.png'],
+  [/^5_05_004_00/u, '/assets/stories/extra/image_extra_banner_1010100.png'],
+])
+
+function storySearchVisual(row, { directory, unitCodeById, eventImageByCode }) {
+  const sectionId = String(row.sectionId ?? '')
+  if (row.domain === 'event') {
+    const url = eventImageByCode.get(sectionId)
+    return { image: url ? { url, kind: 'story_cover', status: 'catalogued' } : null, avatar: null }
+  }
+  if (row.domain === 'main') {
+    const index = { '101': '01', '102': '02' }[sectionId]
+    const url = index ? `/assets/stories/main/image_story_main_button_${index}.png` : ''
+    return { image: safeAssetUrl(url) ? { url, kind: 'story_cover', status: 'catalogued' } : null, avatar: null }
+  }
+  if (row.domain === 'unit_story') {
+    const unitCode = unitCodeById.get(String(row.unitId ?? ''))
+    const url = unitCode ? `/assets/stories/units/image_unit_story_button_${unitCode}.png` : ''
+    return { image: safeAssetUrl(url) ? { url, kind: 'story_cover', status: 'catalogued' } : null, avatar: null }
+  }
+  if (row.domain === 'extra') {
+    const file = text(row.file)
+    const match = EXTRA_STORY_BANNER_PATTERNS.find(([pattern]) => pattern.test(file))
+    const url = match?.[1] || ''
+    return { image: safeAssetUrl(url) ? { url, kind: 'story_cover', status: 'catalogued' } : null, avatar: null }
+  }
+  const chars = Array.isArray(row.characters) ? row.characters : []
+  const isKnownPerson = code => typeof code === 'string' && (directory.has(code) || /^10[12][a-z]{3}$/i.test(code))
+  const protagonist = (row.domain === 'idol_story' && directory.has(sectionId) ? sectionId : '') || chars.find(isKnownPerson) || ''
+  if (!protagonist) return { image: null, avatar: null }
+  const url = getCharaIconUrl(protagonist)
+  return {
+    image: safeAssetUrl(url) ? { url, kind: 'story_avatar', status: 'catalogued' } : null,
+    avatar: { idolCode: protagonist, accentColor: directory.get(protagonist)?.color || '' },
+  }
+}
+
+export function buildPortalSearchResults({ query = '', rowsByDomain = {}, bootstrap, eventRows = [], idolName, idolSearch,
   cardTitle, cardSearch, songTitle, storyTitle } = {}) {
   const terms = normalizeSearch(query).split(' ').filter(Boolean)
   if (!terms.length) return []
   const directory = identities(bootstrap), results = []
+  const unitCodeById = new Map()
+  for (const idol of directory.values()) {
+    if (idol.unitId != null && idol.unitCode) unitCodeById.set(String(idol.unitId), idol.unitCode)
+  }
+  const eventImageByCode = new Map()
+  for (const event of [...(Array.isArray(rowsByDomain.events) ? rowsByDomain.events : []), ...(Array.isArray(eventRows) ? eventRows : [])]) {
+    const url = event?.image?.status === 'file-not-found' ? '' : text(event?.image?.url)
+    if (!safeAssetUrl(url)) continue
+    const code = event?.event_code != null && event.event_code !== ''
+      ? String(event.event_code)
+      : (/^(?:4|event:)(\d{5})$/u.test(String(event?.id || '')) ? String(event.id).replace(/^(?:4|event:)/u, '') : '')
+    if (code && !eventImageByCode.has(code)) eventImageByCode.set(code, url)
+  }
   for (const domain of PORTAL_SEARCH_DOMAINS) {
     const rows = rowsByDomain[domain] || []
     validatePortalSearchRows(domain, rows, bootstrap)
@@ -365,14 +421,23 @@ export function buildPortalSearchResults({ query = '', rowsByDomain = {}, bootst
         const metadata = directory.get(row.id), label = idolDisplay(row.id, directory, idolName)
         result = { key: `idols:${row.id}`, domain, label, subtitle: text(metadata.unitName),
           image: { url: getCharaIconUrl(row.id), kind: 'idol_icon', status: 'catalogued' },
+          avatar: { idolCode: row.id, accentColor: metadata.color || '' },
           target: { domain: 'idols', view: 'idol_detail', idolCode: row.id } }
         searchable = [row.name, label, metadata.kana, metadata.unitName, row.id, sourceText(idolSearch, row.id, row.name)]
       } else {
         if (row.exists !== true) continue
         const source = text(row.title)
-        const label = (typeof storyTitle === 'function' ? text(storyTitle(row.file, source)) : '') || source
+        const label = (typeof storyTitle === 'function' ? text(storyTitle(row.file, source, row.domain)) : '') || source
+        const visual = storySearchVisual(row, { directory, unitCodeById, eventImageByCode })
+        const protagonistName = visual.avatar?.idolCode ? idolDisplay(visual.avatar.idolCode, directory, idolName) : ''
+        const domainLabel = storyLabels[row.domain] || ''
+        const rawEp = text(row.episodeLabel)
+        const rawSub = ['card_scenarios', 'work'].includes(row.domain) ? protagonistName : (rawEp || text(row.subtitle))
         result = { key: `stories:${row.id}`, domain, label,
-          subtitle: [storyLabels[row.domain], text(row.episodeLabel) || text(row.subtitle)].filter(Boolean).join(' · '), image: null,
+          subtitle: [domainLabel, rawSub].filter(Boolean).join(' · '),
+          storyDomain: row.domain, storyFile: row.file, domainLabel, episodeLabel: rawEp,
+          rawSubtitle: text(row.subtitle), protagonistName,
+          image: visual.image, ...(visual.avatar ? { avatar: visual.avatar } : {}),
           target: storyTarget(row) }
         searchable = [source, label, row.subtitle, row.episodeLabel, storyLabels[row.domain], ...storyKindAliases(row.domain), row.id, row.file,
           ...(Array.isArray(row.domainAliases) ? row.domainAliases : []),

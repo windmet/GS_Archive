@@ -1,8 +1,12 @@
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
-import { readerOpening, readerStoryTitle, readerTitle, readerTitleShardKey } from '../../presentation/ReaderTitle.js'
+import { readerEventEpisodeLabel, readerOpening, readerStoryFileBinding, readerStoryTitle, readerTitle, readerTitleShardKey } from '../../presentation/ReaderTitle.js'
 import { uiLocale } from '../../utils/LanguageStore.js'
 import translationRelease from '../../../config/translation-release.json' with {type:'json'}
 import { createReaderTitleRepository } from '../../data/ReaderTitleRepository.js'
+import { archiveLineText, archiveNamedText, loadArchiveNames } from './useArchiveNamedText.js'
+import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
+import { chapterLabel } from '../../presentation/chapterLabel.js'
+import { extraStoryGuideFor } from '../../presentation/extraStoryGuide.js'
 const index = shallowRef(null)
 // Load state shared by every consumer: a title waits for its translation only while the index or
 // its shard is on the way; once either fails, the source title stands.
@@ -20,6 +24,101 @@ export function useReaderOpenings() {
 // Story file + source title, for pages that do not load reading entries (the portal).
 export function useStoryTitles() {
   return useTitleIndex((storyFile, source) => readerStoryTitle(index.value, storyFile, source, uiLocale.value))
+}
+const EXTRA_FILE_SERIES = Object.freeze([
+  [/^5_00_.*_22/u, '601'],
+  [/^5_03_/u, '602'],
+  [/^5_04_/u, '603'],
+  [/^5_05_001_/u, '604'],
+  [/^5_06_/u, '605'],
+  [/^5_05_002_/u, '606'],
+  [/^5_05_003_/u, '607'],
+  [/^5_00_.*_23/u, '608'],
+  [/^5_05_004_/u, '609'],
+])
+// Complete localization helper for search/discovery/portal story rows across all 8 domains:
+// combines reader-titles shards (work/birthday/extra/event), card-lines (`call-title`), work
+// profile titles, extra series guides, and P-name placeholder resolution.
+export function useLocalizedStoryText() {
+  const owner = new AbortController()
+  const requested = new Set()
+  onScopeDispose(() => owner.abort())
+  void loadArchiveNames('profiles').catch(() => {})
+  let wanted = false
+  const loadIndex = async () => {
+    if (uiLocale.value !== 'zh-CN' || owner.signal.aborted) return
+    if (indexState.value !== 'ready') indexState.value = 'loading'
+    try {
+      const parsed = await repository.loadIndex({ signal: owner.signal })
+      if (!owner.signal.aborted) { index.value = parsed; indexState.value = 'ready' }
+    } catch (error) {
+      if (error?.name !== 'AbortError') indexState.value = 'failed'
+    }
+  }
+  const want = () => { if (!wanted) { wanted = true; queueMicrotask(loadIndex) } }
+  watch(uiLocale, () => { if (wanted) loadIndex() })
+  const requestShard = docId => {
+    if (uiLocale.value !== 'zh-CN' || owner.signal.aborted || !docId) return
+    const key = readerTitleShardKey(docId)
+    if (requested.has(key) || (indexState.value === 'ready' && !repository.needsDocument(docId))) return
+    requested.add(key)
+    queueMicrotask(() => {
+      if (owner.signal.aborted) return
+      repository.loadDocument(docId, { signal: owner.signal }).then(parsed => {
+        if (!owner.signal.aborted) index.value = parsed
+      }).catch(error => {
+        if (error?.name !== 'AbortError') shardFailures.value = new Set([...shardFailures.value, key])
+      })
+    })
+  }
+  const title = (storyFile, source, domain = '') => {
+    const raw = typeof source === 'string' ? source : ''
+    if (!raw) return ''
+    const jaMode = uiLocale.value === 'ja-JP'
+    if (domain === 'card_scenarios') {
+      const line = archiveLineText('card-lines', [['call-title', 'title']], raw, uiLocale.value)
+      return line.text
+    }
+    want()
+    const currentIndex = index.value
+    const resolved = !jaMode ? readerStoryFileBinding(currentIndex, storyFile, raw, uiLocale.value, { preferOpening: domain === 'birthday' }) : null
+    if (resolved?.text) {
+      return presentProducerAddressingText(resolved.text, 'zh-CN')
+    }
+    if (!jaMode) {
+      const storyId = String(storyFile || '').replace(/\.json$/, '')
+      if (storyId && (!domain || ['work', 'extra', 'birthday'].includes(domain))) requestShard(storyId)
+      if (domain === 'work') {
+        const workTranslated = archiveNamedText('work', raw, 'title')
+        if (workTranslated && workTranslated !== raw) return presentProducerAddressingText(workTranslated, 'zh-CN')
+      }
+    }
+    return presentProducerAddressingText(raw, 'ja')
+  }
+  const subtitle = ({ file = '', domain = '', episodeLabel = '', rawSubtitle = '', protagonistName = '', domainLabel = '' } = {}) => {
+    const label = domainLabel || ''
+    if (domain === 'card_scenarios') return [label || '电话通信', protagonistName].filter(Boolean).join(' · ')
+    if (domain === 'work') return [label || '工作剧情', protagonistName].filter(Boolean).join(' · ')
+    if (domain === 'extra') {
+      const match = EXTRA_FILE_SERIES.find(([pattern]) => pattern.test(String(file || '')))
+      const category = match ? extraStoryGuideFor(match[1]).categoryLabel : ''
+      return [label || '额外剧情', category].filter(Boolean).join(' · ')
+    }
+    if (domain === 'event') {
+      want()
+      const storyId = String(file || '').replace(/\.json$/, '')
+      if (uiLocale.value === 'zh-CN' && storyId) requestShard(`${storyId}_a`)
+      const ep = episodeLabel || ''
+      const translatedEp = uiLocale.value === 'zh-CN' ? readerEventEpisodeLabel(index.value, file, ep, uiLocale.value) : ep
+      const shownEp = translatedEp ? presentProducerAddressingText(chapterLabel(translatedEp), uiLocale.value === 'zh-CN' && translatedEp !== ep ? 'zh-CN' : 'ja') : ''
+      return [label || '活动剧情', shownEp].filter(Boolean).join(' · ')
+    }
+    const detail = chapterLabel(episodeLabel || rawSubtitle || '')
+    const parts = [label, detail].filter(Boolean).join(' · ')
+    return presentProducerAddressingText(parts, uiLocale.value === 'ja-JP' ? 'ja' : 'zh-CN')
+  }
+  const pending = () => uiLocale.value === 'zh-CN' && indexState.value === 'loading'
+  return { title, subtitle, pending }
 }
 // Source title alone, for references that carry neither document nor story file (a call's unlock
 // condition names a personal story chapter). Used only when every published translation of that
