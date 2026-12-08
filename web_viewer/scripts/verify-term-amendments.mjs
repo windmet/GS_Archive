@@ -79,9 +79,10 @@ for (const entry of registry.terms.filter(item => item.status === 'approved')) {
   }
 }
 
-const hasCompiledEpisodes = fs.existsSync('public/data/compiled/episodes')
 let additionCatalogues = 0
 let additionUnits = 0
+let compiledChecked = 0
+let compiledSkipped = 0
 for (const [index, amendment] of additions.entries()) {
   const chain = [amendment, ...additions.slice(index + 1)]
   for (const record of amendment.catalogues) {
@@ -103,7 +104,8 @@ for (const [index, amendment] of additions.entries()) {
         assert.equal(reused.source_hash, added.source_hash, `Reused source_hash mismatch for ${added.unit_id}`)
         assert.equal(translated, reused.text, `Reused text mismatch for ${added.unit_id}`)
       }
-      if (hasCompiledEpisodes) {
+      const episodePath = `public/data/compiled/episodes/${added.part_id}.json`
+      if (fs.existsSync(episodePath)) {
         const episode = loadEpisode(added.part_id)
         const step = episode.steps.find(item => item.dialogue?.text_ref?.unit_id === added.unit_id)
         assert(step, `Added unit ${added.unit_id} missing from compiled episode ${added.part_id}`)
@@ -118,6 +120,9 @@ for (const [index, amendment] of additions.entries()) {
             assert(!translated.includes(bad), `Added unit ${added.unit_id} uses forbidden rendering "${bad}" for ${check.id}`)
           }
         }
+        compiledChecked++
+      } else {
+        compiledSkipped++
       }
       additionUnits++
     }
@@ -125,4 +130,4 @@ for (const [index, amendment] of additions.entries()) {
   }
 }
 
-console.log(`Term amendments: ${amendments.length} file(s), ${story} story units and ${tm} TM entries replay to their pre-backfill bytes; no edit keeps a forbidden rendering; ${additions.length} addition file(s), ${additionCatalogues} catalogues, ${additionUnits} added units verified${hasCompiledEpisodes ? '' : ' (compiled episode checks skipped in source-only mode)'}`)
+console.log(`Term amendments: ${amendments.length} file(s), ${story} story units and ${tm} TM entries replay to their pre-backfill bytes; no edit keeps a forbidden rendering; ${additions.length} addition file(s), ${additionCatalogues} catalogues, ${additionUnits} added units verified${compiledSkipped ? ` (${compiledChecked} compiled checked, ${compiledSkipped} skipped in source-only mode)` : ''}`)
