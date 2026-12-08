@@ -16,3 +16,9 @@ Read [CURRENT_STATE.md](docs/CURRENT_STATE.md) first, then [GIT_WORKFLOW.md](doc
 - Work on the lane branch for the task: `portal/<date>-<topic>`, `stage/<date>-<topic>` or `i18n/<date>-<topic>` (translation), each cut from the latest `master`; `fix/` and `exp/` for small fixes and local experiments; `release/` for R2 uploads, read-model binds and deploy records. Do not name branches after the agent.
 - Keep a lane current with `git merge origin/master`; never rebase or force-push a pushed branch.
 - Merging to `master` is not a deploy. Production deploys need explicit user authorization.
+
+# UI and interaction semantics
+
+- Read [GS_UI_CONSTITUTION.md](docs/GS_UI_CONSTITUTION.md) (especially「交互语义治理」and the 10-item pre-commit interaction audit checklist) before adding or modifying UI controls in `src/components/`.
+- Visual form must follow interaction semantics: use `GsTabs` for category navigation, `GsSegmented` for ≤ 3 mutually exclusive view modes, rectangular `GsFilterMenu` / `GsCastFilter` (`--gs-radius-control`) for filters and sorting, and `GsActiveToken` for applied removable filters (`--gs-radius-pill` is restricted to `GsActiveToken`, `GsSwitch`, count badges, and circular icon buttons).
+- `npm run verify:design-tokens` enforces a per-file `pill` ratchet alongside font, hex, radius, breakpoint, nested-white, hover, motion, and native-control gates.

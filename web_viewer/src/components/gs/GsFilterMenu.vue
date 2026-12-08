@@ -22,8 +22,8 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { Check, ChevronDown, ChevronRight } from '@lucide/vue'
 
-// Filter with many values: a chip-shaped trigger 「资源：全部 ▾」 and a list of 44px choosable rows. Fewer than seven values
-// belong in filter chips instead. options: [{ value, label, count?, group? }]; on a phone (or a short landscape screen) the list is a bottom sheet.
+// Filter with many values: a rectangular control trigger (`--gs-radius-control`) 「资源：全部 ▾」 and a list of 44px choosable rows. Fewer than seven values
+// belong in underline tabs or segmented controls instead. options: [{ value, label, count?, group? }]; on a phone (or a short landscape screen) the list is a bottom sheet.
 // variant row: a settings row 「标签 · 当前值 ›」 that opens the same list (线框减法册 rule 1, the stage panel);
 // variant value: only 「当前值 ›」, for the control slot of a GsRow that already carries the label (the chart panel);
 // options carrying a group label get a 12px grey heading where the group changes (in place of <optgroup>).
@@ -83,7 +83,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKey, tru
 
 <style scoped>
 .gs-filter-menu { display: inline-flex; min-width: 0; }
-.gs-filter-trigger { display: inline-flex; align-items: center; gap: var(--gs-space-3); max-width: 100%; min-height: var(--gs-control-compact); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); white-space: nowrap; cursor: pointer; }
+.gs-filter-trigger { display: inline-flex; align-items: center; gap: var(--gs-space-3); max-width: 100%; min-height: var(--gs-control-compact); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); white-space: nowrap; cursor: pointer; }
 .gs-filter-label { color: var(--gs-ink-3); }
 .gs-filter-value { overflow: hidden; text-overflow: ellipsis; }
 .gs-filter-trigger.is-filtered { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
