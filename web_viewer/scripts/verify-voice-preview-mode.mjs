@@ -80,7 +80,7 @@ assert.match(app, /return playbackController\.preview\(makeScenario, cue, return
 assert.match(app, /const scenario = await build\([^\n]+\n\s*await warmLipCurves\(scenario\?\.steps\)/, 'previews warm their lip curves')
 assert.match(app, /translatedPreview\(translate => buildIdolIntroPreviewScenario\(intro, \{ translate \}\), HOME_VOICE_KEYS\)/)
 assert.match(source('src/components/archive/ArchiveIdolDetail.vue'), /emit\('play-introduction', selfIntroduction\)/)
-assert.match(source('src/data/prepareScenario.js'), /const \{ entryIndex, endIndex \} = resolveStoryPlaybackWindow\(scenario, playbackEntry\)\n\s*void warmLipCurves\(scenario\.steps\.slice\(entryIndex, endIndex \+ 1\), \{ fetchImpl \}\)/)
+assert.match(source('src/data/prepareScenario.js'), /const \{ startIndex, entryIndex, endIndex, introIndex \} = resolveStoryPlaybackWindow\(scenario, playbackEntry\)[\s\S]*?void warmLipCurves\(lipSteps, \{ fetchImpl \}\)/)
 const viewer = source('src/core/StoryViewer.vue')
 assert.match(viewer, /!endBarOpen && !previewOnly"/, 'no dock in preview mode')
 assert.match(viewer, /<div v-if="endBarOpen && previewOnly" class="episode-complete is-preview"[\s\S]*?data-preview-replay @click="replayPreview"[\s\S]*?emit\('back'\)/)

@@ -140,6 +140,7 @@ async function fixture({ badContinuationEvidence = false } = {}) {
     storyReadModelCatalog: ref(null), storyReadModelStatus: ref(''), storyCatalogIndex: ref(null), storyCatalogLanding: ref(null),
     eventReadModelDetail: ref(null), workReadModelDetail: ref(null), idolStoryReadModelDetail: ref(null), storyVisibleLimit: ref(80),
     currentStoryCollection: ref(null), currentStory: ref(null), currentEventProjection: ref(null), currentWorkIdol: ref(null), currentIdolStoryPage: ref(null),
+    currentScenarioIntroStep: ref(null),
   }
   const navigation = createArchiveNavigationCoordinator({ onFinish: () => { state.loading.value = false; state.loadingPurpose.value = 'archive-data' } })
   const readModelClient = new ReadModelClient({ release })
