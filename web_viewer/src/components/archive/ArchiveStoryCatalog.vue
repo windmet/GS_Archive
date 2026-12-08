@@ -1,7 +1,7 @@
 <template>
   <section class="story-catalog story-page" data-archive-scroll-container>
     <ArchiveCatalogScope :idol="scopeIdol" :name="scopeIdol ? idolName(scopeIdol.id) : ''" @clear="emit('clear-idol')" />
-    <div class="catalog-switcher" role="group" aria-label="故事浏览方式">
+    <div v-if="!scopeIdol" class="catalog-switcher" role="group" aria-label="故事浏览方式">
       <button v-if="!scopeIdol" :class="{ active: mode === 'portal' }" :aria-pressed="mode === 'portal'" @click="emit('update:mode', 'portal')">
         <LayoutGrid :size="16" />
         <span>分类入口</span>
@@ -304,18 +304,29 @@
     </div>
 
     <div v-else-if="mode!=='portal'" class="search-view">
-      <StoryDiscovery :external-filters-active="Boolean(domain || section || availability !== 'all' || sort !== 'domain')" @reset-filters="emit('update:availability','all');emit('update:sort','domain')" :entries="searchEntries" :query="searchQuery" @update:query="emit('update:search-query',$event)" :idol-directory="idolDirectory" :idol-name="idolName" :idol-search="idolSearch" @series-change="emit('update:domain','');emit('clear-section')" @select="emit('select',$event)">
-      <template #filters>
-      <div class="catalog-toolbar">
-        <GsFilterMenu label="故事分类" neutral="" :model-value="domain" :options="[{ value: '', label: '全部', count: catalogTotal }, ...domainOptions.map(option => ({ value: option.id, label: option.label, count: option.count }))]" @update:model-value="emit('update:domain', $event)" />
-        <GsFilterMenu v-if="domain === 'event'" label="活动类型" neutral="all" :model-value="eventScope" :options="[{ value: 'all', label: '全部活动' }, ...eventScopeOptions.map(option => ({ value: option.id, label: option.label, count: option.count }))]" @update:model-value="emit('update:event-scope', $event)" />
-        <GsFilterMenu label="可用性" neutral="all" :model-value="availability" :options="[{ value: 'all', label: '全部' }, { value: 'playable', label: '可播放' }, { value: 'missing', label: '缺少文件' }]" @update:model-value="emit('update:availability', $event)" />
-        <GsFilterMenu label="排序" neutral="domain" :model-value="sort" :options="[{ value: 'latest', label: '最新优先' }, { value: 'domain', label: '故事分类' }, { value: 'title', label: '标题' }, { value: 'resource', label: '资源 ID' }, { value: 'steps_desc', label: '步骤数' }]" @update:model-value="emit('update:sort', $event)" />
-        <button v-if="section" class="section-filter" @click="emit('clear-section')">
-          {{ chapterLabel(sectionLabel) }} <X :size="14" />
-        </button>
-        <span class="catalog-count">{{ filteredTotal }} 条结果</span>
-      </div>
+      <StoryDiscovery :external-filters-active="Boolean(domain || section || (domain === 'event' && eventScope !== 'all') || sort !== 'domain')" :active-chips="activeExternalChips" @reset-filters="emit('update:domain','');emit('update:event-scope','all');emit('clear-section');emit('update:availability','all');emit('update:sort','domain')" :entries="searchEntries" :query="searchQuery" @update:query="emit('update:search-query',$event)" :idol-directory="idolDirectory" :idol-name="idolName" :idol-search="idolSearch" @series-change="emit('update:domain','');emit('clear-section')" @select="emit('select',$event)">
+      <template #category-filters>
+        <div class="catalog-category-filters">
+          <div class="filter-chip-row" role="group" aria-label="故事分类">
+            <button type="button" :aria-pressed="domain === ''" @click="emit('update:domain', '')">全部 <small>{{ catalogTotal }}</small></button>
+            <button v-for="option in domainOptions" :key="option.id" type="button" :aria-pressed="domain === option.id" @click="emit('update:domain', option.id)">{{ option.label }} <small>{{ option.count }}</small></button>
+          </div>
+          <div v-if="domain === 'event' && eventScopeOptions.length" class="filter-sub-group">
+            <span class="filter-sub-label">活动类型</span>
+            <div class="filter-chip-row" role="group" aria-label="活动类型">
+              <button type="button" :aria-pressed="eventScope === 'all'" @click="emit('update:event-scope', 'all')">全部活动</button>
+              <button v-for="option in eventScopeOptions" :key="option.id" type="button" :aria-pressed="eventScope === option.id" @click="emit('update:event-scope', option.id)">{{ option.label }} <small>{{ option.count }}</small></button>
+            </div>
+          </div>
+          <button v-if="section" type="button" class="section-filter" @click="emit('clear-section')">
+            {{ chapterLabel(sectionLabel) }} <X :size="14" aria-hidden="true" />
+          </button>
+        </div>
+      </template>
+      <template #sort-filters>
+        <div class="catalog-sort-row">
+          <GsFilterMenu label="排序" neutral="domain" :model-value="sort" :options="[{ value: 'domain', label: '故事分类' }, { value: 'latest', label: '最新优先' }, { value: 'title', label: '标题' }]" @update:model-value="emit('update:sort', $event)" />
+        </div>
       </template>
       </StoryDiscovery>
 
@@ -443,6 +454,25 @@ const portalGateways = storyGateways.filter(gateway =>
 const idolGateways = portalGateways.filter(gateway => ['idol_story', 'work', 'birthday'].includes(gateway.id))
 const specialGateways = portalGateways.filter(gateway => !['idol_story', 'work', 'birthday'].includes(gateway.id))
 const sectionLabel = computed(() => props.allEntries.find(entry => entry.domain === props.domain && entry.sectionId === props.section)?.sectionLabel || props.section)
+const sortLabels = { latest: '最新优先', title: '标题' }
+const activeExternalChips = computed(() => {
+  const chips = []
+  if (props.domain) {
+    const label = props.domainOptions.find(option => option.id === props.domain)?.label || STORY_KINDS[props.domain]?.label || props.domain
+    chips.push({ key: `domain:${props.domain}`, label: `分类：${label}`, clear: () => { emit('update:domain', ''); emit('update:event-scope', 'all') } })
+  }
+  if (props.domain === 'event' && props.eventScope && props.eventScope !== 'all') {
+    const label = props.eventScopeOptions.find(option => option.id === props.eventScope)?.label || props.eventScope
+    chips.push({ key: `eventScope:${props.eventScope}`, label: `活动：${label}`, clear: () => emit('update:event-scope', 'all') })
+  }
+  if (props.section) {
+    chips.push({ key: `section:${props.section}`, label: chapterLabel(sectionLabel.value), clear: () => emit('clear-section') })
+  }
+  if (props.sort && props.sort !== 'domain') {
+    chips.push({ key: `sort:${props.sort}`, label: `排序：${sortLabels[props.sort] || props.sort}`, clear: () => emit('update:sort', 'domain') })
+  }
+  return chips
+})
 
 function browse(domain, section = '') { emit('browse', { domain, section }) }
 function openDomain(domain) { emit('browse', { domain, section: '', mode: 'portal' }) }
@@ -559,10 +589,23 @@ function formatExtraDate(timestamp) {
   .unit-logos button:hover { background: var(--gs-paper-2); }
 }
 
-.catalog-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--gs-space-4); }
-.section-filter { display: inline-flex; align-items: center; gap: 5px; height: 30px; margin-bottom: 1px; padding: 0 8px; border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: var(--gs-mint-wash); color: var(--gs-mint-ink); cursor: pointer; font: inherit; font-size: var(--gs-text-caption); }
-.catalog-count { display: none; }
+.catalog-category-filters { display: grid; gap: var(--gs-space-3); }
+.filter-chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2); }
+.filter-chip-row button { display: inline-flex; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-ink-2); cursor: pointer; font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-regular); white-space: nowrap; }
+.filter-chip-row button small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-regular); }
+.filter-chip-row button[aria-pressed=true] { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
+.filter-chip-row button[aria-pressed=true] small { color: inherit; }
+.filter-sub-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2) var(--gs-space-3); padding-top: var(--gs-space-2); }
+.filter-sub-label { color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-medium); white-space: nowrap; }
+.catalog-sort-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3); }
+.section-filter { display: inline-flex; align-items: center; justify-self: start; gap: var(--gs-space-2); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-selected-line); border-radius: var(--gs-radius-pill); background: var(--gs-selected-bg); color: var(--gs-selected-ink); cursor: pointer; font: inherit; font-size: var(--gs-text-caption); font-weight: var(--gs-weight-medium); }
 .search-view { isolation: isolate; }
+@media (hover: hover) {
+  .filter-chip-row button:not([aria-pressed=true]):hover { background: var(--gs-hover); color: var(--gs-ink); }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .filter-chip-row button, .section-filter { min-height: var(--gs-control-touch); }
+}
 
 /* Clear the bottom navigation the shell shows on phones. */
 @media (max-width: 760px) { .story-catalog { padding-bottom: 70px; } }
@@ -587,6 +630,5 @@ function formatExtraDate(timestamp) {
   .extra-row { --thumb: 120px; }
   /* The unit landing lists every unit, two to a row. */
   .unit-grid-full { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .catalog-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

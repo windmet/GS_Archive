@@ -15,7 +15,7 @@
         <p v-if="missingAnchor" role="alert">原定位行已不存在，请确认当前正文后重新选择。</p>
         <p v-if="title !== originalTitle" class="reader-source-title" lang="ja">{{ originalTitle }}</p>
         <ChapterReadingSegment v-for="(segment, index) in chapter.segments" :key="segment.episodeKey" :ref="el => sections[index] = el" :segment="segment" :mode="mode" :anchor="segment.documentId === documentId ? anchor : ''" :query="query" :busy="busy" :idol-directory="idolDirectory" @play="emit('play', $event)" @retry="emit('retry', $event)" @before-layout="beforeSegmentLayout" @after-layout="afterSegmentLayout" />
-        <ReaderChapterEnd :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" />
+        <ReaderChapterEnd :chapter-navigation="chapterNavigation" :has-directory="chapter.segments.length > 0 || (chapterNavigation?.chapters?.length || 0) > 1" @chapter="emit('chapter', $event)" @open-directory="controls?.openDirectory()" />
       </div>
     </section>
     </ReaderWorkspaceControls>
