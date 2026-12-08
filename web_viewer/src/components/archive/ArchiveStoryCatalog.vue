@@ -345,7 +345,15 @@
             @update:model-value="emit('update:sort', $event)"
           />
         </template>
-        <template #sheet-filters>
+        <template #sheet-sort>
+          <GsSegmented
+            :model-value="sort"
+            :options="SORT_OPTIONS"
+            aria-label="排序方式"
+            @update:model-value="emit('update:sort', $event)"
+          />
+        </template>
+        <template #sheet-category>
           <GsFilterMenu
             variant="row"
             label="分类"
@@ -363,14 +371,6 @@
             :options="eventScopeMenuOptions"
             @update:model-value="emit('update:event-scope', $event)"
           />
-          <GsFilterMenu
-            variant="row"
-            label="排序"
-            neutral="domain"
-            :model-value="sort"
-            :options="SORT_OPTIONS"
-            @update:model-value="emit('update:sort', $event)"
-          />
         </template>
       </StoryDiscovery>
     </div>
@@ -385,6 +385,7 @@ import { EXTRA_STORY_GROUPS, extraStoryGuideFor } from '../../presentation/extra
 import { EXTERNAL_STORY_RESOURCES_ENABLED } from '../../../shared/deploy/ExternalStoryResourcePolicy.js'
 import { computed, ref } from 'vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
+import GsSegmented from '../gs/GsSegmented.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import { ArrowRight, BookOpen, Cake, ChevronRight, LayoutGrid, Search } from '@lucide/vue'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'

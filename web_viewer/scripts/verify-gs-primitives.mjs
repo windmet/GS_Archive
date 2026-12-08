@@ -121,7 +121,8 @@ assert.deepEqual(groupConsoleIdols(roster, shown, '没有'), [])
   const castFilter = readFileSync(path.join(dir, 'GsCastFilter.vue'), 'utf8')
   assert.match(castFilter, /<Teleport :to="layer">/, 'GsCastFilter teleports to a computed layer')
   assert.match(castFilter, /layer\.value = root\.value\?\.closest\('dialog'\) \|\| 'body'/, 'GsCastFilter uses enclosing dialog layer when inside one')
-  assert.match(castFilter, /:indeterminate\.prop=/, 'GsCastFilter supports tristate unit checkboxes')
+  assert.match(castFilter, /role="checkbox"/, 'GsCastFilter uses semantic checkbox roles')
+  assert.match(castFilter, /:aria-checked="[^"]*mixed/, 'GsCastFilter supports tristate unit checkboxes')
   assert.doesNotMatch(castFilter, /var\(--gs-radius-pill\)/, 'GsCastFilter uses rectangular control geometry, not pills')
 
   // Cast filter selection & smart token collapsing

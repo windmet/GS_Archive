@@ -1,6 +1,17 @@
 <template>
   <div v-if="inline" class="gs-cast-inline">
-    <div class="gs-cast-search-row">
+    <div class="gs-cast-section-head">
+      <h3 class="gs-cast-section-title">{{ label }}</h3>
+      <div class="gs-cast-section-meta">
+        <template v-if="modelValue.length">
+          <span>已选 {{ modelValue.length }} 位</span>
+          <button type="button" class="gs-cast-clear-link" @click="clearAll">清除</button>
+        </template>
+        <span v-else>共 {{ idols.length }} 位</span>
+      </div>
+    </div>
+
+    <label class="gs-cast-search">
       <Search :size="15" class="gs-cast-search-icon" aria-hidden="true" />
       <input
         v-model="query"
@@ -8,50 +19,59 @@
         class="gs-cast-search-input"
         placeholder="搜索偶像、读音或组合…"
         aria-label="搜索登场人物"
+        autocomplete="off"
       />
       <button v-if="query" type="button" class="gs-cast-search-clear" aria-label="清空人物搜索" @click="query = ''">
         <X :size="14" aria-hidden="true" />
       </button>
-    </div>
-    <div class="gs-cast-inline-bar">
-      <span class="gs-cast-inline-summary">{{ modelValue.length ? `已选 ${modelValue.length} 位偶像` : '点击组合可全选，或勾选单个偶像' }}</span>
-      <button v-if="modelValue.length" type="button" class="gs-cast-clear-link" @click="clearAll">清除已选</button>
-    </div>
+    </label>
+
     <div class="gs-cast-groups" role="group" :aria-label="label">
       <section v-for="group in groups" :key="group.unit" class="gs-cast-group">
-        <label class="gs-cast-unit-head">
-          <input
-            type="checkbox"
-            class="gs-cast-checkbox"
-            :checked="unitState(group.allIds) === 'all'"
-            :indeterminate.prop="unitState(group.allIds) === 'some'"
-            @change="onToggleUnit(group.allIds)"
-          />
-          <strong class="gs-cast-unit-name">{{ group.unit }}</strong>
-          <small class="gs-cast-unit-count">{{ selectedCount(group.allIds) }}/{{ group.allIds.length }}</small>
-        </label>
-        <div class="gs-cast-members">
-          <label
+        <div class="gs-cast-unit-head">
+          <h4 class="gs-cast-unit-name">{{ group.unit }}</h4>
+          <button
+            type="button"
+            role="checkbox"
+            class="gs-cast-unit-toggle"
+            :class="`is-${unitState(group.allIds)}`"
+            :aria-checked="unitState(group.allIds) === 'all' ? 'true' : unitState(group.allIds) === 'some' ? 'mixed' : 'false'"
+            :aria-label="`${group.unit} 全选切换`"
+            @click="onToggleUnit(group.allIds)"
+          >
+            <Check v-if="unitState(group.allIds) === 'all'" :size="12" :stroke-width="2.5" aria-hidden="true" />
+            <span v-if="unitState(group.allIds) === 'all'">全员</span>
+            <span v-else-if="unitState(group.allIds) === 'some'">{{ selectedCount(group.allIds) }}/{{ group.allIds.length }} · 全选</span>
+            <span v-else>全选</span>
+          </button>
+        </div>
+
+        <div class="gs-cast-grid">
+          <button
             v-for="idol in group.idols"
             :key="idol.id"
-            class="gs-cast-member"
-            :class="{ 'is-checked': selectedSet.has(idol.id) }"
+            type="button"
+            role="checkbox"
+            class="gs-cast-tile"
+            :class="{ 'is-selected': selectedSet.has(idol.id) }"
+            :aria-checked="selectedSet.has(idol.id) ? 'true' : 'false'"
+            :aria-label="`${displayIdolName(idol)} · ${group.unit}`"
+            @click="onToggleIdol(idol.id)"
           >
-            <input
-              type="checkbox"
-              class="gs-cast-checkbox"
-              :checked="selectedSet.has(idol.id)"
-              @change="onToggleIdol(idol.id)"
-            />
-            <ArchiveIdolAvatar
-              :idol-code="idol.id"
-              :accent-color="idol.color || ''"
-              :ring="selectedSet.has(idol.id) ? 'selected' : 'group'"
-              :size="24"
-              decorative
-            />
-            <span class="gs-cast-member-name">{{ displayIdolName(idol) }}</span>
-          </label>
+            <span class="gs-cast-avatar-wrap">
+              <ArchiveIdolAvatar
+                :idol-code="idol.id"
+                :accent-color="idol.color || ''"
+                :ring="selectedSet.has(idol.id) ? 'selected' : 'group'"
+                :size="40"
+                decorative
+              />
+              <span v-if="selectedSet.has(idol.id)" class="gs-cast-check" aria-hidden="true">
+                <Check :size="11" :stroke-width="3" />
+              </span>
+            </span>
+            <span class="gs-cast-tile-name">{{ displayIdolName(idol) }}</span>
+          </button>
         </div>
       </section>
       <p v-if="!groups.length" class="gs-cast-empty">没有匹配的偶像或组合。</p>
@@ -86,7 +106,7 @@
           :style="position"
         >
           <div class="gs-cast-popover-head">
-            <div class="gs-cast-search-row">
+            <label class="gs-cast-search">
               <Search :size="15" class="gs-cast-search-icon" aria-hidden="true" />
               <input
                 ref="searchInput"
@@ -95,51 +115,65 @@
                 class="gs-cast-search-input"
                 placeholder="搜索偶像、读音或组合…"
                 aria-label="搜索登场人物"
+                autocomplete="off"
               />
               <button v-if="query" type="button" class="gs-cast-search-clear" aria-label="清空人物搜索" @click="query = ''">
                 <X :size="14" aria-hidden="true" />
               </button>
-            </div>
+            </label>
           </div>
 
           <div class="gs-cast-popover-body">
-            <section v-for="group in groups" :key="group.unit" class="gs-cast-group">
-              <label class="gs-cast-unit-head">
-                <input
-                  type="checkbox"
-                  class="gs-cast-checkbox"
-                  :checked="unitState(group.allIds) === 'all'"
-                  :indeterminate.prop="unitState(group.allIds) === 'some'"
-                  @change="onToggleUnit(group.allIds)"
-                />
-                <strong class="gs-cast-unit-name">{{ group.unit }}</strong>
-                <small class="gs-cast-unit-count">{{ selectedCount(group.allIds) }}/{{ group.allIds.length }}</small>
-              </label>
-              <div class="gs-cast-members">
-                <label
-                  v-for="idol in group.idols"
-                  :key="idol.id"
-                  class="gs-cast-member"
-                  :class="{ 'is-checked': selectedSet.has(idol.id) }"
-                >
-                  <input
-                    type="checkbox"
-                    class="gs-cast-checkbox"
-                    :checked="selectedSet.has(idol.id)"
-                    @change="onToggleIdol(idol.id)"
-                  />
-                  <ArchiveIdolAvatar
-                    :idol-code="idol.id"
-                    :accent-color="idol.color || ''"
-                    :ring="selectedSet.has(idol.id) ? 'selected' : 'group'"
-                    :size="24"
-                    decorative
-                  />
-                  <span class="gs-cast-member-name">{{ displayIdolName(idol) }}</span>
-                </label>
-              </div>
-            </section>
-            <p v-if="!groups.length" class="gs-cast-empty">没有匹配的偶像或组合。</p>
+            <div class="gs-cast-groups">
+              <section v-for="group in groups" :key="group.unit" class="gs-cast-group">
+                <div class="gs-cast-unit-head">
+                  <h4 class="gs-cast-unit-name">{{ group.unit }}</h4>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    class="gs-cast-unit-toggle"
+                    :class="`is-${unitState(group.allIds)}`"
+                    :aria-checked="unitState(group.allIds) === 'all' ? 'true' : unitState(group.allIds) === 'some' ? 'mixed' : 'false'"
+                    :aria-label="`${group.unit} 全选切换`"
+                    @click="onToggleUnit(group.allIds)"
+                  >
+                    <Check v-if="unitState(group.allIds) === 'all'" :size="12" :stroke-width="2.5" aria-hidden="true" />
+                    <span v-if="unitState(group.allIds) === 'all'">全员</span>
+                    <span v-else-if="unitState(group.allIds) === 'some'">{{ selectedCount(group.allIds) }}/{{ group.allIds.length }} · 全选</span>
+                    <span v-else>全选</span>
+                  </button>
+                </div>
+
+                <div class="gs-cast-grid">
+                  <button
+                    v-for="idol in group.idols"
+                    :key="idol.id"
+                    type="button"
+                    role="checkbox"
+                    class="gs-cast-tile"
+                    :class="{ 'is-selected': selectedSet.has(idol.id) }"
+                    :aria-checked="selectedSet.has(idol.id) ? 'true' : 'false'"
+                    :aria-label="`${displayIdolName(idol)} · ${group.unit}`"
+                    @click="onToggleIdol(idol.id)"
+                  >
+                    <span class="gs-cast-avatar-wrap">
+                      <ArchiveIdolAvatar
+                        :idol-code="idol.id"
+                        :accent-color="idol.color || ''"
+                        :ring="selectedSet.has(idol.id) ? 'selected' : 'group'"
+                        :size="44"
+                        decorative
+                      />
+                      <span v-if="selectedSet.has(idol.id)" class="gs-cast-check" aria-hidden="true">
+                        <Check :size="11" :stroke-width="3" />
+                      </span>
+                    </span>
+                    <span class="gs-cast-tile-name">{{ displayIdolName(idol) }}</span>
+                  </button>
+                </div>
+              </section>
+              <p v-if="!groups.length" class="gs-cast-empty">没有匹配的偶像或组合。</p>
+            </div>
           </div>
 
           <footer class="gs-cast-popover-foot">
@@ -155,7 +189,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { ChevronDown, Search, UserRound, X } from '@lucide/vue'
+import { Check, ChevronDown, Search, UserRound, X } from '@lucide/vue'
 import ArchiveIdolAvatar from '../archive/ArchiveIdolAvatar.vue'
 import {
   buildCastUnitGroups,
@@ -164,8 +198,8 @@ import {
   unitSelectionState,
 } from '../../presentation/castFilterSelection.js'
 
-// Multi-select cast filter with search + 16 unit tristate parent-child checkboxes.
-// Desktop opens an anchored rectangular popover; mobile renders inline inside ArchiveFilterSheet.
+// Multi-select cast filter modeled after ArchiveIdolPickerPanel: embedded recessed search,
+// 16 unit groups with tristate unit toggles, and avatar-over-name tiles with corner checkmarks.
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
   idols: { type: Array, default: () => [] },
@@ -233,16 +267,17 @@ function toggle() {
 async function show() {
   if (typeof window === 'undefined' || !trigger.value) return
   const rect = trigger.value.getBoundingClientRect()
-  const width = Math.min(460, Math.max(280, window.innerWidth - 24))
+  const width = Math.min(520, Math.max(300, window.innerWidth - 24))
   const below = window.innerHeight - rect.bottom - 12
   const above = rect.top - 12
-  const down = below >= 260 || below >= above
+  const down = below >= 280 || below >= above
   const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))
   position.value = {
     left: `${left}px`,
     width: `${width}px`,
+    transformOrigin: down ? 'top left' : 'bottom left',
     ...(down ? { top: `${rect.bottom + 6}px` } : { bottom: `${window.innerHeight - rect.top + 6}px` }),
-    maxHeight: `${Math.min(480, Math.max(220, down ? below : above))}px`,
+    maxHeight: `${Math.min(500, Math.max(240, down ? below : above))}px`,
   }
   layer.value = root.value?.closest('dialog') || 'body'
   open.value = true
@@ -317,26 +352,30 @@ onBeforeUnmount(() => {
   color: inherit;
   opacity: .8;
 }
+
 .gs-cast-trigger:focus-visible,
 .gs-cast-search-clear:focus-visible,
 .gs-cast-clear-link:focus-visible,
 .gs-cast-done-btn:focus-visible,
-.gs-cast-checkbox:focus-visible {
+.gs-cast-unit-toggle:focus-visible,
+.gs-cast-tile:focus-visible {
   outline: var(--gs-focus-ring) solid var(--gs-mint);
   outline-offset: var(--gs-focus-offset);
 }
+
 @media (hover: hover) {
   .gs-cast-trigger:not(.is-filtered):hover {
     background: var(--gs-hover);
   }
-  .gs-cast-unit-head:hover,
-  .gs-cast-member:not(.is-checked):hover {
+  .gs-cast-unit-toggle:not(.is-all):hover,
+  .gs-cast-tile:not(.is-selected):hover {
     background: var(--gs-hover);
   }
   .gs-cast-done-btn:hover {
     background: var(--gs-btn-primary-hover-bg);
   }
 }
+
 @media (max-width: 760px) {
   .gs-cast-trigger {
     min-height: var(--gs-control-touch);
@@ -363,14 +402,14 @@ onBeforeUnmount(() => {
 }
 .gs-cast-popover-head {
   flex: none;
-  padding: var(--gs-space-4);
+  padding: var(--gs-space-3) var(--gs-space-4);
   border-bottom: 1px solid var(--gs-line);
 }
 .gs-cast-popover-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--gs-space-3) var(--gs-space-4);
+  padding: var(--gs-space-4);
   overscroll-behavior: contain;
 }
 .gs-cast-popover-foot {
@@ -401,21 +440,54 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.gs-cast-search-row {
+.gs-cast-inline {
+  display: grid;
+  gap: var(--gs-space-3);
+  min-width: 0;
+}
+.gs-cast-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gs-space-3);
+}
+.gs-cast-section-title {
+  margin: 0;
+  color: var(--gs-ink-2);
+  font-size: var(--gs-text-ui);
+  font-weight: var(--gs-weight-semibold);
+}
+.gs-cast-section-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gs-space-2);
+  color: var(--gs-ink-3);
+  font-size: var(--gs-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft recessed search well (modeled after ArchiveHomeConsole), zero heavy outer border. */
+.gs-cast-search {
   display: flex;
   align-items: center;
   gap: var(--gs-space-2);
+  min-height: var(--gs-control-normal);
   padding: 0 var(--gs-space-3);
-  border: 1px solid var(--gs-line);
+  border: 0;
   border-radius: var(--gs-radius-field);
-  background: var(--gs-paper);
+  background: var(--gs-paper-2);
+  color: var(--gs-ink-3);
+}
+.gs-cast-search:focus-within {
+  outline: var(--gs-focus-ring) solid var(--gs-mint);
+  outline-offset: var(--gs-focus-offset);
 }
 .gs-cast-search-icon {
   flex: none;
-  color: var(--gs-ink-3);
 }
 .gs-cast-search-input {
   flex: 1;
+  width: 100%;
   min-width: 0;
   min-height: var(--gs-control-normal);
   border: 0;
@@ -428,6 +500,7 @@ onBeforeUnmount(() => {
 .gs-cast-search-clear {
   display: inline-grid;
   place-items: center;
+  flex: none;
   width: 24px;
   height: 24px;
   padding: 0;
@@ -438,21 +511,6 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.gs-cast-inline {
-  display: grid;
-  gap: var(--gs-space-3);
-  min-width: 0;
-}
-.gs-cast-inline-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gs-space-3);
-}
-.gs-cast-inline-summary {
-  color: var(--gs-ink-3);
-  font-size: var(--gs-text-meta);
-}
 .gs-cast-clear-link {
   padding: var(--gs-space-1) var(--gs-space-2);
   border: 0;
@@ -478,69 +536,106 @@ onBeforeUnmount(() => {
 .gs-cast-group {
   min-width: 0;
 }
-.gs-cast-group + .gs-cast-group {
-  margin-top: var(--gs-space-4);
-  padding-top: var(--gs-space-4);
-  border-top: 1px solid var(--gs-line);
-}
 .gs-cast-unit-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--gs-space-3);
-  min-height: var(--gs-control-compact);
-  padding: var(--gs-space-1) var(--gs-space-2);
-  margin-inline: calc(-1 * var(--gs-space-2));
-  border-radius: var(--gs-radius-control);
-  cursor: pointer;
+  margin: 0 0 var(--gs-space-2);
+  padding-bottom: var(--gs-space-2);
+  border-bottom: 1px solid var(--gs-line);
 }
 .gs-cast-unit-name {
-  flex: 1;
+  margin: 0;
   min-width: 0;
-  color: var(--gs-ink);
-  font-size: var(--gs-text-ui);
-  font-weight: var(--gs-weight-semibold);
-}
-.gs-cast-unit-count {
-  color: var(--gs-ink-3);
-  font-family: var(--gs-font-stage);
-  font-size: var(--gs-text-meta);
-  font-variant-numeric: tabular-nums;
-}
-.gs-cast-members {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--gs-space-2);
-  margin-top: var(--gs-space-2);
-}
-.gs-cast-member {
-  display: flex;
-  align-items: center;
-  gap: var(--gs-space-2);
-  min-width: 0;
-  min-height: var(--gs-control-compact);
-  padding: var(--gs-space-1) var(--gs-space-2);
-  border-radius: var(--gs-radius-control);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--gs-ink-2);
   font-size: var(--gs-text-meta);
+  font-weight: var(--gs-weight-semibold);
+}
+.gs-cast-unit-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gs-space-1);
+  min-height: 24px;
+  padding: 0 var(--gs-space-2);
+  border: 0;
+  border-radius: var(--gs-radius-control);
+  background: transparent;
+  color: var(--gs-ink-3);
+  font: inherit;
+  font-size: var(--gs-text-caption);
+  font-weight: var(--gs-weight-medium);
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.gs-cast-member.is-checked {
+.gs-cast-unit-toggle.is-some {
+  color: var(--gs-mint-ink);
+  font-weight: var(--gs-weight-semibold);
+}
+.gs-cast-unit-toggle.is-all {
   background: var(--gs-selected-bg);
   color: var(--gs-selected-ink);
   font-weight: var(--gs-weight-semibold);
 }
-.gs-cast-member-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+
+.gs-cast-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--gs-space-1);
 }
-.gs-cast-checkbox {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--gs-mint-ink);
+.gs-cast-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gs-space-2);
+  min-width: 0;
+  padding: var(--gs-space-2) var(--gs-space-1);
+  border: 0;
+  border-radius: var(--gs-radius-control);
+  background: transparent;
+  color: var(--gs-ink-2);
+  font: inherit;
   cursor: pointer;
+}
+.gs-cast-tile.is-selected {
+  background: var(--gs-selected-bg);
+  color: var(--gs-selected-ink);
+}
+.gs-cast-avatar-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.gs-cast-check {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gs-mint);
+  color: var(--gs-action-ink);
+  box-shadow: 0 0 0 2px var(--gs-surface);
+}
+.gs-cast-tile-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-size: var(--gs-text-caption);
+  font-weight: var(--gs-weight-medium);
+  line-height: 1.3;
+  text-align: center;
+}
+.gs-cast-tile.is-selected .gs-cast-tile-name {
+  font-weight: var(--gs-weight-semibold);
 }
 .gs-cast-empty {
   margin: 0;
@@ -552,15 +647,17 @@ onBeforeUnmount(() => {
 
 @media (max-width: 760px) {
   .gs-cast-search-input {
-    min-height: var(--gs-control-touch);
     font-size: var(--gs-text-subtitle);
   }
-  .gs-cast-unit-head,
-  .gs-cast-member {
-    min-height: var(--gs-control-touch);
+  .gs-cast-unit-toggle {
+    min-height: var(--gs-control-compact);
+    padding-inline: var(--gs-space-3);
   }
-  .gs-cast-members {
-    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  .gs-cast-grid {
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  }
+  .gs-cast-tile {
+    padding: var(--gs-space-2) var(--gs-space-1);
   }
 }
 @media (prefers-reduced-motion: reduce) {

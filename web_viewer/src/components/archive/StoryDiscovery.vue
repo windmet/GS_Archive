@@ -1,7 +1,7 @@
 <template>
   <section class="story-discovery" aria-label="查找剧情">
     <div class="discovery-toolbar">
-      <div class="discovery-bar">
+      <div class="discovery-primary-row">
         <label class="search-input">
           <Search :size="16" class="search-icon" aria-hidden="true" />
           <input
@@ -22,52 +22,67 @@
           </button>
         </label>
 
-        <ArchiveFilterSheet
+        <button
           v-if="compact"
-          title="筛选与排序"
-          title-id="story-filter-sheet-title"
-          :active-count="activeFilterCount"
+          type="button"
+          class="sheet-trigger"
+          :class="{ 'is-active': activeFilterCount > 0 }"
+          aria-haspopup="dialog"
+          :aria-expanded="sheetOpen"
+          @click="sheetOpen = true"
         >
-          <div class="sheet-rows">
-            <slot name="sheet-filters" />
-          </div>
-          <section class="sheet-cast" aria-label="登场人物">
-            <h3>登场人物</h3>
-            <GsCastFilter
-              inline
-              :model-value="state.idols"
-              :idols="idolDirectory"
-              :idol-name="idolName"
-              :idol-search="idolSearch"
-              @update:model-value="onIdolsChange"
-            />
-          </section>
-        </ArchiveFilterSheet>
+          <SlidersHorizontal :size="16" aria-hidden="true" />
+          <span>筛选</span>
+          <small v-if="activeFilterCount" class="sheet-trigger-count" :aria-label="`${activeFilterCount} 项生效`">{{ activeFilterCount }}</small>
+        </button>
 
-        <template v-else>
-          <div class="toolbar-filters" role="group" aria-label="筛选条件">
-            <slot name="toolbar-filters" />
-            <GsCastFilter
-              :model-value="state.idols"
-              :idols="idolDirectory"
-              :idol-name="idolName"
-              :idol-search="idolSearch"
-              @update:model-value="onIdolsChange"
-            />
-          </div>
-          <div class="toolbar-display">
-            <slot name="toolbar-sort" />
-            <GsSegmented v-model="state.view" :options="VIEW_OPTIONS" aria-label="结果视图">
-              <template #default="{ option }">
-                <component :is="option.icon" :size="15" aria-hidden="true" />
-                <span>{{ option.label }}</span>
-              </template>
-            </GsSegmented>
-          </div>
-        </template>
+        <div v-else class="toolbar-display">
+          <slot name="toolbar-sort" />
+          <GsSegmented v-model="state.view" :options="VIEW_OPTIONS" aria-label="结果视图">
+            <template #default="{ option }">
+              <component :is="option.icon" :size="15" aria-hidden="true" />
+              <span>{{ option.label }}</span>
+            </template>
+          </GsSegmented>
+        </div>
       </div>
 
-      <div class="discovery-status-bar">
+      <div v-if="!compact" class="discovery-filter-row">
+        <div class="toolbar-filters" role="group" aria-label="筛选条件">
+          <slot name="toolbar-filters" />
+          <GsCastFilter
+            :model-value="state.idols"
+            :idols="idolDirectory"
+            :idol-name="idolName"
+            :idol-search="idolSearch"
+            @update:model-value="onIdolsChange"
+          />
+        </div>
+        <span v-if="activeTokens.length" class="filter-divider" aria-hidden="true"></span>
+        <div v-if="activeTokens.length" class="active-tokens" aria-label="已选筛选条件">
+          <GsActiveToken
+            v-for="token in activeTokens"
+            :key="token.key"
+            :prefix="token.prefix || ''"
+            :label="token.label"
+            @remove="token.clear"
+          >
+            <template v-if="token.idol" #leading>
+              <ArchiveIdolAvatar
+                :idol-code="token.idol.id"
+                :accent-color="token.idol.color || ''"
+                ring="identity"
+                :size="18"
+                decorative
+              />
+            </template>
+          </GsActiveToken>
+          <button type="button" class="clear-all-link" @click="clear">清除全部</button>
+        </div>
+        <span class="result-count" role="status">共 {{ filtered.length }} 篇</span>
+      </div>
+
+      <div v-else class="discovery-status-bar">
         <div v-if="activeTokens.length" class="active-tokens" aria-label="已选筛选条件">
           <GsActiveToken
             v-for="token in activeTokens"
@@ -91,6 +106,46 @@
         <span class="result-count" role="status">共 {{ filtered.length }} 篇</span>
       </div>
     </div>
+
+    <ArchiveTerminalDialog
+      v-if="compact"
+      class="filter-sheet story-filter-sheet"
+      swipe-dismiss
+      :open="sheetOpen"
+      title="筛选与排序"
+      title-id="story-filter-sheet-title"
+      @close="sheetOpen = false"
+    >
+      <section class="sheet-section" aria-label="排序">
+        <h3 class="sheet-section-title">排序</h3>
+        <div class="sheet-sort-wrap">
+          <slot name="sheet-sort" />
+        </div>
+      </section>
+
+      <section class="sheet-section" aria-label="故事分类">
+        <h3 class="sheet-section-title">故事分类</h3>
+        <div class="sheet-group-box">
+          <slot name="sheet-category" />
+        </div>
+      </section>
+
+      <section class="sheet-section" aria-label="登场人物">
+        <GsCastFilter
+          inline
+          :model-value="state.idols"
+          :idols="idolDirectory"
+          :idol-name="idolName"
+          :idol-search="idolSearch"
+          @update:model-value="onIdolsChange"
+        />
+      </section>
+
+      <template #footer>
+        <button type="button" class="sheet-reset-btn" :disabled="!activeFilterCount" @click="clear">重置</button>
+        <button type="button" class="sheet-apply-btn" @click="sheetOpen = false">查看 {{ filtered.length }} 篇剧情</button>
+      </template>
+    </ArchiveTerminalDialog>
 
     <div v-if="compact || state.view==='list'" class="dense-results">
       <button
@@ -158,7 +213,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowRight, BookOpen, Cake, List, Phone, Search, Table2, X } from '@lucide/vue'
+import { ArrowRight, BookOpen, Cake, List, Phone, Search, SlidersHorizontal, Table2, X } from '@lucide/vue'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
@@ -168,7 +223,7 @@ import { storyEventResources } from '../../data/eventResourceGraph.js'
 import { storyKindAliases } from '../../core/archiveSections.js'
 import { getUnitLogoUrl } from '../../utils/AssetResolver.js'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
-import ArchiveFilterSheet from './ArchiveFilterSheet.vue'
+import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import GsActiveToken from '../gs/GsActiveToken.vue'
 import GsCastFilter from '../gs/GsCastFilter.vue'
 import GsSegmented from '../gs/GsSegmented.vue'
@@ -194,7 +249,11 @@ const emit = defineEmits(['select', 'series-change', 'update:query', 'reset-filt
 
 const viewport = typeof window === 'undefined' ? null : window.matchMedia('(max-width: 760px)')
 const compact = ref(viewport?.matches || false)
-const updateViewport = event => { compact.value = event.matches }
+const sheetOpen = ref(false)
+const updateViewport = event => {
+  compact.value = event.matches
+  if (!event.matches) sheetOpen.value = false
+}
 onMounted(() => viewport?.addEventListener('change', updateViewport))
 onBeforeUnmount(() => viewport?.removeEventListener('change', updateViewport))
 
@@ -356,13 +415,13 @@ function titleParts(title) {
   display: grid;
   gap: var(--gs-space-3);
   padding: var(--gs-space-4) var(--gs-space-7);
-  background: var(--gs-paper);
+  background: color-mix(in srgb, var(--gs-paper) 88%, transparent);
+  backdrop-filter: blur(12px) saturate(140%);
   border-bottom: 1px solid var(--gs-line);
 }
-.discovery-bar {
+.discovery-primary-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--gs-space-3);
 }
 .search-input {
@@ -370,7 +429,9 @@ function titleParts(title) {
   align-items: center;
   gap: var(--gs-space-2);
   flex: 1 1 240px;
+  box-sizing: border-box;
   min-width: 0;
+  min-height: var(--gs-control-toolbar);
   padding: 0 var(--gs-space-3);
   border: 1px solid var(--gs-line);
   border-radius: var(--gs-radius-field);
@@ -384,7 +445,7 @@ function titleParts(title) {
   flex: 1;
   width: 100%;
   min-width: 0;
-  min-height: var(--gs-control-normal);
+  min-height: calc(var(--gs-control-toolbar) - 2px);
   border: 0;
   background: transparent;
   color: var(--gs-ink);
@@ -406,17 +467,32 @@ function titleParts(title) {
   color: var(--gs-ink-3);
   cursor: pointer;
 }
+.toolbar-display {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gs-space-3);
+}
+.toolbar-display :deep(.gs-filter-trigger) {
+  min-height: var(--gs-control-toolbar);
+}
+.discovery-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gs-space-2) var(--gs-space-3);
+}
 .toolbar-filters {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--gs-space-2);
 }
-.toolbar-display {
-  display: flex;
-  align-items: center;
-  gap: var(--gs-space-3);
-  margin-left: auto;
+.filter-divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  background: var(--gs-rule);
 }
 .discovery-status-bar {
   display: flex;
@@ -449,23 +525,100 @@ function titleParts(title) {
   font-size: var(--gs-text-meta);
   font-weight: var(--gs-weight-medium);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.sheet-rows {
-  display: grid;
+.sheet-trigger {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--gs-control-touch);
+  padding: 0 var(--gs-space-3);
+  border: 0;
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-current-bg-inset);
+  color: var(--gs-ink-2);
+  font: inherit;
+  font-size: var(--gs-text-ui);
+  font-weight: var(--gs-weight-medium);
+  cursor: pointer;
 }
-.sheet-rows > :deep(.gs-filter-menu + .gs-filter-menu) {
-  border-top: 1px solid var(--gs-line);
+.sheet-trigger.is-active {
+  background: var(--gs-selected-bg);
+  color: var(--gs-selected-ink);
+  font-weight: var(--gs-weight-semibold);
 }
-.sheet-cast {
+.sheet-trigger-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 50%;
+  background: var(--gs-action-bg);
+  color: var(--gs-action-ink);
+  font-family: var(--gs-font-stage);
+  font-size: var(--gs-text-caption);
+  font-weight: var(--gs-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-section {
   display: grid;
   gap: var(--gs-space-2);
 }
-.sheet-cast h3 {
+.sheet-section + .sheet-section {
+  margin-top: var(--gs-space-5);
+}
+.sheet-section-title {
   margin: 0;
   color: var(--gs-ink-2);
   font-size: var(--gs-text-ui);
   font-weight: var(--gs-weight-semibold);
+}
+.sheet-sort-wrap :deep(.gs-segmented) {
+  width: 100%;
+}
+.sheet-group-box {
+  padding: 0 var(--gs-space-4);
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-paper);
+}
+.sheet-group-box > :deep(.gs-filter-menu + .gs-filter-menu) {
+  border-top: 1px solid var(--gs-line);
+}
+.sheet-reset-btn {
+  min-height: var(--gs-control-touch);
+  padding: 0 var(--gs-space-4);
+  border: 1px solid var(--gs-line);
+  border-radius: var(--gs-radius-control);
+  background: transparent;
+  color: var(--gs-ink-2);
+  font: inherit;
+  font-size: var(--gs-text-ui);
+  font-weight: var(--gs-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sheet-reset-btn:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.sheet-apply-btn {
+  flex: 1;
+  min-height: var(--gs-control-touch);
+  padding: 0 var(--gs-space-4);
+  border: 1px solid var(--gs-btn-primary-border);
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-btn-surface-bg);
+  color: var(--gs-btn-primary-ink);
+  box-shadow: var(--gs-btn-primary-shadow);
+  font: inherit;
+  font-size: var(--gs-text-ui);
+  font-weight: var(--gs-weight-semibold);
+  cursor: pointer;
 }
 
 .dense-results {
@@ -694,18 +847,26 @@ td button {
     color: var(--gs-ink);
   }
   .search-clear:hover,
-  .clear-all-link:hover {
+  .clear-all-link:hover,
+  .sheet-reset-btn:not(:disabled):hover {
     background: var(--gs-hover);
+  }
+  .sheet-apply-btn:hover {
+    background: var(--gs-btn-surface-hover-bg);
   }
   .result-pagination button:not(:disabled):hover {
     background: var(--gs-hover);
   }
 }
 
-@container story-discovery (max-width: 900px) {
-  .toolbar-display {
-    margin-left: 0;
+@media (prefers-reduced-transparency: reduce) {
+  .discovery-toolbar {
+    background: var(--gs-paper);
+    backdrop-filter: none;
   }
+}
+
+@container story-discovery (max-width: 900px) {
   .result-row {
     grid-template-columns: 48px minmax(0, 1fr) 28px;
     gap: var(--gs-space-3);
@@ -744,8 +905,7 @@ td button {
     top: 44px;
     padding: var(--gs-space-3) var(--gs-space-4);
   }
-  .discovery-bar {
-    flex-wrap: nowrap;
+  .discovery-primary-row {
     gap: var(--gs-space-3);
   }
   .search-input {
