@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
+import { catalogueBeforeStoryAdditions } from './story-addition-amendments.mjs'
 
 const ROOT = new URL('../../', import.meta.url)
 const FOLDER = new URL('translation/studio/amendments/', ROOT)
@@ -23,7 +24,7 @@ export function loadTermAmendments() {
 
 /** Story catalogue bytes as they were before every term amendment (newest undone first). */
 export function catalogueBeforeTermAmendments(scenarioId, bytes, amendments = loadTermAmendments()) {
-  let current = bytes
+  let current = catalogueBeforeStoryAdditions(scenarioId, bytes)
   for (const amendment of [...amendments].reverse()) {
     const record = amendment.story.find(item => item.scenario_id === scenarioId)
     if (!record) continue

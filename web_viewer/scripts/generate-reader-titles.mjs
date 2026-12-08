@@ -12,7 +12,7 @@ const seasonalTitles = profileOverlay.entries['seasonal-title']?.title || {}
 const titles = [], translated = new Map(), chosen = new Map(), ownTitles = new Map(), openings = new Map()
 // A work row shows its document's opening line outside the Reader. Its translation rides in the
 // document's title shard, which the work page already loads, so the list never downloads documents.
-const OPENING_DOMAINS = new Set(['work'])
+const OPENING_DOMAINS = new Set(['work', 'birthday'])
 const loadOverlay = async catalogId => {
   let overlay
   try { overlay = JSON.parse(await fs.readFile(new URL(`translations/zh-CN/scenarios/${catalogId}.json`,root),'utf8')) }
