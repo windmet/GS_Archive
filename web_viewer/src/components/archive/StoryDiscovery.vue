@@ -141,6 +141,7 @@
           <ArchiveIdolAvatar v-else-if="visual.kind === 'idol'" :idol-code="visual.idol.id" :accent-color="visual.idol.color || ''" ring="identity" :size="compact ? 34 : 38" decorative />
           <span v-else-if="visual.icon === 'cake'" class="row-badge-icon" aria-hidden="true"><Cake :size="18" /></span>
           <span v-else-if="visual.icon === 'phone'" class="row-badge-icon" aria-hidden="true"><Phone :size="18" /></span>
+          <span v-else-if="visual.icon === 'sparkles'" class="row-badge-icon" aria-hidden="true"><Sparkles :size="18" /></span>
           <BookOpen v-else :size="20" aria-hidden="true" />
         </span>
         <span class="row-copy">
@@ -149,7 +150,7 @@
             <strong :title="entry.title"><template v-for="(part,i) in titleParts(displayTitle(entry))" :key="i"><mark v-if="part.hit">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></strong>
           </span>
           <span v-if="compact" class="mobile-row-meta"><span :title="castNames(entry)">{{ mobileCast(entry) || entry.unitName || entry.sectionLabel || '' }}</span></span>
-          <span class="row-description" :title="description(entry)">{{ description(entry) }}</span>
+          <span class="row-description" :class="{ 'is-synopsis-pending': Boolean(entry.preplaySynopsis?.text) && storyText.synopsisPending() }" :title="description(entry)">{{ description(entry) }}</span>
         </span>
         <span class="row-cast" :aria-label="castNames(entry)">
           <ArchiveIdolAvatar v-for="code in cast(entry).slice(0,4)" :key="code" :idol-code="code" :size="26" :ring-width="0" :gap="0" :alt="idolName(code)" :title="idolName(code)" />
@@ -191,7 +192,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowRight, BookOpen, Cake, List, Phone, Search, SlidersHorizontal, Table2, X } from '@lucide/vue'
+import { ArrowRight, BookOpen, Cake, List, Phone, Search, SlidersHorizontal, Sparkles, Table2, X } from '@lucide/vue'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
@@ -199,7 +200,7 @@ import { summarizeCastTokens } from '../../presentation/castFilterSelection.js'
 import { storyDiscoveryState as state } from '../../data/storyDiscoveryState.js'
 import { storyEventResources } from '../../data/eventResourceGraph.js'
 import { storyKindAliases } from '../../core/archiveSections.js'
-import { getUnitLogoUrl } from '../../utils/AssetResolver.js'
+import { resolveStoryRowVisual } from '../../presentation/storyRowVisual.js'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import GsActiveToken from '../gs/GsActiveToken.vue'
@@ -252,34 +253,23 @@ function mobileCast(entry) {
 }
 
 const storyText = useLocalizedStoryText()
-const description = entry => presentProducerAddressingText(
-  entry.preplaySynopsis?.text || [
+const description = entry => {
+  if (entry.preplaySynopsis?.text) {
+    return storyText.synopsis(entry.file || entry.id, entry.preplaySynopsis.text)
+  }
+  return presentProducerAddressingText([
     chapterLabel(entry.sectionLabel),
     entry.episodeLabel && presentIdolEpisodeLabel({ sourceName: entry.episodeLabel }),
     entry.unitName,
-  ].filter(Boolean).join(' · '),
-)
+  ].filter(Boolean).join(' · '))
+}
 
-const UNIT_CODES = ['01jup', '02dra', '03alt', '04bei', '05w00', '06fra', '07sai', '08hig', '09shi', '10caf', '11mof', '12sem', '13the', '14fla', '15leg', '16cfi']
 function rowVisual(entry) {
-  const resource = storyEventResources(entry)
-  if (resource?.storyCover?.url) return { kind: 'cover', src: resource.storyCover.url }
-  if (entry.domain === 'main' && ['101', '102'].includes(entry.sectionId)) {
-    return { kind: 'cover', src: `/assets/stories/main/image_story_main_button_${String(Number(entry.sectionId) - 100).padStart(2, '0')}.png` }
-  }
-  const extraBanner = entry.domain === 'extra' ? props.extraBannerByFile?.[entry.file || entry.id] : ''
-  if (extraBanner) return { kind: 'cover', src: extraBanner }
-  if (entry.domain === 'unit_story') {
-    const unitCode = UNIT_CODES[Number(entry.unitId || entry.sectionId) - 1]
-    if (unitCode) return { kind: 'unit', src: getUnitLogoUrl(unitCode) }
-  }
-  if (['idol_story', 'work', 'birthday', 'card_scenarios'].includes(entry.domain)) {
-    const owner = idolById.value.get(entry.sectionId) || (entry.characters || []).map(code => idolById.value.get(code)).find(Boolean) || null
-    if (owner) return { kind: 'idol', idol: owner }
-    if (entry.domain === 'birthday') return { kind: 'icon', icon: 'cake' }
-    if (entry.domain === 'card_scenarios') return { kind: 'icon', icon: 'phone' }
-  }
-  return { kind: 'icon', icon: 'book' }
+  return resolveStoryRowVisual(entry, {
+    idolById: idolById.value,
+    extraBannerByFile: props.extraBannerByFile,
+    eventCoverUrl: storyEventResources(entry)?.storyCover?.url || '',
+  })
 }
 
 const lastSyncedScopeId = ref('')
@@ -343,7 +333,7 @@ const localizedTitle = entry => storyText.title(entry.file||entry.id, entry.titl
 const filtered = computed(() => props.entries.filter(entry => {
   const codes = cast(entry)
   if (state.idols.length && !state.idols.some(code => codes.includes(code) || entry.characters?.includes(code))) return false
-  const text = [entry.title, localizedTitle(entry), description(entry), ...storyKindAliases(entry.domain), ...codes.map(code => props.idolSearch(code))].join(' ').toLowerCase()
+  const text = [entry.title, localizedTitle(entry), entry.preplaySynopsis?.text || '', description(entry), ...storyKindAliases(entry.domain), ...codes.map(code => props.idolSearch(code))].join(' ').toLowerCase()
   return text.includes(props.query.trim().toLowerCase())
 }))
 
@@ -575,8 +565,23 @@ function titleParts(title) {
   font-size: var(--gs-text-ui);
   font-weight: var(--gs-weight-medium);
 }
+.sheet-setting-row :deep(.gs-choice button:last-child) {
+  padding-right: 0;
+}
 .sheet-settings > :deep(.gs-filter-menu) {
   border-bottom: 1px solid var(--gs-line);
+}
+.sheet-settings :deep(.is-row .gs-filter-trigger) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--gs-space-1);
+  padding: 0;
+}
+.sheet-settings :deep(.is-row .gs-filter-label) {
+  color: var(--gs-ink-2);
+  font-weight: var(--gs-weight-medium);
+}
+.sheet-settings :deep(.is-row .gs-filter-value) {
+  text-align: right;
 }
 .sheet-cast {
   margin-top: var(--gs-space-5);
@@ -706,6 +711,9 @@ function titleParts(title) {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: var(--gs-weight-regular);
+}
+.row-description.is-synopsis-pending {
+  visibility: hidden;
 }
 .row-cast {
   display: flex;

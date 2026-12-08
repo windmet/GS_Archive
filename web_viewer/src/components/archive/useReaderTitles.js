@@ -3,10 +3,12 @@ import { readerEventEpisodeLabel, readerOpening, readerStoryFileBinding, readerS
 import { uiLocale } from '../../utils/LanguageStore.js'
 import translationRelease from '../../../config/translation-release.json' with {type:'json'}
 import { createReaderTitleRepository } from '../../data/ReaderTitleRepository.js'
+import { createBoundedTextTransport } from '../../utils/BoundedTextTransport.js'
 import { archiveLineText, archiveNamedText, loadArchiveNames } from './useArchiveNamedText.js'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { extraStoryGuideFor } from '../../presentation/extraStoryGuide.js'
+import { flowForLocale } from '../../../shared/reading/ReadingTypography.js'
 const index = shallowRef(null)
 // Load state shared by every consumer: a title waits for its translation only while the index or
 // its shard is on the way; once either fails, the source title stands.
@@ -14,6 +16,10 @@ const indexState = shallowRef('idle')
 const shardFailures = shallowRef(new Set())
 const url = `/translations/zh-CN/reader-titles.json?rev=${translationRelease.release}`
 const repository = createReaderTitleRepository({ url })
+const synopses = shallowRef(null)
+const synopsesState = shallowRef('idle')
+const synopsesUrl = `/translations/zh-CN/story-synopses.json?rev=${translationRelease.release}`
+const synopsesTransport = createBoundedTextTransport({ maxBytes: 128 * 1024, cacheBytes: 128 * 1024, maxEntries: 2 })
 export function useReaderTitles() {
   return useTitleIndex((entry, source) => readerTitle(index.value, entry, source, uiLocale.value), true)
 }
@@ -56,7 +62,28 @@ export function useLocalizedStoryText() {
     }
   }
   const want = () => { if (!wanted) { wanted = true; queueMicrotask(loadIndex) } }
-  watch(uiLocale, () => { if (wanted) loadIndex() })
+  let wantedSynopses = false
+  const loadSynopses = async () => {
+    if (uiLocale.value !== 'zh-CN' || owner.signal.aborted || typeof fetch === 'undefined') return
+    if (synopsesState.value === 'ready') return
+    synopsesState.value = 'loading'
+    try {
+      const parsed = JSON.parse(await synopsesTransport.load(synopsesUrl, { signal: owner.signal }))
+      if (!owner.signal.aborted && parsed?.schema_version === 1 && parsed?.synopses && typeof parsed.synopses === 'object') {
+        synopses.value = parsed.synopses
+        synopsesState.value = 'ready'
+      } else if (!owner.signal.aborted) {
+        synopsesState.value = 'failed'
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError') synopsesState.value = 'failed'
+    }
+  }
+  const wantSynopses = () => { if (!wantedSynopses) { wantedSynopses = true; queueMicrotask(loadSynopses) } }
+  watch(uiLocale, () => {
+    if (wanted) loadIndex()
+    if (wantedSynopses) loadSynopses()
+  })
   const requestShard = docId => {
     if (uiLocale.value !== 'zh-CN' || owner.signal.aborted || !docId) return
     const key = readerTitleShardKey(docId)
@@ -117,8 +144,19 @@ export function useLocalizedStoryText() {
     const parts = [label, detail].filter(Boolean).join(' · ')
     return presentProducerAddressingText(parts, uiLocale.value === 'ja-JP' ? 'ja' : 'zh-CN')
   }
+  const synopsis = (storyFile, fallbackSource = '') => {
+    const fallback = typeof fallbackSource === 'string' ? fallbackSource : ''
+    if (!fallback) return ''
+    if (uiLocale.value === 'ja-JP') return presentProducerAddressingText(fallback, 'ja')
+    wantSynopses()
+    const storyId = String(storyFile || '').replace(/\.json$/, '')
+    const translated = storyId && synopses.value ? synopses.value[storyId] : ''
+    if (translated) return flowForLocale(presentProducerAddressingText(translated, 'zh-CN'), 'zh-CN')
+    return presentProducerAddressingText(fallback, 'ja')
+  }
+  const synopsisPending = () => uiLocale.value === 'zh-CN' && synopsesState.value === 'loading'
   const pending = () => uiLocale.value === 'zh-CN' && indexState.value === 'loading'
-  return { title, subtitle, pending }
+  return { title, subtitle, synopsis, synopsisPending, pending }
 }
 // Source title alone, for references that carry neither document nor story file (a call's unlock
 // condition names a personal story chapter). Used only when every published translation of that
