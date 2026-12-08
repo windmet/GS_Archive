@@ -1,218 +1,259 @@
 <template>
-  <div class="chibi-lab">
+  <div class="spine-lab">
     <header class="lab-header">
       <ArchiveBackAction class="back-button" :label="backLabel" icon-only @back="emit('back')" />
       <div class="lab-title">
-        <h1>小人动作</h1>
-        <p>{{ [selectedCharacter ? spineIdolName(selectedCharacter) : '', selectedCostume ? spineCostumeLabel(selectedCostume) : '', selectedMotion?.label || ''].filter(Boolean).join(' · ') }}</p>
+        <h1>Spine 实验室</h1>
+        <p>{{ headerSubtitle }}</p>
       </div>
-      <div v-if="maintainer" class="header-meta">Spine 3.8 · 实验预览</div>
-      <button class="stage-link" type="button" aria-label="多人舞台" title="多人舞台" @click="emit('open-stage')"><UsersRound :size="20" aria-hidden="true" /></button>
+      <div class="lab-mode-tabs" role="tablist" aria-label="实验室模式">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="labMode === 'portrait'"
+          @click="switchMode('portrait')"
+        >
+          正比立绘
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="labMode === 'chibi'"
+          @click="switchMode('chibi')"
+        >
+          舞台小人
+        </button>
+      </div>
+      <button class="stage-link" type="button" aria-label="多人舞台" title="多人舞台" @click="emit('open-stage')">
+        <UsersRound :size="19" aria-hidden="true" />
+      </button>
       <ArchiveLanguageSwitch on-dark />
     </header>
 
-    <main class="lab-workspace">
-      <section class="stage-shell" aria-label="舞台小人预览">
-        <div class="stage-backdrop" aria-hidden="true"></div>
-        <div ref="canvasRef" class="stage-canvas"></div>
+    <div class="lab-body">
+      <SpinePortraitLab
+        v-if="labMode === 'portrait'"
+        :idols="idols"
+        :idol-name="idolName"
+        :idol-search="idolSearch"
+      />
 
-        <div v-if="loading" class="stage-state stage-state--loading">
-          <GsLoadingIndicator :message="statusText" tone="light" />
-        </div>
-        <div v-else-if="errorText" class="stage-state error-state">
-          <CircleAlert :size="26" />
-          <strong>暂时无法显示舞台小人</strong>
-          <span>{{ errorText }}</span>
-        </div>
+      <main v-else class="chibi-workspace">
+        <section class="stage-shell" aria-label="舞台小人预览">
+          <div class="stage-backdrop" aria-hidden="true"></div>
+          <div ref="canvasRef" class="stage-canvas"></div>
 
-        <div class="transport" :class="{ disabled: !runtimeReady }">
-          <button type="button" aria-label="上一个动作" @click="stepMotion(-1)">
-            <SkipBack :size="20" />
-          </button>
-          <button class="primary-transport" type="button" :aria-label="transportPaused ? '播放' : '暂停'" @click="togglePlayback">
-            <Play v-if="transportPaused" :size="22" fill="currentColor" />
-            <Pause v-else :size="22" fill="currentColor" />
-          </button>
-          <button type="button" aria-label="下一个动作" @click="stepMotion(1)">
-            <SkipForward :size="20" />
-          </button>
-          <div class="transport-divider" aria-hidden="true"></div>
-          <div class="transport-motion">
-            <span>{{ selectedMotion?.label || '—' }}</span>
-            <small v-if="selectedMotion">{{ selectedMotion.name }} · #{{ selectedMotion.id }}</small>
+          <div v-if="loading" class="stage-state stage-state--loading">
+            <GsLoadingIndicator :message="statusText" tone="light" />
           </div>
-        </div>
-      </section>
+          <div v-else-if="errorText" class="stage-state error-state">
+            <CircleAlert :size="26" aria-hidden="true" />
+            <strong>暂时无法显示舞台小人</strong>
+            <span>{{ errorText }}</span>
+          </div>
 
-      <aside
-        class="inspector"
-        aria-label="舞台小人控制台"
-        :data-runtime-diagnostics="runtimeDiagnostics ? JSON.stringify(runtimeDiagnostics) : ''"
-        :data-audio-ready="audioReady"
-        :data-audio-file="selectedSongAudio?.file || ''"
-        :data-song-motions-ready="songMotionsReady"
-      >
-        <div class="inspector-scroll">
-          <section class="control-section selection-section">
-            <label>
-              <span>角色</span>
-              <select v-model="selectedCharacterId" @change="loadSelectedCharacter">
-                <option v-for="character in characters" :key="character.id" :value="character.id">
-                  {{ spineIdolName(character) }}
-                </option>
-              </select>
-            </label>
-            <label>
-              <span>服装</span>
-              <select v-model="selectedCostumeId" @change="loadSelectedCharacter">
-                <option v-for="costume in costumes" :key="costume.id" :value="costume.id">
-                  {{ spineCostumeLabel(costume) }}
-                </option>
-              </select>
-            </label>
-            <label>
-              <span>动作库</span>
-              <select v-model="selectedPackId" @change="selectDefaultMotion">
-                <option v-for="pack in motionPacks" :key="pack.id" :value="pack.id">
-                  {{ pack.label }}
-                </option>
-              </select>
-            </label>
-          </section>
-
-          <section class="control-section motion-section">
-            <div class="section-heading">
-              <div>
-                <h2>动作列表</h2>
-                <span>{{ !manifest ? (loading ? '正在读取动作库…' : '动作库载入失败') : motions.length ? `${motions.length} 个可用动作` : '没有可用动作' }}</span>
-              </div>
-              <button class="text-button" type="button" @click="replayMotion">
-                <RotateCcw :size="15" />重播
-              </button>
-            </div>
-            <select v-model.number="selectedMotionId" class="motion-select" size="8" @change="playSelectedMotion()">
-              <option v-for="motion in motions" :key="motion.id" :value="motion.id">
-                {{ String(motion.id).padStart(2, '0') }}　{{ motion.label }}　/ {{ motion.name }}
-              </option>
-            </select>
-          </section>
-
-          <section v-if="selectedSong" class="control-section choreography-section">
-            <div class="section-heading">
-              <div>
-                <h2>歌曲编排</h2>
-                <span>{{ selectedSong.events.length }} 条动作 · {{ selectedSong.singerEvents?.length || 0 }} 次演唱切换</span>
-              </div>
-            </div>
-            <div
-              class="singer-status"
-              :class="{ singing: selectedPositionIsSinging }"
-              :data-current-singers="currentSingerPositions.join(',')"
-              :data-selected-singing="selectedPositionIsSinging"
-              :data-lip-value="lipSyncState.value.toFixed(3)"
-              :data-mouth-attachment="lipSyncState.attachment || ''"
-              :data-mouth-scale="lipSyncState.scale.toFixed(3)"
-            >
-              <Mic2 :size="16" />
-              <div>
-                <span>当前演唱</span>
-                <strong>{{ currentSingerLabel }}</strong>
-              </div>
-              <small>{{ selectedPositionIsSinging ? `${selectedPosition} 号位正在演唱` : `${selectedPosition} 号位伴舞中` }}</small>
-            </div>
-            <div class="lip-sync-status">
-              <span>官方口型曲线</span>
-              <strong>{{ selectedSong.lipSync ? `${selectedSong.lipSync.frames} 帧 · 60 Hz` : '无对应数据' }}</strong>
-              <small>{{ lipSyncState.attachment || 'mouth_close' }} · {{ lipSyncState.value.toFixed(3) }} · ×{{ lipSyncState.scale.toFixed(2) }}</small>
-            </div>
-            <div class="lip-sync-status song-audio-status">
-              <span>歌曲音频</span>
-              <strong>{{ selectedSongAudio ? (audioReady ? '已加载 · 音频主时钟' : '正在加载') : '无对应音频' }}</strong>
-              <small v-if="selectedSongAudio">{{ formatTime(selectedSongAudio.duration) }}</small>
-            </div>
-            <ArchiveErrorNote v-if="audioError" tag="small" class="audio-error">{{ audioError }}</ArchiveErrorNote>
-            <label class="song-position">
-              <span>站位</span>
-              <select v-model.number="selectedPosition" @change="seekChoreography">
-                <option v-for="position in selectedSong.positions" :key="position" :value="position">
-                  {{ position }} 号位
-                </option>
-              </select>
-            </label>
-            <label class="timeline-control">
-              <input
-                v-model.number="choreographyTime"
-                type="range"
-                min="0"
-                :max="choreographyDuration"
-                step="100"
-                @change="seekChoreography"
-              />
-              <span>{{ formatTime(choreographyTime) }} / {{ formatTime(choreographyDuration) }}</span>
-            </label>
-            <button class="choreography-play" type="button" :disabled="songMotionsLoading" @click="toggleChoreography">
-              <Pause v-if="choreographyPlaying" :size="18" fill="currentColor" />
-              <Play v-else :size="18" fill="currentColor" />
-              {{ songMotionsLoading ? '正在预载歌曲动作…' : (choreographyPlaying ? '暂停编排' : '播放编排') }}
+          <div class="transport" :class="{ disabled: !runtimeReady }">
+            <button type="button" aria-label="上一个动作" @click="stepMotion(-1)">
+              <SkipBack :size="18" aria-hidden="true" />
             </button>
-          </section>
-
-          <section class="control-section playback-section">
-            <h2>播放控制</h2>
-            <div class="playback-buttons">
-              <button type="button" @click="replayMotion"><RotateCcw :size="18" /></button>
-              <button class="wide-play" type="button" @click="togglePlayback">
-                <Play v-if="paused" :size="18" fill="currentColor" />
-                <Pause v-else :size="18" fill="currentColor" />
-                {{ paused ? '继续播放' : '暂停' }}
-              </button>
+            <button class="primary-transport" type="button" :aria-label="transportPaused ? '播放' : '暂停'" @click="togglePlayback">
+              <Play v-if="transportPaused" :size="20" fill="currentColor" aria-hidden="true" />
+              <Pause v-else :size="20" fill="currentColor" aria-hidden="true" />
+            </button>
+            <button type="button" aria-label="下一个动作" @click="stepMotion(1)">
+              <SkipForward :size="18" aria-hidden="true" />
+            </button>
+            <div class="transport-divider" aria-hidden="true"></div>
+            <div class="transport-motion">
+              <span>{{ selectedMotion?.label || '—' }}</span>
+              <small v-if="selectedMotion">{{ selectedMotion.name }} · #{{ selectedMotion.id }}</small>
             </div>
-            <label class="range-control">
-              <span>速度</span>
-              <input v-model.number="playbackSpeed" type="range" min="0.25" max="2" step="0.05" @input="applyPlaybackSpeed" />
-              <output>{{ playbackSpeed.toFixed(2) }}</output>
-            </label>
-            <label class="range-control">
-              <span>缩放</span>
-              <input v-model.number="modelScale" type="range" min="0.08" max="0.8" step="0.01" @input="applyModelScale" />
-              <output>{{ modelScale.toFixed(2) }}</output>
-            </label>
-          </section>
+          </div>
+        </section>
 
-          <section v-if="maintainer" class="resource-section">
-            <h2>当前资源</h2>
-            <dl>
-              <div><dt>角色</dt><dd>{{ selectedCharacter?.id || '—' }}</dd></div>
-              <div><dt>体型骨架</dt><dd>body-{{ selectedCharacter?.bodyType || '—' }}.skel</dd></div>
-              <div><dt>动作片段</dt><dd>{{ resolvedMotionFile }}</dd></div>
-              <div><dt>服装图集</dt><dd>{{ selectedCostume?.atlas || '—' }}</dd></div>
-              <div v-if="selectedSongAudio"><dt>歌曲音频</dt><dd>{{ selectedSongAudio.file }}</dd></div>
-            </dl>
-          </section>
-        </div>
-      </aside>
-    </main>
+        <aside
+          class="inspector"
+          aria-label="舞台小人控制台"
+          :data-runtime-diagnostics="runtimeDiagnostics ? JSON.stringify(runtimeDiagnostics) : ''"
+          :data-audio-ready="audioReady"
+          :data-audio-file="selectedSongAudio?.file || ''"
+          :data-song-motions-ready="songMotionsReady"
+        >
+          <div class="inspector-scroll">
+            <section class="control-section selection-section">
+              <div class="picker-row">
+                <span class="field-label">角色</span>
+                <ArchivePersonPicker
+                  :idols="chibiPickerIdols"
+                  :model-value="selectedCharacterId"
+                  :idol-name="chibiPickerName"
+                  :idol-search="chibiPickerSearch"
+                  label="角色"
+                  @update:model-value="selectChibiCharacter"
+                />
+              </div>
+              <GsFilterMenu
+                :model-value="selectedCostumeId"
+                label="服装"
+                variant="row"
+                :options="costumeOptions"
+                @update:model-value="selectChibiCostume"
+              />
+              <GsFilterMenu
+                :model-value="selectedPackId"
+                label="动作库"
+                variant="row"
+                :options="packOptions"
+                @update:model-value="selectChibiPack"
+              />
+            </section>
+
+            <section class="control-section motion-section">
+              <div class="section-heading">
+                <div>
+                  <h2>动作列表</h2>
+                  <span>{{ !manifest ? (loading ? '正在读取动作库…' : '动作库载入失败') : motions.length ? `${filteredMotions.length} / ${motions.length} 个动作` : '没有可用动作' }}</span>
+                </div>
+                <button class="text-button" type="button" @click="replayMotion">
+                  <RotateCcw :size="15" aria-hidden="true" />重播
+                </button>
+              </div>
+              <input
+                v-model="motionFilter"
+                type="search"
+                class="panel-search"
+                placeholder="筛选动作名或编号…"
+                aria-label="筛选小人动作"
+              />
+              <div class="motion-list" role="listbox" aria-label="舞台小人动作列表">
+                <button
+                  v-for="motion in filteredMotions"
+                  :key="motion.id"
+                  type="button"
+                  role="option"
+                  class="motion-option"
+                  :aria-selected="motion.id === selectedMotionId"
+                  @click="chooseMotion(motion.id)"
+                >
+                  <code>{{ String(motion.id).padStart(2, '0') }}</code>
+                  <span>{{ motion.label }}</span>
+                  <small>{{ motion.name }}</small>
+                </button>
+              </div>
+            </section>
+
+            <section v-if="selectedSong" class="control-section choreography-section">
+              <div class="section-heading">
+                <div>
+                  <h2>歌曲编排</h2>
+                  <span>{{ selectedSong.events.length }} 条动作 · {{ selectedSong.singerEvents?.length || 0 }} 次演唱切换</span>
+                </div>
+              </div>
+              <div
+                class="singer-status"
+                :class="{ singing: selectedPositionIsSinging }"
+                :data-current-singers="currentSingerPositions.join(',')"
+                :data-selected-singing="selectedPositionIsSinging"
+                :data-lip-value="lipSyncState.value.toFixed(3)"
+                :data-mouth-attachment="lipSyncState.attachment || ''"
+                :data-mouth-scale="lipSyncState.scale.toFixed(3)"
+              >
+                <Mic2 :size="16" aria-hidden="true" />
+                <div>
+                  <span>当前演唱</span>
+                  <strong>{{ currentSingerLabel }}</strong>
+                </div>
+                <small>{{ selectedPositionIsSinging ? `${selectedPosition} 号位正在演唱` : `${selectedPosition} 号位伴舞中` }}</small>
+              </div>
+              <div class="lip-sync-status">
+                <span>官方口型曲线</span>
+                <strong>{{ selectedSong.lipSync ? `${selectedSong.lipSync.frames} 帧 · 60 Hz` : '无对应数据' }}</strong>
+                <small>{{ lipSyncState.attachment || 'mouth_close' }} · {{ lipSyncState.value.toFixed(3) }} · ×{{ lipSyncState.scale.toFixed(2) }}</small>
+              </div>
+              <div class="lip-sync-status song-audio-status">
+                <span>歌曲音频</span>
+                <strong>{{ selectedSongAudio ? (audioReady ? '已加载 · 音频主时钟' : '正在加载') : '无对应音频' }}</strong>
+                <small v-if="selectedSongAudio">{{ formatTime(selectedSongAudio.duration) }}</small>
+              </div>
+              <ArchiveErrorNote v-if="audioError" tag="small" class="audio-error">{{ audioError }}</ArchiveErrorNote>
+              <GsFilterMenu
+                :model-value="selectedPosition"
+                label="站位"
+                variant="row"
+                :options="positionOptions"
+                @update:model-value="selectChibiPosition"
+              />
+              <label class="timeline-control">
+                <input
+                  v-model.number="choreographyTime"
+                  type="range"
+                  min="0"
+                  :max="choreographyDuration"
+                  step="100"
+                  @change="seekChoreography"
+                />
+                <span>{{ formatTime(choreographyTime) }} / {{ formatTime(choreographyDuration) }}</span>
+              </label>
+              <button class="choreography-play" type="button" :disabled="songMotionsLoading" @click="toggleChoreography">
+                <Pause v-if="choreographyPlaying" :size="18" fill="currentColor" aria-hidden="true" />
+                <Play v-else :size="18" fill="currentColor" aria-hidden="true" />
+                {{ songMotionsLoading ? '正在预载歌曲动作…' : (choreographyPlaying ? '暂停编排' : '播放编排') }}
+              </button>
+            </section>
+
+            <section class="control-section playback-section">
+              <h2>播放控制</h2>
+              <div class="playback-buttons">
+                <button type="button" aria-label="重播当前动作" @click="replayMotion">
+                  <RotateCcw :size="18" aria-hidden="true" />
+                </button>
+                <button class="wide-play" type="button" @click="togglePlayback">
+                  <Play v-if="paused" :size="18" fill="currentColor" aria-hidden="true" />
+                  <Pause v-else :size="18" fill="currentColor" aria-hidden="true" />
+                  {{ paused ? '继续播放' : '暂停' }}
+                </button>
+              </div>
+              <label class="range-control">
+                <span>速度</span>
+                <input v-model.number="playbackSpeed" type="range" min="0.25" max="2" step="0.05" @input="applyPlaybackSpeed" />
+                <output>{{ playbackSpeed.toFixed(2) }}×</output>
+              </label>
+              <label class="range-control">
+                <span>缩放</span>
+                <input v-model.number="modelScale" type="range" min="0.08" max="0.8" step="0.01" @input="applyModelScale" />
+                <output>{{ modelScale.toFixed(2) }}</output>
+              </label>
+            </section>
+
+            <section v-if="maintainer" class="resource-section">
+              <h2>当前资源</h2>
+              <dl>
+                <div><dt>角色</dt><dd>{{ selectedCharacter?.id || '—' }}</dd></div>
+                <div><dt>体型骨架</dt><dd>body-{{ selectedCharacter?.bodyType || '—' }}.skel</dd></div>
+                <div><dt>动作片段</dt><dd>{{ resolvedMotionFile }}</dd></div>
+                <div><dt>服装图集</dt><dd>{{ selectedCostume?.atlas || '—' }}</dd></div>
+                <div v-if="selectedSongAudio"><dt>歌曲音频</dt><dd>{{ selectedSongAudio.file }}</dd></div>
+              </dl>
+            </section>
+          </div>
+        </aside>
+      </main>
+    </div>
   </div>
 </template>
 
 <script setup>
+import { computed, markRaw, nextTick, onBeforeUnmount, ref } from 'vue'
+import * as PIXI from 'pixi.js'
+import { CircleAlert, Mic2, Pause, Play, RotateCcw, SkipBack, SkipForward, UsersRound } from '@lucide/vue'
 import ArchiveLanguageSwitch from './archive/ArchiveLanguageSwitch.vue'
 import ArchiveErrorNote from './archive/ArchiveErrorNote.vue'
-import { isMaintainerMode } from '../core/maintainerMode.js'
-import GsLoadingIndicator from './GsLoadingIndicator.vue'
-import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import * as PIXI from 'pixi.js'
-import {
-  CircleAlert,
-  Mic2,
-  Pause,
-  Play,
-  RotateCcw,
-  SkipBack,
-  SkipForward,
-  UsersRound,
-} from '@lucide/vue'
 import ArchiveBackAction from './archive/ArchiveBackAction.vue'
+import ArchivePersonPicker from './archive/ArchivePersonPicker.vue'
+import GsFilterMenu from './gs/GsFilterMenu.vue'
+import GsLoadingIndicator from './GsLoadingIndicator.vue'
+import SpinePortraitLab from './archive/SpinePortraitLab.vue'
+import { useDeveloperMode } from '../core/maintainerMode.js'
 import {
   applyLiveChibiLipSync,
   createLiveChibi,
@@ -230,23 +271,31 @@ import { archiveText } from './archive/useArchiveCostumeText.js'
 
 const props = defineProps({
   backLabel: { type: String, default: '返回资料馆' },
+  idols: { type: Array, default: () => [] },
   idolName: { type: Function, default: (_id, fallback) => fallback || '' },
+  idolSearch: { type: Function, default: () => '' },
 })
 const emit = defineEmits(['back', 'open-stage'])
+
+const labMode = ref('portrait')
+const maintainer = useDeveloperMode()
+
 function spineIdolName(character) {
   return character ? props.idolName(character.id, character.name) || character.name || '姓名待确认' : ''
 }
-function spineCostumeLabel(costume) { return archiveText('costume', sourceStageCostumeLabel(costume)) }
+function spineCostumeLabel(costume) {
+  return archiveText('costume', sourceStageCostumeLabel(costume))
+}
+
 const canvasRef = ref(null)
 const manifest = ref(null)
 const choreography = ref(null)
 const musicIndex = ref(null)
 const selectedCharacterId = ref('')
-// Engine version and resource paths are maintainer notes, not reader copy.
-const maintainer = isMaintainerMode()
 const selectedCostumeId = ref('')
 const selectedPackId = ref('common')
 const selectedMotionId = ref(12)
+const motionFilter = ref('')
 const loading = ref(true)
 const statusText = ref('正在准备舞台…')
 const errorText = ref('')
@@ -278,84 +327,129 @@ let lipSyncLoadSequence = 0
 let songAudio = null
 
 const characters = computed(() => manifest.value?.characters || [])
-const selectedCharacter = computed(() => characters.value.find(item => item.id === selectedCharacterId.value))
-const choreographyBodyTypes = computed(() => choreography.value?.bodyTypes
-  || (choreography.value?.bodyType ? [choreography.value.bodyType] : []))
-const choreographySupportsCharacter = computed(() => choreographyBodyTypes.value
-  .includes(selectedCharacter.value?.bodyType))
+const selectedCharacter = computed(() => characters.value.find((item) => item.id === selectedCharacterId.value))
+const idolMetaMap = computed(() => new Map((props.idols || []).map((row) => [row.id, row])))
+const chibiPickerIdols = computed(() =>
+  characters.value.map((char) => {
+    const meta = idolMetaMap.value.get(char.id)
+    return {
+      id: char.id,
+      name: char.name || meta?.name || char.id,
+      color: meta?.color || '',
+      unitCode: meta?.unitCode || '',
+      unitName: meta?.unitName || '',
+      kana: meta?.kana || '',
+    }
+  }),
+)
+const chibiPickerName = (code) => {
+  const char = characters.value.find((item) => item.id === code)
+  return spineIdolName(char) || props.idolName(code, code)
+}
+const chibiPickerSearch = (code) => {
+  const char = characters.value.find((item) => item.id === code)
+  return [chibiPickerName(code), char?.name, props.idolSearch(code)].filter(Boolean).join(' ')
+}
+
+const choreographyBodyTypes = computed(() => choreography.value?.bodyTypes || (choreography.value?.bodyType ? [choreography.value.bodyType] : []))
+const choreographySupportsCharacter = computed(() => choreographyBodyTypes.value.includes(selectedCharacter.value?.bodyType))
 const motionPacks = computed(() => [
   ...(manifest.value?.motionPacks || []),
-  ...((choreographySupportsCharacter.value
-    ? choreography.value?.songs
-    : []) || []).map(song => ({
+  ...((choreographySupportsCharacter.value ? choreography.value?.songs : []) || []).map((song) => ({
     id: `song:${song.id}`,
     label: `歌曲 · ${song.title}`,
   })),
 ])
+const packOptions = computed(() => motionPacks.value.map((pack) => ({ value: pack.id, label: pack.label })))
 const costumes = computed(() => selectedCharacter.value?.costumes || [])
-const selectedCostume = computed(() => costumes.value.find(item => item.id === selectedCostumeId.value))
-const selectedPack = computed(() => motionPacks.value.find(item => item.id === selectedPackId.value))
+const costumeOptions = computed(() => costumes.value.map((costume) => ({ value: costume.id, label: spineCostumeLabel(costume) })))
+const selectedCostume = computed(() => costumes.value.find((item) => item.id === selectedCostumeId.value))
+const selectedPack = computed(() => motionPacks.value.find((item) => item.id === selectedPackId.value))
 const selectedSong = computed(() => {
   if (!choreographySupportsCharacter.value) return null
   if (!selectedPackId.value.startsWith('song:')) return null
   const songId = selectedPackId.value.slice(5)
-  return choreography.value?.songs.find(song => song.id === songId) || null
+  return choreography.value?.songs.find((song) => song.id === songId) || null
 })
-const selectedSongAudio = computed(() => (
-  selectedSong.value ? musicIndex.value?.songs?.[selectedSong.value.id] || null : null
-))
-const choreographyDuration = computed(() => Math.max(
-  selectedSong.value?.duration || 0,
-  selectedSong.value?.lipSync?.duration || 0,
-  selectedSongAudio.value?.duration || 0,
-))
-const choreographyMotionMap = computed(() => new Map(
-  (choreography.value?.motionCatalog || []).map(motion => [motion.id, motion]),
-))
-const motions = computed(() => selectedSong.value
-  ? selectedSong.value.motionIds.map(id => choreographyMotionMap.value.get(id)).filter(Boolean)
-  : selectedPack.value?.motions || [])
-const selectedMotion = computed(() => motions.value.find(item => item.id === selectedMotionId.value))
-const resolvedMotionFile = computed(() => selectedMotion.value?.file
-  ?.replace('{bodyType}', String(selectedCharacter.value?.bodyType || '—')) || '—')
-const transportPaused = computed(() => selectedSong.value ? !choreographyPlaying.value : paused.value)
-const selectedTimelineEvents = computed(() => (selectedSong.value?.events || [])
-  .filter(event => (event.stagePosition ?? event.position) === selectedPosition.value))
-const currentSingerEvent = computed(() => [...(selectedSong.value?.singerEvents || [])]
-  .reverse()
-  .find(event => event.time <= choreographyTime.value))
-const currentSingerPositions = computed(() => (
-  currentSingerEvent.value?.stagePositions
-  || currentSingerEvent.value?.singers
-  || []
-))
+const positionOptions = computed(() =>
+  (selectedSong.value?.positions || []).map((position) => ({ value: position, label: `${position} 号位` })),
+)
+const selectedSongAudio = computed(() => (selectedSong.value ? musicIndex.value?.songs?.[selectedSong.value.id] || null : null))
+const choreographyDuration = computed(() =>
+  Math.max(selectedSong.value?.duration || 0, selectedSong.value?.lipSync?.duration || 0, selectedSongAudio.value?.duration || 0),
+)
+const choreographyMotionMap = computed(() => new Map((choreography.value?.motionCatalog || []).map((motion) => [motion.id, motion])))
+const motions = computed(() =>
+  selectedSong.value
+    ? selectedSong.value.motionIds.map((id) => choreographyMotionMap.value.get(id)).filter(Boolean)
+    : selectedPack.value?.motions || [],
+)
+const filteredMotions = computed(() => {
+  const q = motionFilter.value.trim().toLowerCase()
+  if (!q) return motions.value
+  return motions.value.filter(
+    (m) => String(m.id).includes(q) || (m.label || '').toLowerCase().includes(q) || (m.name || '').toLowerCase().includes(q),
+  )
+})
+const selectedMotion = computed(() => motions.value.find((item) => item.id === selectedMotionId.value))
+const resolvedMotionFile = computed(() => selectedMotion.value?.file?.replace('{bodyType}', String(selectedCharacter.value?.bodyType || '—')) || '—')
+const transportPaused = computed(() => (selectedSong.value ? !choreographyPlaying.value : paused.value))
+const selectedTimelineEvents = computed(() =>
+  (selectedSong.value?.events || []).filter((event) => (event.stagePosition ?? event.position) === selectedPosition.value),
+)
+const currentSingerEvent = computed(() =>
+  [...(selectedSong.value?.singerEvents || [])].reverse().find((event) => event.time <= choreographyTime.value),
+)
+const currentSingerPositions = computed(() => currentSingerEvent.value?.stagePositions || currentSingerEvent.value?.singers || [])
 const selectedPositionIsSinging = computed(() => currentSingerPositions.value.includes(selectedPosition.value))
-const currentSingerLabel = computed(() => currentSingerPositions.value.length
-  ? currentSingerPositions.value.map(position => `${position} 号位`).join('、')
-  : '无人')
+const currentSingerLabel = computed(() =>
+  currentSingerPositions.value.length ? currentSingerPositions.value.map((position) => `${position} 号位`).join('、') : '无人',
+)
 
-onMounted(async () => {
-  await nextTick()
+const headerSubtitle = computed(() =>
+  labMode.value === 'portrait'
+    ? '正比立绘全量动作与表情轨道调试'
+    : [selectedCharacter.value ? spineIdolName(selectedCharacter.value) : '', selectedCostume.value ? spineCostumeLabel(selectedCostume.value) : '', selectedMotion.value?.label || ''].filter(Boolean).join(' · ') || '舞台小人动作调试',
+)
+
+async function switchMode(nextMode) {
+  if (nextMode === labMode.value) return
+  if (labMode.value === 'chibi') {
+    destroyChibiResources()
+  }
+  labMode.value = nextMode
+  if (nextMode === 'chibi') {
+    await nextTick()
+    await initChibiMode()
+  }
+}
+
+async function initChibiMode() {
   createPixiApp()
+  loading.value = true
+  errorText.value = ''
+  statusText.value = '正在准备舞台…'
   try {
-    manifest.value = await fetchLiveChibiManifest()
-    if (manifest.value.choreography?.index) {
+    if (!manifest.value) manifest.value = await fetchLiveChibiManifest()
+    if (!choreography.value && manifest.value.choreography?.index) {
       choreography.value = await fetchLiveChibiChoreography(manifest.value.choreography.index)
     }
-    musicIndex.value = await fetchLiveChibiMusicIndex()
-    const initialCharacter = characters.value[0]
-    selectedCharacterId.value = initialCharacter?.id || ''
-    selectedCostumeId.value = initialCharacter?.defaultCostume || initialCharacter?.costumes?.[0]?.id || ''
-    selectDefaultMotion(false)
+    if (!musicIndex.value) musicIndex.value = await fetchLiveChibiMusicIndex()
+    if (!selectedCharacterId.value) {
+      const initialCharacter = characters.value[0]
+      selectedCharacterId.value = initialCharacter?.id || ''
+      selectedCostumeId.value = initialCharacter?.defaultCostume || initialCharacter?.costumes?.[0]?.id || ''
+      selectDefaultMotion(false)
+    }
     await loadSelectedCharacter()
   } catch (error) {
     loading.value = false
     errorText.value = error.message
     console.error('[ChibiLab]', error)
   }
-})
+}
 
-onBeforeUnmount(() => {
+function destroyChibiResources() {
   loadSequence += 1
   lipSyncLoadSequence += 1
   stopChoreography()
@@ -366,10 +460,15 @@ onBeforeUnmount(() => {
     songAudio = null
   }
   resizeObserver?.disconnect()
+  resizeObserver = null
   destroyLiveChibi(runtime)
   runtime = null
   app?.destroy(true)
   app = null
+}
+
+onBeforeUnmount(() => {
+  destroyChibiResources()
 })
 
 function createPixiApp() {
@@ -388,15 +487,38 @@ function createPixiApp() {
   resizeObserver.observe(host)
 }
 
+function selectChibiCharacter(id) {
+  if (!id || id === selectedCharacterId.value) return
+  selectedCharacterId.value = id
+  void loadSelectedCharacter()
+}
+function selectChibiCostume(id) {
+  if (!id || id === selectedCostumeId.value) return
+  selectedCostumeId.value = id
+  void loadSelectedCharacter()
+}
+function selectChibiPack(id) {
+  if (!id || id === selectedPackId.value) return
+  selectedPackId.value = id
+  selectDefaultMotion()
+}
+function selectChibiPosition(pos) {
+  selectedPosition.value = pos
+  seekChoreography()
+}
+function chooseMotion(id) {
+  selectedMotionId.value = id
+  void playSelectedMotion()
+}
+
 async function loadSelectedCharacter() {
   const character = selectedCharacter.value
   if (!character) return
-  if (selectedPackId.value.startsWith('song:')
-    && !choreographySupportsCharacter.value) {
+  if (selectedPackId.value.startsWith('song:') && !choreographySupportsCharacter.value) {
     selectedPackId.value = 'common'
     selectDefaultMotion(false)
   }
-  if (!costumes.value.some(item => item.id === selectedCostumeId.value)) {
+  if (!costumes.value.some((item) => item.id === selectedCostumeId.value)) {
     selectedCostumeId.value = character.defaultCostume || costumes.value[0]?.id || ''
   }
   const costume = selectedCostume.value
@@ -445,10 +567,7 @@ function resizeStage(resetScale = false) {
   if (resetScale) {
     const dataWidth = Math.max(runtime.skeletonData.width, 1)
     const dataHeight = Math.max(runtime.skeletonData.height, 1)
-    const fitScale = Math.min(
-      width * 0.52 / dataWidth,
-      height * 0.68 / dataHeight,
-    )
+    const fitScale = Math.min((width * 0.52) / dataWidth, (height * 0.68) / dataHeight)
     modelScale.value = selectedCharacter.value?.previewScale || fitScale
   }
   runtime.spine.scale.set(modelScale.value)
@@ -463,22 +582,15 @@ function selectDefaultMotion(play = true) {
     if (!selectedSong.value.positions.includes(selectedPosition.value)) {
       selectedPosition.value = selectedSong.value.positions[0] || 3
     }
-    const initialEvent = [...selectedTimelineEvents.value]
-      .reverse()
-      .find(event => event.time <= 0) || selectedTimelineEvents.value[0]
+    const initialEvent = [...selectedTimelineEvents.value].reverse().find((event) => event.time <= 0) || selectedTimelineEvents.value[0]
     selectedMotionId.value = initialEvent?.motion || motions.value[0]?.id || 0
-    if (play && initialEvent) playSelectedMotion({
-      speedScale: initialEvent.speed / 1000,
-      mode: initialEvent.mode,
-      pauseTime: initialEvent.pauseTime,
-      reset: true,
-    })
+    if (play && initialEvent) {
+      playSelectedMotion({ speedScale: initialEvent.speed / 1000, mode: initialEvent.mode, pauseTime: initialEvent.pauseTime, reset: true })
+    }
     return
   }
   const requestedMotionId = Number(new URLSearchParams(window.location.search).get('motion'))
-  const preferred = motions.value.find(item => item.id === requestedMotionId)
-    || motions.value.find(item => item.name === 'wait')
-    || motions.value[0]
+  const preferred = motions.value.find((item) => item.id === requestedMotionId) || motions.value.find((item) => item.name === 'wait') || motions.value[0]
   selectedMotionId.value = preferred?.id || 0
   if (play) playSelectedMotion({ reset: true })
 }
@@ -490,7 +602,7 @@ async function preloadSelectedSongMotions() {
   const targetSongId = selectedSong.value.id
   songMotionsLoading.value = true
   try {
-    await Promise.all(motions.value.map(motion => injectLiveChibiMotion(targetRuntime, motion)))
+    await Promise.all(motions.value.map((motion) => injectLiveChibiMotion(targetRuntime, motion)))
     if (runtime !== targetRuntime || selectedSong.value?.id !== targetSongId) return false
     songMotionsReady.value = true
     return true
@@ -514,10 +626,7 @@ function loadSelectedSongAudio() {
   const audioEntry = selectedSongAudio.value
   if (!audioEntry?.file) return
 
-  const audio = new Audio(getSongUrl(
-    audioEntry.songCode,
-    `/assets/live-chibi/${audioEntry.file}`,
-  ))
+  const audio = new Audio(getSongUrl(audioEntry.songCode, `/assets/live-chibi/${audioEntry.file}`))
   audio.preload = 'auto'
   audio.playbackRate = playbackSpeed.value
   audio.addEventListener('canplay', () => {
@@ -550,21 +659,10 @@ async function loadSelectedSongLipSync() {
 }
 
 function applyCurrentLipSync() {
-  lipSyncState.value = applyLiveChibiLipSync(
-    runtime,
-    lipSyncCurve,
-    choreographyTime.value,
-    selectedPositionIsSinging.value,
-  )
+  lipSyncState.value = applyLiveChibiLipSync(runtime, lipSyncCurve, choreographyTime.value, selectedPositionIsSinging.value)
 }
 
-async function playSelectedMotion({
-  speedScale = 1,
-  mode = 2,
-  pauseTime = 0,
-  reset = true,
-  seekOffset = 0,
-} = {}) {
+async function playSelectedMotion({ speedScale = 1, mode = 2, pauseTime = 0, reset = true, seekOffset = 0 } = {}) {
   if (!runtime || !selectedMotion.value) return
   const motion = selectedMotion.value
   const sequence = ++motionSequence
@@ -577,7 +675,7 @@ async function playSelectedMotion({
     motionRuntime.motionSpeedScale = speedScale
     paused.value = false
     const playback = playLiveChibiMotion(motionRuntime, animationNames, { mode, reset })
-    if (seekOffset > 0) motionRuntime.spine.update(seekOffset / 1000 * speedScale)
+    if (seekOffset > 0) motionRuntime.spine.update((seekOffset / 1000) * speedScale)
     const visualBounds = motionRuntime.spine.getLocalBounds()
     runtimeDiagnostics.value = {
       ...motionRuntime.diagnostics,
@@ -586,12 +684,7 @@ async function playSelectedMotion({
       pauseTime,
       seekOffset,
       playback,
-      visualBounds: {
-        x: visualBounds.x,
-        y: visualBounds.y,
-        width: visualBounds.width,
-        height: visualBounds.height,
-      },
+      visualBounds: { x: visualBounds.x, y: visualBounds.y, width: visualBounds.width, height: visualBounds.height },
       previewScale: modelScale.value,
       renderedHeight: visualBounds.height * modelScale.value,
     }
@@ -633,7 +726,7 @@ function applyModelScale() {
 function stepMotion(direction) {
   stopChoreography()
   if (!motions.value.length) return
-  const currentIndex = Math.max(0, motions.value.findIndex(item => item.id === selectedMotionId.value))
+  const currentIndex = Math.max(0, motions.value.findIndex((item) => item.id === selectedMotionId.value))
   const nextIndex = (currentIndex + direction + motions.value.length) % motions.value.length
   selectedMotionId.value = motions.value[nextIndex].id
   playSelectedMotion()
@@ -662,9 +755,7 @@ function playChoreographyEvent(event, { reset = false, seekTime = null } = {}) {
 function seekChoreography() {
   stopChoreography()
   if (songAudio) songAudio.currentTime = choreographyTime.value / 1000
-  const event = [...selectedTimelineEvents.value]
-    .reverse()
-    .find(item => item.time <= choreographyTime.value)
+  const event = [...selectedTimelineEvents.value].reverse().find((item) => item.time <= choreographyTime.value)
   if (event) playChoreographyEvent(event, { reset: true, seekTime: choreographyTime.value })
   applyCurrentLipSync()
 }
@@ -676,17 +767,14 @@ async function toggleChoreography() {
   }
   const events = selectedTimelineEvents.value
   if (!events.length || !selectedSong.value) return
-  if (!await preloadSelectedSongMotions()) return
+  if (!(await preloadSelectedSongMotions())) return
   if (choreographyTime.value >= choreographyDuration.value) choreographyTime.value = 0
 
-  choreographyEventIndex = events.findIndex(event => event.time > choreographyTime.value)
+  choreographyEventIndex = events.findIndex((event) => event.time > choreographyTime.value)
   if (choreographyEventIndex < 0) choreographyEventIndex = events.length
   const currentEvent = events[Math.max(0, choreographyEventIndex - 1)]
   if (currentEvent && currentEvent.time <= choreographyTime.value) {
-    await playChoreographyEvent(currentEvent, {
-      reset: true,
-      seekTime: choreographyTime.value,
-    })
+    await playChoreographyEvent(currentEvent, { reset: true, seekTime: choreographyTime.value })
   }
 
   choreographyStartOffset = choreographyTime.value
@@ -711,12 +799,9 @@ function updateChoreography(now) {
   const events = selectedTimelineEvents.value
   choreographyTime.value = Math.min(
     choreographyDuration.value,
-    songAudio && !songAudio.paused
-      ? songAudio.currentTime * 1000
-      : choreographyStartOffset + (now - choreographyStartedAt) * playbackSpeed.value,
+    songAudio && !songAudio.paused ? songAudio.currentTime * 1000 : choreographyStartOffset + (now - choreographyStartedAt) * playbackSpeed.value,
   )
-  while (choreographyEventIndex < events.length
-    && events[choreographyEventIndex].time <= choreographyTime.value) {
+  while (choreographyEventIndex < events.length && events[choreographyEventIndex].time <= choreographyTime.value) {
     playChoreographyEvent(events[choreographyEventIndex])
     choreographyEventIndex += 1
   }
@@ -741,141 +826,517 @@ function stopChoreography(reset = false) {
 </script>
 
 <style scoped>
-.chibi-lab {
-  /* Tool shell: dark stage ground, chrome top bar, white panel (see GS_UI_CONSTITUTION). */
-  --ink: #0b1424;
-  --panel: var(--gs-surface);
-  --panel-deep: var(--gs-surface);
-  --line: var(--gs-line);
-  --text: var(--gs-ink);
-  --muted: var(--gs-ink-3);
-  --accent: var(--gs-mint);
+.spine-lab {
   position: fixed;
   inset: 0;
   z-index: 100;
-  color: var(--text);
-  background: var(--ink);
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr);
+  background: var(--gs-chrome);
+  color: var(--gs-ink);
   font-family: var(--gs-font-body);
 }
-
 .lab-header {
-  position: absolute;
-  inset: 0 0 auto 0;
-  z-index: 4;
-  height: 56px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  box-sizing: border-box;
+  gap: var(--gs-space-2);
+  padding: 0 var(--gs-space-3);
+  background: var(--gs-chrome);
   color: var(--gs-chrome-ink);
+  min-width: 0;
+}
+.lab-title {
+  flex: 1;
+  min-width: 0;
+}
+.lab-header h1 {
+  margin: 0;
+  color: var(--gs-surface);
+  font-size: var(--gs-text-subtitle);
+  font-weight: var(--gs-weight-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lab-title p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--gs-chrome-ink);
+  font-size: var(--gs-text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lab-mode-tabs {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--gs-radius-pill);
+  background: rgb(255 255 255 / 10%);
+}
+.lab-mode-tabs button {
+  min-height: var(--gs-control-compact);
+  padding: 0 var(--gs-space-4);
+  border: 0;
+  border-radius: var(--gs-radius-pill);
+  background: transparent;
+  color: var(--gs-chrome-ink);
+  font: inherit;
+  font-size: var(--gs-text-meta);
+  font-weight: var(--gs-weight-medium);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lab-mode-tabs button[aria-selected='true'] {
+  background: var(--gs-surface);
+  color: var(--gs-ink);
+  font-weight: var(--gs-weight-semibold);
+}
+.stage-link {
+  display: inline-grid;
+  flex: 0 0 40px;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gs-radius-control);
+  background: transparent;
+  color: var(--gs-chrome-ink);
+  cursor: pointer;
+}
+.back-button {
+  --archive-back-ink: var(--gs-chrome-ink);
+  --archive-back-hover: var(--gs-chrome-hover);
+  border-radius: var(--gs-radius-control);
+}
+.lab-body {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.chibi-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 372px);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.stage-shell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: var(--gs-chrome);
 }
-
-.lab-title { flex: 1; min-width: 0; }
-.lab-header h1 { margin: 0; color: var(--gs-surface); font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); }
-.lab-title p { margin: 2px 0 0; overflow: hidden; color: var(--gs-chrome-ink); font-size: var(--gs-text-meta); text-overflow: ellipsis; white-space: nowrap; }
-.stage-link { display: inline-grid; flex: 0 0 44px; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--gs-chrome-ink); background: transparent; border: 0; border-radius: var(--gs-radius-control); cursor: pointer; }
-.header-meta { color: var(--gs-chrome-ink); font-size: var(--gs-text-meta); white-space: nowrap; }
-.back-button { --archive-back-ink: var(--gs-chrome-ink); --archive-back-hover: var(--gs-chrome-hover); border-radius: var(--gs-radius-control); }
-
-.lab-workspace { position: absolute; inset: 56px 0 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; min-height: 0; }
-.stage-shell { position: relative; min-width: 0; overflow: hidden; background: var(--ink); }
-.stage-backdrop { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 9, 17, 0.25), rgba(4, 9, 17, 0.08) 56%, rgba(4, 9, 17, 0.48)), url('/assets/bg/bg086_dancestudio_in_01.png') center / cover no-repeat; filter: saturate(0.72) brightness(0.62); transform: scale(1.015); }
-.stage-shell::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 52%, transparent 22%, rgba(3, 8, 15, 0.34) 92%); }
-.stage-canvas { position: absolute; inset: 0; z-index: 1; }
-.stage-canvas :deep(canvas) { display: block; width: 100%; height: 100%; }
-
-.stage-state { position: absolute; z-index: 3; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px; color: var(--gs-chrome-ink); font-size: var(--gs-text-ui); background: rgb(11 20 36 / 88%); backdrop-filter: blur(4px); }
-.error-state { text-align: center; color: var(--gs-surface); }
-.error-state span { max-width: 420px; color: var(--gs-chrome-ink); line-height: 1.6; }
-
-.transport { position: absolute; z-index: 3; left: 50%; bottom: 30px; width: min(620px, calc(100% - 48px)); min-height: 68px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 16px; box-sizing: border-box; border: 0; border-radius: var(--gs-radius-panel); background: var(--gs-surface); box-shadow: var(--gs-shadow-float); }
-.transport.disabled { pointer-events: none; opacity: 0.55; }
-.transport button, .playback-buttons button { display: inline-flex; align-items: center; justify-content: center; height: 44px; min-width: 44px; color: var(--gs-ink); background: var(--gs-surface); border: 1px solid var(--line); border-radius: var(--gs-radius-control); cursor: pointer; }
-.transport button { border-color: transparent; }
-.transport .primary-transport { width: 48px; height: 48px; border-radius: 50%; color: var(--gs-play-ink); border-color: var(--gs-play-bg); background: var(--gs-play-bg); }
-.transport-divider { width: 1px; height: 38px; background: var(--line); }
-.transport-motion { min-width: 150px; display: flex; flex-direction: column; gap: 4px; }
-.transport-motion span { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
-.transport-motion small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-
-.inspector { min-width: 0; background: var(--gs-surface); overflow: hidden; }
-.inspector-scroll { height: 100%; overflow-y: auto; scrollbar-width: thin; }
-.control-section, .resource-section { padding: 16px 20px; border-bottom: 1px solid var(--line); }
-.selection-section { display: grid; gap: 0; padding-top: 4px; padding-bottom: 4px; }
-.selection-section label { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 56px; border-bottom: 1px solid var(--line); }
-.selection-section label:last-child { border-bottom: 0; }
-.selection-section label > span, .range-control > span { color: var(--gs-ink-3); font-size: var(--gs-text-ui); }
-select { width: 100%; color: var(--text); background: var(--gs-surface); border: 1px solid var(--line); border-radius: var(--gs-radius-field); font: inherit; font-size: var(--gs-text-ui); outline: none; }
-.selection-section select { height: 40px; padding: 0 12px; }
-select:focus { border-color: var(--gs-mint); }
-h2 { margin: 0; color: var(--text); font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); }
-.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
-.section-heading > div { display: flex; flex-direction: column; gap: 5px; }
-.section-heading span { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.text-button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px; color: var(--gs-mint-ink); background: transparent; border: 0; border-radius: var(--gs-radius-control); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
-.motion-select { height: 208px; padding: 5px; overflow-y: auto; }
-.motion-select option { padding: 10px 9px; border-bottom: 1px solid var(--line); color: var(--text); }
-.motion-select option:checked { color: var(--gs-ink); background: linear-gradient(var(--gs-mint-wash), var(--gs-mint-wash)); font-weight: var(--gs-weight-semibold); }
-.choreography-section { display: grid; gap: 15px; }
-.singer-status { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 48px; padding: 9px 11px; color: var(--muted); background: var(--gs-surface); border: 1px solid var(--line); border-radius: var(--gs-radius-control); }
-.singer-status > div { display: grid; gap: 4px; }
-.singer-status span { color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
-.singer-status strong { color: var(--text); font-size: var(--gs-text-ui); }
-.singer-status small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
-.singer-status.singing { color: var(--gs-ink); background: var(--gs-mint-wash); border-color: var(--gs-mint); }
-.singer-status.singing strong, .singer-status.singing small { color: var(--gs-ink); }
-.lip-sync-status { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.lip-sync-status strong { color: var(--text); font-weight: 600; }
-.lip-sync-status small { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
-.audio-error { color: var(--gs-critical); font-size: var(--gs-text-meta); }
-.song-position { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 10px; align-items: center; color: var(--text); font-size: 13px; }
-.song-position select { height: 38px; padding: 0 10px; }
-.timeline-control { display: grid; gap: 7px; }
-.timeline-control input { width: 100%; margin: 0; accent-color: var(--accent); }
-.timeline-control span { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; text-align: right; }
-.choreography-play { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; color: var(--gs-play-ink); background: var(--gs-play-bg); border: 1px solid var(--gs-play-bg); border-radius: var(--gs-radius-control); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
-.playback-section { display: grid; gap: 17px; }
-.playback-buttons { display: flex; gap: 10px; }
-.playback-buttons .wide-play { flex: 1; gap: 8px; font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
-.range-control { display: grid; grid-template-columns: 42px minmax(0, 1fr) 48px; gap: 10px; align-items: center; }
-.range-control input { width: 100%; accent-color: var(--accent); }
-.range-control output { color: var(--text); font-family: var(--gs-font-stage); font-size: var(--gs-text-ui); text-align: right; font-variant-numeric: tabular-nums; }
-.resource-section { border-bottom: 0; }
-.resource-section h2 { margin-bottom: 14px; }
-.resource-section dl { margin: 0; display: grid; gap: 10px; }
-.resource-section dl div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; font-size: var(--gs-text-meta); }
-.resource-section dt { color: var(--muted); }
-.resource-section dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
-.chibi-lab button:focus-visible, .chibi-lab input:focus-visible, .chibi-lab select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) {
-  .stage-link:hover { background: var(--gs-chrome-hover); color: var(--gs-surface); }
-  .text-button:hover, .transport button:hover, .playback-buttons button:hover { background: var(--gs-paper); }
-  .transport .primary-transport:hover, .choreography-play:hover { box-shadow: 0 0 0 4px var(--gs-mint-wash); }
+.stage-backdrop {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(4 9 17 / 28%), rgb(4 9 17 / 10%) 56%, rgb(4 9 17 / 52%)),
+    url('/assets/bg/bg086_dancestudio_in_01.png') center / cover no-repeat;
+  filter: saturate(0.72) brightness(0.62);
 }
-
-@media (max-width: 860px) {
-  .header-meta { display: none; }
-  .lab-workspace { top: 56px; grid-template-columns: 1fr; grid-template-rows: minmax(390px, 58vh) minmax(0, 1fr); overflow-y: auto; }
-  .stage-shell { min-height: 390px; }
-  .inspector { overflow: visible; border-top-left-radius: var(--gs-radius-panel); border-top-right-radius: var(--gs-radius-panel); box-shadow: var(--gs-shadow-float); }
-  .inspector-scroll { height: auto; overflow: visible; }
-  .transport { bottom: 12px; width: calc(100% - 24px); min-height: 64px; gap: 8px; padding: 8px 12px; }
-  .transport button { min-width: 44px; height: 40px; }
-  .transport .primary-transport { width: 48px; height: 48px; }
-  .transport-motion { min-width: 0; flex: 1; }
+.stage-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
-
-@media (max-width: 620px) {
-  .lab-header { gap: 4px; padding: 0 6px; }
+.stage-canvas :deep(canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-/* Loading only; the adjacent error branch intentionally keeps its own style. A curtain over the stage:
-   the badge sits in its bottom-right corner like every other curtain. */
+.stage-state {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gs-space-3);
+  color: var(--gs-chrome-ink);
+  font-size: var(--gs-text-ui);
+}
 .stage-state--loading {
-  box-sizing: border-box; align-items: flex-end; justify-content: flex-end;
-  padding: max(var(--gs-curtain-edge), env(safe-area-inset-top, 0px)) max(var(--gs-curtain-edge), env(safe-area-inset-right, 0px)) max(var(--gs-curtain-edge), env(safe-area-inset-bottom, 0px)) max(var(--gs-curtain-edge), env(safe-area-inset-left, 0px));
-  min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; backdrop-filter: none;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: var(--gs-space-5);
+  pointer-events: none;
 }
-.stage-state--loading :deep(.gs-loading-indicator) { max-width: min(22rem, 100%); }
+.error-state {
+  padding: var(--gs-space-6);
+  background: rgb(11 20 36 / 84%);
+  text-align: center;
+}
+.error-state strong {
+  color: var(--gs-surface);
+}
+.error-state span {
+  max-width: 360px;
+  font-size: var(--gs-text-meta);
+  line-height: 1.6;
+}
+.transport {
+  position: absolute;
+  left: 50%;
+  bottom: var(--gs-space-5);
+  z-index: 2;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--gs-space-2);
+  width: min(560px, calc(100% - 32px));
+  padding: var(--gs-space-2) var(--gs-space-4);
+  box-sizing: border-box;
+  border-radius: var(--gs-radius-panel);
+  background: var(--gs-surface);
+  color: var(--gs-ink);
+  box-shadow: var(--gs-shadow-float);
+}
+.transport.disabled {
+  pointer-events: none;
+  opacity: 0.55;
+}
+.transport button,
+.playback-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--gs-control-normal);
+  height: var(--gs-control-normal);
+  padding: 0;
+  border: 1px solid var(--gs-line);
+  border-radius: var(--gs-radius-control);
+  background: transparent;
+  color: var(--gs-ink);
+  cursor: pointer;
+}
+.transport button {
+  border-color: transparent;
+}
+.transport .primary-transport {
+  width: var(--gs-control-touch);
+  height: var(--gs-control-touch);
+  border-radius: 50%;
+  background: var(--gs-play-bg);
+  color: var(--gs-play-ink);
+}
+.transport-divider {
+  width: 1px;
+  height: 30px;
+  background: var(--gs-line);
+}
+.transport-motion {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.transport-motion span,
+.transport-motion small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.transport-motion span {
+  font-size: var(--gs-text-ui);
+  font-weight: var(--gs-weight-semibold);
+}
+.transport-motion small {
+  color: var(--gs-ink-3);
+  font-size: var(--gs-text-caption);
+}
+.inspector {
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--gs-line);
+  background: var(--gs-surface);
+  overflow: hidden;
+}
+.inspector-scroll {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.control-section,
+.resource-section {
+  display: grid;
+  gap: var(--gs-space-3);
+  padding: var(--gs-space-4) var(--gs-space-5);
+  border-bottom: 1px solid var(--gs-line);
+}
+.selection-section {
+  gap: var(--gs-space-2);
+}
+.picker-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gs-space-3);
+}
+.field-label {
+  color: var(--gs-ink-3);
+  font-size: var(--gs-text-ui);
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gs-space-2);
+}
+.section-heading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.section-heading span {
+  color: var(--gs-ink-3);
+  font-size: var(--gs-text-caption);
+}
+h2 {
+  margin: 0;
+  font-size: var(--gs-text-subtitle);
+  font-weight: var(--gs-weight-semibold);
+}
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gs-space-1);
+  min-height: var(--gs-control-compact);
+  padding: 0 var(--gs-space-2);
+  border: 0;
+  border-radius: var(--gs-radius-control);
+  background: transparent;
+  color: var(--gs-mint-ink);
+  font: inherit;
+  font-size: var(--gs-text-meta);
+  font-weight: var(--gs-weight-semibold);
+  cursor: pointer;
+}
+.panel-search {
+  width: 100%;
+  box-sizing: border-box;
+  height: var(--gs-control-compact);
+  padding: 0 var(--gs-space-3);
+  border: 1px solid var(--gs-line);
+  border-radius: var(--gs-radius-field);
+  background: var(--gs-paper);
+  color: var(--gs-ink);
+  font: inherit;
+  font-size: var(--gs-text-ui);
+}
+.motion-list {
+  display: grid;
+  gap: var(--gs-space-1);
+  max-height: 220px;
+  padding: var(--gs-space-1);
+  border: 1px solid var(--gs-line);
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-paper);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.motion-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--gs-space-2);
+  width: 100%;
+  min-height: var(--gs-control-compact);
+  padding: var(--gs-space-1) var(--gs-space-2);
+  border: 0;
+  border-radius: var(--gs-radius-control);
+  background: transparent;
+  color: var(--gs-ink-2);
+  font: inherit;
+  font-size: var(--gs-text-meta);
+  text-align: left;
+  cursor: pointer;
+}
+.motion-option code {
+  color: var(--gs-ink-3);
+  font-size: var(--gs-text-caption);
+}
+.motion-option span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.motion-option small {
+  color: var(--gs-ink-3);
+  font-size: var(--gs-text-caption);
+}
+.motion-option[aria-selected='true'] {
+  background: var(--gs-selected-bg);
+  color: var(--gs-selected-ink);
+  box-shadow: inset 0 0 0 1px var(--gs-selected-line);
+  font-weight: var(--gs-weight-semibold);
+}
+.singer-status {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: var(--gs-space-2);
+  align-items: center;
+  padding: var(--gs-space-2) var(--gs-space-3);
+  border: 1px solid var(--gs-line);
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-paper);
+  color: var(--gs-ink-3);
+}
+.singer-status > div {
+  display: grid;
+  gap: 2px;
+}
+.singer-status span,
+.singer-status small {
+  font-size: var(--gs-text-caption);
+}
+.singer-status strong {
+  color: var(--gs-ink);
+  font-size: var(--gs-text-ui);
+}
+.singer-status.singing {
+  border-color: var(--gs-mint);
+  background: var(--gs-mint-wash);
+  color: var(--gs-ink);
+}
+.lip-sync-status {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--gs-space-2);
+  color: var(--gs-ink-3);
+  font-size: var(--gs-text-caption);
+}
+.lip-sync-status strong {
+  color: var(--gs-ink);
+  font-weight: var(--gs-weight-semibold);
+}
+.audio-error {
+  color: var(--gs-critical);
+  font-size: var(--gs-text-caption);
+}
+.timeline-control {
+  display: grid;
+  gap: var(--gs-space-1);
+}
+.timeline-control input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--gs-mint-ink);
+}
+.timeline-control span {
+  color: var(--gs-ink-3);
+  font-size: var(--gs-text-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.choreography-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gs-space-2);
+  min-height: var(--gs-control-touch);
+  border: 1px solid var(--gs-play-bg);
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-play-bg);
+  color: var(--gs-play-ink);
+  font: inherit;
+  font-size: var(--gs-text-ui);
+  font-weight: var(--gs-weight-semibold);
+  cursor: pointer;
+}
+.playback-buttons {
+  display: flex;
+  gap: var(--gs-space-2);
+}
+.playback-buttons .wide-play {
+  flex: 1;
+  gap: var(--gs-space-2);
+  font: inherit;
+  font-size: var(--gs-text-ui);
+  font-weight: var(--gs-weight-semibold);
+}
+.range-control {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 52px;
+  gap: var(--gs-space-3);
+  align-items: center;
+  font-size: var(--gs-text-ui);
+}
+.range-control span {
+  color: var(--gs-ink-3);
+}
+.range-control input {
+  width: 100%;
+  accent-color: var(--gs-mint-ink);
+}
+.range-control output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--gs-text-meta);
+}
+.resource-section {
+  border-bottom: 0;
+}
+.resource-section dl {
+  display: grid;
+  gap: var(--gs-space-2);
+  margin: 0;
+}
+.resource-section dl > div {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  gap: var(--gs-space-2);
+  font-size: var(--gs-text-caption);
+}
+.resource-section dt {
+  color: var(--gs-ink-3);
+}
+.resource-section dd {
+  margin: 0;
+  color: var(--gs-ink);
+  overflow-wrap: anywhere;
+}
+.spine-lab :is(button, input):focus-visible {
+  outline: var(--gs-focus-ring) solid var(--gs-mint);
+  outline-offset: var(--gs-focus-offset);
+}
+@media (hover: hover) {
+  .stage-link:hover,
+  .lab-mode-tabs button:not([aria-selected='true']):hover {
+    background: var(--gs-chrome-hover);
+  }
+  .text-button:hover,
+  .motion-option:hover,
+  .transport button:not(.primary-transport):hover,
+  .playback-buttons button:hover {
+    background: var(--gs-hover);
+  }
+}
+@media (max-width: 760px) {
+  .lab-title p {
+    display: none;
+  }
+  .chibi-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(320px, 48dvh) minmax(0, 1fr);
+    overflow-y: auto;
+  }
+  .inspector {
+    border-left: 0;
+    border-top: 1px solid var(--gs-line);
+    overflow: visible;
+  }
+  .inspector-scroll {
+    height: auto;
+    overflow: visible;
+  }
+  .transport {
+    bottom: var(--gs-space-3);
+    width: calc(100% - 24px);
+    padding: var(--gs-space-2) var(--gs-space-3);
+  }
+}
 </style>

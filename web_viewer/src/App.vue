@@ -571,7 +571,7 @@
     </ArchiveExperimentFrame>
     <PictureStudio v-if="view === 'picture_studio'" standalone :client="readModelClient" :bootstrap="archiveBootstrap" :photo-idol="currentPhotoIdol" :photo-idols="studioPhotoIdols" :photo-entity="currentPhotoEntity" :open-reference="studioOpenReference" :open-spot-id="studioOpenSpotId" :restore-on-open="studioRestorePending" :restore-source="studioRestoreSource" :open-materials="studioOpenMaterials" :preferred-idol="preferredArchiveIdol" :costume-images="homeCostumeImages" :idol-name="idolDisplayName" :idol-search="idolEntitySearchText" @back="closeFullScreenExperiment" />
     <!-- ====== SPINE LAB ====== -->
-    <SpineViewer v-if="view === 'spine_lab'" :idol-name="idolDisplayName" :back-label="labBackLabel" @back="closeArchiveExperiment" @open-stage="openChibiStage" />
+    <SpineViewer v-if="view === 'spine_lab'" :idols="archiveBootstrap.idols" :idol-name="idolDisplayName" :idol-search="idolEntitySearchText" :back-label="labBackLabel" @back="closeArchiveExperiment" @open-stage="openChibiStage" />
     <ChibiStageViewer
       v-if="view === 'chibi_stage'"
       :audio-experiments="stageAudioExperiments"
