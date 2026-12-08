@@ -424,7 +424,6 @@
               <div><dt>静态舞台</dt><dd>{{ stageBackgroundReady ? '已载入' : '无/等待' }}</dd></div>
               <div><dt>当前歌词</dt><dd>{{ currentLyric?.text || '—' }}</dd></div>
             </dl>
-            <p class="technical-note">均衡归一化与居中声像是浏览器近似，不代表游戏官方混音参数。</p>
           </details>
           <section v-if="MAINTAINER" class="control-section statistics-section">
             <div class="song-facts">
@@ -436,52 +435,6 @@
               <span>{{ selectedSong?.lyricEvents?.length || 0 }} 条歌词</span>
               <span>{{ selectedVocalSettingFact }}</span>
             </div>
-              <small v-if="isSoloChoreography">
-                RAW 三个 Solo 候选均为中心一人演出；solo 与 solo_single 脚本相同，solo_multi 仅确认存在舞台效果差异，名称不作为声轨机制结论。
-              </small>
-            <div v-if="stageVfxCoverage" class="vfx-coverage">
-              <h3>效果覆盖 · 来源统计</h3>
-              <p v-if="penlightResources">应援棒已接入原生网格、动作、配色与逐渲染器排序；当前 {{ penlightIds.length }} 组、{{ penlightRendererCount }} 个绘制部件。随机种子与原片表现仍待对照。<template v-if="penlightPendingCount">{{ penlightPendingCount }} 组纹理加载中或不可用。</template><template v-if="penlightUnresolvedColors">{{ penlightUnresolvedColors }} 组缺少可解析配色。</template></p>
-              <p v-else-if="penlightLoadFailed" class="vfx-coverage-gap">应援棒资源或命名事件不可用，其他舞台图层仍可观看。</p>
-              <p v-if="smokeStatus === 'ready'">独立烟雾已按来源参数接入预览；当前 {{ smokeCount }} 个粒子。停止发射后保留在世粒子，随机种子与原机时钟仍待核对。</p>
-              <p v-else-if="smokeStatus === 'unavailable'" class="vfx-coverage-gap">独立烟雾资源不可用，其他舞台图层仍可观看。</p>
-              <p v-if="mouthFixData && stageVfxCoverage.sourceEvents.mouthFix">固定嘴型 {{ stageVfxCoverage.sourceEvents.mouthFix }} 条已接入；当前固定 {{ mouthFixedPositions.length }} 个出演站位。开度与解除渐变已接线，原片对照仍待完成。</p>
-              <p v-if="motionOffsetData && stageVfxCoverage.sourceEvents.motionOffset">随机动作启动 Offset {{ stageVfxCoverage.sourceEvents.motionOffset }} 条已接入，当前 {{ motionGateState.offsetMs }} ms；{{ pendingMotionGateCount }} 次动作组接替的时基未确认。原生随机选择与重复调度仍待对照。</p>
-              <template v-if="stageVfxCoverage.rawCommands.status === 'source_inventory'">
-                <p>RAW 快照共 {{ stageVfxCoverage.rawCommands.total }} 行、{{ stageVfxCoverage.rawCommands.rows.length }} 类原始行<template v-if="stageVfxCoverage.rawCommands.nonTimedCount">，其中 {{ stageVfxCoverage.rawCommands.nonTimedCount }} 行非时序数据</template>；未接线 {{ stageVfxCoverage.rawCommands.missing.reduce((n, row) => n + row.timedCount, 0) }} 行，未识别 {{ stageVfxCoverage.rawCommands.unknown.reduce((n, row) => n + row.timedCount, 0) }} 行。已接线不等于原版视觉验收。</p>
-                <p v-if="stageVfxCoverage.rawCommands.missing.length" class="vfx-coverage-gap">未接线：{{ stageVfxCoverage.rawCommands.missing.map(row => `${row.command} · ${row.count}`).join('、') }}</p>
-                <p v-if="stageVfxCoverage.rawCommands.unknown.length" class="vfx-coverage-gap">未识别：{{ stageVfxCoverage.rawCommands.unknown.map(row => `${row.command} · ${row.count}`).join('、') }}</p>
-                <details class="raw-command-matrix">
-                  <summary>RAW 指令矩阵 · 命名字段、导出、消费者、资源与验证</summary>
-                  <div class="raw-command-table" role="region" aria-label="RAW 指令矩阵" tabindex="0">
-                    <table>
-                      <thead><tr><th scope="col">原始指令 / 行数</th><th scope="col">接线状态</th><th scope="col">命名字段</th><th scope="col">导出</th><th scope="col">消费者</th><th scope="col">资源绑定</th><th scope="col">验证入口</th></tr></thead>
-                      <tbody><tr v-for="row in stageVfxCoverage.rawCommands.rows" :key="row.command">
-                        <th scope="row">{{ row.command }} · {{ row.count }}</th><td>{{ rawCommandStatusLabel(row) }}</td><td>{{ row.fields }}</td><td>{{ row.exported || '未导出' }}</td><td>{{ row.consumer || '未接线' }}</td><td>{{ row.resources || '未绑定到消费者' }}</td><td>{{ row.verification || '尚无专门回归' }}</td>
-                      </tr></tbody>
-                    </table>
-                  </div>
-                </details>
-              </template>
-              <p v-else class="vfx-coverage-gap">{{ stageVfxCoverage.rawCommands.status === 'identity_mismatch' ? 'RAW 快照与当前编排身份不一致' : commandInventoryState === 'unavailable' ? 'RAW 指令快照不可用或版本不一致' : 'RAW 指令快照加载中' }}；以下事件统计仅覆盖已导出部分，不能代表全部原始指令。</p>
-              <p>镜头 {{ stageVfxCoverage.sourceEvents.camera }} 条；屏幕 {{ stageVfxCoverage.sourceEvents.backmonitor }} 条、图片布景 {{ stageVfxCoverage.sourceEvents.imageLayer }} 条已登记。</p>
-              <p v-if="stageVfxCoverage.sourceEvents.imageObject">图片对象 {{ stageVfxCoverage.sourceEvents.imageObject }} 条已接线，组合 Logo 使用独立资源和出现／退场时间。</p>
-              <p v-if="stageVfxCoverage.sourceEvents.newSuspensionlight">新悬灯 {{ stageVfxCoverage.sourceEvents.newSuspensionlight }} 条原始指令；已接入显示、旋转、缩放、渐隐及颜色／节拍控制。<template v-if="stageVfxCoverage.newSuspensionlightCommandsLoaded">{{ stageVfxCoverage.newSuspensionlightUnimplementedCommands }} 条未知指令；<template v-if="stageVfxCoverage.newSuspensionlightTempoPending">{{ stageVfxCoverage.newSuspensionlightTempoPending }} 条节拍指令缺少已验证 BPM；</template></template><template v-else>指令轨道加载中；</template>当前可见 {{ visibleSuspensionlightIds.length }} 束，投影仍待原片核对。</p>
-              <p v-if="stageVfxCoverage.backmonitorLogoRequests" class="vfx-coverage-gap">背屏标志有 {{ stageVfxCoverage.backmonitorLogoRequests }} 次出现指令；已按资源名选择默认与 Passion 标志，旋转起始时钟仍待核对。</p>
-              <p>人物染色、聚光与激光共 {{ stageVfxApproximateCount }} 条，当前采用浏览器近似绘制，尚未对原片逐帧核对。</p>
-              <p v-if="stageVfxCoverage.sourceEvents.wholeScreenColorLayer">多层舞台染色 {{ stageVfxCoverage.sourceEvents.wholeScreenColorLayer }} 条已接线，深度合成仍待原片核对。</p>
-              <p v-if="stageVfxCoverage.unresolvedColorPlanes.length" class="vfx-coverage-gap">{{ stageVfxCoverage.unresolvedColorPlanes.length }} 条染色指令缺少层编号，暂未应用。</p>
-              <p v-if="stageVfxCoverage.unresolvedImageColors.length" class="vfx-coverage-gap">{{ stageVfxCoverage.unresolvedImageColors.length }} 条布景染色指令的原始参数异常，暂未应用。</p>
-              <p v-if="backgroundTintConflict" class="vfx-coverage-gap">当前资源包缺少独立背景组件，无法应用各层不同的染色。</p>
-              <p>静态对象素材 {{ stageVfxCoverage.objectSprites.length }} 种已接线；粒子试点 {{ stageVfxCoverage.objectParticlePilots.length }} 种已接线，{{ stageVfxCoverage.objectParticleUnimplemented.length }} 种尚未完整实现。</p>
-              <p v-if="stageVfxCoverage.objectParticlePartial.length">其中 {{ stageVfxCoverage.objectParticlePartial.length }} 种只接入了部分粒子，剩余子效果仍待复刻。</p>
-              <p v-if="stageVfxCoverage.objectMissing.length || stageVfxCoverage.objectOther.length || stageVfxCoverage.missingMedia.length" class="vfx-coverage-gap">另有 {{ stageVfxCoverage.objectMissing.length + stageVfxCoverage.objectOther.length + stageVfxCoverage.missingMedia.length }} 种对象或媒体缺少本地可用实现。</p>
-              <details v-if="stageVfxCoverage.objectParticleUnimplemented.length || stageVfxCoverage.objectMissing.length || stageVfxCoverage.objectOther.length">
-                <summary>查看未支持的对象素材</summary>
-                <code>{{ [...stageVfxCoverage.objectParticleUnimplemented, ...stageVfxCoverage.objectMissing, ...stageVfxCoverage.objectOther].join('、') }}</code>
-              </details>
-            </div>
-
           </section>
     </ArchiveTerminalDialog>
     <ArchiveTerminalDialog class="stage-dev-dialog stage-audio-dialog" :open="vocalSettingsOpen" title="演唱音源" :title-id="vocalTitleId" @close="vocalSettingsOpen = false">
@@ -544,7 +497,7 @@ import ArchiveLanguageSwitch from './archive/ArchiveLanguageSwitch.vue'
 import ArchiveIdolAvatar from './archive/ArchiveIdolAvatar.vue'
 import ArchiveErrorNote from './archive/ArchiveErrorNote.vue'
 import ArchiveTerminalDialog from './archive/terminal/ArchiveTerminalDialog.vue'
-import { isMaintainerMode } from '../core/maintainerMode.js'
+import { useDeveloperMode } from '../core/maintainerMode.js'
 import ChibiIdolPicker from './ChibiIdolPicker.vue'
 import ChibiSongPicker from './ChibiSongPicker.vue'
 import { buildStageSongLibrary, findStageSongGroup } from '../presentation/ChibiSongLibrary.js'
@@ -692,7 +645,7 @@ const props = defineProps({
 })
 const stageRoot = ref(null), selectedPosition = ref(3), pickerPosition = ref(null)
 const panelTab = ref('lineup')
-const MAINTAINER = isMaintainerMode()
+const MAINTAINER = useDeveloperMode()
 const inspectorOpen = ref(false), helpOpen = ref(false), vocalSettingsOpen = ref(false), pureMode = ref(false), pureExitButton = ref(null)
 const inspectorTitleId = useId(), helpTitleId = useId(), vocalTitleId = useId(), qualityTitleId = useId()
 const costumeNotice = ref(''), panelNotice = ref(''), snapshotBusy = ref(false)
@@ -1356,7 +1309,7 @@ onMounted(async () => {
     motionClockData.value=clock
     musicIndex.value=music
     nativeOriginalLineups.value=originalLineups
-    if (MAINTAINER) {
+    if (MAINTAINER.value) {
       commandInventoryState.value = 'loading'
       void fetchLiveChibiCommandInventory(manifest.value.choreography.index, {signal:lifetime.signal,binding:choreography.value})
         .then(value => {

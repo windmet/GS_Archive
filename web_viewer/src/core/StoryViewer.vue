@@ -1,18 +1,9 @@
 <template>
   <div ref="playerRoot" class="story-viewer-root" :class="{ 'stage-only': HIDE_UI || uiHidden, 'immersive-landscape': immersiveCompact }" tabindex="0"
     @pointerdown.capture="_ensureAudioCtx" @keydown="handlePlayerKeydown">
-    <pre
-      v-if="RUNTIME_DEBUG"
-      class="runtime-diagnostics"
-      data-testid="story-runtime-diagnostics"
-    >{{ JSON.stringify(runtimeDiagnostics, null, 2) }}</pre>
-    <div v-if="RUNTIME_DEBUG" class="runtime-debug-actions">
-      <button data-testid="story-debug-hide" @click.stop="applyDebugVisibility(true)">SIMULATE HIDDEN</button>
-      <button data-testid="story-debug-show" @click.stop="applyDebugVisibility(false)">SIMULATE VISIBLE</button>
-    </div>
     <div class="viewer-stage" :inert="menuOpen || viewingOfferOpen || props.recoveryOpen || undefined">
     <!-- Spine rendering layer (background + characters) -->
-    <SpineStage v-if="retainedStageStep" ref="spineStageRef" :step="retainedStageStep" :suspended="!communicationContext.needsStage" :fallbackBg="firstAvailableBg" :debug-controls="RUNTIME_DEBUG" :now-milliseconds="storyRuntimeCues.nowMilliseconds" portrait-framing release-owner="story-player" />
+    <SpineStage v-if="retainedStageStep" ref="spineStageRef" :step="retainedStageStep" :suspended="!communicationContext.needsStage" :fallbackBg="firstAvailableBg" :debug-controls="devMode" :now-milliseconds="storyRuntimeCues.nowMilliseconds" portrait-framing release-owner="story-player" />
     <div ref="frameHoldRoot" v-show="frameHolding" class="held-scene" aria-hidden="true"></div>
     <GsLoadingIndicator v-if="localBuffering && !HIDE_UI" class="local-buffering"
       variant="inline" :message="localBufferingText" />
@@ -292,6 +283,7 @@ import { createNativeCutWait, nativeWaitSeconds } from './story-runtime/NativeCu
 import { finiteBranchNextIndex, finiteChoiceTargetIndex } from '../../shared/story/FiniteBranchFlow.js'
 import { releaseSoakRecorder } from './story-runtime/ReleaseSoakRecorder.js'
 import { storyReleaseProbe } from './story-runtime/StoryReleaseProbe.js'
+import { useDeveloperMode } from './maintainerMode.js'
 import {
   createStoryLocalization,
   provideStoryLocalization,
@@ -336,7 +328,7 @@ const NO_AUDIO = URL_FLAGS.get('noAudio') === '1'
 const NO_VOICE = NO_AUDIO || URL_FLAGS.get('noVoice') === '1'
 const SNAPSHOT_AT_VALUE = URL_FLAGS.get('snapshotAt')
 const SNAPSHOT_AT = SNAPSHOT_AT_VALUE == null || SNAPSHOT_AT_VALUE === '' ? null : Number(SNAPSHOT_AT_VALUE)
-const RUNTIME_DEBUG = URL_FLAGS.get('runtimeDebug') === '1'
+const devMode = useDeveloperMode()
 const preferencesRepository = new PlayerPreferencesRepository()
 const readProgressRepository = new ReadProgressRepository()
 const initialPreferences = preferencesRepository.load()
@@ -464,11 +456,8 @@ function stopChapterCountdownTimer() { clearInterval(chapterCountdownTimer); cha
 function cancelChapterCountdown() { stopChapterCountdownTimer(); chapterCountdownLeftMs.value = 0; chapterCountdownCancelled.value = true }
 
 const transitioning = computed(() => props.transitionPending)
-const runtimeDiagnostics = ref(null)
-const debugVisibilityOverride = ref(null)
 const pageHidden = ref(false)
 
-let _runtimeDiagnosticsTimer = null
 let unregisterReleaseViewer = null
 
 const storyAudioSession = new StoryAudioSession({
@@ -863,7 +852,7 @@ function currentBacklogNode() {
 }
 
 function openBacklog() {
-  if (RUNTIME_DEBUG) releaseSoakRecorder.record('backlog-open')
+  if (devMode.value) releaseSoakRecorder.record('backlog-open')
   menuOpen.value = false
   clearFadeAutoAdvance()
   storyRuntimeCues.cancelCurrentStep('backlog-open')
@@ -1122,7 +1111,7 @@ function onChoice(option) {
 }
 
 function commitChoice(option) {
-  if (RUNTIME_DEBUG) releaseSoakRecorder.record('choice-selected')
+  if (devMode.value) releaseSoakRecorder.record('choice-selected')
   storyRuntimeCues.cancelCurrentStep('choice')
   const choiceStepIndex = currentStepIndex.value
   markStepRead(choiceStepIndex)
@@ -1238,7 +1227,7 @@ function buildRuntimeDiagnostics({ includeProjector = false } = {}) {
     visibility: {
       state: document.visibilityState,
       hidden: document.hidden,
-      debug_override: debugVisibilityOverride.value,
+      debug_override: null,
       pause_reasons: [...runtimePauseReasons].sort(),
     },
     audio_session: storyAudioSession.inspect(),
@@ -1268,13 +1257,6 @@ function buildRuntimeDiagnostics({ includeProjector = false } = {}) {
   }
 }
 
-function refreshRuntimeDiagnostics() {
-  if (!RUNTIME_DEBUG) return
-  runtimeDiagnostics.value = {
-    ...buildRuntimeDiagnostics(),
-  }
-}
-
 const collectReleaseSoakSample = options => buildRuntimeDiagnostics(options)
 
 function applyVisibilityPause(hidden) {
@@ -1282,14 +1264,7 @@ function applyVisibilityPause(hidden) {
   if (hidden) clearFadeAutoAdvance()
   playbackController?.setPaused('visibility', hidden)
   setRuntimeSessionPaused('visibility', hidden)
-  if (RUNTIME_DEBUG) releaseSoakRecorder.record(hidden ? 'visibility-hidden' : 'visibility-visible')
-  refreshRuntimeDiagnostics()
-}
-
-function applyDebugVisibility(hidden) {
-  if (!RUNTIME_DEBUG) return
-  debugVisibilityOverride.value = Boolean(hidden)
-  applyVisibilityPause(debugVisibilityOverride.value)
+  if (devMode.value) releaseSoakRecorder.record(hidden ? 'visibility-hidden' : 'visibility-visible')
 }
 
 // Auto mode's reading time for a line with no voice: about ten characters a second of the text
@@ -1319,7 +1294,7 @@ playbackController = new PlaybackModeController({
       auto_delay_ms: autoDelayMs.value,
       skip_mode: state.skip_mode,
     })
-    if (RUNTIME_DEBUG) {
+    if (devMode.value) {
       releaseSoakRecorder.record(
         state.auto_enabled ? 'auto-enabled' : state.skip_enabled ? 'skip-enabled' : 'playback-manual',
       )
@@ -1341,17 +1316,15 @@ isRuntimeAutoBlocked = storyRuntimeCues.hasBlockingAuto
 onMounted(async () => {
   updateViewingViewport()
   window.addEventListener('resize', updateViewingViewport)
-  if (RUNTIME_DEBUG || URL_FLAGS.get('playerTrace') === '1') window.__GS_PLAYER_DIAGNOSTICS__ = buildRuntimeDiagnostics
+  if (devMode.value || URL_FLAGS.get('playerTrace') === '1') window.__GS_PLAYER_DIAGNOSTICS__ = buildRuntimeDiagnostics
   window.__STORY_PLAYBACK__ = playbackController
   window.__STORY_AUDIO__ = storyAudioSession
   document.addEventListener('visibilitychange', handleVisibilityChange)
   handleVisibilityChange()
   releaseAudioLockWhenRunning()
-  if (RUNTIME_DEBUG) {
+  if (devMode.value) {
     unregisterReleaseViewer = storyReleaseProbe.registerViewer(collectReleaseSoakSample)
     releaseSoakRecorder.record('viewer-attached')
-    refreshRuntimeDiagnostics()
-    _runtimeDiagnosticsTimer = setInterval(refreshRuntimeDiagnostics, 2000)
   }
   // 全局调试工具：在 Console 输入 showAnims("001tom") 查看角色的所有动作
   window.showAnims = window.showAnims || (async (charaId, modelIdx) => {
@@ -1414,7 +1387,7 @@ onBeforeUnmount(() => {
   nativeCutWait.cancel()
   pendingStepEffects = null
   releaseFrameHold()
-  if (RUNTIME_DEBUG) console.debug('[Lifecycle] StoryViewer onBeforeUnmount')
+  if (devMode.value) console.debug('[Lifecycle] StoryViewer onBeforeUnmount')
   cleanupStepSceneEffects()
   cleanupRuntimeCues()
   playbackController?.dispose()
@@ -1422,10 +1395,6 @@ onBeforeUnmount(() => {
   if (window.__GS_PLAYER_DIAGNOSTICS__ === buildRuntimeDiagnostics) delete window.__GS_PLAYER_DIAGNOSTICS__
   if (window.__STORY_PLAYBACK__ === playbackController) delete window.__STORY_PLAYBACK__
   if (window.__STORY_AUDIO__ === storyAudioSession) delete window.__STORY_AUDIO__
-  if (_runtimeDiagnosticsTimer) {
-    clearInterval(_runtimeDiagnosticsTimer)
-    _runtimeDiagnosticsTimer = null
-  }
   voicePlayer?.dispose?.()
   _audioManager.dispose()
   storyAudioSession.dispose().catch(() => {})
@@ -1434,7 +1403,7 @@ onBeforeUnmount(() => {
 onUnmounted(() => {
   unregisterReleaseViewer?.()
   unregisterReleaseViewer = null
-  if (RUNTIME_DEBUG) releaseSoakRecorder.record('viewer-detached')
+  if (devMode.value) releaseSoakRecorder.record('viewer-detached')
 })
 
 // Keep the legacy effects watcher behavior unchanged. The opt-in runtime watcher
@@ -1593,41 +1562,6 @@ defineExpose({ goNext, goPrev, goToStep, currentStepIndex, freezeScene, setPlayb
     --player-topbar-gap: 8px;
     --player-dock-gap: 10px;
   }
-}
-.runtime-diagnostics {
-  position: fixed;
-  top: 48px;
-  right: 12px;
-  z-index: 10000;
-  width: min(420px, calc(100vw - 24px));
-  max-height: calc(100vh - 96px);
-  margin: 0;
-  padding: 10px;
-  overflow: auto;
-  border: 1px solid rgba(102, 221, 255, 0.45);
-  border-radius: 8px;
-  background: rgba(3, 12, 20, 0.88);
-  color: #bfefff;
-  font: 11px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace;
-  pointer-events: none;
-  white-space: pre-wrap;
-}
-.runtime-debug-actions {
-  position: fixed;
-  right: 12px;
-  bottom: 12px;
-  z-index: 10001;
-  display: flex;
-  gap: 6px;
-}
-.runtime-debug-actions button {
-  padding: 6px 8px;
-  border: 1px solid rgba(102, 221, 255, 0.55);
-  border-radius: 6px;
-  background: rgba(3, 12, 20, 0.9);
-  color: #bfefff;
-  font: 10px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
-  cursor: pointer;
 }
 /* The dialogue box comes and goes with its alpha only, as the native panel does (AdventureBalloonTextPanel.UpdateAlpha /
    FadeInText / FadeOutText; their timings are not decompiled). It leaves faster than it arrives so it never holds up the

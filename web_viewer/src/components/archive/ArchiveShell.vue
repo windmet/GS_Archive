@@ -23,6 +23,15 @@
           </template>
         </nav>
       </div>
+      <div v-if="devMode" class="archive-dev-badge" role="region" aria-label="开发者模式">
+        <button type="button" class="archive-dev-status" :title="railMode && !peekOpen ? '开发者模式（打开资源审计）' : '打开资源审计'" @click="emit('navigate', 'resources')">
+          <FlaskConical :size="15" :stroke-width="2" aria-hidden="true" />
+          <span>开发者模式</span>
+        </button>
+        <button type="button" class="archive-dev-exit" aria-label="退出开发者模式" title="退出开发者模式" @click="exitDeveloperMode">
+          <X :size="14" :stroke-width="2.2" aria-hidden="true" />
+        </button>
+      </div>
       <div class="archive-sidebar-foot">
         <button type="button" class="archive-sidebar-about" :aria-current="activeSection === 'search' ? 'page' : undefined" @click="emit('open-search', '')">全站搜索</button>
         <button type="button" class="archive-sidebar-about" :aria-current="activeSection === 'about' ? 'page' : undefined" @click="emit('navigate', 'about')">关于本站</button>
@@ -39,6 +48,15 @@
       </template>
       <template #title>
         <div class="archive-heading">
+          <div v-if="devMode" class="archive-dev-mobile">
+            <button type="button" class="archive-dev-status" @click="emit('navigate', 'resources')">
+              <FlaskConical :size="13" :stroke-width="2" aria-hidden="true" />
+              <span>开发者模式</span>
+            </button>
+            <button type="button" class="archive-dev-exit" aria-label="退出开发者模式" @click="exitDeveloperMode">
+              <X :size="12" :stroke-width="2.2" aria-hidden="true" />
+            </button>
+          </div>
           <ArchiveBreadcrumb :items="breadcrumbs" @follow="emit('follow', $event)" />
           <h1>{{ title }}</h1>
         </div>
@@ -110,15 +128,16 @@
 </template>
 
 <script setup>
-import { Aperture, BookOpen, Box, CalendarDays, ChevronDown, ChevronUp, FolderOpen, Home, Info, LayoutGrid, Menu, MicVocal, Music, PanelLeftClose, PanelLeftOpen, Search, Users, X } from '@lucide/vue'
+import { Aperture, BookOpen, Box, CalendarDays, ChevronDown, ChevronUp, FlaskConical, FolderOpen, Home, Info, LayoutGrid, Menu, MicVocal, Music, PanelLeftClose, PanelLeftOpen, Search, Users, X } from '@lucide/vue'
 import ArchiveBreadcrumb from './ArchiveBreadcrumb.vue'
 import ArchivePageChrome from './ArchivePageChrome.vue'
 import ArchiveLanguageSwitch from './ArchiveLanguageSwitch.vue'
 import { archiveNavigationIcons } from './archiveNavigationIcons.js'
 import { getBrandMarkUrl } from '../../utils/AssetResolver.js'
 import ArchiveBrandLockup from './ArchiveBrandLockup.vue'
-import { ARCHIVE_NAVIGATION_GROUPS } from '../../core/archiveNavigationGroups.js'
+import { buildNavigationGroups } from '../../core/archiveNavigationGroups.js'
 import { ARCHIVE_BRAND, sectionLabel } from '../../core/archiveSections.js'
+import { setDeveloperMode, useDeveloperMode } from '../../core/maintainerMode.js'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, ref, useSlots, watch } from 'vue'
 
 const props = defineProps({
@@ -140,11 +159,22 @@ watch(() => props.modelValue, value => { if (value) mobileSearchOpen.value = tru
 
 const emit = defineEmits(['navigate', 'follow', 'back', 'open-search', 'update:modelValue'])
 
+const devMode = useDeveloperMode()
+function exitDeveloperMode() { setDeveloperMode(false) }
+
 // Same destinations and labels as the portal; only the glyphs are shell-specific.
 const groupIcons = { stories: BookOpen, people: Users, songs: Music, history: CalendarDays, collection: Box, live: MicVocal, studio: Aperture, resources: FolderOpen }
-const navigationGroups = ARCHIVE_NAVIGATION_GROUPS.map(group => ({ ...group, icon: groupIcons[group.id] }))
+const navigationGroups = computed(() =>
+  buildNavigationGroups(devMode.value).map(group => {
+    if (devMode.value && group.id === 'resources') {
+      const items = [...group.items, { id: 'spine_lab', label: 'Spine 实验室' }]
+      return { ...group, ids: [...group.ids, 'spine_lab'], items, icon: groupIcons[group.id] }
+    }
+    return { ...group, icon: groupIcons[group.id] }
+  }),
+)
 const navigationSection = computed(() => props.activeSection === 'reader' ? 'stories' : props.activeSection)
-const activeNavigationGroup = computed(() => navigationGroups.find(group => group.ids.includes(navigationSection.value))?.id || '')
+const activeNavigationGroup = computed(() => navigationGroups.value.find(group => group.ids.includes(navigationSection.value))?.id || '')
 
 function readStored(key) { try { return localStorage.getItem(key) || '' } catch { return '' } }
 function writeStored(key, value) { try { localStorage.setItem(key, value) } catch { /* private window */ } }
@@ -159,10 +189,10 @@ const backLabel = computed(() => parentCrumbs.value.length ? `返回${parentCrum
 const flyout = ref(null)
 const sidebarEntries = computed(() => [
   { id: 'top', label: '资料馆', items: [{ id: 'home', label: sectionLabel('home'), icon: Home, target: 'home', active: props.activeSection === 'home' }, { id: 'portal', label: sectionLabel('portal'), icon: LayoutGrid, target: 'portal', active: props.activeSection === 'portal' }] },
-  ...navigationGroups.map(group => {
+  ...navigationGroups.value.map(group => {
     const items = group.id === 'collection'
       ? [{ id: 'collection', label: group.label, icon: Box, menu: true, active: activeNavigationGroup.value === 'collection' }]
-      : (group.id === 'people' ? ['idols', 'units', 'cards'] : group.ids).map(id => ({ id, label: sectionLabel(id), icon: archiveNavigationIcons[id] || group.icon, target: id, active: navigationSection.value === id }))
+      : (group.id === 'people' ? ['idols', 'units', 'cards'] : group.ids).map(id => ({ id, label: sectionLabel(id) || (id === 'spine_lab' ? 'Spine 实验室' : ''), icon: archiveNavigationIcons[id] || group.icon, target: id, active: navigationSection.value === id }))
     return { id: group.id, label: group.label, divider: group.id === 'live', items }
   }),
 ])
@@ -221,6 +251,9 @@ const drawerCell = computed(() => {
   if (section !== 'home' && section !== 'portal' && sectionLabel(section)) {
     return { label: sectionLabel(section), icon: archiveNavigationIcons[section] || Info, active: true }
   }
+  if (section === 'spine_lab') {
+    return { label: 'Spine 实验室', icon: archiveNavigationIcons[section] || Info, active: true }
+  }
   return { label: '导航', icon: Menu, active: false }
 })
 // The bar's cell and the archive home's 全部栏目 cell open the same drawer (线框减法册 L2). A keyboard click
@@ -263,7 +296,7 @@ function scheduleIndicator() {
   cancelAnimationFrame(navFrame)
   navFrame = requestAnimationFrame(() => { navFrame = 0; measureIndicator() })
 }
-watch([() => props.activeSection, navigationSection, railMode, peekOpen], () => nextTick(measureIndicator), { flush: 'post' })
+watch([() => props.activeSection, navigationSection, railMode, peekOpen, devMode], () => nextTick(measureIndicator), { flush: 'post' })
 onMounted(() => {
   measureIndicator()
   if (typeof ResizeObserver === 'function' && navRef.value) { navObserver = new ResizeObserver(scheduleIndicator); navObserver.observe(navRef.value) }
@@ -384,6 +417,17 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
 .archive-nav-cluster { display: grid; gap: var(--gs-space-1); }
 .archive-nav-divider { margin: var(--gs-space-4) var(--gs-space-4); border: 0; border-top: 1px solid var(--gs-line); }
 /* The foot: 关于本站, quieter than the destinations above (the fold switch is the brand). The rail has no room for it. */
+.archive-dev-badge, .archive-dev-mobile { display: inline-flex; align-items: center; gap: var(--gs-space-1); padding: 2px var(--gs-space-2) 2px var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-mint-wash); color: var(--gs-mint-ink); }
+.archive-dev-badge { display: flex; flex: none; justify-content: space-between; margin: 0 var(--gs-space-3) var(--gs-space-1); }
+.archive-dev-mobile { display: none; }
+.archive-dev-status, .archive-dev-exit { display: inline-flex; align-items: center; gap: var(--gs-space-2); min-height: 28px; padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: inherit; font: inherit; font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); cursor: pointer; }
+.archive-dev-status { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.archive-dev-exit { flex: none; justify-content: center; width: 24px; color: var(--gs-ink-3); }
+@media (hover: hover) { .archive-dev-exit:hover { color: var(--gs-ink); background: var(--gs-hover); } }
+.is-rail:not(.is-peek) .archive-dev-badge { justify-content: center; width: 34px; margin: 0 auto var(--gs-space-2); padding: 0; }
+.is-rail:not(.is-peek) .archive-dev-badge .archive-dev-status { flex: none; justify-content: center; width: 34px; }
+.is-rail:not(.is-peek) .archive-dev-badge .archive-dev-status span,
+.is-rail:not(.is-peek) .archive-dev-badge .archive-dev-exit { display: none; }
 .archive-sidebar-foot { display: flex; flex: none; align-items: center; gap: var(--gs-space-2); padding: var(--gs-space-3) var(--gs-space-3) var(--gs-space-3) 13px; }
 .is-rail .archive-sidebar-foot { display: none; }
 /* The fold glyph: at the brand row's end when expanded; on the rail it sits on the mark's centre (29px) and replaces the
@@ -501,6 +545,7 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
 .archive-search-toggle { display:none; }
 
 @media (max-width: 760px) {
+  .archive-dev-mobile { display: inline-flex; }
   .archive-shell, .archive-shell.has-inspector {
     --archive-sidebar: 0px;
     --archive-inspector: 0px;
@@ -586,7 +631,7 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
    that would change containing blocks for its existing absolute descendants. */
 .archive-content { grid-row: 2; }
 .archive-pending-layer {
-  grid-column: 2; grid-row: 2; z-index: 25;
+  grid-column: 2; grid-row: 2; z-index: 15;
   display: flex; align-items: center; justify-content: center;
   min-width: 0; min-height: 0; padding: 18px;
   pointer-events: none;
@@ -645,7 +690,9 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
     the full name is the page's own heading below the bar. The heading is a flex-start column (narrow rule
     above), so the title needs its own cap or a nowrap name keeps its full width and runs under the switch. */
  .is-compact-mobile .archive-topbar h1 {display:block;max-width:100%;font-size:var(--gs-text-subtitle);line-height:1.3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
- .is-compact-mobile .archive-heading {align-self:center;}
+ .is-compact-mobile .archive-heading {flex-direction: row; align-items: center; gap: 6px; align-self:center;}
+ .is-compact-mobile .archive-dev-mobile {order: 2; flex: none; margin-left: auto; padding: 1px var(--gs-space-1) 1px var(--gs-space-2);}
+ .is-compact-mobile .archive-dev-mobile .archive-dev-status span {display: none;}
  .is-compact-mobile .archive-heading :deep(.archive-breadcrumb),.is-compact-mobile :deep(.archive-back span) {display:none;}
  .is-compact-mobile .archive-topbar :deep(.archive-back) {width:44px;padding:0;}
  .is-compact-mobile .archive-header-actions :deep(.archive-language-switch) {grid-column:4;grid-row:1;}

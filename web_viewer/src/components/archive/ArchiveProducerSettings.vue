@@ -3,7 +3,7 @@
     <div class="settings-body">
       <header class="settings-head">
         <button type="button" class="settings-back" aria-label="返回来源页" @click="emit('cancel')"><ArrowLeft :size="20" /></button>
-        <h1 id="producer-settings-title" ref="heading" tabindex="-1">制作人设置</h1>
+        <h1 id="producer-settings-title" ref="heading" tabindex="-1" @click="onTitleTap">制作人设置</h1>
       </header>
       <p v-if="notice || status" role="status" class="settings-notice">{{ status || notice }}</p>
 
@@ -48,6 +48,17 @@
           <button class="settings-button settings-reset" type="button" @click="resetOpen=true">重置本站偏好</button>
         </div>
       </section>
+
+      <section v-if="devSettingVisible" class="settings-group" aria-labelledby="settings-developer">
+        <h2 id="settings-developer">开发者</h2>
+        <label class="settings-row">
+          <span class="settings-row-copy">
+            <span>开发者模式</span>
+            <small>开启后显示资源审计、Spine 实验室与技术诊断参数；关闭后只保留制作人阅读视图。</small>
+          </span>
+          <GsSwitch aria-label="开发者模式" :model-value="devMode" @update:model-value="toggleDevMode" />
+        </label>
+      </section>
     </div>
     <ArchiveTerminalDialog :open="favoriteOpen" title="选择担当" title-id="settings-favorite-title" @close="favoriteOpen=false"><ArchiveIdolPickerPanel :idols="preferredIdols" :idol-name="idolName" :idol-search="idolSearch" :model-value="preferences.preferredIdol || ''" @update:model-value="emit('save-preferred',$event);favoriteOpen=false" /><button type="button" class="settings-text-button" @click="emit('save-preferred','');favoriteOpen=false">暂不设置担当</button></ArchiveTerminalDialog>
     <ArchiveTerminalDialog :open="Boolean(pendingImport)" title="恢复配置" title-id="settings-import-title" @close="pendingImport=null"><p>将恢复姓名、担当、启动、事务所、语言与声音偏好，替换当前对应设置。</p><p>制作人：{{ pendingImport?.player.producer_name || '未设置' }} · 担当：{{ displayName(preferredIdols.find(row=>row.id===pendingImport?.startup.preferredIdol)) || '未设置' }}</p><button class="settings-button settings-primary" type="button" @click="restore(pendingImport)">确认恢复</button></ArchiveTerminalDialog>
@@ -55,7 +66,7 @@
   </section>
 </template>
 <script setup>
-import {computed,onMounted,ref} from 'vue'
+import {computed,onBeforeUnmount,onMounted,ref} from 'vue'
 import {ArrowLeft,Download,Upload,UserRound} from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import GsSwitch from '../gs/GsSwitch.vue'
@@ -66,9 +77,15 @@ import {producerName,saveArchiveLocale,uiLocale,setStoryLanguagePreferences} fro
 import {loadArchiveHomePreferences,saveArchiveHomePreferences} from '../../data/archiveHomePreferences.js'
 import {PlayerPreferencesRepository} from '../../core/story-runtime/PlayerPreferencesRepository.js'
 import {applyArchiveSettings,defaultArchiveSettings,exportArchiveSettings,validateArchiveSettingsBackup} from '../../data/archiveSettingsBackup.js'
+import {setDeveloperMode,unlockDeveloperMode,useDeveloperMode,useDeveloperSettingVisible} from '../../core/maintainerMode.js'
 const props=defineProps({preferences:{type:Object,required:true},idols:{type:Array,default:()=>[]},preferredIdols:{type:Array,default:()=>[]},idolName:{type:Function,default:()=>''},idolSearch:{type:Function,default:()=>''},notice:String})
 const emit=defineEmits(['cancel','save-startup','save-preferred','settings-applied'])
 const heading=ref(null),favoriteOpen=ref(false),resetOpen=ref(false),pendingImport=ref(null),status=ref(''),home=ref(loadArchiveHomePreferences()),repository=new PlayerPreferencesRepository(),player=ref(repository.load())
+const devMode=useDeveloperMode(),devSettingVisible=useDeveloperSettingVisible()
+let titleTapCount=0,titleTapTimer=0
+function onTitleTap(){clearTimeout(titleTapTimer);titleTapCount+=1;if(titleTapCount>=5){titleTapCount=0;unlockDeveloperMode();status.value='已解锁开发者模式开关。';return}titleTapTimer=setTimeout(()=>{titleTapCount=0},1500)}
+function toggleDevMode(next){setDeveloperMode(next);status.value=next?'已开启开发者模式。':'已关闭开发者模式。'}
+onBeforeUnmount(()=>clearTimeout(titleTapTimer))
 const favorite=computed(()=>props.preferredIdols.find(row=>row.id===props.preferences.preferredIdol))
 const displayName=idol=>idol?(props.idolName(idol.id)||idol.name):''
 function savePlayer(patch){player.value=repository.update(patch);setStoryLanguagePreferences(player.value)}

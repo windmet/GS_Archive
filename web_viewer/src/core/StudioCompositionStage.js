@@ -25,7 +25,7 @@ import {
   STUDIO_HEIGHT as H,
   studioExportSize,
   studioAnimationPlan,
-  STUDIO_WEB_FILTERS,
+  studioFilterMatrix,
 } from "./PictureStudioPolicy.mjs";
 
 /** Per-instance requests, textures, animation state and transforms; no Player cache. */
@@ -543,16 +543,10 @@ export class StudioCompositionStage {
     this.filter = null;
     this.render();
     if (!resourceId) return;
-    const plan = STUDIO_WEB_FILTERS[resourceId];
-    if (!plan) throw Error("此滤镜没有网页近似实现");
+    const matrix = studioFilterMatrix(resourceId);
+    if (!matrix) throw Error("不支持的原生滤镜参数");
     const filter = new PIXI.ColorMatrixFilter();
-    if (plan.kind === "sepia") filter.sepia();
-    else filter.desaturate();
-    const strength = plan.strength,
-      identity = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
-    filter.matrix = filter.matrix.map(
-      (v, i) => identity[i] + (v - identity[i]) * strength,
-    );
+    filter.matrix = matrix;
     this.filter = filter;
     this.picture.filters = [filter];
   }

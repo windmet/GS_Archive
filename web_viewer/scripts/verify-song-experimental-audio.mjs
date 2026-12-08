@@ -106,7 +106,6 @@ for (const [label, source, needles] of [
     'if (wasPlaying && !stageAudioTailActive && stageVocalEnabled.value && stageVocalReady.value)',
     'data-stage-vocal-clock="stageVocalEnabled ? \'audio-context-scheduled\' : \'media-element\'"',
     'releaseStageVocalAudio()',
-    '浏览器近似，不代表游戏官方混音参数',
   ]],
   ['song detail player', detailPlayerSource, [
     'data-vocal-setting-selector',

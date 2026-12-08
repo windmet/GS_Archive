@@ -58,7 +58,7 @@
           </section>
         </div>
       </div>
-      <div v-if="infoOpen" class="chart-info"><p v-if="chart" class="chart-shortcuts">聚焦画布：<kbd>空格</kbd> 播放 / 暂停 <span>·</span> <kbd>←</kbd><kbd>→</kbd> 跳音符 <span>·</span> <kbd>Home</kbd><kbd>End</kbd> 首尾</p><p v-if="chart">{{ activeDifficulty.label }} · {{ chart.noteObjectCount }} 个原始音符对象 · 最大 Combo {{ activeDifficulty.maxCombo }}。音符对象和判定点计数不同。<template v-if="chart.hiddenAfterSongEnd">原始数据另有 {{ chart.hiddenAfterSongEnd }} 个音符位于歌曲结束之后，游戏中不会出现，此处不显示。</template></p><p v-if="chart && mode === 'long'">PNG 保存完整单栏长轨（2×，宽 820px）；SVG 保存当前排布。超出浏览器 PNG 预算时，可保存 SVG 后离线导出。</p><p v-if="maintainer">五轨原生贴图：绿 Tap / 长条，黄左划、青右划、红上划，紫星 P 技能，绿 315 Special。绿色横条依照原生 poly 内部索引生成；预览不进行游戏判定。</p><p v-if="maintainer">完整混音音频作为播放时钟，与 2D 舞台使用同一音频资源。谱面按各段 BPM 换算时间。视图的基础读取时长、逐音符速度（含 Special）、轨道坐标、音符四角及长条网格已有原生依据；滑键箭头随歌曲时间循环移动，暂停时冻结。打击音的四套样式可用于任意歌曲，也可单独关闭；预览不进行触摸判定。</p></div>
+      <div v-if="infoOpen" class="chart-info"><p v-if="chart" class="chart-shortcuts">聚焦画布：<kbd>空格</kbd> 播放 / 暂停 <span>·</span> <kbd>←</kbd><kbd>→</kbd> 跳音符 <span>·</span> <kbd>Home</kbd><kbd>End</kbd> 首尾</p><p v-if="chart">{{ activeDifficulty.label }} · {{ chart.noteObjectCount }} 个原始音符对象 · 最大 Combo {{ activeDifficulty.maxCombo }}。音符对象和判定点计数不同。<template v-if="chart.hiddenAfterSongEnd">原始数据另有 {{ chart.hiddenAfterSongEnd }} 个音符位于歌曲结束之后，游戏中不会出现，此处不显示。</template></p><p v-if="chart && mode === 'long'">PNG 保存完整单栏长轨（2×，宽 820px）；SVG 保存当前排布。超出浏览器 PNG 预算时，可保存 SVG 后离线导出。</p></div>
     </template>
   </section>
 </template>
@@ -87,7 +87,7 @@ import GsFilterMenu from '../gs/GsFilterMenu.vue'
 import GsRow from '../gs/GsRow.vue'
 import GsSegmented from '../gs/GsSegmented.vue'
 import GsSwitch from '../gs/GsSwitch.vue'
-import { isMaintainerMode } from '../../core/maintainerMode.js'
+import { useDeveloperMode } from '../../core/maintainerMode.js'
 import ArchiveSongLongPreview from './ArchiveSongLongPreview.vue'
 import { embedSongChartImages, songNoteEndpoints } from '../../presentation/SongNotePresentation.js'
 const props = defineProps({ songCode: { type: String, required: true }, title: { type: String, required: true }, difficulties: { type: Array, required: true }, initialDifficulty: { type: Number, default: null }, audioTrack: { type: Object, default: null }, standalone: Boolean })
@@ -179,7 +179,7 @@ const infoOpen = ref(false), longPreview = ref(null)
 // Wide viewers keep the settings as a resident 292px column beside the canvas; narrow ones put the same three
 // groups under the canvas as underline tabs, adjusted in place instead of in a popover that has to scroll.
 const MODE_OPTIONS = [{ value: 'perspective', label: '透视' }, { value: 'long', label: '长轨' }]
-const maintainer = isMaintainerMode()
+const maintainer = useDeveloperMode()
 const wide = ref(false)
 const residentPanel = computed(() => wide.value && !immersive.value && opened.value)
 const panelVisible = computed(() => opened.value && !immersive.value)

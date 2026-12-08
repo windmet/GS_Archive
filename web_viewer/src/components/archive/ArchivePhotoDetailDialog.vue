@@ -1,9 +1,18 @@
 <template>
   <ArchiveTerminalDialog class="photo-detail-dialog" :open="open" :title="name" :title-id="titleId" @close="emit('close')">
     <p v-if="spotName" class="photo-detail-context">{{ spotName }}</p>
-    <DomainMediaPreview v-if="kind !== 'filters'" class="photo-detail-preview" :class="{ 'is-background': ['spots', 'scenes'].includes(kind), 'is-transparent': !['spots', 'scenes'].includes(kind) }" :binding="previewBinding" :name="name" />
-    <p v-if="kind === 'filters'" class="domain-muted">原始滤镜参数尚未解析；摄影工作台提供网页近似效果。</p>
-    <p v-if="activeBinding?.effectStatus === 'effect-not-rendered'" class="domain-muted">当前仅展示背景图，场景效果尚未重建。</p>
+    <div v-if="kind === 'filters'" class="photo-filter-stage">
+      <div class="domain-media-preview photo-detail-preview is-background photo-filter-preview">
+        <img v-if="filterSampleImage && !filterImageFailed" :src="filterSampleImage" :alt="`${name}效果预览`" :style="{ filter: filterPreviewActive ? studioFilterCss(entry.resourceId, 'catalog-photo-filter') : 'none' }" @error="filterImageFailed = true" />
+        <SlidersHorizontal v-else :size="28" aria-hidden="true" />
+      </div>
+      <div class="photo-filter-compare" role="group" aria-label="滤镜对比">
+        <button type="button" :aria-pressed="filterPreviewActive" @click="filterPreviewActive = true">滤镜效果</button>
+        <button type="button" :aria-pressed="!filterPreviewActive" @click="filterPreviewActive = false">原图对比</button>
+      </div>
+    </div>
+    <DomainMediaPreview v-else class="photo-detail-preview" :class="{ 'is-background': ['spots', 'scenes'].includes(kind), 'is-transparent': !['spots', 'scenes'].includes(kind) }" :binding="previewBinding" :name="name" />
+    <p v-if="maintainer && activeBinding?.effectStatus === 'effect-not-rendered'" class="domain-muted">当前仅展示背景图，场景效果尚未重建。</p>
     <p class="domain-description">{{ description || '查看对应场景或预设。' }}</p>
     <button type="button" class="domain-action" :data-archive-focus-id="`photo-studio:${studioKey}`" @click="emit('open-studio', studioKey)"><Camera :size="18" aria-hidden="true" />在摄影工作台打开</button>
     <section v-if="kind === 'spots' && scenes.length > 1" class="photo-related-scenes" aria-label="场景">
@@ -25,6 +34,10 @@
         <div v-if="resourceDescription"><dt>原始说明</dt><dd>{{ entry.description }}</dd></div>
         <div><dt>配置编号</dt><dd>{{ entry.id }}</dd></div>
         <div><dt>资源名称</dt><dd>{{ entry.backgroundResourceId || entry.resourceId || entry.iconResourceId || '未记录' }}</dd></div>
+        <div v-if="colorPreset"><dt>原生参数包</dt><dd>{{ COLOR_FILTER_PRESETS_BUNDLE }}</dd></div>
+        <div v-if="colorPreset"><dt>饱和度</dt><dd>{{ colorPreset.saturation }}</dd></div>
+        <div v-if="colorPreset"><dt>色彩缩放</dt><dd>{{ formatVec3(colorPreset.colorScale) }}</dd></div>
+        <div v-if="colorPreset"><dt>色彩偏移</dt><dd>{{ formatVec3(colorPreset.colorOffset) }}</dd></div>
         <div v-if="entry.animationName"><dt>脚本预设</dt><dd>{{ entry.animationName }}</dd></div>
         <div v-if="entry.scenarioResourceId"><dt>脚本资源</dt><dd>{{ entry.scenarioResourceId }}</dd></div>
         <div v-if="entry.effectResourceId"><dt>场景效果</dt><dd>{{ entry.effectResourceId }}</dd></div>
@@ -37,30 +50,39 @@
   </ArchiveTerminalDialog>
 </template>
 <script setup>
-import { computed, getCurrentInstance, ref } from 'vue';
-import { Camera, ImageOff } from '@lucide/vue';
+import { computed, getCurrentInstance, ref, watch } from 'vue';
+import { Camera, ImageOff, SlidersHorizontal } from '@lucide/vue';
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue';
 import DomainMediaPreview from './DomainMediaPreview.vue';
 import { archiveText } from './useArchivePhotoText.js';
 import { photoSceneLabels } from '../../presentation/photoSpotScenes.js';
-import { isMaintainerMode } from '../../core/maintainerMode.js';
+import { useDeveloperMode } from '../../core/maintainerMode.js';
+import { COLOR_FILTER_PRESETS_BUNDLE, cameraColorPreset, studioFilterCss } from '../../core/PictureStudioPolicy.mjs';
 // Config ids, resource names and script presets are maintainer notes, not reader copy.
-const maintainer = isMaintainerMode();
+const maintainer = useDeveloperMode();
 const props = defineProps({
   open: Boolean, kind: String, entry: { type: Object, required: true }, binding: Object,
   name: String, spotName: String, description: String, resourceDescription: Boolean,
   initialGrant: { default: null }, scenes: { type: Array, default: () => [] }, sceneMedia: Object,
-  activeScene: { type: Number, default: null },
+  activeScene: { type: Number, default: null }, filterSampleImage: { type: String, default: '' },
 });
 const emit = defineEmits(['close', 'open-studio', 'scene']);
 const titleId = `photo-detail-title-${getCurrentInstance().uid}`;
 const failedScenes = ref(new Set());
+const filterPreviewActive = ref(true);
+const filterImageFailed = ref(false);
+watch([() => props.open, () => props.entry?.id], () => {
+  filterPreviewActive.value = true;
+  filterImageFailed.value = false;
+});
 // A spot shows whichever of its scenes is selected, and opens that scene in the studio.
 const sceneKey = computed(() => props.kind === 'spots' && props.activeScene != null ? `scenes:${props.activeScene}` : '');
 const activeBinding = computed(() => (sceneKey.value && props.sceneMedia?.[sceneKey.value]) || props.binding);
 const studioKey = computed(() => sceneKey.value || `${props.kind}:${props.entry.id}`);
 const previewBinding = computed(() => props.kind === 'stickers' && activeBinding.value?.full?.url ? activeBinding.value.full : activeBinding.value?.image);
 const frameLayers = computed(() => Array.isArray(props.binding?.layers) ? props.binding.layers : []);
+const colorPreset = computed(() => props.kind === 'filters' ? cameraColorPreset(props.entry?.resourceId) : null);
+const formatVec3 = vec => vec ? `${vec.x}, ${vec.y}, ${vec.z}` : '';
 const baseSceneName = scene => archiveText('photo-scenes', scene.name) || `场景 ${scene.id}`;
 const sceneNames = computed(() => photoSceneLabels(props.scenes, baseSceneName));
 const sceneName = scene => sceneNames.value.get(scene.id) || baseSceneName(scene);
@@ -76,8 +98,13 @@ const sceneName = scene => sceneNames.value.get(scene.id) || baseSceneName(scene
 .photo-detail-dialog :deep(button:focus-visible),.photo-detail-source summary:focus-visible { outline:3px solid var(--gs-mint);outline-offset:2px; }
 .photo-detail-context { margin:0 0 10px;color:var(--gs-ink-3);font-size:13px;line-height:1.6; }
 .photo-detail-preview { padding:12px; }
-.photo-detail-preview.is-background { display:grid;place-items:center;aspect-ratio:16/9;padding:0; }
-.photo-detail-preview.is-background :deep(img) { width:100%;height:100%;min-height:0;max-height:none;object-fit:contain; }
+.photo-detail-preview.is-background { display:grid;place-items:center;aspect-ratio:16/9;padding:0;overflow:hidden;border-radius:var(--gs-radius-control);background:var(--gs-paper); }
+.photo-detail-preview.is-background :deep(img), .photo-filter-preview img { width:100%;height:100%;min-height:0;max-height:none;object-fit:contain; }
+.photo-filter-stage { display:grid;gap:var(--gs-space-3); }
+.photo-filter-preview { border:1px solid var(--gs-line); }
+.photo-filter-compare { display:inline-flex;gap:var(--gs-space-2); }
+.photo-filter-compare button { min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-pill);background:transparent;color:var(--gs-ink-2);font:inherit;font-size:var(--gs-text-ui);cursor:pointer; }
+.photo-filter-compare button[aria-pressed=true] { border-color:var(--gs-selected-line);background:var(--gs-selected-bg);color:var(--gs-selected-ink);font-weight:var(--gs-weight-semibold); }
 .photo-detail-dialog .is-transparent { background:repeating-conic-gradient(var(--gs-line) 0% 25%,var(--gs-surface) 0% 50%) 50%/16px 16px;border-color:var(--gs-line); }
 .photo-detail-preview.is-transparent :deep(img) { min-height:0;max-height:320px;object-fit:contain; }
 .photo-detail-dialog .domain-description { margin:12px 0; }

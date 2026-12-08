@@ -307,11 +307,15 @@
       </section>
 
       <ArchiveTechnicalDetails
+        v-if="maintainer"
         :key="card.resource_id"
-        :evidence="{ card, assetStatus, rawCandidateActive, eventRelation, gashaRelation }"
         label="资源与内部编号"
       >
-        <dl class="asset-status-grid">
+        <dl v-if="maintainer" class="card-dev-meta">
+          <div><dt>卡片 ID</dt><dd>{{ card.id }}</dd></div>
+          <div><dt>资源 ID</dt><dd>{{ card.resource_id }}</dd></div>
+        </dl>
+        <dl v-if="maintainer" class="asset-status-grid">
           <div v-for="item in assetRows" :key="item.label" :class="{ missing: !item.available }">
             <component :is="item.available ? CheckCircle2 : CircleSlash" :size="15" />
             <dt>{{ item.label }}</dt>
@@ -348,10 +352,12 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 // Card lines, touch voices and operational voices: the shared spoken-line path (archiveLineText).
 const animatedCards = new Set(animatedCardResources)
 const hasAnimatedCard = computed(() => Boolean(props.card?.resource_id && animatedCards.has(props.card.resource_id)))
+const maintainer = useDeveloperMode()
 const lineView = ({ text, lang, pending }) => ({ text, attrs: { lang, ...(pending ? { class: 'is-pending' } : {}) } })
 const cardLine = (kind, field, source) => lineView(archiveLineText('card-lines', [[kind, field]], source))
 const operationalLine = source => lineView(archiveLineText('card-lines', ANY_CARD_LINE, source))
 import { CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, Expand, ImageOff, MessageCircle, MonitorPlay, PackageOpen, Phone, Shirt } from '@lucide/vue'
+import { useDeveloperMode } from '../../core/maintainerMode.js'
 import { skillCategoryIconUrl } from '../../presentation/skillCategoryIcons.js'
 import ArchiveImageLightbox from './ArchiveImageLightbox.vue'
 import ArchiveSmoothImage from './ArchiveSmoothImage.vue'
@@ -984,6 +990,10 @@ button.costume-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-
 }
 
 /* Maintainer asset checklist inside the sources disclosure */
+.card-dev-meta { display: flex; flex-wrap: wrap; gap: var(--gs-space-2) var(--gs-space-6); margin: 0 0 var(--gs-space-3); }
+.card-dev-meta div { display: inline-flex; align-items: baseline; gap: var(--gs-space-2); font-size: var(--gs-text-meta); }
+.card-dev-meta dt { color: var(--gs-ink-3); }
+.card-dev-meta dd { margin: 0; color: var(--gs-ink); font-family: monospace; }
 .asset-status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-2) var(--gs-space-6); margin: 0; }
 .asset-status-grid div { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-3); min-width: 0; color: var(--gs-mint-ink); }
 .asset-status-grid div.missing { color: var(--gs-ink-3); }

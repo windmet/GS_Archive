@@ -34,10 +34,18 @@
       <ChevronRight v-if="item.actionable !== false" :size="17" class="relation-arrow" aria-hidden="true" />
     </component>
   </div>
-  <ArchiveTechnicalDetails :key="evidenceItems.map(item => item.id).join('|')" v-if="!showEvidence && evidenceItems.length" label="关联资料来源" :evidence="evidenceItems" />
+  <ArchiveTechnicalDetails v-if="maintainer && !showEvidence && evidenceItems.length" :key="evidenceItems.map(item => item.id).join('|')" label="关联资料来源">
+    <dl class="relation-evidence-list">
+      <div v-for="item in evidenceItems" :key="item.id">
+        <dt>{{ item.title }}</dt>
+        <dd>{{ [item.evidenceLabel, item.evidence, item.resource].filter(Boolean).join(' · ') }}</dd>
+      </div>
+    </dl>
+  </ArchiveTechnicalDetails>
 </template>
 
 <script setup>
+import { useDeveloperMode } from '../../core/maintainerMode.js'
 import { computed } from 'vue'
 import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
 import {archiveText} from './useArchiveCardTitle.js'
@@ -49,6 +57,8 @@ const props = defineProps({
   showEvidence: { type: Boolean, default: false },
 })
 const emit = defineEmits(['select'])
+const maintainer = useDeveloperMode()
+const showEvidence = computed(() => maintainer.value && props.showEvidence)
 const evidenceItems = computed(() => props.items.filter(item => item.evidence || item.resource || item.evidenceLabel).map(({ id, title, evidenceLabel, evidence, resource }) => ({ id, title, evidenceLabel, evidence, resource })))
 
 const ICONS = {
@@ -98,6 +108,10 @@ function select(item) {
 .relation-meta, .relation-proof { color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
 .relation-proof, .relation-copy code { overflow-wrap: anywhere; }
 .relation-copy code { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.relation-evidence-list { display: grid; gap: var(--gs-space-2); margin: 0; }
+.relation-evidence-list > div { display: grid; gap: 2px; }
+.relation-evidence-list dt { font-weight: var(--gs-weight-semibold); color: var(--gs-ink-2); }
+.relation-evidence-list dd { margin: 0; color: var(--gs-ink-3); overflow-wrap: anywhere; }
 .relation-arrow { color: var(--gs-ink-3); }
 @media (hover: hover) { .relation-row:not(.static):hover { background: var(--gs-hover); } .relation-row:not(.static):hover .relation-arrow { color: var(--gs-ink); } }
 @media (prefers-reduced-motion: reduce) { .relation-row { transition: none; } }

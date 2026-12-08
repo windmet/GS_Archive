@@ -44,7 +44,7 @@ import {number,itemBrowseGroup} from './DomainPresentation.mjs'
 import {computed,ref,watch} from 'vue'
 import {ChevronRight,ImageOff} from '@lucide/vue'
 import {historicalPeriodNote,knownHistoricalDate} from './DomainPresentation.mjs'
-import {isMaintainerMode} from '../../core/maintainerMode.js'
+import {useDeveloperMode} from '../../core/maintainerMode.js'
 import {archiveText as costumeText} from './useArchiveCostumeText.js'
 import {COLLECTION_KINDS} from '../../core/CollectionRouteState.js'
 import {costumeImage,costumeName,costumeSlotLabels,costumeUseLabel} from '../../presentation/CostumeCollection.js'
@@ -59,7 +59,7 @@ import DomainMediaPreview from './DomainMediaPreview.vue'
 const props=defineProps({detail:{type:Object,required:true},kind:{type:String,required:true},displayIdolName:{type:Function,default:()=>''},linkIdol:Boolean})
 const emit=defineEmits(['open-card','open-idol'])
 // Engineering fields (resource keys, type codes, costume ids, Prefab notes) are for the maintainer view only.
-const maintainer=isMaintainerMode()
+const maintainer=useDeveloperMode()
 const DEFAULT_MAX_AMOUNT=999999
 const period=computed(()=>historicalPeriodNote(props.detail.entry))
 const honorIdol=computed(()=>props.kind==='honors' ? honorIdolOf(props.detail.entry,props.displayIdolName) : null)

@@ -12,7 +12,6 @@
   >
     <div class="song-block-heading">
       <h3 id="song-audition-title">歌曲播放</h3>
-      <small v-if="maintainer">分轨混音 · 实验</small>
     </div>
     <!-- The console only plays: what is on, the transport, the lyrics. Versions are chosen in the panel. -->
     <p class="audition-now"><span>正在播放</span><strong>{{ audition.nowPlaying }}</strong></p>
@@ -50,9 +49,6 @@
     <ArchiveErrorNote v-if="audition.error" class="audition-error">{{ audition.error }}</ArchiveErrorNote>
     <ArchiveSongLyrics :key="audition.lyrics.key" :song-code="song.id" :audio-url="audition.lyrics.audioUrl" :source-timeline="audition.lyrics.sourceTimeline"
       :stage-clock="audition.lyrics.stageClock" :current-time="audition.currentTime" :ready="audition.lyrics.ready" @seek="audition.seek($event)" />
-    <ArchiveTechnicalDetails v-if="maintainer" label="试听说明">
-      <p class="audition-evidence">{{ audition.evidence }}</p>
-    </ArchiveTechnicalDetails>
   </section>
 </template>
 
@@ -63,12 +59,8 @@ import ArchiveMediaTransport from './ArchiveMediaTransport.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveSongBalance from './ArchiveSongBalance.vue'
 import ArchiveSongLyrics from './ArchiveSongLyrics.vue'
-import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
-import { isMaintainerMode } from '../../core/maintainerMode.js'
 
 const props = defineProps({ song: { type: Object, required: true }, audition: { type: Object, required: true } })
-// How the audition is decoded and clocked is a maintainer note, not reader copy.
-const maintainer = isMaintainerMode()
 
 const exporting = ref(false)
 const exportStage = ref('')

@@ -142,20 +142,19 @@ try {
     assert.ok(!html.includes('<pre'), `${song.id}: readers never receive raw evidence JSON`)
     assert.ok(!/<details[^>]*\sopen(?:[\s=>])/.test(html), 'evidence is closed by default')
   }
-  // Raw evidence JSON is a maintainer tool; written-out sources stay visible to readers.
+  // Raw evidence JSON dump is removed; ArchiveTechnicalDetails renders structured slot content only.
   const { default: Technical } = await server.ssrLoadModule('/src/components/archive/ArchiveTechnicalDetails.vue')
-  const renderTechnical = (slot, evidence = { resource_id: 'x1' }) => renderToString(createSSRApp({
-    render: () => h(Technical, { evidence }, slot ? { default: () => h('p', '来源说明') } : undefined),
+  const renderTechnical = (slot) => renderToString(createSSRApp({
+    render: () => h(Technical, {}, slot ? { default: () => h('p', '来源说明') } : undefined),
   }))
-  const readerBare = await renderTechnical(false)
-  const readerWritten = await renderTechnical(true)
-  assert.ok(!readerBare.includes('data-technical-details'), 'no slot and no maintainer: nothing is rendered')
-  assert.ok(readerWritten.includes('data-technical-details') && readerWritten.includes('来源说明') && !readerWritten.includes('<pre') && !readerWritten.includes('resource_id'))
+  const bare = await renderTechnical(false)
+  const withSlot = await renderTechnical(true)
+  assert.ok(!bare.includes('data-technical-details'), 'no slot: nothing is rendered')
+  assert.ok(withSlot.includes('data-technical-details') && withSlot.includes('来源说明') && !withSlot.includes('<pre'))
   globalThis.location = { search: '?maintainer=1' }
   try {
-    const maintainer = await renderTechnical(false)
-    assert.ok(maintainer.includes('data-technical-details') && maintainer.includes('resource_id'), 'maintainer mode exposes raw evidence')
-    assert.ok(!/<details[^>]*\sopen(?:[\s=>])/.test(maintainer))
+    const maintainerBare = await renderTechnical(false)
+    assert.ok(!maintainerBare.includes('data-technical-details') && !maintainerBare.includes('<pre'), 'no raw JSON pre block even in maintainer mode')
   } finally { delete globalThis.location }
   async function checkPage(name, props, expected = []) {
     const { default: Component } = await server.ssrLoadModule(`/src/components/archive/${name}.vue`)
@@ -169,8 +168,14 @@ try {
   const gashas = json('masterdata/gasha_index.json').gashas
   const idolName = code => identity.by_idol_code[code]?.display_name || '姓名待确认'
   for (const gasha of gashas) await checkPage('ArchiveGashaDetail', { gasha, idolName })
-  const projectedGasha = await checkPage('ArchiveGashaDetail', { gasha: gashas.find(gasha => gasha.derived_pickup_cards?.length), idolName }, ['推定的关联'])
-  assert.ok(projectedGasha.html.includes('data-technical-details'))
+  const derivedGasha = gashas.find(gasha => gasha.derived_pickup_cards?.length)
+  const projectedGasha = await checkPage('ArchiveGashaDetail', { gasha: derivedGasha, idolName }, ['推定的关联'])
+  assert.ok(!projectedGasha.html.includes('data-technical-details'), 'gasha evidence stays hidden in normal reader mode')
+  globalThis.location = { search: '?maintainer=1' }
+  try {
+    const maintainerGasha = await checkPage('ArchiveGashaDetail', { gasha: derivedGasha, idolName }, ['推定的关联'])
+    assert.ok(maintainerGasha.html.includes('data-technical-details'), 'gasha evidence remains accessible in maintainer mode')
+  } finally { delete globalThis.location }
   const { mergeCardDetail } = await import('../src/data/archiveSelectors.js')
   const cards = json('masterdata/card_index.json').cards
   const originalCards = JSON.stringify(cards)
@@ -196,7 +201,13 @@ try {
   for (const card of cardSamples) {
     const { html, visible } = await checkPage('ArchiveCardDetail', { card })
     assert.ok(!visible.includes('未归类卡面语音候选'))
-    if (card.voice_candidates?.unmapped_card_only?.length) assert.ok(html.includes(card.voice_candidates.unmapped_card_only[0]))
+    if (card.voice_candidates?.unmapped_card_only?.length) {
+      const candidate = card.voice_candidates.unmapped_card_only[0]
+      assert.ok(!html.includes(candidate))
+      globalThis.location = { search: '?maintainer=1' }
+      try { assert.ok((await checkPage('ArchiveCardDetail', { card })).html.includes(candidate)) }
+      finally { delete globalThis.location }
+    }
   }
   const sourceEvent = json('masterdata/event_index.json').events[0]
   await checkPage('ArchiveEventDetail', { view: {identity:{id:'test',eventCode:'test',title:'测试活动',kind:'theater'},period:{},media:{},provenance:{detailTable:113},rewards:{cards:[],general:[]},cast:[],cards:[],story:{entry:{event_id:'test',event_code:'test',title:'测试活动',exists:false}}} }, ['剧情暂未收录'])
@@ -241,8 +252,13 @@ try {
     const maintainerView = await renderToString(createSSRApp(Relations, { items }))
     assert.ok(maintainerView.includes('relation_basis') && maintainerView.includes('1_3_source'), 'evidence remains accessible to maintainers')
   } finally { delete globalThis.location }
-  const technical = await renderToString(createSSRApp(Relations, { items, showEvidence: true }))
-  assert.ok(publicText(technical).includes('Derived'))
-  assert.ok(publicText(technical).includes('1_3_source'))
+  const forced = await renderToString(createSSRApp(Relations, { items, showEvidence: true }))
+  assert.ok(!forced.includes('1_3_source'))
+  globalThis.location = { search: '?maintainer=1' }
+  try {
+    const technical = await renderToString(createSSRApp(Relations, { items, showEvidence: true }))
+    assert.ok(publicText(technical).includes('Derived'))
+    assert.ok(publicText(technical).includes('1_3_source'))
+  } finally { delete globalThis.location }
 } finally { await server.close() }
 console.log(`Archive presentation verified: ${presentations.length} songs, canonical identity, capability boundaries, immutable evidence, default/technical rendering and ${migrated.length} template boundaries`)
