@@ -31,8 +31,7 @@ export const PUBLIC_ROUTES = Object.freeze([
     implied: { story_type: domain }, segments: [{ value: domain }, { param: 'story_section', pattern }] })),
   Object.freeze({ kind: 'entity', view: 'seasonal_campaign', prefix: 'stories', implied: {},
     segments: [{ value: 'seasonal_campaign', param: 'story_type' }, { param: 'story_section', pattern: /^(?:valentine|white_day)_[0-9]{4}$/ }] }),
-  Object.freeze({ kind: 'section', view: 'seasonal_campaign', prefix: 'stories/seasonal_campaign', section: 'stories', storyKind: 'seasonal_campaign', implied: {},
-    queryDefaults: () => ({ story_type: 'seasonal_campaign' }) }),
+  Object.freeze({ kind: 'section', view: 'seasonal_campaign', prefix: 'stories/seasonal_campaign', section: 'stories', storyKind: 'seasonal_campaign', implied: {} }),
   ...[['idol_story_archive', 'idol_story'], ['work_archive', 'work']].map(([view, domain]) => Object.freeze({
     kind: 'place', view, prefix: 'stories', storyKind: domain, implied: {},
     segments: [{ value: domain, param: 'story_type' }, { param: 'idol', pattern: /^[0-9]{3}[a-z]{3}$/ }],
