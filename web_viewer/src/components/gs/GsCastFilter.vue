@@ -39,7 +39,7 @@
             :aria-label="`${group.unit} 全选切换`"
             @click="onToggleUnit(group.allIds)"
           >
-            <Check v-if="unitState(group.allIds) === 'all'" :size="12" :stroke-width="2.5" aria-hidden="true" />
+            <Check v-if="unitState(group.allIds) === 'all'" :size="12" :stroke-width="2.5" class="gs-cast-unit-check" aria-hidden="true" />
             <span v-if="unitState(group.allIds) === 'all'">全员</span>
             <span v-else-if="unitState(group.allIds) === 'some'">{{ selectedCount(group.allIds) }}/{{ group.allIds.length }} · 全选</span>
             <span v-else>全选</span>
@@ -137,7 +137,7 @@
                     :aria-label="`${group.unit} 全选切换`"
                     @click="onToggleUnit(group.allIds)"
                   >
-                    <Check v-if="unitState(group.allIds) === 'all'" :size="12" :stroke-width="2.5" aria-hidden="true" />
+                    <Check v-if="unitState(group.allIds) === 'all'" :size="12" :stroke-width="2.5" class="gs-cast-unit-check" aria-hidden="true" />
                     <span v-if="unitState(group.allIds) === 'all'">全员</span>
                     <span v-else-if="unitState(group.allIds) === 'some'">{{ selectedCount(group.allIds) }}/{{ group.allIds.length }} · 全选</span>
                     <span v-else>全选</span>
@@ -573,13 +573,16 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .gs-cast-unit-toggle.is-some {
-  color: var(--gs-mint-ink);
+  color: var(--gs-ink);
   font-weight: var(--gs-weight-semibold);
 }
 .gs-cast-unit-toggle.is-all {
   background: var(--gs-selected-bg);
   color: var(--gs-selected-ink);
   font-weight: var(--gs-weight-semibold);
+}
+.gs-cast-unit-check {
+  color: var(--gs-mint-ink);
 }
 
 .gs-cast-grid {

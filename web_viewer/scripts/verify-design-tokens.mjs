@@ -88,9 +88,9 @@ export function motionLiteral(source, relative = '') {
   return count
 }
 
-// Pill boundary (docs/GS_UI_CONSTITUTION.md): --gs-radius-pill is reserved for active removable filter tokens,
-// switches, count badges, and circular icon/play controls. Ratchet CSS usage outside authorized pill primitives.
-const PILL_EXEMPT = new Set(['src/components/gs/GsSwitch.vue', 'src/components/gs/GsActiveToken.vue'])
+// Pill boundary (docs/GS_UI_CONSTITUTION.md): --gs-radius-pill is reserved for sliding toggles (GsSegmented,
+// GsSwitch), count badges, and circular icon/play controls. Ratchet CSS usage outside authorized pill primitives.
+const PILL_EXEMPT = new Set(['src/components/gs/GsSwitch.vue', 'src/components/gs/GsSegmented.vue'])
 export function pillCount(source, relative = '') {
   if (PILL_EXEMPT.has(relative)) return 0
   const styles = relative.endsWith('.vue')
@@ -155,7 +155,7 @@ assert.equal(nestedWhite('<template><div style="background:#fff"></div></templat
 assert.deepEqual(measure('a{font-size:.6rem}b{font-size: 11px}c{font-size:var(--gs-text-meta)}d{font-size:13px}e{font-size:inherit}'), { raw: 3, tiny: 2, hex: 0, radius: 0, pill: 0, breakpoint: 0, nestedWhite: 0, hoverUngated: 0, motionLiteral: 0 })
 assert.deepEqual(measure('a{border-radius:6px;color:#13213a}b{border-radius:var(--gs-radius-control);background:#fff}c{border-radius:50%}d{border-radius:4px 4px 0 0}'), { raw: 0, tiny: 0, hex: 2, radius: 2, pill: 0, breakpoint: 0, nestedWhite: 0, hoverUngated: 0, motionLiteral: 0 })
 assert.equal(pillCount('<style>.x{border-radius:var(--gs-radius-pill)}/* var(--gs-radius-pill) */</style>', 'src/components/archive/X.vue'), 1)
-assert.equal(pillCount('<style>.x{border-radius:var(--gs-radius-pill)}</style>', 'src/components/gs/GsActiveToken.vue'), 0)
+assert.equal(pillCount('<style>.x{border-radius:var(--gs-radius-pill)}</style>', 'src/components/gs/GsSegmented.vue'), 0)
 assert.equal(pillCount('<style>.x{border-radius:var(--gs-radius-pill)}</style>', 'src/components/gs/GsSwitch.vue'), 0)
 assert.deepEqual(measure('@media (max-width: 760px), (pointer:coarse){}@media(min-width:761px) and (max-width:1100px){}@media (max-height: 600px){}@container (max-width: 520px){}@media (max-width: 700px){}@media (min-width:1101px) and (max-width:40em){}').breakpoint, 2)
 

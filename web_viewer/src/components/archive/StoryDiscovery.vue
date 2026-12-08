@@ -65,46 +65,30 @@
             :key="token.key"
             :prefix="token.prefix || ''"
             :label="token.label"
+            :accent-color="token.idol?.color || ''"
             @remove="token.clear"
-          >
-            <template v-if="token.idol" #leading>
-              <ArchiveIdolAvatar
-                :idol-code="token.idol.id"
-                :accent-color="token.idol.color || ''"
-                ring="identity"
-                :size="18"
-                decorative
-              />
-            </template>
-          </GsActiveToken>
+          />
           <button type="button" class="clear-all-link" @click="clear">清除全部</button>
         </div>
         <span class="result-count" role="status">共 {{ filtered.length }} 篇</span>
       </div>
 
-      <div v-else class="discovery-status-bar">
-        <div v-if="activeTokens.length" class="active-tokens" aria-label="已选筛选条件">
+      <template v-else>
+        <div v-if="activeTokens.length" class="mobile-active-rail" aria-label="已选筛选条件">
           <GsActiveToken
             v-for="token in activeTokens"
             :key="token.key"
             :prefix="token.prefix || ''"
             :label="token.label"
+            :accent-color="token.idol?.color || ''"
             @remove="token.clear"
-          >
-            <template v-if="token.idol" #leading>
-              <ArchiveIdolAvatar
-                :idol-code="token.idol.id"
-                :accent-color="token.idol.color || ''"
-                ring="identity"
-                :size="18"
-                decorative
-              />
-            </template>
-          </GsActiveToken>
-          <button type="button" class="clear-all-link" @click="clear">清除全部</button>
+          />
         </div>
-        <span class="result-count" role="status">共 {{ filtered.length }} 篇</span>
-      </div>
+        <div class="mobile-meta-row">
+          <span class="result-count" role="status">共 {{ filtered.length }} 篇</span>
+          <button v-if="activeTokens.length" type="button" class="clear-all-link" @click="clear">清除全部</button>
+        </div>
+      </template>
     </div>
 
     <ArchiveTerminalDialog
@@ -116,21 +100,15 @@
       title-id="story-filter-sheet-title"
       @close="sheetOpen = false"
     >
-      <section class="sheet-section" aria-label="排序">
-        <h3 class="sheet-section-title">排序</h3>
-        <div class="sheet-sort-wrap">
+      <div class="sheet-settings">
+        <div class="sheet-setting-row">
+          <span class="sheet-setting-label">排序</span>
           <slot name="sheet-sort" />
         </div>
-      </section>
+        <slot name="sheet-category" />
+      </div>
 
-      <section class="sheet-section" aria-label="故事分类">
-        <h3 class="sheet-section-title">故事分类</h3>
-        <div class="sheet-group-box">
-          <slot name="sheet-category" />
-        </div>
-      </section>
-
-      <section class="sheet-section" aria-label="登场人物">
+      <section class="sheet-cast" aria-label="登场人物">
         <GsCastFilter
           inline
           :model-value="state.idols"
@@ -431,7 +409,7 @@ function titleParts(title) {
   flex: 1 1 240px;
   box-sizing: border-box;
   min-width: 0;
-  min-height: var(--gs-control-toolbar);
+  min-height: var(--gs-control-normal);
   padding: 0 var(--gs-space-3);
   border: 1px solid var(--gs-line);
   border-radius: var(--gs-radius-field);
@@ -445,7 +423,7 @@ function titleParts(title) {
   flex: 1;
   width: 100%;
   min-width: 0;
-  min-height: calc(var(--gs-control-toolbar) - 2px);
+  min-height: calc(var(--gs-control-normal) - 2px);
   border: 0;
   background: transparent;
   color: var(--gs-ink);
@@ -474,7 +452,7 @@ function titleParts(title) {
   gap: var(--gs-space-3);
 }
 .toolbar-display :deep(.gs-filter-trigger) {
-  min-height: var(--gs-control-toolbar);
+  min-height: var(--gs-control-normal);
 }
 .discovery-filter-row {
   display: flex;
@@ -494,12 +472,6 @@ function titleParts(title) {
   height: 18px;
   background: var(--gs-rule);
 }
-.discovery-status-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--gs-space-2) var(--gs-space-3);
-}
 .active-tokens {
   display: flex;
   align-items: center;
@@ -507,13 +479,34 @@ function titleParts(title) {
   gap: var(--gs-space-2);
   min-width: 0;
 }
+.mobile-active-rail {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--gs-space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding-block: 6px;
+  margin-block: -4px;
+}
+.mobile-active-rail::-webkit-scrollbar {
+  display: none;
+}
+.mobile-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+}
 .clear-all-link {
-  min-height: var(--gs-control-compact);
+  position: relative;
+  min-height: 28px;
   padding: 0 var(--gs-space-2);
   border: 0;
   border-radius: var(--gs-radius-control);
   background: transparent;
-  color: var(--gs-mint-ink);
+  color: var(--gs-ink-2);
   font: inherit;
   font-size: var(--gs-text-caption);
   font-weight: var(--gs-weight-semibold);
@@ -565,29 +558,28 @@ function titleParts(title) {
   font-variant-numeric: tabular-nums;
 }
 
-.sheet-section {
+.sheet-settings {
   display: grid;
-  gap: var(--gs-space-2);
 }
-.sheet-section + .sheet-section {
-  margin-top: var(--gs-space-5);
+.sheet-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gs-space-3);
+  min-height: var(--gs-control-touch);
+  border-bottom: 1px solid var(--gs-line);
 }
-.sheet-section-title {
-  margin: 0;
+.sheet-setting-label {
+  flex: none;
   color: var(--gs-ink-2);
   font-size: var(--gs-text-ui);
-  font-weight: var(--gs-weight-semibold);
+  font-weight: var(--gs-weight-medium);
 }
-.sheet-sort-wrap :deep(.gs-segmented) {
-  width: 100%;
+.sheet-settings > :deep(.gs-filter-menu) {
+  border-bottom: 1px solid var(--gs-line);
 }
-.sheet-group-box {
-  padding: 0 var(--gs-space-4);
-  border-radius: var(--gs-radius-control);
-  background: var(--gs-paper);
-}
-.sheet-group-box > :deep(.gs-filter-menu + .gs-filter-menu) {
-  border-top: 1px solid var(--gs-line);
+.sheet-cast {
+  margin-top: var(--gs-space-5);
 }
 .sheet-reset-btn {
   min-height: var(--gs-control-touch);
@@ -903,6 +895,7 @@ td button {
 @media (max-width: 760px) {
   .discovery-toolbar {
     top: 44px;
+    gap: var(--gs-space-2);
     padding: var(--gs-space-3) var(--gs-space-4);
   }
   .discovery-primary-row {
@@ -910,17 +903,27 @@ td button {
   }
   .search-input {
     flex: 1 1 auto;
+    min-height: var(--gs-control-touch);
     padding: 0 var(--gs-space-3);
   }
   .search-input input {
-    min-height: var(--gs-control-touch);
+    min-height: calc(var(--gs-control-touch) - 2px);
     font-size: var(--gs-text-subtitle);
   }
-  .clear-all-link {
-    min-height: var(--gs-control-touch);
-  }
-  .result-count {
+  .mobile-meta-row .result-count {
+    margin-left: 0;
     font-size: var(--gs-text-caption);
+  }
+  .clear-all-link {
+    min-height: 24px;
+  }
+  .clear-all-link::after {
+    content: "";
+    position: absolute;
+    inset: -10px -8px;
+  }
+  .sheet-setting-row :deep(.gs-choice button) {
+    padding: 0 var(--gs-space-2);
   }
   .dense-results {
     padding: 0 var(--gs-space-5);

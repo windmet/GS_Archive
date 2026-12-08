@@ -2,25 +2,31 @@
   <button
     type="button"
     class="gs-active-token"
-    :class="{ 'has-leading': Boolean($slots.leading) }"
     :aria-label="removeLabel || `移除筛选：${prefix ? `${prefix}：${label}` : label}`"
     @click="emit('remove')"
   >
-    <slot name="leading" />
+    <span
+      v-if="accentColor"
+      class="gs-active-token-dot"
+      :style="{ backgroundColor: accentColor }"
+      aria-hidden="true"
+    ></span>
+    <slot v-else name="leading" />
     <span v-if="prefix" class="gs-active-token-prefix">{{ prefix }}：</span>
     <span class="gs-active-token-label">{{ label }}</span>
-    <X :size="13" class="gs-active-token-x" aria-hidden="true" />
+    <X :size="12" class="gs-active-token-x" aria-hidden="true" />
   </button>
 </template>
 
 <script setup>
 import { X } from '@lucide/vue'
 
-// Active removable filter token: one of the few authorized uses of --gs-radius-pill.
-// Only rendered for applied filters beneath a toolbar, never for navigation, status, or sort controls.
+// Active removable filter token: compact neutral ink-paper tag (28px visual height, 44px touch area on phones)
+// with an optional 7px idol color dot, never competing with idol accent rings or page content.
 defineProps({
   label: { type: String, required: true },
   prefix: { type: String, default: '' },
+  accentColor: { type: String, default: '' },
   removeLabel: { type: String, default: '' },
 })
 const emit = defineEmits(['remove'])
@@ -28,13 +34,16 @@ const emit = defineEmits(['remove'])
 
 <style scoped>
 .gs-active-token {
+  position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: var(--gs-space-1);
-  min-height: var(--gs-control-compact);
+  gap: 6px;
+  height: 28px;
+  min-height: 28px;
   padding: 0 var(--gs-space-3);
   border: 1px solid var(--gs-selected-line);
-  border-radius: var(--gs-radius-pill);
+  border-radius: var(--gs-radius-control);
   background: var(--gs-selected-bg);
   color: var(--gs-selected-ink);
   font: inherit;
@@ -43,16 +52,18 @@ const emit = defineEmits(['remove'])
   white-space: nowrap;
   cursor: pointer;
 }
-.gs-active-token.has-leading {
-  gap: var(--gs-space-2);
-  padding-left: var(--gs-space-1);
+.gs-active-token-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
 }
 .gs-active-token-prefix {
-  opacity: .8;
+  color: var(--gs-ink-3);
 }
 .gs-active-token-x {
   flex: none;
-  opacity: .8;
+  color: var(--gs-ink-3);
 }
 .gs-active-token:focus-visible {
   outline: var(--gs-focus-ring) solid var(--gs-mint);
@@ -60,13 +71,18 @@ const emit = defineEmits(['remove'])
 }
 @media (hover: hover) {
   .gs-active-token:hover {
-    background: var(--gs-mint-wash);
-    border-color: var(--gs-mint-ink);
+    background: var(--gs-hover);
+    border-color: var(--gs-ink-3);
+  }
+  .gs-active-token:hover .gs-active-token-x {
+    color: var(--gs-ink);
   }
 }
 @media (max-width: 760px) {
-  .gs-active-token {
-    min-height: var(--gs-control-touch);
+  .gs-active-token::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
   }
 }
 </style>

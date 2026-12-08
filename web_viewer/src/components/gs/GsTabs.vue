@@ -27,7 +27,7 @@ const emit = defineEmits(['update:modelValue'])
 .gs-tab { display: inline-flex; flex: none; align-items: center; gap: 6px; margin-bottom: -1px; padding: 0 var(--gs-space-1); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); white-space: nowrap; cursor: pointer; }
 .is-panel .gs-tab { font-size: var(--gs-text-meta); }
 .gs-tab small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); font-variant-numeric: tabular-nums; }
-.gs-tab[aria-pressed='true'] { border-bottom-color: var(--gs-selected-line); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
+.gs-tab[aria-pressed='true'] { border-bottom-color: var(--gs-mint); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
 .gs-tab:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
 @media (hover: hover) { .gs-tab:hover { color: var(--gs-ink); } }
 @media (min-width: 761px) {

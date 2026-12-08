@@ -175,7 +175,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
   .console-panel { position: fixed; z-index: 8; top: auto; right: 0; bottom: var(--archive-mobile-nav-inset, 0px); left: 0; width: auto; max-width: none; max-height: calc(72dvh - var(--archive-mobile-nav-inset, 0px)); border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: var(--archive-sheet-safe-bottom, env(safe-area-inset-bottom, 0px)); --gs-enter-travel: translateY(100%); --gs-enter-duration: var(--gs-motion-sheet); }
   .console-tabs { display: grid; grid-template-columns: repeat(2, 1fr); border-bottom: 1px solid var(--gs-line); }
   .console-tabs button { min-height: var(--gs-control-touch); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
-  .console-tabs button[aria-selected=true] { border-bottom-color: var(--gs-selected-line); color: var(--gs-ink); }
+  .console-tabs button[aria-selected=true] { border-bottom-color: var(--gs-mint); color: var(--gs-ink); }
   .console-columns { grid-template-columns: minmax(0, 1fr); }
   .console-column.is-hidden { display: none; }
   .console-idols { border-right: 0; }

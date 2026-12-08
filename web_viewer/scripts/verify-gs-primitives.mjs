@@ -115,8 +115,12 @@ assert.deepEqual(groupConsoleIdols(roster, shown, '没有'), [])
   assert.doesNotMatch(menu, /var\(--gs-radius-pill\)/, 'GsFilterMenu no longer uses pill radius')
 
   const activeToken = readFileSync(path.join(dir, 'GsActiveToken.vue'), 'utf8')
-  assert.match(activeToken, /var\(--gs-radius-pill\)/, 'GsActiveToken is an authorized pill primitive')
+  assert.match(activeToken, /var\(--gs-radius-control\)/, 'GsActiveToken uses compact neutral control radius')
+  assert.doesNotMatch(activeToken, /var\(--gs-radius-pill\)/, 'GsActiveToken no longer uses pill radius')
   assert.match(activeToken, /:aria-label=/, 'GsActiveToken announces its removal label')
+
+  const segmented = readFileSync(path.join(dir, 'GsSegmented.vue'), 'utf8')
+  assert.match(segmented, /var\(--gs-radius-pill\)/, 'GsSegmented uses sleek concentric pill slider geometry')
 
   const castFilter = readFileSync(path.join(dir, 'GsCastFilter.vue'), 'utf8')
   assert.match(castFilter, /<Teleport :to="layer">/, 'GsCastFilter teleports to a computed layer')

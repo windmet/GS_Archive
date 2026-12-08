@@ -507,7 +507,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 
 .overview-search { position:relative;justify-self:end;width:100%;max-width:420px;min-width:0; }
 .overview-search-form { display:flex;align-items:center;gap:var(--gs-space-3);min-width:0;min-height:var(--gs-control-touch);padding:2px 2px 2px var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-field);background:var(--gs-surface);color:var(--gs-ink-3); }
-.overview-search-form:focus-within { border-color:var(--gs-selected-line); }
+.overview-search-form:focus-within { border-color:var(--gs-mint); }
 .overview-search-form > svg { flex:none;width:17px; }
 .overview-search-form input { flex:1;min-width:0;height:38px;padding:0;border:0;background:transparent;color:var(--gs-ink);font-size:var(--gs-text-ui); }
 .overview-search-form input:focus-visible { outline:none; }
@@ -575,7 +575,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
    with the mint underline, the card filters are plain links into the card directory. */
 .overview-section-heading .overview-heading-chips button { flex:none;gap:0;padding:0 var(--gs-space-2);border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--gs-ink-2);font-size:var(--gs-text-meta);white-space:nowrap; }
 .overview-heading-chips button small { margin-left:var(--gs-space-2);color:var(--gs-ink-3);font-weight:var(--gs-weight-regular);font-variant-numeric:tabular-nums; }
-.overview-section-heading .overview-heading-chips button[aria-pressed=true] { border-bottom-color:var(--gs-selected-line);color:var(--gs-ink);font-weight:var(--gs-weight-semibold); }
+.overview-section-heading .overview-heading-chips button[aria-pressed=true] { border-bottom-color:var(--gs-mint);color:var(--gs-ink);font-weight:var(--gs-weight-semibold); }
 .overview-section-heading .overview-heading-chips button[aria-pressed=true] small { color:var(--gs-ink-3); }
 .overview-section-heading .overview-heading-chips .is-attribute { color:var(--attribute);font-weight:var(--gs-weight-semibold); }
 .overview-heading-chips .is-attribute::before { content:"";flex:none;width:15px;height:15px;margin-right:4px;background:var(--attribute-icon) center / contain no-repeat; }
