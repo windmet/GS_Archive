@@ -35,6 +35,10 @@ assert.throws(()=>validateReaderTitles({...index,documents:{[seasonal[0].documen
 for (const id of Object.keys(index.documents)) {
   const entry = manifest.entries.find(item=>item.document_id===id)
   const binding = index.documents[id], translated = binding.record || index.titles[binding.title]
+  if (!translated) {
+    assert.ok(binding.opening, `${id}: binding without title must carry an opening line`)
+    continue
+  }
   assert.equal(readerTitle(index,entry,entry.title),translated.text)
   if (binding.record) {
     if (binding.record.unit_id.startsWith('metadata:v1:seasonal-title:title:')) {
