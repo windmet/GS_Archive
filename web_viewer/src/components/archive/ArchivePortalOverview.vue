@@ -2,12 +2,11 @@
   <div class="portal-overview-scroll" data-archive-scroll-container>
       <header class="overview-toolbar">
         <div class="overview-brand">
-          <button v-if="canGoBack" class="overview-icon-button" type="button" aria-label="返回来源页" data-archive-focus-id="portal-back" @click="emit('back')"><ArrowLeft :size="20" aria-hidden="true" /></button>
           <h1 id="portal-title" ref="heading" tabindex="-1">资料馆</h1>
           <!-- The view switch: the whole archive, or one idol's workbench (the saved 担当, or whoever was opened). -->
-          <GsSegmented class="overview-lens" :model-value="lensValue" :options="lensOptions" aria-label="资料馆视角" @update:model-value="chooseLens">
+          <GsTabs class="overview-lens" :model-value="lensValue" :options="lensOptions" aria-label="资料馆视角" @update:model-value="chooseLens">
             <template #default="{ option }"><ArchiveIdolAvatar v-if="option.code" :idol-code="option.code" :size="20" :ring-width="0" :gap="0" decorative /><span class="overview-lens-name">{{ option.label }}</span></template>
-          </GsSegmented>
+          </GsTabs>
         </div>
 
 
@@ -222,7 +221,7 @@
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
 import { computed, defineAsyncComponent, inject, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { ArrowLeft, ArrowUpRight, BookOpen, BriefcaseBusiness, Cake, ChevronLeft, ChevronRight, ChevronsUpDown, ContactRound, Layers, MessageCircle, Phone, Play, Search, Shuffle, Sparkles, Users, X } from '@lucide/vue'
+import { ArrowUpRight, BookOpen, BriefcaseBusiness, Cake, ChevronLeft, ChevronRight, ChevronsUpDown, ContactRound, Layers, MessageCircle, Phone, Play, Search, Shuffle, Sparkles, Users, X } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
@@ -233,7 +232,7 @@ import { archiveNavigationIcons } from './archiveNavigationIcons.js'
 import { ARCHIVE_NAVIGATION_GROUPS as destinations } from '../../core/archiveNavigationGroups.js'
 import { ARCHIVE_BRAND, sectionLabel } from '../../core/archiveSections.js'
 import GsSearchField from '../gs/GsSearchField.vue'
-import GsSegmented from '../gs/GsSegmented.vue'
+import GsTabs from '../gs/GsTabs.vue'
 import PortalCardBento from './PortalCardBento.vue'
 import { useNearViewportKeys } from './useNearViewport.js'
 import {ALMANAC_MONTHS,almanacEventDate,almanacEventTarget,almanacGashaTarget,birthdayCollectionTarget,currentJapanMonth,portalAlmanacMonth} from '../../presentation/PortalAlmanac.js'
@@ -526,11 +525,11 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 /* Toolbar: 资料馆 / scope · search · tools. */
 /* The same 61px row as every page's title row (and the sidebar's brand row): pinned, full width, one hairline under it. */
 .overview-toolbar { position:sticky;top:0;z-index:8;display:grid;grid-template-columns:auto minmax(180px,1fr) auto;align-items:center;gap:var(--gs-space-6);height:61px;padding:0 var(--gs-space-6) 0 var(--gs-gutter);border-bottom:1px solid var(--gs-line);background:var(--gs-paper); }
-.overview-brand { display:flex;align-items:center;gap:var(--gs-space-3);min-width:0; }
+.overview-brand { display:flex;align-items:center;gap:var(--gs-space-5);min-width:0;align-self:stretch; }
 .overview-brand h1 { margin:0;font-size:var(--gs-text-section);font-weight:var(--gs-weight-bold);line-height:1.3;white-space:nowrap; }
 .overview-brand h1:focus { outline:none; }
-.overview-icon-button { display:grid;place-items:center;flex:none;width:var(--gs-control-touch);height:var(--gs-control-touch);padding:0;border:0;border-radius:var(--gs-radius-control);background:transparent;color:var(--gs-ink-2); }
-.overview-lens { min-width:0; max-width:100%; }
+.overview-lens { min-width:0;max-width:100%;align-self:stretch;height:100%;border-bottom:0;gap:var(--gs-space-5); }
+.overview-lens :deep(.gs-tab) { height:100%;min-height:0; }
 .overview-lens-name { display:block; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .overview-toolbar-actions { display:flex;align-items:center;justify-content:flex-end;gap:var(--gs-space-1); }
 .overview-toolbar-actions :deep(.archive-language-switch) { border:0;padding:0;background:transparent; }
@@ -566,6 +565,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-footprint button { min-height:var(--gs-control-compact);padding:0;border:0;background:none;color:inherit; }
 .overview-footprint b { margin-right:var(--gs-space-2);color:var(--gs-ink);font-family:var(--gs-font-stage);font-size:var(--gs-text-subtitle);font-weight:var(--gs-weight-semibold);font-variant-numeric:tabular-nums; }
 .overview-footprint b small { color:var(--gs-ink-3);font-family:var(--gs-font-body);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-regular); }
+.overview-footprint.is-preferred-footprint { display:none; }
 .overview-directory { display:none; }
 
 .overview-search-summary-bar { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--gs-space-2) var(--gs-space-4);margin-bottom:var(--gs-space-3); }
@@ -611,7 +611,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-song-list + :deep(.archive-continuation), .overview-story-list + :deep(.archive-continuation), .overview-event-grid + :deep(.archive-continuation) { border-top:0; }
 /* The 担当 banner on wide pages: the hero card and its four tiles share the page's one 50:50 axis (the same
    column gap as the lists below), stretched to one height; the gallery then takes the full row. */
-.overview-personal-stats { display:none; }
+.overview-personal-stats { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--gs-space-5);border-top:1px solid var(--gs-line); }
 @container portal (min-width:981px) {
   .overview-content-grid:not(.is-global-grid) .overview-event-grid { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8); }
 }
@@ -808,7 +808,6 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 @media (hover:hover) and (pointer:fine) {
   .overview-heading-chips button:not(:disabled):hover, .overview-story-tabs button:hover { color:var(--gs-ink); }
   .overview-birthdays button:hover strong { color:var(--gs-ink); }
-  .overview-icon-button:hover { background:var(--gs-mint-wash); }
   .overview-preferred-actions button:hover { background:var(--gs-hover);color:var(--gs-ink); }
   .overview-section-heading button:hover, .overview-personal-meta button:hover, .overview-search-results li > button:hover,
   .overview-story-gateways button:hover strong, .overview-main-index button:hover strong { color:var(--gs-ink); }
@@ -847,11 +846,10 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 /* The 担当 banner with its 2×2 figures: from a 720px page (an iPad content area is 966–972px, short of the 981px
    the event columns need). It follows the narrow-page block above so its single column does not win. */
 @container portal (min-width:720px) {
-  .overview-footprint.is-preferred-footprint { display:none; }
   .overview-featured:not(.is-all-view) { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8);margin-top:var(--gs-space-4); }
   .overview-featured:not(.is-all-view) > .overview-card-showcase { grid-column:1 / -1; }
   .overview-featured:not(.is-all-view) .overview-identity { flex:1;height:auto;min-height:228px; }
-  .overview-personal-stats { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--gs-space-3); }
+  .overview-personal-stats { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--gs-space-3);border-top:0; }
   /* The hero's quiet settings sit on the same line as 去事务所, at the other corner, clear of the face. */
   .overview-featured:not(.is-all-view) .overview-personal-meta { position:absolute;top:176px;right:var(--gs-space-5);z-index:4;min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:0;border-radius:var(--gs-radius-pill);background:color-mix(in srgb,var(--gs-surface) 88%,transparent); }
   .overview-featured:not(.is-all-view) .overview-personal { display:flex;flex-direction:column;align-items:stretch;gap:var(--gs-space-3); } /* the narrow block's grid centring must not shrink the hero */
@@ -884,21 +882,26 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   /* One column at every phone width: the page container's two-column hero (641–980px) would otherwise
      put the hero beside its shortcuts on a large phone, with a hole under the shortcuts. */
   .overview-personal { display:flex;align-items:stretch; }
-  .overview-toolbar { position:static;grid-template-columns:auto minmax(0,1fr) auto;row-gap:var(--gs-space-2);height:auto;padding:var(--gs-space-4) var(--gs-space-5) 0;border-bottom:0; }
+  .overview-toolbar { position:static;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(var(--gs-control-touch),auto);row-gap:0;align-items:center;height:auto;padding:var(--gs-space-3) var(--gs-space-5) 0;border-bottom:0; }
   .overview-brand { display:contents; }
+  .overview-brand h1 { align-self:center; }
   .overview-toolbar-actions { grid-column:3;grid-row:1; }
-  .overview-lens { grid-column:1 / -1;grid-row:2;justify-self:stretch;width:100%; }
-  .overview-toolbar > .overview-search { grid-column:1 / -1;grid-row:3;max-width:none; }
+  .overview-lens { grid-column:1 / -1;grid-row:2;justify-self:stretch;width:100%;height:var(--gs-control-touch);margin-top:var(--gs-space-2);border-bottom:1px solid var(--gs-line);gap:var(--gs-space-6); }
+  .overview-lens :deep(.gs-tab) { min-height:var(--gs-control-touch); }
+  .overview-toolbar > .overview-search { grid-column:1 / -1;grid-row:3;max-width:none;margin-top:var(--gs-space-4); }
   .overview-search-results { width:100%;top:calc(var(--gs-control-touch) + var(--gs-space-2)); }
   /* Counts are links: two rows of two, each a full touch target, numbers aligned in a column. */
-  .overview-footprint { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--gs-space-5);font-size:var(--gs-text-meta); }
+  .overview-footprint { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--gs-space-5);margin-top:var(--gs-space-2);padding-bottom:var(--gs-space-2);border-bottom:1px solid var(--gs-line);font-size:var(--gs-text-meta); }
   .overview-footprint button { display:flex;align-items:baseline;min-width:0;min-height:var(--gs-control-touch);text-align:left;white-space:nowrap; }
   .overview-footprint b { font-size:var(--gs-text-subtitle); }
   /* Two rows of common destinations, no rules (线框减法册 L2); the cells are ArchiveDirectoryGrid's. */
   .overview-directory { display:block;margin:var(--gs-space-4) 0 0; }
   .overview-panel { margin-top:var(--gs-space-8); }
-  .overview-featured { margin-top:var(--gs-space-6); }
-  .overview-featured > .overview-directory { margin:calc(var(--gs-space-5) - var(--gs-space-section)) 0 0; } /* hero, then the index close beneath it */
+  .overview-featured { margin-top:var(--gs-space-3);gap:var(--gs-space-6); }
+  .overview-featured:not(.is-all-view) .overview-personal-stats { margin-top:calc(-1 * var(--gs-space-2)); }
+  .overview-featured:not(.is-all-view) .overview-stat { padding:var(--gs-space-3) 0; }
+  .overview-featured:not(.is-all-view) .overview-stat-line strong { font-size:var(--gs-text-section); }
+  .overview-featured > .overview-directory { margin:0; } /* hero, stats, then the index cleanly beneath */
   .overview-story-tabs button, .overview-search-shortcuts > button, .overview-personal-meta button, .overview-section-heading button, .overview-hub-links button { min-height:var(--gs-control-touch); }
   @container portal (max-width:420px) { .overview-hub-links { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 }

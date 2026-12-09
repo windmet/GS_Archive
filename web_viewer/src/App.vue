@@ -2033,7 +2033,15 @@ function navigateArchiveSection(section) {
   if (section !== 'gashas') gashaReadModelStatus.value = ''
   if (section === 'portal') {
     loading.value = false
-    return openArchivePortal()
+    if (view.value === 'portal') {
+      const scroller = document.querySelector('.archive-content [data-archive-scroll-container]')
+      if (scroller && scroller.scrollTop > 0) {
+        const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+        scroller.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+      }
+      return
+    }
+    return openRootPortal()
   }
   if (!['home', 'search', 'stories', 'songs', 'scores', 'idols', 'units', 'gashas', 'cards', 'resources', 'spine_lab', 'interactions','events','collections','honors','currencies','costumes','photos','unused','live','studio','about'].includes(section)) return
   if (section !== 'portal' && section !== 'home') {

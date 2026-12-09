@@ -63,7 +63,7 @@ onMounted(async () => {
 <style scoped>
 .archive-portal { position: relative; height: 100%; min-height: 0; overflow: hidden; background: var(--gs-paper); color: var(--gs-ink); font-family: var(--gs-font-body); }
 .portal-control { display: grid; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); cursor: pointer; }
-.portal-control:hover { background: var(--gs-mint-wash); color: var(--gs-ink); }
+@media (hover: hover) { .portal-control:hover { background: var(--gs-hover); color: var(--gs-ink); } }
 .portal-control:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
 .portal-notice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3); margin: 0 0 var(--gs-space-4); color: var(--gs-ink-2); font-size: var(--gs-text-body); }
 .portal-notice button { min-height: var(--gs-control-compact); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
