@@ -7,7 +7,7 @@
         <h1 id="welcome-title" ref="heading" tabindex="-1">选择偶像</h1>
         <ArchiveLanguageSwitch />
       </header>
-      <p class="idol-select-lede">{{ targetLabel === '事务所' ? '选择的偶像将用于事务所，可随时更改。' : '只用于本次打开，不改变已保存的启动方式。' }}</p>
+      <p class="idol-select-lede">{{ targetLabel === '事务所' ? '选择的偶像将用于事务所，可随时更改。' : '选一位偶像直接进入，不会改动你的默认设置。' }}</p>
       <p v-if="notice" class="idol-select-notice" role="status">{{ notice }}</p>
       <GsLoadingIndicator v-if="!dataReady" class="idol-select-notice" variant="text" message="正在准备人物名单…" />
       <ArchiveIdolPickerPanel v-model="selectedIdol" :idols="idols" :idol-name="idolName" :idol-search="idolSearch" />

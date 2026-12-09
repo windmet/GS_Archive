@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
-import { readerEventEpisodeLabel, readerOpening, readerStoryFileBinding, readerStoryTitle, readerTitle, readerTitleShardKey } from '../../presentation/ReaderTitle.js'
+import { readerDocumentOpening, readerEventEpisodeLabel, readerOpening, readerStoryFileBinding, readerStoryTitle, readerTitle, readerTitleShardKey } from '../../presentation/ReaderTitle.js'
 import { uiLocale } from '../../utils/LanguageStore.js'
 import translationRelease from '../../../config/translation-release.json' with {type:'json'}
 import { createReaderTitleRepository } from '../../data/ReaderTitleRepository.js'
@@ -26,6 +26,9 @@ export function useReaderTitles() {
 // A document's translated opening line (work rows), or null where the shard carries none.
 export function useReaderOpenings() {
   return useTitleIndex((entry, source) => readerOpening(index.value, entry, source, uiLocale.value), true)
+}
+export function useReaderDocumentOpenings() {
+  return useTitleIndex(entry => readerDocumentOpening(index.value, entry, uiLocale.value), true)
 }
 // Story file + source title, for pages that do not load reading entries (the portal).
 export function useStoryTitles() {

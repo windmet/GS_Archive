@@ -3,18 +3,15 @@
     <!-- 1. Pure-white de-noised top bar & inline horizontal month scrubber -->
     <header class="almanac-top">
       <div class="almanac-head-row">
-        <div class="almanac-head-title">
-          <h2 id="portal-almanac-title" class="almanac-eyebrow">315 岁时记 · 那年今日</h2>
-          <span class="almanac-today-tag">今日 {{ pad2(todayJst.month) }}.{{ pad2(todayJst.day) }}</span>
-        </div>
+        <h2 id="portal-almanac-title" class="almanac-eyebrow">315 岁时记 · 那年今日</h2>
         <button
           type="button"
-          class="almanac-season-btn"
-          aria-label="打开四季岁时年历"
-          @click="monthPickerOpen = true"
+          class="almanac-today-btn"
+          :class="{ 'is-current': isCurrentMonth }"
+          :aria-current="isCurrentMonth ? 'date' : undefined"
+          @click="!isCurrentMonth && emit('select-month', todayJst.month)"
         >
-          <Calendar :size="14" aria-hidden="true" />
-          <span>四季年历</span>
+          {{ isCurrentMonth ? `今日 ${pad2(todayJst.month)}.${pad2(todayJst.day)}` : `回到今日 ${pad2(todayJst.month)}.${pad2(todayJst.day)}` }}
         </button>
       </div>
 
@@ -34,8 +31,13 @@
             <span class="scrub-num">{{ pad2(entry.month) }}月</span>
             <span v-if="entry.month === todayJst.month" class="scrub-today-dot" aria-hidden="true"></span>
           </span>
-          <span class="scrub-dots" aria-hidden="true">
-            <span v-for="d in entry.dotCount" :key="d" class="scrub-dot"></span>
+          <span v-if="entry.birthdayColors.length" class="scrub-dots" aria-hidden="true">
+            <span
+              v-for="(color, idx) in entry.birthdayColors"
+              :key="`${entry.month}-${idx}`"
+              class="scrub-dot"
+              :style="{ background: color }"
+            ></span>
           </span>
         </button>
       </div>
@@ -109,7 +111,6 @@
             卡池 <small v-if="almanacMonth?.gashaState === 'ready'">{{ gashaItems.length }}</small>
           </button>
         </div>
-        <span v-if="previewItems.length" class="spotlight-hint">精选 {{ previewItems.length }} 条</span>
       </div>
 
       <div v-if="previewItems.length" class="spotlight-list">
@@ -219,51 +220,12 @@
       </div>
       <p v-else class="spotlight-empty">这个月份当前筛选下暂无记录。</p>
     </ArchiveTerminalDialog>
-
-    <!-- Four-Season Almanac Dialog / Bottom Sheet (Tier 2) -->
-    <ArchiveTerminalDialog
-      :class="{ 'filter-sheet': isPhone }"
-      :swipe-dismiss="isPhone"
-      :open="monthPickerOpen"
-      title="四季岁时年历"
-      title-id="portal-almanac-month-title"
-      @close="monthPickerOpen = false"
-    >
-      <div class="season-sections">
-        <section v-for="season in seasonGroups" :key="season.id" class="season-group">
-          <header class="season-head">
-            <span class="season-dot" :style="{ background: season.color }" aria-hidden="true"></span>
-            <strong>{{ season.label }}</strong>
-          </header>
-          <div class="season-grid">
-            <button
-              v-for="entry in season.months"
-              :key="entry.month"
-              type="button"
-              class="month-cell"
-              :class="{ 'is-active': entry.month === monthNumber }"
-              :aria-pressed="entry.month === monthNumber"
-              @click="pickMonth(entry.month)"
-            >
-              <span class="month-cell-head">
-                <strong>{{ pad2(entry.month) }}月</strong>
-                <span v-if="entry.month === todayJst.month" class="scrub-today-dot" aria-hidden="true"></span>
-              </span>
-              <span v-if="almanac" class="month-cell-meta">
-                <span>{{ entry.archiveCount }} 档案</span>
-                <span>{{ entry.birthdayCount }} 寿</span>
-              </span>
-            </button>
-          </div>
-        </section>
-      </div>
-    </ArchiveTerminalDialog>
   </section>
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowUpRight, Calendar } from '@lucide/vue'
+import { ArrowUpRight } from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
@@ -322,7 +284,6 @@ watch(() => props.monthNumber, () => {
 const activeTab = ref('all')
 const sheetTab = ref('all')
 const fullArchiveOpen = ref(false)
-const monthPickerOpen = ref(false)
 
 const showGashaTab = computed(() => props.almanacMonth?.gashaState !== 'unavailable')
 const birthdayItems = computed(() => props.almanacMonth?.birthdays || [])
@@ -362,26 +323,17 @@ const monthGridItems = computed(() => ALMANAC_MONTHS.map(month => {
   const eventsCount = Array.isArray(row?.events) ? row.events.length : 0
   const gashasCount = Array.isArray(props.almanacGashas?.months?.[month]) ? props.almanacGashas.months[month].length : 0
   const archiveCount = eventsCount + gashasCount
+  const birthdayColors = (Array.isArray(row?.birthdays) ? row.birthdays : [])
+    .map(b => idolColor(b.idolCode))
+    .filter(Boolean)
   return {
     month,
     eventCount: eventsCount,
     archiveCount,
     birthdayCount: Array.isArray(row?.birthdays) ? row.birthdays.length : 0,
-    dotCount: archiveCount > 0 ? Math.min(3, Math.max(1, Math.ceil(archiveCount / 5))) : 1,
+    birthdayColors,
   }
 }))
-
-const SEASON_DEFS = Object.freeze([
-  { id: 'spring', label: '春 · SPRING', color: 'var(--gs-diff-easy)', months: [3, 4, 5] },
-  { id: 'summer', label: '夏 · SUMMER', color: 'var(--gs-diff-normal)', months: [6, 7, 8] },
-  { id: 'autumn', label: '秋 · AUTUMN', color: 'var(--gs-diff-hard)', months: [9, 10, 11] },
-  { id: 'winter', label: '冬 · WINTER', color: 'var(--gs-mint)', months: [12, 1, 2] },
-])
-const monthItemByNumber = computed(() => new Map(monthGridItems.value.map(item => [item.month, item])))
-const seasonGroups = computed(() => SEASON_DEFS.map(def => ({
-  ...def,
-  months: def.months.map(month => monthItemByNumber.value.get(month)).filter(Boolean),
-})))
 
 const spotStatusRole = computed(() => (props.loading || !props.almanacMonth || (activeTab.value === 'gashas' && props.almanacMonth?.gashaState === 'loading')) ? 'status' : undefined)
 const spotEmptyText = computed(() => {
@@ -399,10 +351,6 @@ watch(showGashaTab, allowed => {
 function openFullArchive() {
   sheetTab.value = activeTab.value
   fullArchiveOpen.value = true
-}
-function pickMonth(month) {
-  monthPickerOpen.value = false
-  emit('select-month', month)
 }
 function openSpot(item) {
   const target = item.kindType === 'gasha' ? almanacGashaTarget(item.id) : almanacEventTarget(item.id)
@@ -462,12 +410,6 @@ function birthdayDateLabel(birthday) {
   gap: var(--gs-space-1) var(--gs-space-2);
   min-width: 0;
 }
-.almanac-head-title {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gs-space-2);
-  min-width: 0;
-}
 .almanac-eyebrow {
   margin: 0;
   color: var(--gs-ink-2);
@@ -476,37 +418,31 @@ function birthdayDateLabel(birthday) {
   line-height: 1.3;
   white-space: nowrap;
 }
-.almanac-today-tag {
-  flex: none;
-  padding: 1px var(--gs-space-2);
-  border-radius: var(--gs-radius-media);
-  background: var(--gs-paper);
-  color: var(--gs-ink-3);
-  font-family: var(--gs-font-stage);
-  font-size: var(--gs-text-meta);
-  font-weight: var(--gs-weight-semibold);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.almanac-season-btn {
+.almanac-today-btn {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--gs-space-1);
   min-height: 28px;
   padding: 0 var(--gs-space-2);
   border: 0;
   border-radius: var(--gs-radius-control);
-  background: transparent;
-  color: var(--gs-ink-2);
+  background: var(--gs-paper);
+  color: var(--gs-mint-ink);
   font: inherit;
+  font-family: var(--gs-font-stage);
   font-size: var(--gs-text-meta);
   font-weight: var(--gs-weight-semibold);
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease);
 }
-.almanac-season-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+.almanac-today-btn.is-current {
+  background: transparent;
+  color: var(--gs-ink-3);
+  cursor: default;
+}
+.almanac-today-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 
 /* Horizontal 12-month scrubber */
 .month-scrubber {
@@ -561,17 +497,18 @@ function birthdayDateLabel(birthday) {
   gap: 3px;
 }
 .scrub-dot {
-  width: 4px;
-  height: 4px;
+  flex: none;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: currentColor;
-  opacity: 0.36;
 }
 .scrub-btn.is-active {
   background: var(--gs-action-bg);
   color: var(--gs-action-ink);
 }
-.scrub-btn.is-active .scrub-dot { opacity: 0.72; }
+.scrub-btn.is-active .scrub-dot {
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--gs-action-ink) 35%, transparent);
+}
 
 /* Emotional hook: birthdays (only upcoming birthday wears mint focus accent) */
 .almanac-birthdays {
@@ -678,12 +615,6 @@ function birthdayDateLabel(birthday) {
   color: var(--gs-ink);
 }
 .spotlight-tab:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-.spotlight-hint {
-  padding-bottom: var(--gs-space-2);
-  color: var(--gs-ink-3);
-  font-size: var(--gs-text-meta);
-  white-space: nowrap;
-}
 
 .spotlight-list, .sheet-year-list {
   display: flex;
@@ -691,11 +622,11 @@ function birthdayDateLabel(birthday) {
 }
 .spotlight-card {
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
+  grid-template-columns: 96px minmax(0, 1fr);
   align-items: center;
   gap: var(--gs-space-3);
   width: 100%;
-  min-height: 48px;
+  min-height: 52px;
   padding: var(--gs-space-2) 0;
   border: 0;
   border-bottom: 1px solid var(--gs-line);
@@ -712,14 +643,16 @@ function birthdayDateLabel(birthday) {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 80px;
-  height: 44px;
+  width: 96px;
+  height: 52px;
   margin: 0;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   border-radius: var(--gs-radius-media);
   background: var(--gs-paper-2);
 }
-.spotlight-banner :deep(img) { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; }
+.spotlight-banner :deep(img) { display: block; width: 100%; height: 100%; min-height: 0; max-height: none; margin: 0; object-fit: contain; }
 .spotlight-banner :deep(figcaption), .spotlight-banner :deep(.domain-resource-empty span) { display: none; }
 .spotlight-copy {
   display: flex;
@@ -793,8 +726,8 @@ function birthdayDateLabel(birthday) {
 }
 .almanac-expand-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 
-/* Sheet timeline & Four-Season Almanac */
-.sheet-years, .season-sections {
+/* Sheet timeline */
+.sheet-years {
   display: flex;
   flex-direction: column;
   gap: var(--gs-space-5);
@@ -816,89 +749,19 @@ function birthdayDateLabel(birthday) {
   font-weight: var(--gs-weight-bold);
 }
 
-.season-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gs-space-2);
-}
-.season-head {
-  display: flex;
-  align-items: center;
-  gap: var(--gs-space-2);
-  color: var(--gs-ink-2);
-  font-family: var(--gs-font-stage);
-  font-size: var(--gs-text-meta);
-  font-weight: var(--gs-weight-bold);
-  letter-spacing: var(--gs-track-label);
-}
-.season-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.season-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--gs-space-2);
-}
-.month-cell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gs-space-2);
-  padding: var(--gs-space-3) var(--gs-space-3);
-  border: 1px solid var(--gs-line);
-  border-radius: var(--gs-radius-control);
-  background: var(--gs-paper);
-  color: var(--gs-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), border-color var(--gs-motion-feedback) var(--gs-motion-ease);
-}
-.month-cell-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gs-space-1);
-}
-.month-cell strong {
-  font-family: var(--gs-font-stage);
-  font-size: var(--gs-text-ui);
-  font-weight: var(--gs-weight-bold);
-}
-.month-cell-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gs-space-1);
-  color: var(--gs-ink-3);
-  font-size: var(--gs-text-meta);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.month-cell.is-active {
-  border-color: var(--gs-action-bg);
-  background: var(--gs-action-bg);
-  color: var(--gs-action-ink);
-}
-.month-cell.is-active .month-cell-meta { color: var(--gs-action-ink); opacity: 0.82; }
-.month-cell:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-
 @media (hover: hover) {
-  .almanac-season-btn:hover, .scrub-btn:not(.is-active):hover, .birthday-chip:not(.is-soon):hover, .almanac-expand-btn:hover { background: var(--gs-hover); }
-  .almanac-season-btn:hover, .spotlight-tab:not(.is-active):hover { color: var(--gs-ink); }
+  .almanac-today-btn:not(.is-current):hover, .scrub-btn:not(.is-active):hover, .birthday-chip:not(.is-soon):hover, .almanac-expand-btn:hover { background: var(--gs-hover); }
+  .spotlight-tab:not(.is-active):hover { color: var(--gs-ink); }
   .spotlight-card:hover .spotlight-title { color: var(--gs-mint-ink); }
-  .month-cell:not(.is-active):hover { border-color: var(--gs-rule); background: var(--gs-hover); }
 }
 
 @media (max-width: 760px) {
   .almanac-hero { padding: var(--gs-space-4); }
-  .spotlight-card { grid-template-columns: 74px minmax(0, 1fr); }
-  .spotlight-banner { width: 74px; height: 42px; }
-  .month-cell { padding: var(--gs-space-2) var(--gs-space-2); }
+  .spotlight-card { grid-template-columns: 88px minmax(0, 1fr); }
+  .spotlight-banner { width: 88px; height: 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .almanac-season-btn, .scrub-btn, .birthday-chip, .spotlight-tab, .spotlight-title, .almanac-expand-btn, .month-cell { transition: none; }
+  .almanac-today-btn, .scrub-btn, .birthday-chip, .spotlight-tab, .spotlight-title, .almanac-expand-btn { transition: none; }
 }
 </style>

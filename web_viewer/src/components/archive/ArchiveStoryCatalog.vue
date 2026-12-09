@@ -125,29 +125,85 @@
       <header class="story-head">
         <h2 class="shell-named">生日剧情</h2>
         <ul class="story-footprint" aria-label="生日剧情收录">
-          <li><b>{{ count(birthdayDomain?.meta?.collectionCount) }}</b>位角色</li>
+          <li><b>{{ count(birthdayDomain?.meta?.collectionCount) }}</b>组档案</li>
           <li><b>{{ count(birthdayDomain?.meta?.logicalEntryCount) }}</b>篇</li>
           <li>其中<b class="inline-count">{{ count(birthdayDomain?.meta?.crossDomainSharedFileCount) }}</b>篇也收在个人剧情</li>
         </ul>
       </header>
 
-      <section class="story-section" aria-label="角色生日剧情">
-        <div class="story-rows">
+      <section class="story-section" aria-label="生日剧情分类">
+        <nav class="story-chips" role="tablist" aria-label="生日剧情视角">
+          <button type="button" role="tab" :aria-selected="birthdayTab === 'idol'" :aria-pressed="birthdayTab === 'idol'" @click="birthdayTab = 'idol'">
+            偶像生日 <small>{{ count(idolBirthdayCards.length || null) }}</small>
+          </button>
+          <button type="button" role="tab" :aria-selected="birthdayTab === 'producer'" :aria-pressed="birthdayTab === 'producer'" @click="birthdayTab = 'producer'">
+            制作人生日 <small>{{ count((producerCommonCards.length + producerCharacterCards.length) || null) }}</small>
+          </button>
+        </nav>
+
+        <div v-if="birthdayTab === 'idol'" class="story-rows">
           <button
-            v-for="card in birthdayCards"
+            v-for="card in idolBirthdayCards"
             :key="card.id"
             class="story-row birthday-row"
             @click="browse('birthday', card.subject.code)"
           >
-            <ArchiveIdolAvatar v-if="card.subject.kind === 'idol'" :idol-code="card.subject.code" :size="40" decorative />
+            <ArchiveIdolAvatar v-if="card.subject.kind === 'idol'" :idol-code="card.subject.code" ring="identity" :size="40" decorative />
             <span v-else class="birthday-mark" aria-hidden="true"><Cake :size="18" /></span>
             <span class="story-row-copy">
               <strong>{{ birthdayName(card) }}</strong>
-              <small><template v-if="card.subject.kind !== 'idol'">{{ card.subject.kind === 'shared' ? '公共篇' : '事务所' }} · </template>{{ card.logicalEntryCount }} 篇<template v-if="card.sharedCount"> · 含 {{ card.sharedCount }} 篇个人故事</template></small>
+              <small>{{ idolBirthdayCardMeta(card) }}</small>
             </span>
             <ChevronRight :size="18" aria-hidden="true" />
           </button>
         </div>
+
+        <template v-else>
+          <div v-if="producerCommonCards.length" class="birthday-group">
+            <div class="story-section-head">
+              <h3>制作人生日公共篇</h3>
+              <small>山村贤引导 · 未绑定单一偶像</small>
+            </div>
+            <div class="story-rows">
+              <button
+                v-for="card in producerCommonCards"
+                :key="card.id"
+                class="story-row birthday-row"
+                @click="browse('birthday', card.subject.code)"
+              >
+                <span class="birthday-mark" aria-hidden="true"><Cake :size="18" /></span>
+                <span class="story-row-copy">
+                  <strong>{{ birthdayName(card) }}</strong>
+                  <small>{{ card.subject.kind === 'shared' ? '公共篇' : '事务所' }} · 第 1 年手机消息 / 第 2 年全语音（{{ card.producerEntryCount }} 篇）</small>
+                </span>
+                <ChevronRight :size="18" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div class="birthday-group">
+            <div class="story-section-head">
+              <h3>全员致制作人的生日问候</h3>
+              <small>{{ producerCharacterCards.length }} 位</small>
+            </div>
+            <div class="story-rows">
+              <button
+                v-for="card in producerCharacterCards"
+                :key="card.id"
+                class="story-row birthday-row"
+                @click="browse('birthday', card.subject.code)"
+              >
+                <ArchiveIdolAvatar v-if="card.subject.kind === 'idol'" :idol-code="card.subject.code" ring="identity" :size="40" decorative />
+                <span v-else class="birthday-mark" aria-hidden="true"><Cake :size="18" /></span>
+                <span class="story-row-copy">
+                  <strong>{{ birthdayName(card) }}</strong>
+                  <small>{{ producerBirthdayCardMeta(card) }}</small>
+                </span>
+                <ChevronRight :size="18" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </template>
       </section>
     </div>
 
@@ -482,16 +538,47 @@ const groupedOfficialExtraCards = computed(() => {
 })
 function extraSummary(card) { return extraStoryGuideFor(card?.masterId).summary }
 function extraCategoryLabel(card) { return extraStoryGuideFor(card?.masterId).categoryLabel }
+function formatBirthdayMonthDay(timestamp) {
+  const ts = Number(timestamp || 0)
+  if (ts < 1577836800) return ''
+  const jst = new Date((ts + 9 * 3600) * 1000)
+  return `${jst.getUTCMonth() + 1}月${jst.getUTCDate()}日`
+}
+const birthdayTab = ref('idol')
 const birthdayCards = computed(() => {
   const entries = new Map((props.birthdayDomain?.logicalEntries || []).map(entry => [entry.id, entry]))
-  return (props.birthdayDomain?.collections || []).map(collection => ({
-    ...collection,
-    sharedCount: collection.logicalEntryIds
-      .map(id => entries.get(id))
-      .filter(entry => entry?.domainMemberships?.length > 1)
-      .length,
-  }))
+  return (props.birthdayDomain?.collections || []).map(collection => {
+    const resolvedEntries = collection.logicalEntryIds.map(id => entries.get(id)).filter(Boolean)
+    const datedAnnouncement = resolvedEntries.flatMap(entry => entry.announcements || []).find(item => item?.month && item?.day)
+    const scheduledIdol = resolvedEntries.find(entry => entry.series?.target === 'idol' && Number(entry.releaseAt) >= 1577836800)
+    return {
+      ...collection,
+      idolEntryCount: resolvedEntries.filter(entry => entry.series?.target === 'idol').length,
+      producerEntryCount: resolvedEntries.filter(entry => entry.series?.target === 'producer').length,
+      sharedCount: resolvedEntries.filter(entry => entry.domainMemberships?.length > 1).length,
+      birthdayDateLabel: datedAnnouncement
+        ? `${datedAnnouncement.month}月${datedAnnouncement.day}日`
+        : formatBirthdayMonthDay(scheduledIdol?.releaseAt),
+    }
+  })
 })
+const idolBirthdayCards = computed(() => birthdayCards.value.filter(card => card.idolEntryCount > 0))
+const producerCommonCards = computed(() => birthdayCards.value.filter(card => card.subject.kind === 'shared'))
+const producerCharacterCards = computed(() => birthdayCards.value.filter(card => card.subject.kind !== 'shared' && card.producerEntryCount > 0))
+function idolBirthdayCardMeta(card) {
+  return [
+    card.birthdayDateLabel && `生日 ${card.birthdayDateLabel}`,
+    card.subject.kind !== 'idol' && '事务所',
+    `${card.idolEntryCount} 篇生日祝福`,
+    card.sharedCount && `含 ${card.sharedCount} 篇个人剧情`,
+  ].filter(Boolean).join(' · ')
+}
+function producerBirthdayCardMeta(card) {
+  return [
+    card.subject.kind !== 'idol' && '事务所',
+    `${card.producerEntryCount} 篇问候（手机消息 / 全语音）`,
+  ].filter(Boolean).join(' · ')
+}
 const portalGateways = storyGateways.filter(gateway =>
   !['event', 'unit_story'].includes(gateway.id) &&
   (EXTERNAL_STORY_RESOURCES_ENABLED || gateway.action !== 'external-resources'),
@@ -662,6 +749,7 @@ function formatExtraDate(timestamp) {
 .extra-group-title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gs-space-3); margin: var(--gs-space-4) 0 var(--gs-space-2); color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 .extra-group-title small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
 .birthday-row, .gateway-row { --thumb: 40px; }
+.birthday-group + .birthday-group { margin-top: var(--gs-space-7); }
 .birthday-mark, .gateway-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gs-line); color: var(--gs-ink-2); }
 .gateway-icon { background: none; color: var(--gs-ink-2); }
 

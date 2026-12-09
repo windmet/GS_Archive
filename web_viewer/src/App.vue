@@ -368,8 +368,8 @@
         @browse="browseStoryCollection"
         @open-external-resources="openExternalStoryResources"
         @open-seasonal="openSeasonalCampaign()"
-        @open-work="openWorkArchive()"
-        @open-idol-story="openIdolStoryArchive($event)"
+        @open-work="openWorkArchive(preferredArchiveIdol?.id || '')"
+        @open-idol-story="openIdolStoryArchive($event || preferredArchiveIdol?.id || '')"
         @load-more="storyVisibleLimit += 80"
         @clear-section="updateArchiveFilter('currentStorySection', '')"
         @update:mode="setStoryMode"
@@ -2457,8 +2457,8 @@ async function openPortalResult(result) {
     if (target.domain === 'units' && target.view === 'unit_detail' && archiveBootstrap.idols.some(row => row.unitCode === target.unitCode)) {
       return openArchiveUnit({unit_code: target.unitCode})
     } else if (target.view === 'story_gateway') {
-      if (target.gateway === 'idol_story') return openIdolStoryArchive()
-      if (target.gateway === 'work') return openWorkArchive()
+      if (target.gateway === 'idol_story') return openIdolStoryArchive(preferredArchiveIdol.value?.id || '')
+      if (target.gateway === 'work') return openWorkArchive(preferredArchiveIdol.value?.id || '')
       if (target.gateway === 'seasonal_campaign') return openSeasonalCampaign()
       if (['birthday','extra','event','unit_story'].includes(target.gateway)) {
         captureDetailSource()
