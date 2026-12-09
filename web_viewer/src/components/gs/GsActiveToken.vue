@@ -42,15 +42,17 @@ const emit = defineEmits(['remove'])
   height: 28px;
   min-height: 28px;
   padding: 0 var(--gs-space-3);
-  border: 1px solid var(--gs-selected-line);
+  border: 0;
   border-radius: var(--gs-radius-control);
-  background: var(--gs-selected-bg);
-  color: var(--gs-selected-ink);
+  background: var(--gs-surface);
+  box-shadow: var(--gs-current-shadow);
+  color: var(--gs-ink);
   font: inherit;
   font-size: var(--gs-text-caption);
   font-weight: var(--gs-weight-medium);
   white-space: nowrap;
   cursor: pointer;
+  transition: box-shadow var(--gs-motion-feedback) var(--gs-motion-ease);
 }
 .gs-active-token-dot {
   flex: none;
@@ -71,8 +73,8 @@ const emit = defineEmits(['remove'])
 }
 @media (hover: hover) {
   .gs-active-token:hover {
-    background: var(--gs-hover);
-    border-color: var(--gs-ink-3);
+    background: var(--gs-surface);
+    box-shadow: var(--gs-current-shadow-hover);
   }
   .gs-active-token:hover .gs-active-token-x {
     color: var(--gs-ink);
@@ -83,6 +85,11 @@ const emit = defineEmits(['remove'])
     content: "";
     position: absolute;
     inset: -8px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gs-active-token {
+    transition: none;
   }
 }
 </style>

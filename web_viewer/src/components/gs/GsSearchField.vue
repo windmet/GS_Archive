@@ -2,7 +2,7 @@
   <component
     :is="as"
     class="gs-search-field"
-    :class="`is-${size}`"
+    :class="[`is-${size}`, { 'is-inset': inset }]"
     :role="as === 'form' ? 'search' : undefined"
     @submit.prevent="emit('submit')"
   >
@@ -38,8 +38,9 @@
 import { ref } from 'vue'
 import { Search, X } from '@lucide/vue'
 
-// Unified recessed search well (--gs-paper-2 -> floats --gs-surface + --gs-mint on focus).
-// Replaces nested frame-in-frame submit buttons across toolbars, catalogs, drawers, and search pages.
+// Unified floating-paper search field (--gs-surface + --gs-current-shadow on --gs-paper,
+// or recessed --gs-paper-2 with `inset` inside white floating panels/sheets).
+// Focus elevates with --gs-focus-paper-shadow and --gs-mint.
 defineProps({
   modelValue: { type: String, default: '' },
   placeholder: { type: String, default: '搜索…' },
@@ -51,6 +52,7 @@ defineProps({
   ariaExpanded: { type: [Boolean, String], default: undefined },
   size: { type: String, default: 'normal', validator: value => ['normal', 'large'].includes(value) },
   as: { type: String, default: 'label', validator: value => ['label', 'form'].includes(value) },
+  inset: Boolean,
 })
 
 const emit = defineEmits(['update:modelValue', 'clear', 'focus', 'submit'])
@@ -75,13 +77,13 @@ defineExpose({ focus: options => inputRef.value?.focus(options) })
   min-width: 0;
   min-height: var(--gs-control-normal);
   padding: 0 var(--gs-space-2) 0 var(--gs-space-3);
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--gs-radius-field);
-  background: var(--gs-paper-2);
+  background: var(--gs-surface);
+  box-shadow: var(--gs-current-shadow);
   color: var(--gs-ink-3);
   transition:
     background-color var(--gs-motion-feedback) var(--gs-motion-ease),
-    border-color var(--gs-motion-feedback) var(--gs-motion-ease),
     box-shadow var(--gs-motion-feedback) var(--gs-motion-ease);
 }
 .gs-search-field.is-large {
@@ -89,14 +91,20 @@ defineExpose({ focus: options => inputRef.value?.focus(options) })
   padding: 0 var(--gs-space-3) 0 var(--gs-space-4);
   gap: var(--gs-space-3);
 }
+.gs-search-field.is-inset {
+  background: var(--gs-paper-2);
+  box-shadow: none;
+}
 .gs-search-field:focus-within {
   background: var(--gs-surface);
-  border-color: var(--gs-mint);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gs-mint) 18%, transparent);
+  box-shadow: var(--gs-focus-paper-shadow);
 }
 @media (hover: hover) {
   .gs-search-field:not(:focus-within):hover {
-    border-color: var(--gs-line);
+    box-shadow: var(--gs-current-shadow-hover);
+  }
+  .gs-search-field.is-inset:not(:focus-within):hover {
+    box-shadow: inset 0 0 0 1px var(--gs-line);
   }
   .gs-search-clear:hover {
     background: var(--gs-hover);
@@ -111,7 +119,7 @@ defineExpose({ focus: options => inputRef.value?.focus(options) })
   flex: 1;
   width: 100%;
   min-width: 0;
-  min-height: calc(var(--gs-control-normal) - 2px);
+  min-height: var(--gs-control-normal);
   padding: 0;
   border: 0;
   background: transparent;
@@ -127,7 +135,7 @@ defineExpose({ focus: options => inputRef.value?.focus(options) })
   box-shadow: none;
 }
 .gs-search-field.is-large input {
-  min-height: calc(var(--gs-control-touch) - 2px);
+  min-height: var(--gs-control-touch);
   font-size: var(--gs-text-subtitle);
 }
 .gs-search-field input::placeholder {
@@ -160,7 +168,7 @@ defineExpose({ focus: options => inputRef.value?.focus(options) })
     min-height: var(--gs-control-touch);
   }
   .gs-search-field input {
-    min-height: calc(var(--gs-control-touch) - 2px);
+    min-height: var(--gs-control-touch);
     font-size: var(--gs-text-subtitle);
   }
 }

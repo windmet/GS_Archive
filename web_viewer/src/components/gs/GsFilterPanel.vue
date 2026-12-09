@@ -1,6 +1,6 @@
 <template>
   <div class="gs-filter-panel">
-    <button ref="trigger" type="button" class="gs-filter-panel-trigger" aria-haspopup="dialog" :aria-expanded="open" @click="open ? close(true) : show()">
+    <button ref="trigger" type="button" class="gs-filter-panel-trigger" :class="{ 'is-filtered': active.length > 0 }" aria-haspopup="dialog" :aria-expanded="open" @click="open ? close(true) : show()">
       <SlidersHorizontal :size="17" aria-hidden="true" />{{ label }}<span v-if="active.length" class="gs-filter-panel-count" :aria-label="`${active.length} 项生效`">{{ active.length }}</span>
     </button>
     <button v-for="item in active" :key="item.key" type="button" class="gs-filter-panel-token" :aria-label="`移除筛选：${item.label}`" @click="set(item.key, neutral)">
@@ -99,13 +99,15 @@ useSheetDrag(panel, { handle: '.gs-filter-panel-head', onClose: () => close(true
 
 <style scoped>
 .gs-filter-panel { display: contents; }
-.gs-filter-panel-trigger { display: inline-flex; flex: none; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); white-space: nowrap; cursor: pointer; }
-.gs-filter-panel-trigger[aria-expanded=true] { border-color: var(--gs-selected-line); color: var(--gs-selected-ink); }
+.gs-filter-panel-trigger { display: inline-flex; flex: none; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-current-shadow); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); white-space: nowrap; cursor: pointer; transition: box-shadow var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease); }
+.gs-filter-panel-trigger.is-filtered { box-shadow: var(--gs-active-paper-shadow); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
+.gs-filter-panel-trigger[aria-expanded=true] { box-shadow: var(--gs-focus-paper-shadow); color: var(--gs-ink); }
 .gs-filter-panel-count { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 var(--gs-space-2); border-radius: var(--gs-radius-pill); background: var(--gs-action-bg); color: var(--gs-action-ink); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
-.gs-filter-panel-token { display: inline-flex; flex: none; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3) 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-pill); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); white-space: nowrap; cursor: pointer; }
+.gs-filter-panel-token { display: inline-flex; flex: none; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3) 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-pill); background: var(--gs-surface); box-shadow: var(--gs-current-shadow); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); white-space: nowrap; cursor: pointer; }
 .gs-filter-panel-swatch { flex: none; width: 14px; height: 14px; background-position: center; background-repeat: no-repeat; background-size: contain; }
 @media (hover: hover) {
-  .gs-filter-panel-trigger:not([aria-expanded=true]):hover, .gs-filter-panel-option:not([aria-pressed=true]):hover, .gs-filter-panel-clear:not(:disabled):hover { background: var(--gs-mint-wash); }
+  .gs-filter-panel-trigger:not([aria-expanded=true]):not(.is-filtered):hover { box-shadow: var(--gs-current-shadow-hover); color: var(--gs-ink); }
+  .gs-filter-panel-option:not([aria-pressed=true]):hover, .gs-filter-panel-clear:not(:disabled):hover { background: var(--gs-mint-wash); }
 }
 @media (pointer: coarse) { .gs-filter-panel-trigger, .gs-filter-panel-token { min-height: var(--gs-control-touch); } }
 .gs-filter-panel-layer { position: fixed; inset: 0; z-index: 1200; }
@@ -132,4 +134,5 @@ useSheetDrag(panel, { handle: '.gs-filter-panel-head', onClose: () => close(true
 .is-sheet .gs-filter-panel-option { min-height: var(--gs-control-touch); }
 .is-sheet .gs-filter-panel-foot { padding-bottom: calc(var(--gs-space-4) + env(safe-area-inset-bottom, 0px)); }
 .is-sheet .gs-filter-panel-done { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .gs-filter-panel-trigger { transition: none; } }
 </style>

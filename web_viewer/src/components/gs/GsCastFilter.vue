@@ -89,7 +89,8 @@
       :aria-label="summaryText ? `${label}：${summaryText}` : label"
       @click="toggle"
     >
-      <UserRound :size="15" class="gs-cast-trigger-icon" aria-hidden="true" />
+      <span v-if="modelValue.length" class="gs-cast-dot" aria-hidden="true"></span>
+      <UserRound v-else :size="15" class="gs-cast-trigger-icon" aria-hidden="true" />
       <span class="gs-cast-label">{{ label }}</span>
       <span v-if="summaryText" class="gs-cast-value">{{ summaryText }}</span>
       <ChevronDown :size="14" class="gs-cast-caret" aria-hidden="true" />
@@ -316,14 +317,23 @@ onBeforeUnmount(() => {
   max-width: 100%;
   min-height: var(--gs-control-compact);
   padding: 0 var(--gs-space-4);
-  border: 1px solid var(--gs-line);
+  border: 0;
   border-radius: var(--gs-radius-control);
   background: var(--gs-surface);
+  box-shadow: var(--gs-current-shadow);
   color: var(--gs-ink-2);
   font: inherit;
   font-size: var(--gs-text-ui);
   white-space: nowrap;
   cursor: pointer;
+  transition: box-shadow var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease);
+}
+.gs-cast-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gs-mint);
 }
 .gs-cast-trigger-icon {
   flex: none;
@@ -342,15 +352,18 @@ onBeforeUnmount(() => {
   color: var(--gs-ink-3);
 }
 .gs-cast-trigger.is-filtered {
-  border-color: var(--gs-selected-line);
-  background: var(--gs-selected-bg);
-  color: var(--gs-selected-ink);
+  background: var(--gs-surface);
+  box-shadow: var(--gs-active-paper-shadow);
+  color: var(--gs-ink);
 }
-.gs-cast-trigger.is-filtered .gs-cast-trigger-icon,
-.gs-cast-trigger.is-filtered .gs-cast-label,
+.gs-cast-trigger.is-filtered .gs-cast-label {
+  color: var(--gs-ink-3);
+}
 .gs-cast-trigger.is-filtered .gs-cast-caret {
-  color: inherit;
-  opacity: .8;
+  color: var(--gs-ink-2);
+}
+.gs-cast-trigger.is-open {
+  box-shadow: var(--gs-focus-paper-shadow);
 }
 
 .gs-cast-trigger:focus-visible,
@@ -365,7 +378,9 @@ onBeforeUnmount(() => {
 
 @media (hover: hover) {
   .gs-cast-trigger:not(.is-filtered):hover {
-    background: var(--gs-hover);
+    background: var(--gs-surface);
+    box-shadow: var(--gs-current-shadow-hover);
+    color: var(--gs-ink);
   }
   .gs-cast-unit-toggle:not(.is-all):hover,
   .gs-cast-tile:not(.is-selected):hover {
@@ -664,6 +679,7 @@ onBeforeUnmount(() => {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .gs-cast-trigger,
   .gs-cast-popover {
     transition: none;
   }

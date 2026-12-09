@@ -472,7 +472,8 @@ function titleParts(title) {
   padding: 0 var(--gs-space-3);
   border: 0;
   border-radius: var(--gs-radius-control);
-  background: var(--gs-current-bg-inset);
+  background: var(--gs-surface);
+  box-shadow: var(--gs-current-shadow);
   color: var(--gs-ink-2);
   font: inherit;
   font-size: var(--gs-text-ui);
@@ -480,8 +481,9 @@ function titleParts(title) {
   cursor: pointer;
 }
 .sheet-trigger.is-active {
-  background: var(--gs-selected-bg);
-  color: var(--gs-selected-ink);
+  background: var(--gs-surface);
+  box-shadow: var(--gs-active-paper-shadow);
+  color: var(--gs-ink);
   font-weight: var(--gs-weight-semibold);
 }
 .sheet-trigger-count {
@@ -800,6 +802,10 @@ td button {
   .clear-all-link:hover,
   .sheet-reset-btn:not(:disabled):hover {
     background: var(--gs-hover);
+  }
+  .sheet-trigger:not(.is-active):hover {
+    box-shadow: var(--gs-current-shadow-hover);
+    color: var(--gs-ink);
   }
   .sheet-apply-btn:hover {
     background: var(--gs-btn-surface-hover-bg);

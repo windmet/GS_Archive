@@ -226,10 +226,10 @@ QuickView/Solo 已完成消费者局部样式批，见[快捷窗 / Solo 验收](
 | --- | --- | --- |
 | 页面/域内分类导航 | `GsTabs`（UnderlineNav）/ 侧栏导航 | 不可做成胶囊按钮或执行数据变更动作 |
 | 少数互斥视图切换（≤ 3 项） | `GsSegmented`（同心胶囊滑块） | 不可塞入大型分类目录，不可混入执行动作按钮 |
-| 寻找不在当前视野的资源 | `GsSearchField` 统一凹井（静默 `--gs-paper-2` 浅灰底 + 放大镜 + 清空 `×`，聚焦浮白 `--gs-surface` + `--gs-mint` 焦点环） | 严禁“白框里再嵌灰底提交按钮”的框套框写法；不可与重型多选表单拼成内联墙 |
+| 寻找不在当前视野的资源 | `GsSearchField` 浮动纸面搜索框（纸面上用 `--gs-surface` + `--gs-current-shadow` 无硬框浮起；白底弹层内传 `inset` 用 `--gs-paper-2` 微凹；聚焦统一 `--gs-focus-paper-shadow`） | 严禁“白框里再嵌灰底提交按钮”的框套框写法；不可直接把 `--gs-paper-2` 暗槽放回 `--gs-paper` 纸面上 |
 | 多人堆叠与单人头像描边 | 严格两套：`identity`/`selected`（白间隙 + 偶像代表色环，仅用于单人主角/归属/当前选中）；`group`（浅灰蓝 `--gs-rule` `1.5px` 细环，用于所有多人堆叠行与未选中选择器，堆叠时外圈加 `1.5px` 底色切口） | 严禁使用无边纯白裸圈；严禁在多人堆叠行里混用各偶像代表色环 |
-| 缩小当前列表范围（单选/多选筛选） | `GsFilterMenu` / `GsCastFilter` / `ArchiveFilterSheet`（矩形控制触发器 `--gs-radius-control` + 浮层/底部弹层） | 不可在工具栏平铺常驻胶囊墙；不可把「排序」混入已生效筛选 Token |
-| 已生效的可移除筛选条件 | `GsActiveToken`（`--gs-radius-control` 28px 紧凑中性标签 + 7px 偶像色点；手机端单行横滚） | 仅在有真实筛选条件生效时出现；不可使用绿底大胶囊或混放排序状态 |
+| 缩小当前列表范围（单选/多选筛选） | `GsFilterMenu` / `GsCastFilter` / `GsFilterPanel` / `ArchiveFilterSheet`（纯白浮动纸面 `--gs-surface` + `--gs-current-shadow`，已生效态用 `--gs-active-paper-shadow` 深墨细勾边 + 6px 薄荷微点 / 计数徽章） | 不可在工具栏平铺常驻胶囊墙；不可把「排序」混入已生效筛选 Token；不可把已生效态涂成灰底或大绿块 |
+| 已生效的可移除筛选条件 | `GsActiveToken`（28px 浮动白纸面 `--gs-surface` + `--gs-current-shadow` + 7px 偶像色点；手机端单行横滚 + 44px 触控） | 仅在有真实筛选条件生效时出现；不可使用绿底大胶囊或混放排序状态 |
 | 列表排序与展示维度 | 桌面独立 `GsFilterMenu`（「排序」）；手机底部弹层无框斜杠切换 `GsChoice` | 排序不是筛选条件，不产生可移除筛选 Token，手机弹层不再套用厚重方槽 |
 | 多选 / 单选 | 浮层内头像瓷砖网格多选（支持组全选切换与角标 `✓`）/ 单选列表 | 不可将多选列表伪装成一排胶囊按钮，也不再堆叠原生方框与圆头像 |
 | 内容属性 / 状态 / 数量 | 非交互文本标签 / 状态标识 / `tabular-nums` 数字角标 | 静态标签与状态不可默认伪装成可点击按钮 |

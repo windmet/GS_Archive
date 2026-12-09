@@ -26,8 +26,9 @@ onBeforeUnmount(() => query?.removeEventListener?.('change', sync))
 </script>
 <style>
 .filter-inline { display: contents; }
-.filter-sheet-trigger { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 6px; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-current-bg-inset); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); cursor: pointer; }
-.filter-sheet-trigger.is-active { background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
+.filter-sheet-trigger { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 6px; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-current-shadow); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); cursor: pointer; }
+.filter-sheet-trigger.is-active { background: var(--gs-surface); box-shadow: var(--gs-active-paper-shadow); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
+@media (hover: hover) { .filter-sheet-trigger:not(.is-active):hover { box-shadow: var(--gs-current-shadow-hover); color: var(--gs-ink); } }
 .filter-sheet-trigger:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 .filter-sheet-trigger small { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--gs-radius-pill); background: var(--gs-action-bg); color: var(--gs-action-ink); font-size: var(--gs-text-caption); }
 .filter-sheet-body { display: grid; gap: var(--gs-space-5); }

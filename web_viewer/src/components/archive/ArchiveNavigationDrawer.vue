@@ -186,7 +186,6 @@ onMounted(() => {
 .drawer-grab { display: grid; flex: none; place-items: center; height: 24px; touch-action: none; cursor: grab; }
 .drawer-grab span { width: 36px; height: 4px; border-radius: var(--gs-radius-pill); background: var(--gs-rule); }
 .drawer-head { display: grid; flex: none; gap: var(--gs-space-3); padding: var(--gs-space-1) max(var(--gs-space-5), env(safe-area-inset-right, 0px)) var(--gs-space-4) max(var(--gs-space-5), env(safe-area-inset-left, 0px)); }
-.drawer-search { background: var(--gs-surface); box-shadow: var(--gs-shadow-1); }
 .drawer-identity { border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-shadow-1); }
 
 .drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: var(--gs-space-5); padding: 0 max(var(--gs-space-5), env(safe-area-inset-right, 0px)) var(--gs-space-3) max(var(--gs-space-5), env(safe-area-inset-left, 0px)); }
