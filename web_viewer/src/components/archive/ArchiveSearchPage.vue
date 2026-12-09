@@ -3,22 +3,19 @@
     <div class="search-shell">
       <header class="search-header">
         <h2 id="global-search-heading" class="search-visually-hidden">全站搜索</h2>
-        <form class="search-form" role="search" @submit.prevent="submitImmediate">
-          <Search :size="20" aria-hidden="true" />
-          <input
-            ref="inputRef"
-            type="search"
-            :value="localQuery"
-            placeholder="搜索偶像、组合、卡片、歌曲、剧情、活动、卡池或图鉴…"
-            aria-label="全站搜索关键词"
-            autocomplete="off"
-            @input="onInput($event.target.value)"
-          />
-          <button v-if="localQuery" type="button" class="search-clear" aria-label="清空搜索" @click="clearQuery">
-            <X :size="18" aria-hidden="true" />
-          </button>
-          <button type="submit" class="search-submit">搜索</button>
-        </form>
+        <GsSearchField
+          ref="inputRef"
+          class="search-form"
+          as="form"
+          size="large"
+          :model-value="localQuery"
+          placeholder="搜索偶像、组合、卡片、歌曲、剧情、活动、卡池或图鉴…"
+          aria-label="全站搜索关键词"
+          clear-label="清空搜索"
+          @update:model-value="onInput"
+          @clear="clearQuery"
+          @submit="submitImmediate"
+        />
 
         <nav class="search-tabs" role="tablist" aria-label="按类别筛选搜索结果">
           <button
@@ -151,11 +148,12 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { ArrowUpRight, Box, ChevronRight, Search, X } from '@lucide/vue'
+import { ArrowUpRight, Box, ChevronRight, Search } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
+import GsSearchField from '../gs/GsSearchField.vue'
 import { archiveNavigationIcons } from './archiveNavigationIcons.js'
 import {
   buildExtendedDomainResults,
@@ -394,14 +392,6 @@ onBeforeUnmount(() => {
 .search-shell { box-sizing: border-box; width: 100%; max-width: var(--gs-content-width); margin: 0 auto; padding: var(--gs-space-7) var(--gs-space-8) var(--gs-space-9); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-6); }
 .search-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .search-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-4); min-width: 0; }
-.search-form { box-sizing: border-box; width: 100%; min-width: 0; display: flex; align-items: center; gap: var(--gs-space-3); min-height: var(--gs-control-touch); padding: var(--gs-space-2) var(--gs-space-2) var(--gs-space-2) var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-panel); background: var(--gs-surface); box-shadow: var(--gs-shadow-1); color: var(--gs-ink-3); }
-.search-form:focus-within { border-color: var(--gs-mint); outline: var(--gs-focus-ring) solid color-mix(in srgb, var(--gs-mint) 25%, transparent); outline-offset: 0; }
-.search-form input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--gs-ink); font: inherit; font-size: var(--gs-text-subtitle); }
-.search-form input:focus-visible { outline: none; }
-.search-form input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
-.search-clear { flex: none; display: grid; place-items: center; width: var(--gs-control-normal); height: var(--gs-control-normal); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-3); cursor: pointer; }
-.search-submit { flex: none; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-5); border: 1px solid var(--gs-btn-primary-border); border-radius: var(--gs-radius-control); background: var(--gs-btn-surface-bg); color: var(--gs-btn-primary-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); white-space: nowrap; cursor: pointer; }
-@media (hover: hover) { .search-submit:not(:disabled):hover { background: var(--gs-btn-surface-hover-bg); } }
 .search-tabs { display: flex; flex-wrap: wrap; gap: var(--gs-space-2); min-width: 0; max-width: 100%; padding: var(--gs-space-1) 0; }
 .search-tabs button { flex: none; display: inline-flex; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); white-space: nowrap; cursor: pointer; }
 .search-tabs button small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
@@ -450,11 +440,10 @@ onBeforeUnmount(() => {
   .search-result-row:hover { background: var(--gs-hover); }
   .search-result-row:hover .search-row-arrow { color: var(--gs-ink); }
   .search-quick-row button:hover, .search-tabs button:not([aria-selected="true"]):hover, .search-collection-prompt button:hover, .search-more:hover { border-color: var(--gs-rule); background: var(--gs-hover); color: var(--gs-ink); }
-  .search-clear:hover, .search-group-head button:hover { background: var(--gs-hover); }
+  .search-group-head button:hover { background: var(--gs-hover); }
 }
 @media (max-width: 760px) {
   .search-shell { padding: var(--gs-space-4) var(--gs-space-5) var(--gs-space-8); gap: var(--gs-space-5); }
-  .search-form { min-height: var(--gs-control-touch); }
   .search-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .search-tabs::-webkit-scrollbar { display: none; }
   .search-tabs button { min-height: var(--gs-control-touch); }

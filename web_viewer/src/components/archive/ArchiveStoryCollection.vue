@@ -109,8 +109,8 @@
                   v-for="reference in chapterCast(chapter).idols.slice(0, 6)"
                   :key="reference.idolCode"
                   :idol-code="reference.idolCode"
+                  ring="group"
                   :size="22"
-                  :ring-width="0"
                   :gap="0"
                   decorative
                 />

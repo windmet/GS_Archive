@@ -4,7 +4,7 @@
     <p v-if="errorScope==='catalog'" role="alert">{{ error }}<button @click="load">重试</button></p>
     <section v-if="rows.length" class="collection-directory" aria-label="资料目录">
       <div class="collection-filters">
-        <label v-if="rows.length>=SEARCH_MIN_ROWS" class="collection-search"><span>搜索</span><input type="search" aria-label="搜索藏品" :value="query" :placeholder="placeholder" @input="emit('query',$event.target.value)" /></label>
+        <GsSearchField v-if="rows.length>=SEARCH_MIN_ROWS" class="collection-search" :model-value="query" aria-label="搜索藏品" :placeholder="placeholder" @update:model-value="emit('query', $event)" />
         <template v-if="owned">
           <ArchivePersonPicker v-model="idol" :idols="personIdols" :idol-name="personName" label="偶像" allow-all />
           <GsFilterMenu v-model="unit" label="组合" :options="unitOptions" neutral="" />
@@ -46,6 +46,7 @@ import CollectionDetailPanel from './CollectionDetailPanel.vue'
 import ArchiveFloatingTooltip from './ArchiveFloatingTooltip.vue'
 import ArchivePersonPicker from './ArchivePersonPicker.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
+import GsSearchField from '../gs/GsSearchField.vue'
 import {archiveText,archiveSearchText} from './useArchiveCollectionText.js'
 import {honorTitle} from './useHonorTitle.js'
 import {archiveSearchText as costumeSearchText} from './useArchiveCostumeText.js'

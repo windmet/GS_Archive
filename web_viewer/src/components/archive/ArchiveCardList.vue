@@ -2,12 +2,13 @@
   <section class="screen list-screen" data-archive-scroll-container>
     <ArchiveListHeader v-if="!embedded" :title="title" @back="emit('back')">
       <template #filters>
-        <input
+        <GsSearchField
           ref="searchInput"
-          :value="modelValue"
-          placeholder="搜索卡片标题、偶像或稀有度"
           class="filter-input"
-          @input="emit('update:modelValue', $event.target.value)"
+          :model-value="modelValue"
+          placeholder="搜索卡片标题、偶像或稀有度"
+          aria-label="搜索卡片"
+          @update:model-value="emit('update:modelValue', $event)"
         />
       </template>
     </ArchiveListHeader>
@@ -96,6 +97,7 @@ import ArchiveFilterSheet from './ArchiveFilterSheet.vue'
 import ArchiveListHeader from './ArchiveListHeader.vue'
 import ArchiveIdolSwitcher from './ArchiveIdolSwitcher.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
+import GsSearchField from '../gs/GsSearchField.vue'
 import {archiveText} from './useArchiveCardTitle.js'
 import { getCardIconUrl } from '../../utils/CardAssetResolver.js'
 import { attributeLabel } from '../../presentation/AttributeLabel.js'

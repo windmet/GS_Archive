@@ -2,25 +2,14 @@
   <section class="story-discovery" aria-label="查找剧情">
     <div class="discovery-toolbar">
       <div class="discovery-primary-row">
-        <label class="search-input">
-          <Search :size="16" class="search-icon" aria-hidden="true" />
-          <input
-            :value="query"
-            type="search"
-            aria-label="搜索剧情标题、简介或偶像"
-            placeholder="搜索剧情标题、简介或偶像…"
-            @input="emit('update:query', $event.target.value)"
-          />
-          <button
-            v-if="query"
-            type="button"
-            class="search-clear"
-            aria-label="清空搜索词"
-            @click="emit('update:query', '')"
-          >
-            <X :size="14" aria-hidden="true" />
-          </button>
-        </label>
+        <GsSearchField
+          class="search-input"
+          :model-value="query"
+          aria-label="搜索剧情标题、简介或偶像"
+          placeholder="搜索剧情标题、简介或偶像…"
+          clear-label="清空搜索词"
+          @update:model-value="emit('update:query', $event)"
+        />
 
         <button
           v-if="compact"
@@ -153,7 +142,7 @@
           <span class="row-description" :class="{ 'is-synopsis-pending': Boolean(entry.preplaySynopsis?.text) && storyText.synopsisPending() }" :title="description(entry)">{{ description(entry) }}</span>
         </span>
         <span class="row-cast" :aria-label="castNames(entry)">
-          <ArchiveIdolAvatar v-for="code in cast(entry).slice(0,4)" :key="code" :idol-code="code" :size="26" :ring-width="0" :gap="0" :alt="idolName(code)" :title="idolName(code)" />
+          <ArchiveIdolAvatar v-for="code in cast(entry).slice(0,4)" :key="code" :idol-code="code" ring="group" :size="26" :gap="0" :alt="idolName(code)" :title="idolName(code)" />
           <small v-if="cast(entry).length>4">+{{ cast(entry).length-4 }}</small>
         </span>
         <span class="read-action" :class="{ missing: !entry.exists }">{{ entry.exists ? '' : '未收录' }}<ArrowRight v-if="entry.exists" :size="15" aria-hidden="true" /></span>
@@ -192,7 +181,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowRight, BookOpen, Cake, List, Phone, Search, SlidersHorizontal, Sparkles, Table2, X } from '@lucide/vue'
+import { ArrowRight, BookOpen, Cake, List, Phone, SlidersHorizontal, Sparkles, Table2 } from '@lucide/vue'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
@@ -205,6 +194,7 @@ import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import GsActiveToken from '../gs/GsActiveToken.vue'
 import GsCastFilter from '../gs/GsCastFilter.vue'
+import GsSearchField from '../gs/GsSearchField.vue'
 import GsSegmented from '../gs/GsSegmented.vue'
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
 
@@ -393,47 +383,8 @@ function titleParts(title) {
   gap: var(--gs-space-3);
 }
 .search-input {
-  display: flex;
-  align-items: center;
-  gap: var(--gs-space-2);
   flex: 1 1 240px;
-  box-sizing: border-box;
   min-width: 0;
-  min-height: var(--gs-control-normal);
-  padding: 0 var(--gs-space-3);
-  border: 1px solid var(--gs-line);
-  border-radius: var(--gs-radius-field);
-  background: var(--gs-surface);
-  color: var(--gs-ink-3);
-}
-.search-icon {
-  flex: none;
-}
-.search-input input {
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-  min-height: calc(var(--gs-control-normal) - 2px);
-  border: 0;
-  background: transparent;
-  color: var(--gs-ink);
-  font: inherit;
-  font-size: var(--gs-text-ui);
-  font-weight: var(--gs-weight-regular);
-  outline: none;
-}
-.search-clear {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--gs-radius-control);
-  background: transparent;
-  color: var(--gs-ink-3);
-  cursor: pointer;
 }
 .toolbar-display {
   display: flex;
@@ -721,10 +672,10 @@ function titleParts(title) {
 }
 .row-cast > .idol-avatar-shell {
   border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--gs-paper);
+  box-shadow: 0 0 0 1.5px var(--gs-paper);
 }
 .row-cast > .idol-avatar-shell + .idol-avatar-shell {
-  margin-left: -5px;
+  margin-left: -6px;
 }
 .row-cast small {
   font-size: var(--gs-text-caption);
@@ -834,7 +785,7 @@ td button {
   line-height: 1.4;
 }
 
-.story-discovery :is(button, input):focus-visible {
+.story-discovery button:focus-visible {
   outline: var(--gs-focus-ring) solid var(--gs-mint);
   outline-offset: var(--gs-focus-offset);
 }
@@ -846,7 +797,6 @@ td button {
   .result-row:hover:not(:disabled) .read-action {
     color: var(--gs-ink);
   }
-  .search-clear:hover,
   .clear-all-link:hover,
   .sheet-reset-btn:not(:disabled):hover {
     background: var(--gs-hover);
@@ -911,12 +861,6 @@ td button {
   }
   .search-input {
     flex: 1 1 auto;
-    min-height: var(--gs-control-touch);
-    padding: 0 var(--gs-space-3);
-  }
-  .search-input input {
-    min-height: calc(var(--gs-control-touch) - 2px);
-    font-size: var(--gs-text-subtitle);
   }
   .mobile-meta-row .result-count {
     margin-left: 0;

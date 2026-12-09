@@ -14,12 +14,23 @@
 
       <section ref="searchPanel" class="overview-search" @keydown.esc.prevent="collapseSearch" aria-labelledby="portal-search-title">
         <h2 id="portal-search-title" class="overview-visually-hidden">搜索全站档案</h2>
-        <form class="overview-search-form" role="search" @submit.prevent="submitPortalSearch">
-          <Search :size="21" aria-hidden="true" />
-          <input id="portal-global-search" ref="searchInput" type="search" :value="query" aria-label="搜索偶像、卡片、歌曲、故事、活动或图鉴" placeholder="搜索全站档案…" autocomplete="off" aria-controls="portal-search-results" :aria-expanded="searchOpen" data-archive-focus-id="portal-search" @focus="searchOpen = true; setSearchCollapsed(false)" @input="searchOpen = true; setSearchCollapsed(false); emit('search', $event.target.value)" />
-          <button v-if="query" class="overview-icon-button" type="button" aria-label="清空搜索" @click="emit('search', ''); setSearchCollapsed(false); searchOpen = false"><X :size="18" aria-hidden="true" /></button>
-          <button class="overview-search-submit" type="submit">搜索</button>
-        </form>
+        <GsSearchField
+          ref="searchInput"
+          class="overview-search-form"
+          as="form"
+          input-id="portal-global-search"
+          focus-id="portal-search"
+          :model-value="query"
+          aria-label="搜索偶像、卡片、歌曲、故事、活动或图鉴"
+          placeholder="搜索全站档案…"
+          clear-label="清空搜索"
+          aria-controls="portal-search-results"
+          :aria-expanded="searchOpen"
+          @focus="searchOpen = true; setSearchCollapsed(false)"
+          @update:model-value="onPortalSearchInput"
+          @clear="onPortalSearchClear"
+          @submit="submitPortalSearch"
+        />
 
         <div v-if="searchOpen" id="portal-search-results" class="overview-search-results gs-enter-popover" role="region" aria-label="搜索结果" :aria-busy="Boolean(globalSearch.loading)">
           <div class="overview-search-head">
@@ -79,7 +90,7 @@
         <header class="overview-section-heading"><h2 id="portal-units-title">找到你的组合 <small>{{ desktopOverview.units?.length || unitPlaceholderCount || '' }} 个组合</small></h2><button type="button" @click="emit('navigate', 'idols')">偶像目录<ChevronRight :size="16" /></button></header>
         <div class="overview-unit-matrix"><article v-for="(unit, index) in desktopOverview.units || []" ref="unitTiles" :key="unit.id" :data-near-key="unit.id" class="overview-unit-tile" :style="{'--unit-color':unit.color}">
           <button type="button" class="overview-unit-logo" :aria-label="`打开组合 ${unit.title}`" :data-archive-focus-id="`portal-unit:${unit.id}`" @click="emit('open-result', unit)"><span class="overview-unit-title" aria-hidden="true">{{ unit.title }}</span><img v-if="unitNear(unit.id, index) && !failedUnitLogos.has(unit.id)" :src="getUnitLogoUrl(unit.id)" :alt="unit.title" :fetchpriority="index < 4 ? 'high' : undefined" decoding="async" @error="failedUnitLogos.add(unit.id)" /></button>
-          <div class="overview-unit-members" :aria-label="`${unit.title}成员`"><button v-for="idol in unit.members" :key="idol.id" type="button" :aria-label="`查看${idol.name}的档案`" @click="chooseScope(idol.id)"><ArchiveIdolAvatar :idol-code="unitNear(unit.id, index) ? idol.id : ''" :size="28" :ring-width="0" fallback-text="" decorative /></button></div>
+          <div class="overview-unit-members" :aria-label="`${unit.title}成员`"><button v-for="idol in unit.members" :key="idol.id" type="button" :aria-label="`查看${idol.name}的档案`" @click="chooseScope(idol.id)"><ArchiveIdolAvatar :idol-code="unitNear(unit.id, index) ? idol.id : ''" ring="group" :size="28" :gap="0" fallback-text="" decorative /></button></div>
         </article><article v-for="n in unitPlaceholderCount" :key="`unit-placeholder-${n}`" class="overview-unit-tile is-placeholder" aria-hidden="true"></article></div>
       </section>
       <section class="overview-panel overview-featured" :class="{'is-all-view': !preferredReference?.actionable}" :style="preferredReference?.actionable ? heroStyle : undefined" :aria-labelledby="preferredReference?.actionable ? 'portal-workbench-title' : 'portal-card-preview-title'">
@@ -151,7 +162,7 @@
         <section class="overview-panel overview-stories" aria-labelledby="portal-story-preview-title">
           <header class="overview-section-heading" :class="{'overview-chip-heading':preferredReference?.actionable}"><h2 id="portal-story-preview-title">{{ preferredReference?.actionable ? '出场故事' : '故事档案' }} <small>{{ preferredReference?.actionable ? collectionCount('stories') : `${readableMainCollections.length} 章` }}</small></h2><div v-if="preferredReference?.actionable" ref="storyChipsRef" class="overview-heading-chips overview-story-tabs" :class="{'has-overflow': storyChipsOverflow}" @scroll="updateStoryChipsOverflow" role="group" aria-label="故事分类"><button v-for="tab in storyTabs" :key="tab.id" type="button" :aria-pressed="storyTab === tab.id" @click="storyTab = tab.id">{{ tab.label }} <small v-if="tab.id !== 'all'">{{ tab.count }}</small></button></div><button type="button" data-archive-focus-id="portal-stories-all" @click="openDirectory('stories')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></header>
           <div v-if="!preferredReference?.actionable" class="overview-story-hub">          <div class="overview-main-index"><article v-for="chapter in readableMainCollections" :key="chapter.id"><button type="button" @click="emit('open-result', chapter)"><DomainMediaPreview v-if="chapter.image" :binding="chapter.image" :name="chapter.title" deferred /><span><strong>{{ chapterLabel(chapter.title) }}</strong><small>{{ chapter.chapterCount }} 节 · {{ chapter.episodeCount }} 话</small><ChevronRight :size="16" /></span></button></article></div><div class="overview-story-gateways"><button v-for="gateway in gateways" :key="gateway.id" type="button" @click="emit('open-result',{target:{view:'story_gateway',gateway:gateway.id}})"><component :is="gateway.icon" :size="18" /><span><strong>{{ gateway.label }}</strong><small v-if="gatewayCount(gateway) !== null" :title="storyGatewayNote(gateway, desktopOverview.gatewayCounts) || undefined">{{ formatCount(gatewayCount(gateway)) }} {{ gateway.unit || '篇' }}</small></span><ArrowUpRight :size="14" /></button></div></div>
-          <div v-else-if="stories.length" class="overview-story-list"><article v-for="{ story, visual } in storyRows" :key="story.id" class="overview-story"><span class="overview-story-visual"><span v-if="visual.kind === 'cover'" class="overview-story-image"><img :src="visual.src" alt="" width="64" height="36" loading="lazy" decoding="async" /></span><span v-else-if="visual.kind === 'unit'" class="overview-story-unit-logo"><img :src="visual.src" alt="" loading="lazy" decoding="async" /></span><ArchiveIdolAvatar v-else-if="visual.kind === 'idol'" :idol-code="visual.idol.id" :accent-color="visual.idol.color || ''" ring="identity" :size="38" decorative /><span v-else class="overview-story-badge" aria-hidden="true"><component :is="storyVisualIcon(visual.icon)" :size="18" /></span></span><button type="button" :disabled="!story.target" :data-archive-focus-id="`portal-story:${story.id}`" @click="emit('open-result', story)"><span class="overview-story-copy"><small v-if="story.subtitle">{{ overviewStorySubtitle(story) }}</small><strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ storyTitle.title(story.id, story.title, story.domain) }}</strong></span><span v-if="story.cast?.length" class="overview-story-cast" role="img" :aria-label="`登场偶像：${story.cast.map(idol => idol.name).join('、')}`"><ArchiveIdolAvatar v-for="idol in story.cast.slice(0, 3)" :key="idol.id" :idol-code="idol.id" :accent-color="idol.accentColor" :size="24" :ring-width="1" :gap="1" decorative /><small v-if="story.cast.length > 3">+{{ story.cast.length - 3 }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
+          <div v-else-if="stories.length" class="overview-story-list"><article v-for="{ story, visual } in storyRows" :key="story.id" class="overview-story"><span class="overview-story-visual"><span v-if="visual.kind === 'cover'" class="overview-story-image"><img :src="visual.src" alt="" width="64" height="36" loading="lazy" decoding="async" /></span><span v-else-if="visual.kind === 'unit'" class="overview-story-unit-logo"><img :src="visual.src" alt="" loading="lazy" decoding="async" /></span><ArchiveIdolAvatar v-else-if="visual.kind === 'idol'" :idol-code="visual.idol.id" :accent-color="visual.idol.color || ''" ring="identity" :size="38" decorative /><span v-else class="overview-story-badge" aria-hidden="true"><component :is="storyVisualIcon(visual.icon)" :size="18" /></span></span><button type="button" :disabled="!story.target" :data-archive-focus-id="`portal-story:${story.id}`" @click="emit('open-result', story)"><span class="overview-story-copy"><small v-if="story.subtitle">{{ overviewStorySubtitle(story) }}</small><strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ storyTitle.title(story.id, story.title, story.domain) }}</strong></span><span v-if="story.cast?.length" class="overview-story-cast" role="img" :aria-label="`登场偶像：${story.cast.map(idol => idol.name).join('、')}`"><ArchiveIdolAvatar v-for="idol in story.cast.slice(0, 3)" :key="idol.id" :idol-code="idol.id" ring="group" :size="24" :gap="0" decorative /><small v-if="story.cast.length > 3">+{{ story.cast.length - 3 }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
           <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取故事预览…' : '暂无可展示的故事预览，可前往目录查阅。' }}</p>
           <ArchiveContinuation v-if="preferredReference?.actionable" :remaining="storyTotal - stories.length" unit="篇" @click="openDirectory('stories')" />
         </section>
@@ -221,6 +232,7 @@ import ArchiveIdolPickerPanel from './terminal/ArchiveIdolPickerPanel.vue'
 import { archiveNavigationIcons } from './archiveNavigationIcons.js'
 import { ARCHIVE_NAVIGATION_GROUPS as destinations } from '../../core/archiveNavigationGroups.js'
 import { ARCHIVE_BRAND, sectionLabel } from '../../core/archiveSections.js'
+import GsSearchField from '../gs/GsSearchField.vue'
 import GsSegmented from '../gs/GsSegmented.vue'
 import PortalCardBento from './PortalCardBento.vue'
 import { useNearViewportKeys } from './useNearViewport.js'
@@ -286,6 +298,16 @@ const searchOpen = ref(Boolean(props.globalSearch?.query?.trim()) && !isSearchCo
 function collapseSearch() {
   searchOpen.value = false
   setSearchCollapsed(true)
+}
+function onPortalSearchInput(next) {
+  searchOpen.value = true
+  setSearchCollapsed(false)
+  emit('search', next)
+}
+function onPortalSearchClear() {
+  emit('search', '')
+  setSearchCollapsed(false)
+  searchOpen.value = false
 }
 function openFullSearch(domain = 'all') {
   searchOpen.value = false
@@ -503,7 +525,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 
 /* Toolbar: 资料馆 / scope · search · tools. */
 /* The same 61px row as every page's title row (and the sidebar's brand row): pinned, full width, one hairline under it. */
-.overview-toolbar { position:sticky;top:0;z-index:8;display:grid;grid-template-columns:auto minmax(180px,1fr) auto;align-items:center;gap:var(--gs-space-4);height:61px;padding:0 var(--gs-space-6) 0 var(--gs-gutter);border-bottom:1px solid var(--gs-line);background:var(--gs-paper); }
+.overview-toolbar { position:sticky;top:0;z-index:8;display:grid;grid-template-columns:auto minmax(180px,1fr) auto;align-items:center;gap:var(--gs-space-6);height:61px;padding:0 var(--gs-space-6) 0 var(--gs-gutter);border-bottom:1px solid var(--gs-line);background:var(--gs-paper); }
 .overview-brand { display:flex;align-items:center;gap:var(--gs-space-3);min-width:0; }
 .overview-brand h1 { margin:0;font-size:var(--gs-text-section);font-weight:var(--gs-weight-bold);line-height:1.3;white-space:nowrap; }
 .overview-brand h1:focus { outline:none; }
@@ -513,17 +535,8 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-toolbar-actions { display:flex;align-items:center;justify-content:flex-end;gap:var(--gs-space-1); }
 .overview-toolbar-actions :deep(.archive-language-switch) { border:0;padding:0;background:transparent; }
 
-.overview-search { position:relative;justify-self:end;width:100%;max-width:420px;min-width:0; }
-.overview-search-form { display:flex;align-items:center;gap:var(--gs-space-3);min-width:0;min-height:var(--gs-control-touch);padding:2px 2px 2px var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-field);background:var(--gs-surface);color:var(--gs-ink-3); }
-.overview-search-form:focus-within { border-color:var(--gs-mint); }
-.overview-search-form > svg { flex:none;width:17px; }
-.overview-search-form input { flex:1;min-width:0;height:38px;padding:0;border:0;background:transparent;color:var(--gs-ink);font-size:var(--gs-text-ui); }
-.overview-search-form input:focus-visible { outline:none; }
-.overview-search-form input::placeholder { color:var(--gs-ink-3); }
-.overview-search-form input::-webkit-search-cancel-button { display:none; }
-.overview-search-form .overview-icon-button { width:32px;height:38px; }
-.overview-search-submit { min-height:38px;padding:0 var(--gs-space-4);border:1px solid var(--gs-btn-primary-border);border-radius:6px;background:var(--gs-btn-surface-bg);color:var(--gs-btn-primary-ink);font-size:var(--gs-text-ui);font-weight:var(--gs-weight-semibold);cursor:pointer; }
-.overview-search-results { position:absolute;z-index:12;top:52px;right:0;width:min(620px,calc(100vw - 96px));max-height:min(560px,calc(100dvh - 160px));overflow:auto;overscroll-behavior:contain;padding:var(--gs-space-3) var(--gs-space-5);border-radius:var(--gs-radius-panel);background:var(--gs-surface);box-shadow:var(--gs-shadow-float); }
+.overview-search { position:relative;justify-self:end;width:100%;max-width:288px;min-width:0; }
+.overview-search-results { position:absolute;z-index:12;top:44px;right:0;width:min(620px,calc(100vw - 96px));max-height:min(560px,calc(100dvh - 160px));overflow:auto;overscroll-behavior:contain;padding:var(--gs-space-3) var(--gs-space-5);border-radius:var(--gs-radius-panel);background:var(--gs-surface);box-shadow:var(--gs-shadow-float); }
 .overview-search-head { display:flex;align-items:flex-start;justify-content:space-between;gap:var(--gs-space-3);margin-bottom:var(--gs-space-2); }
 .overview-search-head-label { align-self:center;color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold); }
 .overview-search-collapse { display:inline-flex;flex:none;align-items:center;gap:var(--gs-space-1);min-height:var(--gs-control-compact);padding:0 var(--gs-space-3);border:0;border-radius:var(--gs-radius-control);background:transparent;color:var(--gs-ink-3);white-space:nowrap; }
@@ -660,6 +673,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 @container unit-tile (max-width:150px) {
   .overview-unit-members { --idol-avatar-override-size:24px; }
   .overview-unit-members:has(> :nth-child(4)) { gap:0;--idol-avatar-override-size:22px; }
+  .overview-unit-members:has(> :nth-child(4)) :deep(.idol-avatar-shell) { box-shadow:0 0 0 1.5px var(--gs-paper); }
   .overview-unit-members:has(> :nth-child(4)) button + button { margin-left:-6px; }
 }
 
@@ -724,7 +738,8 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-story-copy { flex:1; }
 .overview-story > button > svg, .overview-event > button > svg { flex:none;color:var(--gs-ink-3); }
 .overview-story > button > .overview-story-cast { display:flex;flex:none;align-items:center;gap:0; }
-.overview-story-cast :deep(.idol-avatar-shell + .idol-avatar-shell) { margin-left:-5px; }
+.overview-story-cast :deep(.idol-avatar-shell) { box-shadow:0 0 0 1.5px var(--gs-paper); }
+.overview-story-cast :deep(.idol-avatar-shell + .idol-avatar-shell) { margin-left:-6px; }
 .overview-story .overview-story-cast > small { margin-left:var(--gs-space-2);color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-variant-numeric:tabular-nums; }
 .overview-event-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--gs-space-6); }
 .overview-event { display:flex;align-items:center;gap:var(--gs-space-4);min-width:0;padding:var(--gs-space-4) 0;border-bottom:1px solid var(--gs-line); }
@@ -795,7 +810,6 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-birthdays button:hover strong { color:var(--gs-ink); }
   .overview-icon-button:hover { background:var(--gs-mint-wash); }
   .overview-preferred-actions button:hover { background:var(--gs-hover);color:var(--gs-ink); }
-  .overview-search-submit:hover { background:var(--gs-btn-surface-hover-bg);border-color:var(--gs-ink-3); }
   .overview-section-heading button:hover, .overview-personal-meta button:hover, .overview-search-results li > button:hover,
   .overview-story-gateways button:hover strong, .overview-main-index button:hover strong { color:var(--gs-ink); }
   .overview-song-detail:hover strong, .overview-story > button:hover strong, .overview-event > button:hover strong { color:var(--gs-ink); }
@@ -870,13 +884,12 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   /* One column at every phone width: the page container's two-column hero (641–980px) would otherwise
      put the hero beside its shortcuts on a large phone, with a hole under the shortcuts. */
   .overview-personal { display:flex;align-items:stretch; }
-  .overview-search-form input { font-size:var(--gs-text-subtitle); } /* touch input: 16px or iOS zooms on focus */
   .overview-toolbar { position:static;grid-template-columns:auto minmax(0,1fr) auto;row-gap:var(--gs-space-2);height:auto;padding:var(--gs-space-4) var(--gs-space-5) 0;border-bottom:0; }
   .overview-brand { display:contents; }
   .overview-toolbar-actions { grid-column:3;grid-row:1; }
   .overview-lens { grid-column:1 / -1;grid-row:2;justify-self:stretch;width:100%; }
   .overview-toolbar > .overview-search { grid-column:1 / -1;grid-row:3;max-width:none; }
-  .overview-search-results { width:100%; }
+  .overview-search-results { width:100%;top:calc(var(--gs-control-touch) + var(--gs-space-2)); }
   /* Counts are links: two rows of two, each a full touch target, numbers aligned in a column. */
   .overview-footprint { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--gs-space-5);font-size:var(--gs-text-meta); }
   .overview-footprint button { display:flex;align-items:baseline;min-width:0;min-height:var(--gs-control-touch);text-align:left;white-space:nowrap; }
@@ -890,6 +903,4 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   @container portal (max-width:420px) { .overview-hub-links { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 }
 @media (prefers-reduced-motion:reduce) { .portal-overview :where(button, a) { transform:none !important; } }
-/* iOS zooms the page when a focused input is under 16px; iPad is wider than the phone tier, so this follows the pointer. */
-@media (pointer: coarse) { .overview-search-form input { font-size:var(--gs-text-subtitle); } }
 </style>

@@ -4,17 +4,15 @@
       <div class="drawer-grab" aria-hidden="true"><span></span></div>
 
       <div class="drawer-head">
-        <form class="drawer-search" role="search" @submit.prevent="submitSearch">
-          <Search :size="17" aria-hidden="true" />
-          <input
-            v-model="drawerQuery"
-            type="search"
-            placeholder="搜索偶像、卡片、歌曲、剧情、活动…"
-            aria-label="全站搜索"
-            autocomplete="off"
-          />
-          <button v-if="drawerQuery.trim()" type="submit" class="drawer-search-go">搜索</button>
-        </form>
+        <GsSearchField
+          v-model="drawerQuery"
+          class="drawer-search"
+          as="form"
+          size="large"
+          placeholder="搜索偶像、卡片、歌曲、剧情、活动…"
+          aria-label="全站搜索"
+          @submit="submitSearch"
+        />
         <div v-if="$slots.identity" class="drawer-identity">
           <slot name="identity" />
         </div>
@@ -98,7 +96,8 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { ArrowUpRight, Search } from '@lucide/vue'
+import { ArrowUpRight } from '@lucide/vue'
+import GsSearchField from '../gs/GsSearchField.vue'
 import { ARCHIVE_SECTIONS, sectionLabel } from '../../core/archiveSections.js'
 import { archiveNavigationIcons } from './archiveNavigationIcons.js'
 import { useSheetDrag } from '../../composables/useSheetDrag.js'
@@ -187,11 +186,7 @@ onMounted(() => {
 .drawer-grab { display: grid; flex: none; place-items: center; height: 24px; touch-action: none; cursor: grab; }
 .drawer-grab span { width: 36px; height: 4px; border-radius: var(--gs-radius-pill); background: var(--gs-rule); }
 .drawer-head { display: grid; flex: none; gap: var(--gs-space-3); padding: var(--gs-space-1) max(var(--gs-space-5), env(safe-area-inset-right, 0px)) var(--gs-space-4) max(var(--gs-space-5), env(safe-area-inset-left, 0px)); }
-.drawer-search { display: flex; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-touch); padding: 0 var(--gs-space-2) 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-field); background: var(--gs-surface); box-shadow: var(--gs-shadow-1); color: var(--gs-ink-3); }
-.drawer-search:focus-within { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-.drawer-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); }
-.drawer-search input:focus-visible { outline: none; }
-.drawer-search-go { min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-btn-surface-bg); box-shadow: inset 0 0 0 1px var(--gs-btn-primary-border); color: var(--gs-btn-primary-ink); font: inherit; font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); cursor: pointer; }
+.drawer-search { background: var(--gs-surface); box-shadow: var(--gs-shadow-1); }
 .drawer-identity { border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-shadow-1); }
 
 .drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: var(--gs-space-5); padding: 0 max(var(--gs-space-5), env(safe-area-inset-right, 0px)) var(--gs-space-3) max(var(--gs-space-5), env(safe-area-inset-left, 0px)); }

@@ -18,8 +18,8 @@ const props = defineProps({
   variant: { type: String, default: 'archive', validator: value => ['archive', 'mobile'].includes(value) },
   size: { type: Number, default: 52 },
   accentColor: { type: String, default: '' },
-  // Unified ring constitution:
-  // - 'group': quiet paper-gap + faint navy ring (unselected/list/crowds, or when no idol color exists)
+  // Unified 2-ring constitution:
+  // - 'group': shallow blue-gray ring (1.5px --gs-rule border on --gs-paper-2; crowds/stacks & unselected pickers)
   // - 'identity': white gap + idol accent color border (single showcase / owner / 担当)
   // - 'selected': white gap + bold 2.5px idol accent ring (current / selected interactive state)
   ring: { type: String, default: '', validator: value => ['', 'group', 'identity', 'selected'].includes(value) },
@@ -48,6 +48,7 @@ const ringClass = computed(() => ({
   'is-plain': resolvedRing.value === 'group',
   'is-identity': resolvedRing.value === 'identity',
   'is-selected': resolvedRing.value === 'selected',
+  'is-compact-ring': props.gap === 0,
 }))
 const avatarStyle = computed(() => ({
   '--idol-avatar-base-size': `${props.size}px`,
@@ -62,15 +63,15 @@ function onImageError() { imageFailed.value = true; emit('error') }
 <style scoped>
 .idol-avatar-shell { --idol-avatar-size: var(--idol-avatar-override-size, var(--idol-avatar-base-size)); display: inline-block; flex: 0 0 var(--idol-avatar-size); width: var(--idol-avatar-size); height: var(--idol-avatar-size); box-sizing: border-box; padding: var(--idol-avatar-gap); border: var(--idol-avatar-ring) solid var(--idol-avatar-color); border-radius: 50%; background: var(--gs-surface); vertical-align: middle; transition: box-shadow var(--gs-motion-feedback) var(--gs-ease-out), border-color var(--gs-motion-feedback) var(--gs-ease-out); }
 .idol-avatar-clip { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; }
-/* Unified 3-ring constitution (all strictly border-box within --idol-avatar-size so toggling
-   or emphasizing an avatar never bleeds outward or crowds neighboring avatars/text):
-   - is-bare: tiny inline avatars with ringWidth=0 (soft inset group edge).
-   - is-plain (group): quiet inset paper-gap + faint navy ring.
-   - is-identity: white gap + idol colour border (rules above).
-   - is-selected: white gap + bold 2.5px idol accent border inside the exact same outer box,
-     plus a subtle 1px halo so emphasis is unmistakable without shifting layout or spacing. */
-.idol-avatar-shell.is-bare { padding: 0; border: 0; background: var(--gs-paper-2); box-shadow: var(--gs-ring-group); }
-.idol-avatar-shell.is-plain { padding: 1.5px; border: 1.5px solid var(--gs-rule); background: var(--gs-paper-2); box-shadow: none; }
+/* Unified 2-ring constitution (strictly border-box within --idol-avatar-size so outer stacking
+   cutouts drawn via box-shadow sit outside the 1.5px border and never overwrite it):
+   - is-bare / is-plain (group): shallow blue-gray 1.5px border on --gs-paper-2 (no box-shadow override).
+   - is-compact-ring: 0px inner padding when gap=0 for crisp 20–28px stacked faces.
+   - is-identity: white gap + idol colour border.
+   - is-selected: white gap + bold 2.5px idol accent border + subtle 1px halo. */
+.idol-avatar-shell.is-bare { padding: 0; border: 1.5px solid var(--gs-rule); background: var(--gs-paper-2); }
+.idol-avatar-shell.is-plain { padding: 1.5px; border: 1.5px solid var(--gs-rule); background: var(--gs-paper-2); }
+.idol-avatar-shell.is-plain.is-compact-ring { padding: 0; }
 .idol-avatar-shell.is-selected { padding: 2px; border: 2.5px solid var(--idol-avatar-color); background: var(--gs-surface); box-shadow: 0 0 0 1px color-mix(in oklab, var(--idol-avatar-color) 18%, transparent); }
 .idol-avatar-clip img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(var(--idol-avatar-scale)); }
 .idol-avatar-fallback { display: grid; place-items: center; width: 100%; height: 100%; color: var(--gs-ink-2); font-size: max(12px, calc(var(--idol-avatar-size) * .35)); font-weight: 700; }

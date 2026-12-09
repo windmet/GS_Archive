@@ -40,9 +40,8 @@
             v-for="member in entry.members.slice(0, 5)"
             :key="member.idol_code"
             :idol-code="member.idol_code"
-            :accent-color="member.color"
+            ring="group"
             :size="40"
-            :ring-width="2"
             :gap="0"
             decorative
           />
@@ -76,7 +75,7 @@ const emit = defineEmits(['select'])
 .unit-copy small { color:var(--gs-ink-3);font-size:var(--gs-text-meta,12px);font-weight:var(--gs-weight-medium,500);line-height:1.5;display:flex;flex-wrap:wrap;column-gap:var(--gs-space-1,2px);min-width:0; }
 .unit-copy small > span { white-space:nowrap; }
 .member-stack { display:flex;padding-left:8px;flex:none; }
-.member-stack > .idol-avatar-shell { margin-left:-12px;box-shadow:0 0 0 2px var(--gs-surface); }
+.member-stack > .idol-avatar-shell { margin-left:-12px;box-shadow:0 0 0 1.5px var(--gs-surface); }
 .member-stack > .idol-avatar-shell:first-child { margin-left:0; }
 .unit-entry > svg { color:var(--gs-ink-3);flex:none; }
 @media(hover:hover) and (pointer:fine){

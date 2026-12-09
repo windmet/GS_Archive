@@ -82,7 +82,7 @@
             </template>
             <h4 v-else :lang="chatText(bundle.title).lang" :class="{ 'is-pending': chatText(bundle.title).pending }"><template v-for="(part, index) in projectCommunicationInlineContent(chatText(bundle.title).text /* projectCommunicationInlineContent(bundle.title) */)" :key="`${part.type}:${index}`"><span v-if="part.type === 'text'">{{ part.text }}</span><img v-else class="inline-emoji" :src="getEmojiUrl(part.id)" :alt="part.alt" /></template></h4>
             <small v-if="formatDate(bundle.releaseAt)" class="conversation-date">{{ formatDate(bundle.releaseAt) }}</small>
-            <p v-if="bundle.guests?.length" class="call-guests"><span class="call-guest-faces" aria-hidden="true"><ArchiveIdolAvatar v-for="code in bundle.guests" :key="code" :idol-code="code" :size="22" :ring-width="0" :gap="0" decorative /></span>{{ guestNames(bundle) }} 也在通话中</p>
+            <p v-if="bundle.guests?.length" class="call-guests"><span class="call-guest-faces" aria-hidden="true"><ArchiveIdolAvatar v-for="code in bundle.guests" :key="code" :idol-code="code" ring="group" :size="22" :gap="0" decorative /></span>{{ guestNames(bundle) }} 也在通话中</p>
             <div v-if="showUnlockConditions && consolidatedUnlocks(bundle).length" class="unlock-list">
               <template v-for="unlock in consolidatedUnlocks(bundle)" :key="unlock.id">
                 <button v-if="isRelatedUnlock(unlock)" class="related" type="button" :title="unlockTitle(unlock)" @click="openUnlock(unlock)">
