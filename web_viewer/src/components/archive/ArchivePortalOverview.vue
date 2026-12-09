@@ -104,8 +104,10 @@
             :producer-display-name="producerDisplayName"
             :stat-tiles="statTiles"
             :card-fan="idolCardFan"
+            :story-snippets="portalStorySnippets"
             @open-directory="openDirectory($event)"
             @open-preferred="emit('open-preferred', $event)"
+            @open-result="emit('open-result', $event)"
             @save-preferred="emit('save-preferred', $event)"
             @edit-personal="emit('edit-personal')"
           />
@@ -114,6 +116,7 @@
           <PortalAlmanacHero
             :almanac-month="almanacMonth"
             :almanac="desktopOverview.almanac"
+            :almanac-gashas="desktopOverview.almanacGashas"
             :month-number="almanacMonthNumber"
             :idols="idols"
             :idol-name="idolName"
@@ -126,8 +129,10 @@
             mode="global"
             :card-fan="globalCardFan"
             :global-summary="globalSummary"
+            :story-snippets="portalStorySnippets"
             :shuffling="cardShuffling"
             @open-directory="openDirectory($event)"
+            @open-result="emit('open-result', $event)"
             @navigate="emit('navigate', $event)"
             @shuffle-cards="shuffleCards"
           />
@@ -414,10 +419,14 @@ const globalCardFan = computed(() => {
 })
 
 const STORY_PART_DEFS = [['birthday', '生日'], ['unit_story', '前传'], ['idol_story', '个人'], ['work', '工作'], ['extra', '额外'], ['event', '活动']]
+const GLOBAL_STORY_SPINE = [['main', '主线', '主线剧情'], ['event', '活动', '活动剧情'], ['personal', '个人', '个人与生日'], ['other', '其他', '前传与额外']]
 const globalSummary = computed(() => {
   const fp = id => footprints.value.find(row => row.id === id)?.value ?? null
   const gw = props.desktopOverview.gatewayCountsByAction || {}
-  const storyParts = STORY_PART_DEFS.map(([key, label]) => ({ key, label, count: Number.isInteger(gw[key]) ? gw[key] : 0 })).filter(row => row.count > 0)
+  const sc = props.desktopOverview.storyCounts
+  const storyParts = sc
+    ? GLOBAL_STORY_SPINE.map(([id, label, fullLabel]) => ({ id, label, fullLabel, count: Number.isInteger(sc[id]) ? sc[id] : 0 })).filter(row => row.count > 0)
+    : STORY_PART_DEFS.map(([key, label]) => ({ id: key, label, fullLabel: label, count: Number.isInteger(gw[key]) ? gw[key] : 0 })).filter(row => row.count > 0)
   const mainCount = readableMainCollections.value.length
   const storySubline = [mainCount ? `主线 ${mainCount} 章` : '', Number.isInteger(gw.event) ? `活动 ${gw.event}` : '', Number.isInteger(gw.unit_story) ? `前传 ${gw.unit_story}` : ''].filter(Boolean).join(' · ')
   const storyMetaLine = [Number.isInteger(gw.birthday) ? `生日 ${gw.birthday}` : '', Number.isInteger(gw.idol_story) ? `个人 ${gw.idol_story}` : '', Number.isInteger(gw.work) ? `工作 ${gw.work}` : ''].filter(Boolean).join(' · ')
@@ -443,6 +452,17 @@ const globalSummary = computed(() => {
     ],
   }
 })
+const portalStorySnippets = computed(() => (collections.value.stories || []).map(story => ({
+  id: story.id,
+  group: storyGroup(story),
+  title: storyTitle.title(story.id, story.title, story.domain),
+  titlePending: storyTitle.pending(),
+  subtitle: overviewStorySubtitle(story),
+  excerpt: story.summary ? storyTitle.synopsis(story.id, story.summary) : '',
+  excerptPending: Boolean(story.summary) && storyTitle.synopsisPending(),
+  castLabel: story.cast?.length ? story.cast.slice(0, 3).map(person => person.name).join('、') + (story.cast.length > 3 ? ` 等${story.cast.length}人` : '') : '',
+  target: story.target,
+})))
 
 const songs = computed(() => props.desktopOverview.songs || [])
 const stories = computed(() => (collections.value.stories || []).filter(row => storyTab.value === 'all' || storyGroup(row) === storyTab.value).slice(0, 4))

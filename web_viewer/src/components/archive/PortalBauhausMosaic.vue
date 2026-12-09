@@ -3,37 +3,82 @@
     <h2 v-if="mode === 'global'" id="portal-global-mosaic-title" class="sr-only">全站档案构成</h2>
 
     <div class="b-mosaic">
-      <!-- 1. Stories (dominant span-7 tile on desktop, balanced span-6 on phone) -->
-      <button
-        type="button"
+      <!-- 1. Stories (dominant span-7 tile on desktop, span-6 on phone; interactive excerpt + clickable story spine + stacked paper edge) -->
+      <div
         class="b-tile b-tile-story"
-        :class="{ 'is-global-story': mode === 'global', 'overview-stat': mode === 'idol' }"
+        :class="{ 'overview-stat': mode === 'idol' }"
+        role="button"
+        tabindex="0"
+        :aria-label="mode === 'idol' ? `出场剧情 ${storyPrimary}` : `故事档案 ${storyPrimary}`"
         :data-archive-focus-id="mode === 'idol' ? 'portal-stat:stories' : 'portal-global:stories'"
         @click="emit('open-directory', 'stories')"
+        @keydown.enter.prevent="emit('open-directory', 'stories')"
+        @keydown.space.prevent="emit('open-directory', 'stories')"
       >
-        <span class="b-story-corner-circle" aria-hidden="true"></span>
-        <span class="b-tile-head">
-          <span class="b-tile-label">{{ mode === 'idol' ? '出场剧情' : '故事档案' }}</span>
-          <ArrowUpRight class="b-tile-arrow" :size="15" aria-hidden="true" />
-        </span>
-        <span class="b-tile-metric">
-          <strong class="b-tile-num">{{ storyPrimary }}</strong>
-          <small v-if="mode === 'idol'" class="b-tile-sub">{{ storySubtitle }}</small>
-        </span>
-        <span class="b-story-arc">
-          <span v-if="storySegments.length" class="b-story-bar" aria-hidden="true">
-            <span
-              v-for="seg in storySegments"
-              :key="seg.label"
-              class="b-stacked-seg"
-              :style="{ width: seg.width, background: seg.color }"
-            ></span>
+        <div class="story-head-row">
+          <div class="story-title-group">
+            <span class="b-tile-label">{{ mode === 'idol' ? '出场剧情' : '故事档案' }}</span>
+            <strong class="b-tile-num">{{ storyPrimary }}</strong>
+          </div>
+          <span class="b-tile-actions">
+            <button
+              v-if="hasStorySnippets"
+              type="button"
+              class="tile-icon-btn"
+              aria-label="换一条故事节选"
+              title="换一条故事节选"
+              @click.stop="shuffleStorySnippet"
+              @keydown.enter.stop
+              @keydown.space.stop
+            >
+              <RefreshCw :size="13" aria-hidden="true" :style="storyShuffleStyle" />
+            </button>
+            <ArrowUpRight class="b-tile-arrow" :size="15" aria-hidden="true" />
           </span>
-          <small v-if="storyCaption" class="b-tile-sub b-story-caption">{{ storyCaption }}</small>
-        </span>
-      </button>
+        </div>
 
-      <!-- 2. Cards (span-5 on desktop, span-6 on phone; face-clear portrait + bottom frosted glass dock + double-buffered crossfade) -->
+        <button
+          v-if="activeStorySnippet"
+          type="button"
+          class="story-excerpt-box"
+          :data-archive-focus-id="`portal-story-excerpt:${activeStorySnippet.id}`"
+          @click.stop="openStorySnippet(activeStorySnippet)"
+          @keydown.enter.stop="openStorySnippet(activeStorySnippet)"
+          @keydown.space.stop.prevent="openStorySnippet(activeStorySnippet)"
+        >
+          <span class="story-excerpt-head">
+            <span class="story-cat-pill">{{ activeStorySegment?.fullLabel || activeStorySegment?.label || '故事节选' }}</span>
+            <span v-if="activeStorySegment" class="story-cat-count">{{ formatCount(activeStorySegment.count) }} 篇</span>
+          </span>
+          <p class="story-excerpt-text" :class="{ 'is-pending': snippetTextPending }">{{ snippetBodyText }}</p>
+          <span class="story-excerpt-source" :class="{ 'is-pending': activeStorySnippet.titlePending }">— {{ snippetSourceText }}</span>
+        </button>
+
+        <div class="b-story-arc">
+          <div v-if="storySegments.length" class="b-story-bar" role="group" aria-label="故事分类书脊">
+            <button
+              v-for="seg in storySegments"
+              :key="seg.id"
+              type="button"
+              class="b-stacked-seg"
+              :class="{ 'is-active': seg.id === activeStoryGroup }"
+              :style="{ flex: seg.weight, background: seg.color }"
+              :title="`${seg.fullLabel} · ${formatCount(seg.count)} 篇`"
+              :aria-label="`${seg.fullLabel} ${seg.count} 篇`"
+              :aria-pressed="seg.id === activeStoryGroup"
+              @click.stop="selectStoryGroup(seg.id)"
+              @keydown.enter.stop="selectStoryGroup(seg.id)"
+              @keydown.space.stop.prevent="selectStoryGroup(seg.id)"
+            ></button>
+          </div>
+          <div v-if="activeStorySegment" class="story-spine-foot">
+            <span class="story-spine-hint">点色段切换</span>
+            <span class="story-spine-active">{{ activeStorySegment.label }} · {{ formatCount(activeStorySegment.count) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Cards (span-5 on desktop, span-6 on phone; face-clear portrait + bottom frosted dock + zero-flash crossfade + network spin) -->
       <div
         class="b-tile b-tile-card"
         :class="{ 'overview-stat': mode === 'idol' }"
@@ -77,14 +122,15 @@
               v-if="mode === 'global' || displayedFan.length > 1"
               type="button"
               class="shuffle-icon-btn"
-              :class="{ 'is-spinning': shuffling }"
+              :class="{ 'is-loading': cardLoading }"
+              :aria-busy="cardLoading"
               :aria-label="mode === 'global' ? '换一组精选卡面' : '切换卡面预览'"
               :title="mode === 'global' ? '换一组精选卡面' : '切换卡面预览'"
               @click.stop="cycleOrShuffleCard"
               @keydown.enter.stop
               @keydown.space.stop
             >
-              <RefreshCw :size="13" aria-hidden="true" />
+              <RefreshCw :size="13" aria-hidden="true" :style="{ transform: `rotate(${shuffleSpinDeg}deg)` }" />
             </button>
             <span class="card-corner-arrow" aria-hidden="true">
               <ArrowUpRight class="b-tile-arrow" :size="14" />
@@ -270,9 +316,10 @@ const props = defineProps({
   statTiles: { type: Array, default: () => [] },
   cardFan: { type: Array, default: () => [] },
   globalSummary: { type: Object, default: () => ({}) },
+  storySnippets: { type: Array, default: () => [] },
   shuffling: Boolean,
 })
-const emit = defineEmits(['open-directory', 'open-preferred', 'navigate', 'shuffle-cards', 'save-preferred', 'edit-personal'])
+const emit = defineEmits(['open-directory', 'open-preferred', 'open-result', 'navigate', 'shuffle-cards', 'save-preferred', 'edit-personal'])
 
 function formatCount(value) {
   return typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString('zh-CN') : '—'
@@ -283,31 +330,122 @@ const idolTile = id => tileMap.value.get(id) || null
 
 const IDOL_PART_COLORS = ['var(--hero-ink, var(--gs-mint-ink))', 'var(--gs-mint-ink)', 'var(--gs-ink-3)', 'var(--hero-light, var(--gs-mint))']
 const GLOBAL_PART_COLORS = ['var(--gs-mint-ink)', 'var(--gs-mint)', 'var(--gs-action-bg)', 'var(--gs-ink-2)', 'var(--gs-ink-3)', 'var(--gs-diff-easy)']
+const IDOL_FULL_LABELS = { main: '主线剧情', event: '活动剧情', personal: '个人与生日', other: '前传与额外' }
 
 const storyPrimary = computed(() => props.mode === 'idol'
   ? formatCount(idolTile('stories')?.value)
   : formatCount(props.globalSummary.storyCount))
-const storySubtitle = computed(() => {
-  if (props.mode === 'idol') {
-    const total = idolTile('stories')?.total
-    return total ? `全站 ${formatCount(total)} 篇中出场` : '全站收录故事中出场'
-  }
-  return ''
-})
+
 const storySegments = computed(() => {
   const parts = props.mode === 'idol' ? (idolTile('stories')?.parts || []) : (props.globalSummary.storyParts || [])
   const palette = props.mode === 'idol' ? IDOL_PART_COLORS : GLOBAL_PART_COLORS
   const sum = parts.reduce((acc, part) => acc + (Number(part.count) || 0), 0)
   if (!sum) return []
-  return parts.map((part, index) => ({
-    label: part.label,
-    width: `${((Number(part.count) || 0) / sum * 100).toFixed(1)}%`,
-    color: palette[index % palette.length],
-  }))
+  return parts.map((part, index) => {
+    const id = part.id || part.key || part.label
+    const countVal = Number(part.count) || 0
+    return {
+      id,
+      label: part.label,
+      fullLabel: part.fullLabel || IDOL_FULL_LABELS[id] || part.label,
+      count: countVal,
+      weight: Math.max(12, Math.round((countVal / sum) * 100)),
+      color: palette[index % palette.length],
+    }
+  })
 })
-const storyCaption = computed(() => props.mode === 'idol'
-  ? (idolTile('stories')?.meta || '')
-  : '主线 · 活动 · 前传 · 个人 · 生日')
+
+// Interactive Story Spine & Excerpt state
+const selectedStoryGroup = ref('')
+const storySnippetIndex = ref(0)
+const storyShuffleTurn = ref(0)
+
+const snippetsByGroup = computed(() => {
+  const map = new Map()
+  for (const snippet of props.storySnippets || []) {
+    if (!snippet) continue
+    const key = snippet.group || 'other'
+    if (!map.has(key)) map.set(key, [])
+    map.get(key).push(snippet)
+  }
+  return map
+})
+
+const hasStorySnippets = computed(() => (props.storySnippets || []).length > 0)
+
+watch([() => props.idolCode, () => props.mode], () => {
+  selectedStoryGroup.value = ''
+  storySnippetIndex.value = 0
+})
+
+const activeStoryGroup = computed(() => {
+  const segs = storySegments.value
+  if (selectedStoryGroup.value && segs.some(seg => seg.id === selectedStoryGroup.value)) return selectedStoryGroup.value
+  const preferred = segs.find(seg => seg.id === 'event' && (snippetsByGroup.value.get('event') || []).length)
+  if (preferred) return preferred.id
+  const withSnippets = segs.find(seg => (snippetsByGroup.value.get(seg.id) || []).length)
+  return withSnippets?.id || segs[0]?.id || ''
+})
+
+const activeStorySegment = computed(() => storySegments.value.find(seg => seg.id === activeStoryGroup.value) || storySegments.value[0] || null)
+
+const activeGroupSnippets = computed(() => {
+  const list = snippetsByGroup.value.get(activeStoryGroup.value) || []
+  return list.length ? list : (props.storySnippets || [])
+})
+
+const activeStorySnippet = computed(() => {
+  const list = activeGroupSnippets.value
+  if (!list.length) return null
+  return list[storySnippetIndex.value % list.length] || list[0]
+})
+
+const snippetBodyText = computed(() => {
+  const s = activeStorySnippet.value
+  if (!s) return ''
+  if (s.excerpt) return `「${s.excerpt}」`
+  if (s.castLabel) return `「${s.title}」（${s.castLabel}）`
+  return `「${s.title}」`
+})
+const snippetSourceText = computed(() => {
+  const s = activeStorySnippet.value
+  if (!s) return ''
+  return s.excerpt ? s.title : (s.subtitle || '点击阅读剧情')
+})
+const snippetTextPending = computed(() => {
+  const s = activeStorySnippet.value
+  if (!s) return false
+  return s.excerpt ? s.excerptPending : s.titlePending
+})
+const storyShuffleStyle = computed(() => storyShuffleTurn.value
+  ? { transform: `rotate(${storyShuffleTurn.value * 180}deg)` }
+  : undefined)
+
+function selectStoryGroup(groupId) {
+  selectedStoryGroup.value = groupId
+  storySnippetIndex.value = 0
+}
+
+function shuffleStorySnippet() {
+  storyShuffleTurn.value += 1
+  const list = activeGroupSnippets.value
+  if (!list.length) return
+  if (storySnippetIndex.value + 1 < list.length) {
+    storySnippetIndex.value += 1
+    return
+  }
+  const availableGroups = storySegments.value.filter(seg => (snippetsByGroup.value.get(seg.id) || []).length > 0)
+  if (availableGroups.length > 1) {
+    const idx = availableGroups.findIndex(seg => seg.id === activeStoryGroup.value)
+    selectedStoryGroup.value = availableGroups[(idx + 1) % availableGroups.length].id
+  }
+  storySnippetIndex.value = 0
+}
+
+function openStorySnippet(snippet) {
+  if (snippet?.target) emit('open-result', { target: snippet.target })
+  else emit('open-directory', 'stories')
+}
 
 const cardPrimary = computed(() => props.mode === 'idol'
   ? formatCount(idolTile('cards')?.value)
@@ -336,16 +474,66 @@ const activeCard = computed(() => displayedFan.value[safeCardIndex.value] || nul
 const cardPaused = ref(false)
 let cycleTimer = 0
 
-// Double-buffered preloaded crossfade layers so shuffling/cycling never flashes white or blank.
+// Double-buffered preloaded crossfade layers + network-bound shuffle spinner
 const baseLayer = ref({ src: '', rarity: '', id: '' })
 const incomingLayer = ref(null)
 const incomingVisible = ref(false)
 const shownRarity = computed(() => (incomingVisible.value && incomingLayer.value?.rarity) || activeCard.value?.rarity || baseLayer.value.rarity || '')
 
+const cardLoading = ref(false)
+const shuffleSpinDeg = ref(0)
+let manualShufflePending = false
+let spinStartAt = 0
+let spinLastTs = 0
+let spinRaf = 0
+let spinStopTimer = 0
+let spinSafetyTimer = 0
+
 let transitionToken = 0
 let commitTimer = 0
 let raf1 = 0
 let raf2 = 0
+
+function isReducedMotion() {
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+}
+
+function stopShuffleSpinImmediate() {
+  if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(spinRaf)
+  clearTimeout(spinStopTimer)
+  clearTimeout(spinSafetyTimer)
+  cardLoading.value = false
+  manualShufflePending = false
+}
+
+function stepShuffleSpin(ts) {
+  if (!cardLoading.value || isReducedMotion()) return
+  const dt = spinLastTs ? Math.min(48, ts - spinLastTs) : 16
+  spinLastTs = ts
+  shuffleSpinDeg.value = (shuffleSpinDeg.value + (dt / 1000) * 360) % 36000
+  spinRaf = requestAnimationFrame(stepShuffleSpin)
+}
+
+function startShuffleSpin() {
+  clearTimeout(spinStopTimer)
+  clearTimeout(spinSafetyTimer)
+  cardLoading.value = true
+  spinStartAt = Date.now()
+  spinLastTs = 0
+  spinSafetyTimer = setTimeout(stopShuffleSpinImmediate, 8000)
+  if (!isReducedMotion() && typeof requestAnimationFrame === 'function') {
+    cancelAnimationFrame(spinRaf)
+    spinRaf = requestAnimationFrame(stepShuffleSpin)
+  }
+}
+
+function finishShuffleSpin() {
+  if (!cardLoading.value) return
+  const elapsed = Date.now() - spinStartAt
+  const remaining = Math.max(0, 260 - elapsed)
+  clearTimeout(spinStopTimer)
+  spinStopTimer = setTimeout(stopShuffleSpinImmediate, remaining)
+}
 
 function clearTransitionTimers() {
   clearTimeout(commitTimer)
@@ -393,16 +581,22 @@ function warmCardQueue(cards) {
 async function transitionToCard(card) {
   const token = ++transitionToken
   const primary = card?.image?.url || card?.image?.full || ''
-  if (!primary) return
+  if (!primary) {
+    if (manualShufflePending) finishShuffleSpin()
+    return
+  }
 
   if (!baseLayer.value.src) {
     baseLayer.value = { src: primary, rarity: card.rarity || '', id: card.id || '' }
     warmCardQueue(displayedFan.value)
+    if (manualShufflePending) finishShuffleSpin()
     return
   }
 
   const resolvedUrl = await preloadCardImage(card)
-  if (!resolvedUrl || token !== transitionToken) return
+  if (token !== transitionToken) return
+  if (manualShufflePending) finishShuffleSpin()
+  if (!resolvedUrl) return
   if (resolvedUrl === baseLayer.value.src && !incomingLayer.value) {
     baseLayer.value = { ...baseLayer.value, rarity: card.rarity || '' }
     return
@@ -412,8 +606,7 @@ async function transitionToCard(card) {
   incomingLayer.value = { src: resolvedUrl, rarity: card.rarity || '', id: card.id || '' }
   incomingVisible.value = false
 
-  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  if (reduced || typeof requestAnimationFrame !== 'function') {
+  if (isReducedMotion() || typeof requestAnimationFrame !== 'function') {
     baseLayer.value = incomingLayer.value
     await nextTick()
     if (token === transitionToken) {
@@ -450,9 +643,9 @@ watch(activeCard, card => {
 }, { immediate: true })
 
 onMounted(() => {
-  if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  if (typeof window !== 'undefined' && !isReducedMotion()) {
     cycleTimer = window.setInterval(() => {
-      if (!cardPaused.value && displayedFan.value.length > 1) {
+      if (!cardPaused.value && !cardLoading.value && displayedFan.value.length > 1) {
         activeCardIndex.value = (safeCardIndex.value + 1) % displayedFan.value.length
       }
     }, 4500)
@@ -461,15 +654,20 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (cycleTimer) clearInterval(cycleTimer)
   clearTransitionTimers()
+  stopShuffleSpinImmediate()
 })
 
 function cycleOrShuffleCard() {
+  manualShufflePending = true
+  startShuffleSpin()
   if (props.mode === 'global') {
     emit('shuffle-cards')
     return
   }
   if (displayedFan.value.length > 1) {
     activeCardIndex.value = (safeCardIndex.value + 1) % displayedFan.value.length
+  } else {
+    finishShuffleSpin()
   }
 }
 </script>
@@ -520,17 +718,152 @@ function cycleOrShuffleCard() {
 }
 .b-tile:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 
+/* Story Archive: pure white editorial surface + subtle stacked paper page edge */
 .b-tile-story {
   grid-column: span 7;
-  min-height: 184px;
-  background: linear-gradient(155deg, var(--gs-surface) 38%, var(--hero-wash, var(--gs-mint-wash)) 100%);
+  min-height: 212px;
+  gap: var(--gs-space-2);
+  background: var(--gs-surface);
+  box-shadow: var(--gs-current-shadow), 0 4px 0 -2px var(--gs-paper-2), 0 5px 0 -2px var(--gs-line);
 }
-.b-tile-story.is-global-story {
-  background: linear-gradient(155deg, var(--gs-surface) 38%, var(--gs-mint-wash) 100%);
+.story-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gs-space-2);
+  width: 100%;
 }
+.story-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tile-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gs-paper);
+  color: var(--gs-ink-2);
+  cursor: pointer;
+  transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease);
+}
+.tile-icon-btn :deep(svg) { transition: transform var(--gs-current-motion); }
+.tile-icon-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+
+.story-excerpt-box {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--gs-space-1);
+  width: 100%;
+  min-width: 0;
+  padding: var(--gs-space-2) var(--gs-space-3);
+  border: 1px solid var(--gs-line);
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-paper);
+  color: var(--gs-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), border-color var(--gs-motion-feedback) var(--gs-motion-ease);
+}
+.story-excerpt-box:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+.story-excerpt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gs-space-2);
+}
+.story-cat-pill {
+  padding: 1px var(--gs-space-1);
+  border-radius: var(--gs-radius-media);
+  background: var(--gs-mint-wash);
+  color: var(--gs-mint-ink);
+  font-size: var(--gs-text-meta);
+  font-weight: var(--gs-weight-bold);
+  line-height: 1.25;
+}
+.story-cat-count {
+  color: var(--gs-ink-3);
+  font-family: var(--gs-font-stage);
+  font-size: var(--gs-text-meta);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.story-excerpt-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  color: var(--gs-ink-2);
+  font-size: var(--gs-text-meta);
+  font-weight: var(--gs-weight-medium);
+  line-height: 1.45;
+}
+.story-excerpt-text.is-pending, .story-excerpt-source.is-pending { opacity: 0.35; }
+.story-excerpt-source {
+  display: block;
+  overflow: hidden;
+  color: var(--gs-ink-3);
+  font-size: var(--gs-text-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.b-story-arc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gs-space-1);
+  margin-top: auto;
+}
+.b-story-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--gs-space-1);
+  height: 10px;
+}
+.b-stacked-seg {
+  min-width: 10px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gs-radius-media);
+  opacity: 0.38;
+  cursor: pointer;
+  transition: opacity var(--gs-motion-feedback) var(--gs-motion-ease), transform var(--gs-motion-feedback) var(--gs-motion-ease);
+}
+.b-stacked-seg.is-active {
+  opacity: 1;
+  transform: scaleY(1.25);
+}
+.b-stacked-seg:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+.story-spine-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gs-space-2);
+  font-size: var(--gs-text-meta);
+  line-height: 1.2;
+}
+.story-spine-hint { color: var(--gs-ink-3); }
+.story-spine-active {
+  color: var(--gs-ink);
+  font-weight: var(--gs-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Cards tile */
 .b-tile-card {
   grid-column: span 5;
-  min-height: 184px;
+  min-height: 212px;
   padding: 0;
 }
 .b-tile-comm { grid-column: span 6; min-height: 122px; }
@@ -592,9 +925,12 @@ function cycleOrShuffleCard() {
 }
 .shuffle-icon-btn {
   cursor: pointer;
-  transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease), transform var(--gs-current-motion);
+  transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease), box-shadow var(--gs-motion-feedback) var(--gs-motion-ease);
 }
-.shuffle-icon-btn.is-spinning { transform: rotate(180deg); }
+.shuffle-icon-btn.is-loading {
+  color: var(--gs-mint-ink);
+  box-shadow: 0 0 0 1.5px var(--gs-mint);
+}
 .shuffle-icon-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 .b-tile-arrow {
   flex: none;
@@ -626,41 +962,6 @@ function cycleOrShuffleCard() {
 .b-tile-sub-avoid {
   max-width: calc(100% - 62px);
 }
-.b-story-caption {
-  line-height: 1.35;
-}
-
-/* Story geometric ring + stacked bar */
-.b-story-corner-circle {
-  position: absolute;
-  right: -24px;
-  bottom: -24px;
-  width: 92px;
-  height: 92px;
-  border-radius: 50%;
-  border: 13px solid color-mix(in srgb, var(--hero-light, var(--gs-mint)) 32%, transparent);
-  pointer-events: none;
-}
-.is-global-story .b-story-corner-circle {
-  border-color: color-mix(in srgb, var(--gs-mint) 22%, transparent);
-}
-.b-story-arc {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  gap: var(--gs-space-2);
-  margin-top: var(--gs-space-3);
-}
-.b-story-bar {
-  display: flex;
-  gap: var(--gs-space-1);
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--gs-radius-media);
-  background: color-mix(in srgb, var(--gs-action-bg) 8%, transparent);
-}
-.b-stacked-seg { height: 100%; border-radius: var(--gs-radius-media); }
 
 /* Face-safe full-bleed card art + zero-flash double-buffered dissolve + bottom frosted glass dock */
 .card-art-stage {
@@ -878,9 +1179,12 @@ function cycleOrShuffleCard() {
 @media (hover: hover) {
   .b-tile:not(.b-tile-hub):hover { transform: translateY(-2px); box-shadow: var(--gs-current-shadow-hover); }
   .b-tile:not(.b-tile-hub):hover .b-tile-arrow { transform: translate(2px, -2px); color: var(--gs-ink); }
+  .tile-icon-btn:hover { background: var(--gs-action-bg); color: var(--gs-surface); }
+  .story-excerpt-box:hover { border-color: var(--gs-rule); background: var(--gs-paper-2); }
+  .b-stacked-seg:not(.is-active):hover { opacity: 0.78; }
   .b-tile-card:hover .card-art-img { transform: scale(1.03); }
   .b-tile-song:hover .b-vinyl-wrap { transform: rotate(28deg); }
-  .shuffle-icon-btn:hover { background: var(--gs-action-bg); color: var(--gs-surface); transform: rotate(90deg); }
+  .shuffle-icon-btn:hover { background: var(--gs-action-bg); color: var(--gs-surface); }
   .hub-chip:hover { background: var(--gs-paper-2); }
   .idol-only-btn:hover, .idol-save-btn:hover { color: var(--gs-ink); }
 }
@@ -888,13 +1192,16 @@ function cycleOrShuffleCard() {
 @media (max-width: 760px) {
   .b-tile { padding: var(--gs-space-3) var(--gs-space-3); }
   .b-tile-card { padding: 0; }
-  .b-tile-story, .b-tile-card { grid-column: span 6; min-height: 184px; }
+  .b-tile-story, .b-tile-card { grid-column: span 6; min-height: 222px; }
+  .story-excerpt-box { padding: var(--gs-space-2); }
+  .story-excerpt-text { -webkit-line-clamp: 3; }
+  .story-spine-hint { display: none; }
   .b-tile-comm, .b-tile-song { min-height: 108px; }
   .attr-dots { gap: var(--gs-space-1); }
   .attr-icon { width: 13px; height: 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .b-tile, .b-tile-arrow, .card-art-img, .card-dot, .b-vinyl-wrap, .shuffle-icon-btn, .hub-chip { transition: none; }
+  .b-tile, .b-tile-arrow, .tile-icon-btn, .tile-icon-btn :deep(svg), .story-excerpt-box, .b-stacked-seg, .card-art-img, .card-dot, .b-vinyl-wrap, .shuffle-icon-btn, .hub-chip { transition: none; }
 }
 </style>
