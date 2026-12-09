@@ -69,21 +69,68 @@
       </header>
     <div class="portal-overview">
       <slot name="notices" />
-      <!-- Scale of the archive as one line of links, not a row of number tiles. -->
+      <!-- Visually hidden scale slots: kept in DOM for assistive tech and the SSR loading-layout contract. -->
       <p class="overview-footprint" :class="{'is-preferred-footprint': preferredReference?.actionable}" aria-label="当前视角资料数量" :aria-busy="!footprints.length">
         <button v-for="count in footprintSlots" :key="count.id" type="button" :disabled="count.value === null" :title="count.id === 'stories' ? '当前视角出场条目 / 全站可读故事条目' : '当前视角关联条目 / 全站收录条目'" @click="openDirectory(count.id)">
           <b>{{ formatCount(count.value) }}<small v-if="preferredReference?.actionable"> / {{ formatCount(count.total) }}</small></b> <span>{{ count.label }}</span>
         </button>
       </p>
-      <!-- Phones have no sidebar: the archive home doubles as the index of every destination. Following an
-           idol, that idol's hero comes first and the index follows it (inside the featured section below). -->
-      <nav v-if="!preferredReference?.actionable" class="overview-directory" aria-label="常用栏目">
-        <ArchiveDirectoryGrid :groups="destinations" :pick="DIRECTORY_PICK" focus-prefix="portal-directory" @navigate="id => emit('navigate', id)" @more="openNavigationDrawer" />
-      </nav>
 
       <!-- Announced only: the placeholders below already hold the layout, so this line must not move it. -->
       <p v-if="desktopOverview.loading" class="overview-status overview-visually-hidden" role="status">正在读取门户资料…</p>
       <ArchiveErrorNote v-if="desktopOverview.error" class="overview-error">{{ desktopOverview.error }}<button type="button" data-archive-focus-id="portal-overview-retry" @click="emit('retry-overview')">重试门户资料</button></ArchiveErrorNote>
+
+      <section class="overview-panel overview-featured" :class="{'is-all-view': !preferredReference?.actionable}" :style="preferredReference?.actionable ? heroStyle : undefined" :aria-labelledby="preferredReference?.actionable ? 'portal-workbench-title' : 'portal-almanac-title'">
+        <template v-if="preferredReference?.actionable">
+          <div class="overview-personal" :class="{'has-portrait': activePortrait && !portraitFailed}" :style="heroStyle">
+            <header class="overview-identity">
+              <div class="overview-portrait-slot"><img v-if="activePortrait && !portraitFailed" class="overview-idol-art" :src="activePortrait.url" alt="" decoding="async" @error="portraitFailed = true" />
+              <ArchiveIdolAvatar v-else :idol-code="preferredReference.idolCode" :size="88" :accent-color="preferredReference.accentColor" decorative />
+              </div><div class="overview-identity-copy">
+                <p class="overview-eyebrow" :class="{'is-favorite':preferredReference?.idolCode === savedIdolCode}">{{ preferredReference?.idolCode === savedIdolCode ? '我的担当' : '偶像档案' }}</p>
+                <h2 id="portal-workbench-title">{{ preferredName }}</h2>
+                <p v-if="desktopOverview.kana" class="overview-kana">{{ desktopOverview.kana }}</p>
+                <p v-if="desktopOverview.preferredUnitName" class="overview-unit-name"><img v-if="unitLogoUrl && !unitLogoFailed" :src="unitLogoUrl" :alt="desktopOverview.preferredUnitName" decoding="async" @error="unitLogoFailed = true" /><span v-else>{{ desktopOverview.preferredUnitName }}</span></p>
+              </div>
+            </header>
+            <button class="overview-home-action" type="button" data-archive-focus-id="portal-open-home" @click="emit('open-home', preferredReference.idolCode)">去{{ sectionLabel('home') }}<small v-if="homeVoiceLabel" class="overview-home-voices">{{ homeVoiceLabel }}</small><ChevronRight :size="16" aria-hidden="true" /></button>
+          </div>
+          <PortalBauhausMosaic
+            class="overview-personal-stats"
+            mode="idol"
+            :idol-name="preferredName"
+            :idol-code="preferredReference.idolCode"
+            :saved-idol-code="savedIdolCode"
+            :producer-display-name="producerDisplayName"
+            :stat-tiles="statTiles"
+            :card-fan="idolCardFan"
+            @open-directory="openDirectory($event)"
+            @open-preferred="emit('open-preferred', $event)"
+            @save-preferred="emit('save-preferred', $event)"
+            @edit-personal="emit('edit-personal')"
+          />
+        </template>
+        <template v-else>
+          <PortalAlmanacHero
+            :almanac-month="almanacMonth"
+            :month-number="almanacMonthNumber"
+            :idols="idols"
+            :idol-name="idolName"
+            :loading="desktopOverview.loading"
+            @step-month="stepAlmanacMonth"
+            @open-result="emit('open-result', $event)"
+          />
+          <PortalBauhausMosaic
+            mode="global"
+            :card-fan="globalCardFan"
+            :global-summary="globalSummary"
+            :shuffling="cardShuffling"
+            @open-directory="openDirectory($event)"
+            @navigate="emit('navigate', $event)"
+            @shuffle-cards="shuffleCards"
+          />
+        </template>
+      </section>
 
       <section v-if="!preferredReference?.actionable" class="overview-panel overview-unit-hub" aria-labelledby="portal-units-title">
         <header class="overview-section-heading"><h2 id="portal-units-title">找到你的组合 <small>{{ desktopOverview.units?.length || unitPlaceholderCount || '' }} 个组合</small></h2><button type="button" @click="emit('navigate', 'idols')">偶像目录<ChevronRight :size="16" /></button></header>
@@ -92,62 +139,10 @@
           <div class="overview-unit-members" :aria-label="`${unit.title}成员`"><button v-for="idol in unit.members" :key="idol.id" type="button" :aria-label="`查看${idol.name}的档案`" @click="chooseScope(idol.id)"><ArchiveIdolAvatar :idol-code="unitNear(unit.id, index) ? idol.id : ''" ring="group" :size="28" :gap="0" fallback-text="" decorative /></button></div>
         </article><article v-for="n in unitPlaceholderCount" :key="`unit-placeholder-${n}`" class="overview-unit-tile is-placeholder" aria-hidden="true"></article></div>
       </section>
-      <section class="overview-panel overview-featured" :class="{'is-all-view': !preferredReference?.actionable}" :style="preferredReference?.actionable ? heroStyle : undefined" :aria-labelledby="preferredReference?.actionable ? 'portal-workbench-title' : 'portal-card-preview-title'">
-          <div v-if="preferredReference?.actionable" class="overview-personal" :class="{'has-portrait': activePortrait && !portraitFailed}" :style="heroStyle">
-            <header class="overview-identity">
-              <div class="overview-portrait-slot"><img v-if="activePortrait && !portraitFailed" class="overview-idol-art" :src="activePortrait.url" alt="" decoding="async" @error="portraitFailed = true" />
-              <ArchiveIdolAvatar v-else-if="preferredReference?.actionable" :idol-code="preferredReference.idolCode" :size="88" :accent-color="preferredReference.accentColor" decorative />
-              <Users v-else class="overview-all-mark" :size="76" aria-hidden="true" />
-              </div><div class="overview-identity-copy">
-                <p class="overview-eyebrow" :class="{'is-favorite':preferredReference?.idolCode === savedIdolCode}">{{ preferredReference?.idolCode === savedIdolCode ? '我的担当' : preferredReference?.actionable ? '偶像档案' : '全站档案' }}</p>
-                <h2 id="portal-workbench-title">{{ preferredReference?.actionable ? preferredName : '每一颗星的故事' }}</h2>
-                <p v-if="desktopOverview.kana" class="overview-kana">{{ desktopOverview.kana }}</p>
-                <p v-if="desktopOverview.preferredUnitName" class="overview-unit-name"><img v-if="unitLogoUrl && !unitLogoFailed" :src="unitLogoUrl" :alt="desktopOverview.preferredUnitName" decoding="async" @error="unitLogoFailed = true" /><span v-else>{{ desktopOverview.preferredUnitName }}</span></p>
-              </div>
-            </header>
-            <button class="overview-home-action" type="button" data-archive-focus-id="portal-open-home" @click="emit('open-home', preferredReference.idolCode)">去{{ sectionLabel('home') }}<small v-if="homeVoiceLabel" class="overview-home-voices">{{ homeVoiceLabel }}</small><ChevronRight :size="16" aria-hidden="true" /></button>
-            <nav v-if="preferredReference?.actionable" class="overview-preferred-actions" aria-label="当前偶像快捷入口"><button v-for="action in preferredActions" :key="action.id" type="button" :data-archive-focus-id="`portal-preferred:${action.id}`" @click="emit('open-preferred', {action: action.id, idolCode: preferredReference.idolCode})"><component :is="preferredActionIcons[action.id]" :size="15" aria-hidden="true" />{{ action.label }}</button></nav>
-            <!-- Quiet settings for this hero: one caption line under the shortcuts, or on wide pages the hero's top-right corner. -->
-            <p class="overview-personal-meta">
-              <button v-if="preferredReference?.actionable && preferredReference.idolCode !== savedIdolCode" class="overview-save-idol" type="button" @click="emit('save-preferred', preferredReference.idolCode)">设为我的担当</button>
-              <button class="overview-producer-badge" type="button" @click="emit('edit-personal')">{{ producerDisplayName }}<ArrowUpRight :size="12" /></button>
-            </p>
-          </div>
-          <!-- The banner's right half: four number rows (figure / total, label, a grey breakdown), every number already in the scope. -->
-          <div v-if="preferredReference?.actionable" class="overview-personal-stats" aria-label="担当数据">
-            <button
-              v-for="tile in statTiles"
-              :key="tile.id"
-              class="overview-stat"
-              type="button"
-              :data-archive-focus-id="`portal-stat:${tile.id}`"
-              :aria-label="tile.meta ? `${tile.label} ${tile.value}${tile.total ? ` / ${tile.total}` : ''}，${tile.meta}` : `${tile.label} ${tile.value ?? ''}`"
-              @click="openStatTile(tile)"
-            >
-              <span class="overview-stat-line">
-                <strong>{{ formatCount(tile.value) }}</strong><small v-if="tile.total" class="overview-stat-total">/ {{ formatCount(tile.total) }}</small>
-                <span class="overview-stat-label">{{ tile.label }}</span>
-                <ArrowUpRight :size="14" class="overview-stat-arrow" aria-hidden="true" />
-              </span>
-              <span v-if="tile.meta" class="overview-stat-meta" aria-hidden="true">{{ tile.meta }}</span>
-            </button>
-          </div>
-          <nav v-if="preferredReference?.actionable" class="overview-directory" aria-label="常用栏目">
-            <ArchiveDirectoryGrid :groups="destinations" :pick="DIRECTORY_PICK" focus-prefix="portal-directory" @navigate="id => emit('navigate', id)" @more="openNavigationDrawer" />
-          </nav>
-          <div class="overview-card-showcase">
-            <header class="overview-section-heading overview-card-heading overview-chip-heading"><h3 id="portal-card-preview-title">{{ preferredReference?.actionable ? '精选卡片' : '卡面探索' }} <small v-if="desktopOverview.cardCounts?.total">{{ formatCount(desktopOverview.cardCounts.total) }}</small></h3>
-              <nav v-if="!preferredReference?.actionable" class="overview-heading-chips overview-card-filters" aria-label="按属性与稀有度探索卡片"><button v-for="attribute in cardFilters.attributes" :key="attribute.id" class="is-attribute" type="button" :disabled="!cardFilters.attributeAvailable" :title="cardFilters.attributeAvailable ? '' : '属性索引暂不可用'" :style="{'--attribute':attribute.color,'--attribute-icon':attribute.icon}" @click="openDirectory('cards',{attribute:attribute.id})">{{ attribute.label }} <small>{{ attribute.count ?? '—' }}</small></button><button v-for="rarity in cardFilters.rarities" :key="rarity.id" type="button" @click="openDirectory('cards',{rarity:rarity.id})">{{ rarity.id }} <small>{{ rarity.count }}</small></button></nav>
-              <span class="overview-heading-actions"><button v-if="!preferredReference?.actionable" class="overview-shuffle" type="button" @click="shuffleCards">换一组<Shuffle :size="15" aria-hidden="true" /></button><button type="button" data-archive-focus-id="portal-cards-all" @click="openDirectory('cards')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></span></header>
-            <PortalCardBento :cards="collections.cards || []" :global="!preferredReference?.actionable" :offset="cardOffset" @visible-count="visibleCardCount = $event" @open="emit('open-result',$event)" />
-            <ArchiveContinuation :remaining="(desktopOverview.cardCounts?.total || 0) - visibleCardCount" unit="张" @click="openDirectory('cards')" />
-          </div>
-      </section>
 
-      <div class="overview-content-grid" :class="{'is-global-grid':!preferredReference?.actionable}">
+      <div v-if="preferredReference?.actionable" class="overview-content-grid">
           <section class="overview-panel overview-music" aria-labelledby="portal-song-preview-title">
-            <header class="overview-section-heading"><h2 id="portal-song-preview-title">{{ preferredReference?.actionable ? '相关歌曲' : '歌曲与舞台' }} <small>{{ collectionCount('songs') }}</small></h2><button type="button" data-archive-focus-id="portal-songs-all" @click="openDirectory('songs')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></header>
-            <div v-if="!preferredReference?.actionable" class="overview-story-tabs" role="group" aria-label="歌曲演唱范围"><button v-for="category in songCategories" :key="category.id" type="button" :aria-pressed="songCategory === category.id" @click="songCategory = category.id">{{ category.label }} <small>{{ category.count }}</small></button></div>
+            <header class="overview-section-heading"><h2 id="portal-song-preview-title">相关歌曲 <small>{{ collectionCount('songs') }}</small></h2><button type="button" data-archive-focus-id="portal-songs-all" @click="openDirectory('songs')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></header>
             <div v-if="songs.length" class="overview-song-list">
               <article v-for="song in songs" :key="song.id" class="overview-song">
                 <div class="overview-song-cover"><DomainMediaPreview class="overview-song-image" :binding="song.image" :name="song.title" deferred /></div>
@@ -159,52 +154,16 @@
           <ArchiveContinuation :remaining="songTotal - songs.length" unit="首" @click="openDirectory('songs')" />
           </section>
         <section class="overview-panel overview-stories" aria-labelledby="portal-story-preview-title">
-          <header class="overview-section-heading" :class="{'overview-chip-heading':preferredReference?.actionable}"><h2 id="portal-story-preview-title">{{ preferredReference?.actionable ? '出场故事' : '故事档案' }} <small>{{ preferredReference?.actionable ? collectionCount('stories') : `${readableMainCollections.length} 章` }}</small></h2><div v-if="preferredReference?.actionable" ref="storyChipsRef" class="overview-heading-chips overview-story-tabs" :class="{'has-overflow': storyChipsOverflow}" @scroll="updateStoryChipsOverflow" role="group" aria-label="故事分类"><button v-for="tab in storyTabs" :key="tab.id" type="button" :aria-pressed="storyTab === tab.id" @click="storyTab = tab.id">{{ tab.label }} <small v-if="tab.id !== 'all'">{{ tab.count }}</small></button></div><button type="button" data-archive-focus-id="portal-stories-all" @click="openDirectory('stories')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></header>
-          <div v-if="!preferredReference?.actionable" class="overview-story-hub">          <div class="overview-main-index"><article v-for="chapter in readableMainCollections" :key="chapter.id"><button type="button" @click="emit('open-result', chapter)"><DomainMediaPreview v-if="chapter.image" :binding="chapter.image" :name="chapter.title" deferred /><span><strong>{{ chapterLabel(chapter.title) }}</strong><small>{{ chapter.chapterCount }} 节 · {{ chapter.episodeCount }} 话</small><ChevronRight :size="16" /></span></button></article></div><div class="overview-story-gateways"><button v-for="gateway in gateways" :key="gateway.id" type="button" @click="emit('open-result',{target:{view:'story_gateway',gateway:gateway.id}})"><component :is="gateway.icon" :size="18" /><span><strong>{{ gateway.label }}</strong><small v-if="gatewayCount(gateway) !== null" :title="storyGatewayNote(gateway, desktopOverview.gatewayCounts) || undefined">{{ formatCount(gatewayCount(gateway)) }} {{ gateway.unit || '篇' }}</small></span><ArrowUpRight :size="14" /></button></div></div>
-          <div v-else-if="stories.length" class="overview-story-list"><article v-for="{ story, visual } in storyRows" :key="story.id" class="overview-story"><span class="overview-story-visual"><span v-if="visual.kind === 'cover'" class="overview-story-image"><img :src="visual.src" alt="" width="64" height="36" loading="lazy" decoding="async" /></span><span v-else-if="visual.kind === 'unit'" class="overview-story-unit-logo"><img :src="visual.src" alt="" loading="lazy" decoding="async" /></span><ArchiveIdolAvatar v-else-if="visual.kind === 'idol'" :idol-code="visual.idol.id" :accent-color="visual.idol.color || ''" ring="identity" :size="38" decorative /><span v-else class="overview-story-badge" aria-hidden="true"><component :is="storyVisualIcon(visual.icon)" :size="18" /></span></span><button type="button" :disabled="!story.target" :data-archive-focus-id="`portal-story:${story.id}`" @click="emit('open-result', story)"><span class="overview-story-copy"><small v-if="story.subtitle">{{ overviewStorySubtitle(story) }}</small><strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ storyTitle.title(story.id, story.title, story.domain) }}</strong></span><span v-if="story.cast?.length" class="overview-story-cast" role="img" :aria-label="`登场偶像：${story.cast.map(idol => idol.name).join('、')}`"><ArchiveIdolAvatar v-for="idol in story.cast.slice(0, 3)" :key="idol.id" :idol-code="idol.id" ring="group" :size="24" :gap="0" decorative /><small v-if="story.cast.length > 3">+{{ story.cast.length - 3 }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
+          <header class="overview-section-heading overview-chip-heading"><h2 id="portal-story-preview-title">出场故事 <small>{{ collectionCount('stories') }}</small></h2><div ref="storyChipsRef" class="overview-heading-chips overview-story-tabs" :class="{'has-overflow': storyChipsOverflow}" @scroll="updateStoryChipsOverflow" role="group" aria-label="故事分类"><button v-for="tab in storyTabs" :key="tab.id" type="button" :aria-pressed="storyTab === tab.id" @click="storyTab = tab.id">{{ tab.label }} <small v-if="tab.id !== 'all'">{{ tab.count }}</small></button></div><button type="button" data-archive-focus-id="portal-stories-all" @click="openDirectory('stories')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></header>
+          <div v-if="stories.length" class="overview-story-list"><article v-for="{ story, visual } in storyRows" :key="story.id" class="overview-story"><span class="overview-story-visual"><span v-if="visual.kind === 'cover'" class="overview-story-image"><img :src="visual.src" alt="" width="64" height="36" loading="lazy" decoding="async" /></span><span v-else-if="visual.kind === 'unit'" class="overview-story-unit-logo"><img :src="visual.src" alt="" loading="lazy" decoding="async" /></span><ArchiveIdolAvatar v-else-if="visual.kind === 'idol'" :idol-code="visual.idol.id" :accent-color="visual.idol.color || ''" ring="identity" :size="38" decorative /><span v-else class="overview-story-badge" aria-hidden="true"><component :is="storyVisualIcon(visual.icon)" :size="18" /></span></span><button type="button" :disabled="!story.target" :data-archive-focus-id="`portal-story:${story.id}`" @click="emit('open-result', story)"><span class="overview-story-copy"><small v-if="story.subtitle">{{ overviewStorySubtitle(story) }}</small><strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ storyTitle.title(story.id, story.title, story.domain) }}</strong></span><span v-if="story.cast?.length" class="overview-story-cast" role="img" :aria-label="`登场偶像：${story.cast.map(idol => idol.name).join('、')}`"><ArchiveIdolAvatar v-for="idol in story.cast.slice(0, 3)" :key="idol.id" :idol-code="idol.id" ring="group" :size="24" :gap="0" decorative /><small v-if="story.cast.length > 3">+{{ story.cast.length - 3 }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
           <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取故事预览…' : '暂无可展示的故事预览，可前往目录查阅。' }}</p>
-          <ArchiveContinuation v-if="preferredReference?.actionable" :remaining="storyTotal - stories.length" unit="篇" @click="openDirectory('stories')" />
-        </section>
-        <section v-if="!preferredReference?.actionable" class="overview-panel overview-hub" aria-labelledby="portal-hub-title">
-          <header class="overview-section-heading"><h2 id="portal-hub-title">通信与图鉴</h2></header>
-          <div class="overview-hub-groups">
-            <div v-for="group in hubGroups" :key="group.id" class="overview-hub-group">
-              <h3>{{ group.label }}</h3>
-              <nav class="overview-hub-links" :aria-label="group.label">
-                <button v-for="entry in group.entries" :key="entry.id" type="button" :data-archive-focus-id="`portal-hub:${group.id}:${entry.id}`" @click="emit('navigate', entry.target)">
-                  <span class="overview-hub-card-head">
-                    <component :is="hubEntryIcons[entry.id] || ChevronRight" :size="16" aria-hidden="true" />
-                    <strong>{{ entry.label }}</strong>
-                  </span>
-                  <small v-if="entry.count !== null" class="overview-hub-card-count">{{ formatCount(entry.count) }}</small>
-                </button>
-              </nav>
-            </div>
-          </div>
+          <ArchiveContinuation :remaining="storyTotal - stories.length" unit="篇" @click="openDirectory('stories')" />
         </section>
         <section class="overview-panel overview-events" aria-labelledby="portal-event-preview-title">
-          <header class="overview-section-heading" :class="{'overview-chip-heading overview-month-heading':almanacMonth}"><h2 id="portal-event-preview-title">{{ preferredReference?.actionable ? '活动足迹' : `315 岁时记 · ${almanacMonthNumber} 月` }}</h2>
-            <div v-if="almanacMonth" class="overview-month-step" role="group" aria-label="选择月份"><button type="button" aria-label="上个月" @click="stepAlmanacMonth(-1)"><ChevronLeft :size="18" aria-hidden="true" /></button><output aria-live="polite">{{ almanacMonthNumber }} 月</output><button type="button" aria-label="下个月" @click="stepAlmanacMonth(1)"><ChevronRight :size="18" aria-hidden="true" /></button></div>
-            <button type="button" data-archive-focus-id="portal-events-all" @click="openDirectory('events')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></header>
-          <!-- 315 岁时记: the month's birthdays beside every event that opened in that month, reprints included;
-               the gasha pools that opened in the month span the row below. -->
-          <div v-if="almanacMonth" class="overview-almanac">
-            <div class="overview-almanac-column"><h3>{{ almanacMonthNumber }} 月生日偶像 <small>{{ almanacMonth.birthdays.length }}</small></h3>
-              <ul v-if="almanacMonth.birthdays.length" class="overview-birthdays"><li v-for="birthday in almanacMonth.birthdays" :key="birthday.idolCode"><button type="button" :data-archive-focus-id="`portal-birthday:${birthday.idolCode}`" @click="emit('open-result',{target:birthdayCollectionTarget(birthday.idolCode)})"><ArchiveIdolAvatar :idol-code="birthday.idolCode" :accent-color="idols.find(row => row.id === birthday.idolCode)?.color" :size="40" :ring-width="2" decorative /><span class="overview-birthday-copy"><strong>{{ almanacIdolName(birthday.idolCode) }}</strong><small>{{ birthday.month }}月{{ birthday.day }}日</small></span><span class="overview-birthday-action">生日剧情<ChevronRight :size="14" aria-hidden="true" /></span></button></li></ul>
-              <p v-else class="overview-empty">这个月没有偶像过生日。</p>
-            </div>
-            <div class="overview-almanac-column"><h3>历年 {{ almanacMonthNumber }} 月活动 <small>{{ almanacMonth.events.length }}</small></h3>
-              <div v-if="almanacMonth.events.length" class="overview-event-grid"><article v-for="event in almanacMonth.events" :key="event.id" class="overview-event"><DomainMediaPreview class="overview-event-image" :binding="event.image" :name="event.title" deferred /><button type="button" :data-archive-focus-id="`portal-almanac-event:${event.id}`" @click="emit('open-result',{target:almanacEventTarget(event.id)})"><span><strong>{{ event.title }}</strong><small>{{ [event.kind, almanacEventDate(event.releaseAt), event.isReprint ? '复刻' : ''].filter(Boolean).join(' · ') }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
-              <p v-else class="overview-empty">这个月还没有开过活动。</p>
-            </div>
-            <div v-if="almanacMonth.gashaState !== 'unavailable'" class="overview-almanac-column overview-almanac-gashas"><h3>历年 {{ almanacMonthNumber }} 月卡池 <small v-if="almanacMonth.gashaState === 'ready'">{{ almanacMonth.gashas.length }}</small></h3>
-              <div v-if="almanacMonth.gashas.length" class="overview-event-grid"><article v-for="gasha in almanacMonth.gashas" :key="`${gasha.id}:${gasha.startAt}`" class="overview-event"><DomainMediaPreview class="overview-event-image" :binding="gasha.image" :name="gasha.title" deferred /><button type="button" :data-archive-focus-id="`portal-almanac-gasha:${gasha.id}:${gasha.startAt}`" @click="emit('open-result',{target:almanacGashaTarget(gasha.id)})"><span><strong>{{ gasha.title }}</strong><small>{{ [gasha.kind, almanacEventDate(gasha.startAt), gasha.isReprint ? '复刻' : ''].filter(Boolean).join(' · ') }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
-              <p v-else class="overview-empty" :role="almanacMonth.gashaState === 'loading' ? 'status' : null">{{ almanacMonth.gashaState === 'loading' ? '正在读取卡池…' : '这个月还没有开过卡池。' }}</p>
-            </div>
-          </div>
-          <div v-else-if="preferredReference?.actionable && events.length" class="overview-event-grid"><article v-for="event in events" :key="event.id" class="overview-event"><DomainMediaPreview v-if="event.image?.url" class="overview-event-image" :binding="event.image" :name="event.title" deferred /><button type="button" :disabled="!event.target" :data-archive-focus-id="`portal-event:${event.id}`" @click="emit('open-result', event)"><span><strong>{{ event.title }}</strong><small v-if="event.subtitle">{{ event.subtitle }}</small><small v-if="event.relationLabel" class="overview-relation">{{ event.relationLabel }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
-          <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取活动预览…' : preferredReference?.actionable ? '暂无可展示的活动记录，可前往目录查阅。' : '岁时记暂时无法载入，可前往活动目录查阅。' }}</p>
-          <ArchiveContinuation v-if="preferredReference?.actionable" :remaining="eventTotal - events.length" unit="场" @click="openDirectory('events')" />
+          <header class="overview-section-heading"><h2 id="portal-event-preview-title">活动足迹</h2><button type="button" data-archive-focus-id="portal-events-all" @click="openDirectory('events')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></header>
+          <div v-if="events.length" class="overview-event-grid"><article v-for="event in events" :key="event.id" class="overview-event"><DomainMediaPreview v-if="event.image?.url" class="overview-event-image" :binding="event.image" :name="event.title" deferred /><button type="button" :disabled="!event.target" :data-archive-focus-id="`portal-event:${event.id}`" @click="emit('open-result', event)"><span><strong>{{ event.title }}</strong><small v-if="event.subtitle">{{ event.subtitle }}</small><small v-if="event.relationLabel" class="overview-relation">{{ event.relationLabel }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
+          <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取活动预览…' : '暂无可展示的活动记录，可前往目录查阅。' }}</p>
+          <ArchiveContinuation :remaining="eventTotal - events.length" unit="场" @click="openDirectory('events')" />
         </section>
       </div>
       <ArchiveTerminalDialog class="portal-scope-dialog" :open="scopeOpen" title="切换资料馆视角" title-id="portal-scope-title" @close="scopeOpen = false">
@@ -220,32 +179,28 @@
 <script setup>
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
-import { computed, defineAsyncComponent, inject, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { ArrowUpRight, BookOpen, BriefcaseBusiness, Cake, ChevronLeft, ChevronRight, ChevronsUpDown, ContactRound, Layers, MessageCircle, Phone, Play, Search, Shuffle, Sparkles, Users, X } from '@lucide/vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { ArrowUpRight, BookOpen, Cake, ChevronRight, Phone, Play, Search, Sparkles, Users, X } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import ArchiveIdolPickerPanel from './terminal/ArchiveIdolPickerPanel.vue'
+import PortalAlmanacHero from './PortalAlmanacHero.vue'
+import PortalBauhausMosaic from './PortalBauhausMosaic.vue'
 import { archiveNavigationIcons } from './archiveNavigationIcons.js'
-import { ARCHIVE_NAVIGATION_GROUPS as destinations } from '../../core/archiveNavigationGroups.js'
 import { ARCHIVE_BRAND, sectionLabel } from '../../core/archiveSections.js'
 import GsSearchField from '../gs/GsSearchField.vue'
 import GsTabs from '../gs/GsTabs.vue'
-import PortalCardBento from './PortalCardBento.vue'
 import { useNearViewportKeys } from './useNearViewport.js'
-import {ALMANAC_MONTHS,almanacEventDate,almanacEventTarget,almanacGashaTarget,birthdayCollectionTarget,currentJapanMonth,portalAlmanacMonth} from '../../presentation/PortalAlmanac.js'
+import { ALMANAC_MONTHS, currentJapanMonth, portalAlmanacMonth } from '../../presentation/PortalAlmanac.js'
 import { PORTAL_FOOTPRINT_IDS, portalFootprintLabel } from '../../presentation/ArchivePortalPresentation.js'
-import {storyGateways,storyGatewayCount,storyGatewayNote} from '../../presentation/StoryGateways.js'
-import {portalCardFilters,portalHubGroups,portalPreferredStatTiles} from '../../presentation/PortalOverviewPanels.js'
+import { portalCardFilters, portalPreferredStatTiles } from '../../presentation/PortalOverviewPanels.js'
 import { getUnitLogoUrl } from '../../utils/AssetResolver.js'
 import { resolveStoryRowVisual } from '../../presentation/storyRowVisual.js'
-import { classifySongLineup } from '../../presentation/SongPresentation.js'
 import { idolStageLight } from '../../presentation/idolStageLight.js'
 import idolVisualFocus from '../../presentation/idolVisualFocus.json'
-// The directory grid is shared with the navigation drawer and loads with it, outside the startup bundle.
-const ArchiveDirectoryGrid = defineAsyncComponent(() => import('./ArchiveDirectoryGrid.vue'))
 
 const props = defineProps({
   canGoBack: Boolean,
@@ -339,37 +294,16 @@ const homeVoiceLabel = computed(() => {
   const counts = props.desktopOverview.homeVoiceCounts
   return counts ? [counts.idol && `通用 ${counts.idol}`, counts.card && `卡面 ${counts.card}`].filter(Boolean).join(' · ') + ' 句语音' : ''
 })
-// Phones: two rows of the common destinations; the eighth cell, 全部栏目, opens the bar's drawer, which is the
-// one full directory (线框减法册 L2). Both draw the same ArchiveDirectoryGrid.
-const DIRECTORY_PICK = ['stories', 'interactions', 'idols', 'cards', 'songs', 'events', 'live']
-const openNavigationDrawer = inject('openNavigationDrawer', () => {})
 const scopeOpen = ref(false), storyTab = ref('all'), portraitFailed = ref(false)
 const collections = computed(() => props.desktopOverview.collections || {})
 const activePortrait=computed(()=>props.desktopOverview.portrait)
-const gateways=storyGateways.filter(row=>row.action!=='external-resources')
-// A gateway's number is trusted only when the pinned scope carries it: the four-row story preview is
-// too small to count 活动剧情/组合前传, so a scope that predates them shows no number rather than 4.
-function gatewayCount(gateway){
-  const byAction=props.desktopOverview.gatewayCountsByAction
-  if(byAction && Object.hasOwn(byAction,gateway.id)) return byAction[gateway.id]
-  if(byAction) return null
-  return storyGatewayCount(gateway,collections.value.stories || [],props.desktopOverview.gatewayCounts)
-}
-// 通信 and 图鉴 entries: names from the one section dictionary, counts only when the scope has them.
-const cardFilters=computed(()=>portalCardFilters(props.desktopOverview.cardCounts,collections.value.cards || []))
-const hubGroups=computed(()=>portalHubGroups(props.desktopOverview.collectionCounts))
 const statTiles=computed(()=>props.preferredReference?.actionable ? portalPreferredStatTiles(props.desktopOverview) : [])
-function openStatTile(tile){
-  if(tile.action==='mobile') return emit('open-preferred',{action:'mobile',idolCode:props.preferredReference?.idolCode})
-  openDirectory(tile.action)
-}
 // 315 岁时记 opens on this month in Japan time. It replaced the old event timeline (retired 10-30); a bound
 // release must carry it (prepare-readmodel-preview runs verify-portal-almanac before any deploy).
 const almanacMonthNumber=ref(currentJapanMonth())
 const almanacMonth=computed(()=>props.preferredReference?.actionable ? null : portalAlmanacMonth(props.desktopOverview.almanac,almanacMonthNumber.value,props.desktopOverview.almanacGashas))
 // The month is a stepper (‹ 10 月 ›): previous and next wrap around the year.
 const stepAlmanacMonth=delta=>{ const at=ALMANAC_MONTHS.indexOf(almanacMonthNumber.value); almanacMonthNumber.value=ALMANAC_MONTHS[(at+delta+ALMANAC_MONTHS.length)%ALMANAC_MONTHS.length] }
-const almanacIdolName=code=>props.idolName(code,props.idols.find(row=>row.id===code)?.name) || props.idols.find(row=>row.id===code)?.name || code
 function collectionCount(id) { return formatCount(footprints.value.find(row => row.id === id)?.value) }
 function chooseScope(code) { scopeOpen.value = false; emit('select-scope', code) }
 const lensIdolCode = computed(() => props.preferredReference?.actionable ? props.preferredReference.idolCode : props.savedIdolCode)
@@ -387,12 +321,6 @@ function chooseLens(value) {
 }
 function openDirectory(domain, filters = {}) {
   emit('open-directory', { domain, idolCode: props.preferredReference?.actionable ? props.preferredReference.idolCode : '', ...filters })
-}
-const hubEntryIcons = {
-  ...archiveNavigationIcons,
-  personal: MessageCircle,
-  unit: Users,
-  phone: Phone,
 }
 
 const storyChipsRef = ref(null)
@@ -437,12 +365,84 @@ const storyTabs = computed(() => [{id:'all',label:'全部',count:props.desktopOv
 function storyGroup(row) { return ['main','event'].includes(row.domain) ? row.domain : ['idol_story','card_scenarios','work','birthday'].includes(row.domain) ? 'personal' : 'other' }
 watch(storyTabs, () => { nextTick(updateStoryChipsOverflow); });
 watch(() => props.desktopOverview.scopeId, () => { storyTab.value = 'all'; portraitFailed.value = false })
-const visibleCardCount = ref(0)
 const cardOffset = ref(0)
-function shuffleCards() { cardOffset.value += 1; emit('expand-cards') }
-const songCategory = ref('configurable_formation')
-const songCategories = computed(() => [['configurable_formation','代表曲'],['fixed_unit','组合曲'],['fixed_special_lineup','特别编成'],['all','全部歌曲']].map(([id,label]) => ({id,label,count:props.desktopOverview.songCounts?.[id] ?? (collections.value.songs || []).filter(row => id==='all' || classifySongLineup(row) === id).length})))
-const songs = computed(() => props.preferredReference?.actionable ? props.desktopOverview.songs || [] : (collections.value.songs || []).filter(row => songCategory.value==='all' || classifySongLineup(row) === songCategory.value).slice(0,songCategory.value==='configurable_formation' ? 5 : 4))
+const cardShuffling = ref(false)
+let shuffleTimer = 0
+function shuffleCards() {
+  cardOffset.value += 1
+  cardShuffling.value = true
+  clearTimeout(shuffleTimer)
+  shuffleTimer = setTimeout(() => { cardShuffling.value = false }, 180)
+  emit('expand-cards')
+}
+onBeforeUnmount(() => clearTimeout(shuffleTimer))
+
+const idolCardFan = computed(() => {
+  if (!props.preferredReference?.actionable) return []
+  const pool = (collections.value.cards || []).filter(row => row.image?.url)
+  const chosen = []
+  const used = new Set()
+  for (const rarity of ['R', 'SR', 'SSR']) {
+    const hit = pool.find(row => row.rarity === rarity && !used.has(row.id))
+    if (hit) { chosen.push(hit); used.add(hit.id) }
+  }
+  for (const row of pool) {
+    if (chosen.length >= 3) break
+    if (!used.has(row.id)) { chosen.push(row); used.add(row.id) }
+  }
+  return chosen.slice(0, 3)
+})
+
+const globalCardFan = computed(() => {
+  if (props.preferredReference?.actionable) return []
+  const pool = (collections.value.cards || []).filter(row => row.image?.url).slice().sort((a, b) => a.id.localeCompare(b.id))
+  if (!pool.length) return []
+  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date())
+  let seed = 0
+  for (const ch of date) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0
+  const picked = []
+  const used = new Set()
+  for (let i = 0; i < Math.min(3, pool.length); i++) {
+    let idx = (seed + (cardOffset.value + i) * 37) % pool.length
+    while (used.has(pool[idx].id) && used.size < pool.length) idx = (idx + 1) % pool.length
+    used.add(pool[idx].id)
+    picked.push(pool[idx])
+  }
+  return picked
+})
+
+const STORY_PART_DEFS = [['birthday', '生日'], ['unit_story', '前传'], ['idol_story', '个人'], ['work', '工作'], ['extra', '额外'], ['event', '活动']]
+const globalSummary = computed(() => {
+  const fp = id => footprints.value.find(row => row.id === id)?.value ?? null
+  const gw = props.desktopOverview.gatewayCountsByAction || {}
+  const storyParts = STORY_PART_DEFS.map(([key, label]) => ({ key, label, count: Number.isInteger(gw[key]) ? gw[key] : 0 })).filter(row => row.count > 0)
+  const mainCount = readableMainCollections.value.length
+  const storySubline = [mainCount ? `主线 ${mainCount} 章` : '', Number.isInteger(gw.event) ? `活动 ${gw.event}` : '', Number.isInteger(gw.unit_story) ? `前传 ${gw.unit_story}` : ''].filter(Boolean).join(' · ')
+  const storyMetaLine = [Number.isInteger(gw.birthday) ? `生日 ${gw.birthday}` : '', Number.isInteger(gw.idol_story) ? `个人 ${gw.idol_story}` : '', Number.isInteger(gw.work) ? `工作 ${gw.work}` : ''].filter(Boolean).join(' · ')
+  const cc = props.desktopOverview.collectionCounts || {}
+  const commSum = ['chats', 'groups', 'phones'].every(k => Number.isInteger(cc[k])) ? cc.chats + cc.groups + cc.phones : null
+  const filters = portalCardFilters(props.desktopOverview.cardCounts, collections.value.cards || [])
+  return {
+    storyCount: fp('stories'),
+    storyParts,
+    storySubline,
+    storyMetaLine,
+    cardTotal: props.desktopOverview.cardCounts?.total ?? fp('cards'),
+    cardAttributes: filters.attributeAvailable ? filters.attributes : [],
+    eventCount: fp('events'),
+    songCount: fp('songs'),
+    hubChips: [
+      { id: 'interactions', label: '通信', count: commSum, target: { section: 'interactions', mobileMode: 'personal' } },
+      { id: 'honors', label: sectionLabel('honors'), count: Number.isInteger(cc.honors) ? cc.honors : null, target: { section: 'honors' } },
+      { id: 'costumes', label: sectionLabel('costumes'), count: Number.isInteger(cc.costumes) ? cc.costumes : null, target: { section: 'costumes' } },
+      { id: 'collections', label: sectionLabel('collections'), count: Number.isInteger(cc.items) ? cc.items : null, target: { section: 'collections' } },
+      { id: 'live', label: sectionLabel('live'), count: null, target: { section: 'live' } },
+      { id: 'studio', label: sectionLabel('studio'), count: null, target: { section: 'studio' } },
+    ],
+  }
+})
+
+const songs = computed(() => props.desktopOverview.songs || [])
 const stories = computed(() => (collections.value.stories || []).filter(row => storyTab.value === 'all' || storyGroup(row) === storyTab.value).slice(0, 4))
 const idolById = computed(() => new Map((props.idols || []).map(row => [row.id, row])))
 const storyRows = computed(() => stories.value.map(story => ({
@@ -453,9 +453,7 @@ const STORY_VISUAL_ICONS = { cake: Cake, phone: Phone, sparkles: Sparkles }
 const storyVisualIcon = name => STORY_VISUAL_ICONS[name] || BookOpen
 const events = computed(() => collections.value.events || props.desktopOverview.events || [])
 const storyTotal = computed(() => storyTabs.value.find(tab => tab.id === storyTab.value)?.count || 0)
-const songTotal = computed(() => props.preferredReference?.actionable
-  ? props.desktopOverview.songCounts?.all ?? footprints.value.find(row => row.id === 'songs')?.value ?? 0
-  : songCategories.value.find(category => category.id === songCategory.value)?.count || 0)
+const songTotal = computed(() => props.desktopOverview.songCounts?.all ?? footprints.value.find(row => row.id === 'songs')?.value ?? 0)
 const eventTotal = computed(() => footprints.value.find(row => row.id === 'events')?.value || 0)
 const query = computed(() => props.globalSearch.query || '')
 const searchResults = computed(() => props.globalSearch.results || [])
@@ -466,7 +464,6 @@ const searchGroups = computed(() => ['idols', 'cards', 'songs', 'stories'].map(d
 const preferredName = computed(() => props.idolName(props.preferredReference?.idolCode, props.preferredReference?.displayName) || props.preferredReference?.displayName || '')
 const quickSearchTerms = computed(() => props.preferredReference?.actionable
   ? [...new Set([props.desktopOverview.preferredUnitName, preferredName.value].filter(value => typeof value === 'string' && value.trim()))] : [])
-const preferredActionIcons = { profile: ContactRound, story: BookOpen, cards: Layers, work: BriefcaseBusiness, mobile: MessageCircle }
 const unitLogoUrl = computed(() => props.desktopOverview.preferredUnitCode ? getUnitLogoUrl(props.desktopOverview.preferredUnitCode) : '')
 // The 担当 hero on phones: the idol's light wash, ink and light (idolStageLight keeps every colour
 // readable), the autograph behind the figure, and the figure placed by where the person stands in the
@@ -560,13 +557,8 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-result-image { margin:0; }
 .overview-result-image :deep(img) { border-radius:var(--gs-radius-media); }
 
-/* Footprint: one line of counts that open their directories. */
-.overview-footprint { display:flex;flex-wrap:wrap;gap:var(--gs-space-2) var(--gs-space-6);margin:var(--gs-space-4) 0 0;color:var(--gs-ink-3);font-size:var(--gs-text-ui); }
-.overview-footprint button { min-height:var(--gs-control-compact);padding:0;border:0;background:none;color:inherit; }
-.overview-footprint b { margin-right:var(--gs-space-2);color:var(--gs-ink);font-family:var(--gs-font-stage);font-size:var(--gs-text-subtitle);font-weight:var(--gs-weight-semibold);font-variant-numeric:tabular-nums; }
-.overview-footprint b small { color:var(--gs-ink-3);font-family:var(--gs-font-body);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-regular); }
-.overview-footprint.is-preferred-footprint { display:none; }
-.overview-directory { display:none; }
+/* Footprint slots remain in DOM for SSR & assistive tech, hidden visually now that the Bauhaus mosaic owns this space. */
+.overview-footprint { position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap; }
 
 .overview-search-summary-bar { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--gs-space-2) var(--gs-space-4);margin-bottom:var(--gs-space-3); }
 .overview-search-summary-bar .overview-search-total { margin:0; }
@@ -603,33 +595,17 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-heading-chips button:disabled { opacity:.55;cursor:default; }
 .overview-section-heading .overview-shuffle { color:var(--gs-ink-2); }
 
-/* Featured: the 担当 hero beside the featured cards. */
-.overview-featured { display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gs-space-8);margin-top:var(--gs-space-7);--idol-soft-bg:color-mix(in srgb,var(--hero-wash,var(--gs-mint-wash)) 75%,var(--gs-surface));--idol-ink:var(--hero-ink,var(--gs-mint-ink)); }
-.overview-unit-hub + .overview-featured { margin-top:var(--gs-space-section); }
-.overview-personal, .overview-card-showcase { min-width:0; }
-.overview-card-showcase > :deep(.archive-continuation) { margin-top:var(--gs-space-3); }
+/* Featured: symmetric Hero + Bauhaus Mosaic pair across both Idol and Global views. */
+.overview-featured { display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gs-space-6);margin-top:var(--gs-space-4);--idol-soft-bg:color-mix(in srgb,var(--hero-wash,var(--gs-mint-wash)) 75%,var(--gs-surface));--idol-ink:var(--hero-ink,var(--gs-mint-ink)); }
+.overview-personal { min-width:0; }
 .overview-song-list + :deep(.archive-continuation), .overview-story-list + :deep(.archive-continuation), .overview-event-grid + :deep(.archive-continuation) { border-top:0; }
-/* The 担当 banner on wide pages: the hero card and its four tiles share the page's one 50:50 axis (the same
-   column gap as the lists below), stretched to one height; the gallery then takes the full row. */
-.overview-personal-stats { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--gs-space-5);border-top:1px solid var(--gs-line); }
 @container portal (min-width:981px) {
-  .overview-content-grid:not(.is-global-grid) .overview-event-grid { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8); }
+  .overview-content-grid .overview-event-grid { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8); }
 }
-/* Numbers are text: a hairline row, the stage face for the figure, one grey line for the breakdown. No box. */
-.overview-stat { display:flex;flex-direction:column;justify-content:center;gap:var(--gs-space-2);min-width:0;padding:var(--gs-space-3) 0;border:0;border-bottom:1px solid var(--gs-line);border-radius:0;background:transparent;color:var(--gs-ink);text-align:left;cursor:pointer; }
-.overview-stat:focus-visible { outline:var(--gs-focus-ring) solid var(--gs-mint);outline-offset:var(--gs-focus-offset); }
-.overview-stat:hover .overview-stat-arrow { color:var(--idol-ink,var(--gs-mint-ink)); }
-.overview-stat-line { display:flex;align-items:baseline;gap:var(--gs-space-2);min-width:0; }
-.overview-stat-line strong { font-family:var(--gs-font-stage);font-size:var(--gs-text-title);font-weight:var(--gs-weight-bold);font-variant-numeric:tabular-nums;line-height:1;color:var(--gs-ink); }
-.overview-stat-label { color:var(--gs-ink-2);font-size:var(--gs-text-ui);font-weight:var(--gs-weight-medium); }
-.overview-stat-meta { color:var(--gs-ink-3);font-size:var(--gs-text-meta);line-height:var(--gs-leading-ui); }
-.overview-stat:hover { background:var(--gs-hover); }
-.overview-stat-total { color:var(--gs-ink-3);font-family:var(--gs-font-stage);font-size:var(--gs-text-ui);font-weight:var(--gs-weight-regular);font-variant-numeric:tabular-nums; }
-.overview-stat-arrow { flex:none;margin-left:auto;color:var(--gs-ink-3);align-self:center; }
 .overview-personal { position:relative;display:flex;flex-direction:column;gap:var(--gs-space-3); }
 /* The hero is artwork: the idol's light wash, the autograph in the idol's ink behind the figure,
    the figure placed by where the person stands. It gets the media radius and nothing else. */
-.overview-identity { position:relative;height:228px;overflow:hidden;border-radius:var(--gs-radius-media);background:radial-gradient(circle at 76% 62%,var(--gs-surface) 0,var(--hero-wash,var(--gs-paper)) 58%); }
+.overview-identity { position:relative;height:228px;overflow:hidden;border-radius:var(--gs-radius-panel);background:radial-gradient(circle at 76% 62%,var(--gs-surface) 0,var(--hero-wash,var(--gs-paper)) 58%); }
 .overview-portrait-slot { position:absolute;inset:0; }
 .overview-idol-art { position:absolute;left:var(--hero-figure-left,40%);bottom:-40px;z-index:2;width:auto;max-width:none;height:300px;object-fit:contain;mask-image:linear-gradient(#000 85%,transparent);-webkit-mask-image:linear-gradient(#000 85%,transparent);filter:drop-shadow(6px 4px 0 color-mix(in oklab,var(--hero-ink,var(--gs-ink)) 24%,transparent)); }
 .overview-identity-copy { position:relative;z-index:3;display:flex;flex-direction:column;width:170px;padding:var(--gs-space-6) var(--gs-space-5); }
@@ -639,23 +615,11 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-identity-copy h2 { order:2;margin:6px 0 4px;font-size:var(--gs-text-section);font-weight:var(--gs-weight-bold);line-height:1.25;overflow-wrap:anywhere; }
 .overview-kana { order:3;margin:0;color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
 /* The way home sits on the art like the player's controls: a surface pill. */
-.overview-home-action { position:absolute;top:176px;left:var(--gs-space-5);z-index:4;display:inline-flex;align-items:center;gap:2px;min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:0;border-radius:var(--gs-radius-pill);background:color-mix(in srgb, var(--gs-surface) 88%, transparent);color:var(--gs-ink);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);box-shadow:var(--gs-shadow-float); }
+.overview-home-action { position:absolute;bottom:var(--gs-space-5);left:var(--gs-space-5);z-index:4;display:inline-flex;align-items:center;gap:2px;min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:0;border-radius:var(--gs-radius-pill);background:color-mix(in srgb, var(--gs-surface) 88%, transparent);color:var(--gs-ink);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);box-shadow:var(--gs-shadow-float); }
 .overview-home-voices { margin-left:6px;color:var(--gs-ink-3);font-weight:var(--gs-weight-regular);font-variant-numeric:tabular-nums; }
-/* Shortcuts: this idol's five archive pages, the main way on from the hero. They sit on a band of
-   the hero's own wash with icons in the idol's ink (idolStageLight keeps both readable), so they
-   read as part of the 担当 block and stand out from the quiet line below. */
-.overview-preferred-actions { display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--gs-space-2); }
-.overview-preferred-actions button { display:inline-flex;align-items:center;gap:var(--gs-space-2);min-height:var(--gs-control-compact);padding:0 var(--gs-space-3);border:0;border-radius:var(--gs-radius-control);background:transparent;color:var(--gs-ink-2);font-size:var(--gs-text-ui);font-weight:var(--gs-weight-medium); }
-.overview-preferred-actions button svg { width:16px;height:16px;color:var(--gs-ink-3); }
-/* Quiet settings: 设为担当 and the producer — one caption line, separated by dots. */
-.overview-personal-meta { display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--gs-space-2);margin:0;padding-top:var(--gs-space-3);border-top:1px solid var(--gs-line);color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
-.overview-personal-meta:empty { display:none; }
-.overview-personal-meta button { display:inline-flex;align-items:center;gap:2px;min-height:var(--gs-control-compact);padding:0;border:0;background:none;color:var(--gs-ink-2);font-size:var(--gs-text-meta); }
-.overview-personal-meta button + button::before { content:'·';margin-right:var(--gs-space-2);color:var(--gs-ink-3); }
-.overview-personal-meta .overview-save-idol { color:var(--gs-ink);font-weight:var(--gs-weight-semibold);text-decoration:underline;text-underline-offset:3px; }
 
 /* Global view: the unit matrix, in each unit's own colour. */
-.overview-unit-hub { margin-top:var(--gs-space-7); }
+.overview-unit-hub { margin-top:var(--gs-space-section); }
 /* 16 units as an 8 x 2 hairline grid: logo and the members' group-ring faces, no per-unit background colour. */
 .overview-unit-matrix { display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0;border-top:1px solid var(--gs-line);border-left:1px solid var(--gs-line); }
 @media (max-width:1100px) { .overview-unit-matrix { grid-template-columns:repeat(4,minmax(0,1fr)); } }
@@ -677,27 +641,11 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-unit-members:has(> :nth-child(4)) button + button { margin-left:-6px; }
 }
 
-/* Content sections. Stories and music share a row on wide pages; 通信/图鉴 and the events follow full width. */
+/* Content sections. Stories and music share a row on wide pages; the events follow full width. */
 .overview-content-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8); }
-.overview-hub, .overview-events { grid-column:1 / -1; }
+.overview-events { grid-column:1 / -1; }
 
-/* 通信 and 图鉴: one block of quiet link pills, each group titled by the section dictionary. */
-/* 通信 and 图鉴 are one table: the label in the first column, three entries per row, hairlines straight across. */
-.overview-hub-groups { display:block;border-bottom:1px solid var(--gs-line); }
-.overview-hub-group { display:grid;grid-template-columns:88px minmax(0,1fr);gap:var(--gs-space-4);min-width:0;border-top:1px solid var(--gs-line); }
-.overview-hub-group > h3 { margin:0;padding-top:var(--gs-space-4);color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);letter-spacing:var(--gs-track-label); }
-.overview-hub-links { display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); }
-.overview-hub-links button { display:flex;flex-direction:row;align-items:center;gap:var(--gs-space-3);min-height:var(--gs-row);padding:0 var(--gs-space-3);border:0;border-radius:0;background:transparent;color:var(--gs-ink-2);text-align:left;box-sizing:border-box; }
-@media (hover:hover) and (pointer:fine) {
-  .overview-hub-links button:hover { background:var(--gs-hover); }
-  .overview-hub-links button:hover .overview-hub-card-head > strong { color:var(--gs-ink); }
-}
-.overview-hub-card-head { display:flex;align-items:center;gap:var(--gs-space-3);flex:1;min-width:0; }
-.overview-hub-card-head > svg { flex:none;color:var(--gs-ink-3); }
-.overview-hub-card-head > strong { flex:1;min-width:0;font-size:var(--gs-text-ui);font-weight:var(--gs-weight-semibold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
-.overview-hub-card-count { margin:0;color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-variant-numeric:tabular-nums; }
-
-/* Filter chips: stories by kind, songs by lineup. One scrolling row. */
+/* Filter chips: stories by kind. One scrolling row. */
 .overview-story-tabs { display:flex;gap:var(--gs-space-5);overflow-x:auto;margin:0 0 var(--gs-space-2);padding:0;scrollbar-width:none; }
 .overview-story-tabs button { flex:none;min-height:var(--gs-control-compact);padding:0 var(--gs-space-1);border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--gs-ink-3);font-size:var(--gs-text-ui);white-space:nowrap; }
 .overview-story-tabs button[aria-pressed=true] { border-bottom-color:var(--gs-selected-line);color:var(--gs-ink);font-weight:var(--gs-weight-semibold); }
@@ -744,59 +692,6 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-event-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--gs-space-6); }
 .overview-event { display:flex;align-items:center;gap:var(--gs-space-4);min-width:0;padding:var(--gs-space-4) 0;border-bottom:1px solid var(--gs-line); }
 
-/* Global stories: two tiers on desktop (banners on top, gateways in a 2-column grid below). */
-.overview-story-hub { display:flex;flex-direction:column;gap:var(--gs-space-6); }
-.overview-main-index { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8);row-gap:var(--gs-space-4);align-content:start; }
-.overview-main-index button { display:block;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left; }
-.overview-main-index article :deep(.domain-media-preview) { display:block;margin:0;padding:0;aspect-ratio:906 / 210;overflow:hidden;border-radius:var(--gs-radius-media); }
-.overview-main-index article :deep(img) { display:block;width:100%;height:100%;object-fit:cover;border-radius:var(--gs-radius-media); }
-.overview-main-index article :deep(figcaption) { display:none; }
-.overview-main-index button > span { display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--gs-space-3);padding-top:var(--gs-space-3); }
-.overview-main-index strong { font-size:var(--gs-text-subtitle);font-weight:var(--gs-weight-semibold); }
-.overview-main-index small { flex:1;color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
-.overview-main-index button > span > svg { align-self:center;color:var(--gs-ink-3); }
-.overview-main-index article:has(button:disabled) { opacity:.6; }
-.overview-story-gateways { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8);align-content:start;border-top:1px solid var(--gs-line); }
-.overview-story-gateways button { display:flex;align-items:center;gap:var(--gs-space-4);min-width:0;min-height:56px;padding:0 var(--gs-space-2);border:0;border-bottom:1px solid var(--gs-line);background:none;color:var(--gs-ink);text-align:left; }
-.overview-story-gateways button:last-child:nth-child(odd) { grid-column:1 / -1; }
-.overview-story-gateways button > svg { flex:none;color:var(--gs-ink-3); }
-.overview-story-gateways button > span { display:flex;flex:1;align-items:center;justify-content:space-between;gap:var(--gs-space-3);min-width:0; }
-.overview-story-gateways strong { font-size:var(--gs-text-ui);font-weight:var(--gs-weight-semibold);white-space:nowrap; }
-.overview-story-gateways small { color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
-
-/* 315 岁时记: birthdays and events of one month on the page's 50:50 axis; the events reuse the event rows. */
-/* The stepper's buttons carry no text, so a baseline row would lift it; the month heading centres its row instead. */
-.overview-month-heading { align-items:center; }
-.overview-month-step { display:inline-flex;align-items:center;gap:var(--gs-space-2);margin-left:auto; }
-.overview-month-step output { min-width:56px;color:var(--gs-ink);font-family:var(--gs-font-stage);font-size:var(--gs-text-subtitle);font-weight:var(--gs-weight-semibold);text-align:center;font-variant-numeric:tabular-nums; }
-.overview-month-step button { display:grid;place-items:center;width:var(--gs-control-touch);height:var(--gs-control-touch);padding:0;border:0;border-radius:var(--gs-radius-control);background:transparent;color:var(--gs-ink-2);cursor:pointer; }
-.overview-month-step button:hover { background:var(--gs-hover); }
-.overview-month-step button:focus-visible { outline:var(--gs-focus-ring) solid var(--gs-mint);outline-offset:var(--gs-focus-offset); }
-.overview-almanac { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gs-space-6) var(--gs-space-8); }
-.overview-almanac-column { min-width:0;container:almanac-col / inline-size; }
-.overview-almanac-column > h3 { margin:0 0 var(--gs-space-2);color:var(--gs-ink-2);font-size:var(--gs-text-ui);font-weight:var(--gs-weight-semibold); }
-.overview-almanac-column > h3 small { margin-left:var(--gs-space-2);color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-regular); }
-.overview-almanac .overview-event-grid { grid-template-columns:minmax(0,1fr); }
-.overview-almanac .overview-event-image { width:108px;height:59px; }
-.overview-almanac .overview-event strong { display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:1.35; }
-.overview-almanac .overview-event small { white-space:normal; }
-.overview-almanac-gashas { grid-column:1 / -1; }
-@container almanac-col (min-width:680px) {
-  .overview-almanac .overview-event-grid { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-4); }
-}
-@container almanac-col (min-width:1000px) {
-  .overview-almanac-gashas .overview-event-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
-}
-.overview-birthdays { display:grid;margin:0;padding:0;list-style:none; }
-.overview-birthdays li { border-bottom:1px solid var(--gs-line); }
-.overview-birthdays button { display:flex;align-items:center;gap:var(--gs-space-4);width:100%;min-height:72px;padding:var(--gs-space-3) 0;border:0;background:none;color:inherit;text-align:left;cursor:pointer; }
-.overview-birthday-copy { display:grid;flex:1;gap:2px;min-width:0; }
-.overview-birthdays strong { font-size:var(--gs-text-ui);font-weight:var(--gs-weight-semibold); }
-.overview-birthdays small { color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-variant-numeric:tabular-nums; }
-.overview-birthday-action { display:inline-flex;flex:none;align-items:center;gap:2px;color:var(--gs-ink-2);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold); }
-.overview-birthdays button:focus-visible { outline:var(--gs-focus-ring) solid var(--gs-mint);outline-offset:var(--gs-focus-offset); }
-
-
 /* Scope dialog and footer. */
 .overview-dialog-note { margin:0 0 var(--gs-space-4);color:var(--gs-ink-3);font-size:var(--gs-text-ui); }
 .overview-scope-actions { display:grid;grid-template-columns:1fr 1fr;gap:var(--gs-space-4);margin-bottom:var(--gs-space-5); }
@@ -807,60 +702,31 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 
 @media (hover:hover) and (pointer:fine) {
   .overview-heading-chips button:not(:disabled):hover, .overview-story-tabs button:hover { color:var(--gs-ink); }
-  .overview-birthdays button:hover strong { color:var(--gs-ink); }
-  .overview-preferred-actions button:hover { background:var(--gs-hover);color:var(--gs-ink); }
-  .overview-section-heading button:hover, .overview-personal-meta button:hover, .overview-search-results li > button:hover,
-  .overview-story-gateways button:hover strong, .overview-main-index button:hover strong { color:var(--gs-ink); }
+  .overview-section-heading button:hover, .overview-search-results li > button:hover { color:var(--gs-ink); }
   .overview-song-detail:hover strong, .overview-story > button:hover strong, .overview-event > button:hover strong { color:var(--gs-ink); }
   .overview-stage-button:hover, .overview-home-action:hover { color:var(--gs-ink); }
   .overview-unit-tile:hover { background:var(--gs-hover); }
 }
 
-/* Narrow page (the shell's middle tier or a phone): the hero spans the row above the cards. */
+/* Narrow page (the shell's middle tier or a phone): stacked Hero + Mosaic. */
 @container portal (max-width:980px) {
-  .overview-almanac { grid-template-columns:minmax(0,1fr);row-gap:var(--gs-space-6); }
   .overview-chip-heading { flex-wrap:wrap;row-gap:var(--gs-space-2); }
   .overview-chip-heading .overview-heading-chips { order:3;flex-basis:100%;margin:0 calc(-1 * var(--gs-space-1)); }
-  /* 查看全部 always takes its own line under the month, whatever width the month label has. */
-  .overview-month-heading > button { order:3;flex-basis:100%;justify-content:flex-start; }
-  .overview-featured { grid-template-columns:minmax(0,1fr);gap:var(--gs-space-section); }
-  .overview-personal { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--gs-space-3) var(--gs-space-7); }
-  .overview-identity { grid-row:1 / span 2; }
+  .overview-featured { grid-template-columns:minmax(0,1fr);gap:var(--gs-space-6); }
+  .overview-personal { display:flex;flex-direction:column;align-items:stretch; }
   .overview-content-grid { grid-template-columns:minmax(0,1fr); }
-  /* One column: the global page keeps 故事档案 first and splits its song list, as before the two-column row. */
-  .is-global-grid .overview-stories { grid-row:1; }
-  .is-global-grid .overview-song-list { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8); }
   .overview-event-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .overview-story-hub { gap:var(--gs-space-6); }
-  .overview-main-index, .overview-story-gateways { grid-template-columns:minmax(0,1fr); }
-  .overview-story-gateways button:last-child:nth-child(odd) { grid-column:auto; }
 }
-/* One column but not a phone: a full-width banner per chapter would fill the screen, so each chapter becomes a row,
-   the uncropped banner capped at a thumbnail width and the label beside it. */
-@container portal (min-width:481px) and (max-width:980px) {
-  .overview-main-index button { display:flex;align-items:center;gap:var(--gs-space-6); }
-  .overview-main-index article :deep(.domain-media-preview) { flex:none;width:clamp(220px,50%,380px); }
-  .overview-main-index button > span { flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;row-gap:var(--gs-space-1);min-width:0;padding-top:0; }
-  .overview-main-index button > span > svg { grid-column:2;grid-row:1 / span 2; }
-}
-/* The 担当 banner with its 2×2 figures: from a 720px page (an iPad content area is 966–972px, short of the 981px
-   the event columns need). It follows the narrow-page block above so its single column does not win. */
 @container portal (min-width:720px) {
-  .overview-featured:not(.is-all-view) { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8);margin-top:var(--gs-space-4); }
-  .overview-featured:not(.is-all-view) > .overview-card-showcase { grid-column:1 / -1; }
-  .overview-featured:not(.is-all-view) .overview-identity { flex:1;height:auto;min-height:228px; }
-  .overview-personal-stats { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--gs-space-3);border-top:0; }
-  /* The hero's quiet settings sit on the same line as 去事务所, at the other corner, clear of the face. */
-  .overview-featured:not(.is-all-view) .overview-personal-meta { position:absolute;top:176px;right:var(--gs-space-5);z-index:4;min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:0;border-radius:var(--gs-radius-pill);background:color-mix(in srgb,var(--gs-surface) 88%,transparent); }
-  .overview-featured:not(.is-all-view) .overview-personal { display:flex;flex-direction:column;align-items:stretch;gap:var(--gs-space-3); } /* the narrow block's grid centring must not shrink the hero */
+  .overview-featured { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8);align-items:stretch;margin-top:var(--gs-space-4); }
+  .overview-featured .overview-identity { flex:1;height:auto;min-height:228px; }
+  .overview-featured .overview-personal { display:flex;flex-direction:column;align-items:stretch;gap:var(--gs-space-3); }
 }
 @container portal (max-width:640px) {
   .overview-personal { display:flex;align-items:stretch; }
   .overview-unit-matrix { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .overview-unit-tile { height:84px; }
-  .overview-event-grid, .is-global-grid .overview-song-list { grid-template-columns:minmax(0,1fr); }
-  .overview-hub-group { grid-template-columns:minmax(0,1fr);gap:0; }
-  .overview-hub-group > h3 { padding-bottom:var(--gs-space-2); }
+  .overview-event-grid { grid-template-columns:minmax(0,1fr); }
   .overview-event-image { width:116px;height:63px; }
   .overview-scope-actions { grid-template-columns:minmax(0,1fr); }
   .overview-section-heading h2, .overview-section-heading h3 { font-size:var(--gs-text-subtitle); }
@@ -875,12 +741,9 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 @media (max-width:1100px) {
   .portal-overview { padding:var(--gs-space-5); }
 }
-/* Phones have no sidebar: 资料馆 and the tools share the first row, the scope chip the second, then
-   the search, then the index of every section. */
+/* Phones have no sidebar: 资料馆 and tools on row 1, underline lens on row 2, floating search on row 3. */
 @media (max-width:760px) {
   .portal-overview { padding:var(--gs-space-3) var(--gs-space-5) var(--gs-space-8); } /* the same 16px side margin as the other pages */
-  /* One column at every phone width: the page container's two-column hero (641–980px) would otherwise
-     put the hero beside its shortcuts on a large phone, with a hole under the shortcuts. */
   .overview-personal { display:flex;align-items:stretch; }
   .overview-toolbar { position:static;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(var(--gs-control-touch),auto);row-gap:0;align-items:center;height:auto;padding:var(--gs-space-3) var(--gs-space-5) 0;border-bottom:0; }
   .overview-brand { display:contents; }
@@ -890,20 +753,9 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-lens :deep(.gs-tab) { min-height:var(--gs-control-touch); }
   .overview-toolbar > .overview-search { grid-column:1 / -1;grid-row:3;max-width:none;margin-top:var(--gs-space-4); }
   .overview-search-results { width:100%;top:calc(var(--gs-control-touch) + var(--gs-space-2)); }
-  /* Counts are links: two rows of two, each a full touch target, numbers aligned in a column. */
-  .overview-footprint { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--gs-space-5);margin-top:var(--gs-space-2);padding-bottom:var(--gs-space-2);border-bottom:1px solid var(--gs-line);font-size:var(--gs-text-meta); }
-  .overview-footprint button { display:flex;align-items:baseline;min-width:0;min-height:var(--gs-control-touch);text-align:left;white-space:nowrap; }
-  .overview-footprint b { font-size:var(--gs-text-subtitle); }
-  /* Two rows of common destinations, no rules (线框减法册 L2); the cells are ArchiveDirectoryGrid's. */
-  .overview-directory { display:block;margin:var(--gs-space-4) 0 0; }
   .overview-panel { margin-top:var(--gs-space-8); }
   .overview-featured { margin-top:var(--gs-space-3);gap:var(--gs-space-6); }
-  .overview-featured:not(.is-all-view) .overview-personal-stats { margin-top:calc(-1 * var(--gs-space-2)); }
-  .overview-featured:not(.is-all-view) .overview-stat { padding:var(--gs-space-3) 0; }
-  .overview-featured:not(.is-all-view) .overview-stat-line strong { font-size:var(--gs-text-section); }
-  .overview-featured > .overview-directory { margin:0; } /* hero, stats, then the index cleanly beneath */
-  .overview-story-tabs button, .overview-search-shortcuts > button, .overview-personal-meta button, .overview-section-heading button, .overview-hub-links button { min-height:var(--gs-control-touch); }
-  @container portal (max-width:420px) { .overview-hub-links { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .overview-story-tabs button, .overview-search-shortcuts > button, .overview-section-heading button { min-height:var(--gs-control-touch); }
 }
 @media (prefers-reduced-motion:reduce) { .portal-overview :where(button, a) { transform:none !important; } }
 </style>

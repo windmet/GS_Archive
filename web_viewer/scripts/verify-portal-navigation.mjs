@@ -320,25 +320,25 @@ assert.match(shellSource, /\(drawerOpener\?\.isConnected \? drawerOpener : drawe
 // Footer stays focused on 关于本站 (and maintainer resources when enabled), without an awkward 回到页顶 link.
 assert.match(drawerSource, /<p class="archive-drawer-footer">[\s\S]*?sectionLabel\('about'\)[\s\S]*?<\/p>/, 'the footer offers 关于本站')
 assert.doesNotMatch(drawerSource, /回到页顶/, 'the navigation drawer does not carry a scroll-to-top link')
-// Phone portal: following an idol, the hero comes before the index of every section; the all-archive view keeps the index first.
+// Bauhaus Portal layout: both views use a symmetric Hero + Mosaic top row; redundant ArchiveDirectoryGrid and
+// PortalCardBento showcases are retired from the Portal overview in favor of PortalBauhausMosaic and PortalAlmanacHero.
 const overviewSource = readFileSync(new URL('../src/components/archive/ArchivePortalOverview.vue', import.meta.url), 'utf8')
-const allDirectory = overviewSource.indexOf('<nav v-if="!preferredReference?.actionable" class="overview-directory"')
-const hero = overviewSource.indexOf('class="overview-personal"')
-const heroDirectory = overviewSource.indexOf('<nav v-if="preferredReference?.actionable" class="overview-directory"')
-assert.ok(allDirectory > 0 && allDirectory < overviewSource.indexOf('class="overview-panel overview-featured"'), 'all-archive view: index above the featured section')
-assert.ok(hero > 0 && heroDirectory > hero && heroDirectory < overviewSource.indexOf('class="overview-card-showcase"'), 'favorite view: index right after the hero')
+assert.doesNotMatch(overviewSource, /<ArchiveDirectoryGrid\b/, 'Portal overview no longer embeds a duplicate directory grid')
+assert.doesNotMatch(overviewSource, /<PortalCardBento\b/, 'Portal overview retired the standalone card bento showcase')
+assert.match(overviewSource, /<PortalAlmanacHero\b/, 'global Portal elevates 315 岁时记 to the top Hero half')
+assert.equal((overviewSource.match(/<PortalBauhausMosaic\b/g) || []).length, 2, 'both idol and global Portal views render the Bauhaus geometric mosaic')
+const featuredIdx = overviewSource.indexOf('class="overview-panel overview-featured"')
+const unitHubIdx = overviewSource.indexOf('class="overview-panel overview-unit-hub"')
+assert.ok(featuredIdx > 0 && unitHubIdx > featuredIdx, 'all-archive view: top Hero + Mosaic comes before the unit hub')
 // Phone layout at every width from 320 to 760, and in a narrowed desktop window: centred, one hero column,
-// the same side margin as the other pages, and a directory of four columns whose rows are always full.
+// and the same side margin as the other pages.
 const tokenSource = readFileSync(new URL('../src/styles/GS_UI_TOKENS.css', import.meta.url), 'utf8')
 assert.match(tokenSource, /@media \(max-width: 760px\) \{ \[data-archive-scroll-container\] \{ scrollbar-gutter: stable both-edges; \} \}/, 'a classic scrollbar reserves both sides in the phone layout')
 const phoneOverview = overviewSource.slice(overviewSource.lastIndexOf('@media (max-width:760px)'))
 assert.match(phoneOverview, /\.portal-overview \{ padding:var\(--gs-space-3\) var\(--gs-space-5\) /, 'the portal keeps the 16px side margin of the other pages')
 assert.match(phoneOverview, /\.overview-personal \{ display:flex;align-items:stretch; \}/, 'the hero stays one column at every phone width')
-assert.match(overviewSource, /const DIRECTORY_PICK = \['stories', 'interactions', 'idols', 'cards', 'songs', 'events', 'live'\]/, 'the archive home lists seven common destinations')
-assert.equal((overviewSource.match(/<ArchiveDirectoryGrid :groups="destinations" :pick="DIRECTORY_PICK" focus-prefix="portal-directory" @navigate="id => emit\('navigate', id\)" @more="openNavigationDrawer" \/>/g) || []).length, 2, 'both portal views draw the same two rows, the eighth cell opening the drawer')
-assert.match(gridSource, /<span>全部栏目<\/span>/, 'the eighth cell is 全部栏目')
-assert.doesNotMatch(phoneOverview, /\.overview-directory \{[^}]*border/, 'the home directory has no rules above or below')
-console.log('Navigation naming: one dictionary for entries, breadcrumbs and tabs; portal lens always in the address; phone 2+1 bar, lazy drawer and hero-first portal passed')
+assert.match(readFileSync(new URL('../src/components/archive/ArchiveDirectoryGrid.vue', import.meta.url), 'utf8'), /<span>全部栏目<\/span>/, 'the directory grid eighth cell remains 全部栏目 inside the drawer')
+console.log('Navigation naming: one dictionary for entries, breadcrumbs and tabs; portal lens always in the address; phone 2+1 bar, lazy drawer and Bauhaus portal passed')
 import { ARCHIVE_SECTIONS } from '../src/core/archiveSections.js'
 import { buildArchiveBreadcrumbs } from '../src/core/archiveRoute.js'
 import { archiveDocumentTitle } from '../src/presentation/ArchiveDocumentTitle.js'
