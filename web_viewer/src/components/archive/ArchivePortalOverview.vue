@@ -113,11 +113,13 @@
         <template v-else>
           <PortalAlmanacHero
             :almanac-month="almanacMonth"
+            :almanac="desktopOverview.almanac"
             :month-number="almanacMonthNumber"
             :idols="idols"
             :idol-name="idolName"
             :loading="desktopOverview.loading"
             @step-month="stepAlmanacMonth"
+            @select-month="almanacMonthNumber = $event"
             @open-result="emit('open-result', $event)"
           />
           <PortalBauhausMosaic
@@ -755,6 +757,11 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-search-results { width:100%;top:calc(var(--gs-control-touch) + var(--gs-space-2)); }
   .overview-panel { margin-top:var(--gs-space-8); }
   .overview-featured { margin-top:var(--gs-space-3);gap:var(--gs-space-6); }
+  .overview-unit-matrix { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .overview-unit-tile { height:68px; }
+  .overview-unit-logo { padding:var(--gs-space-3); }
+  .overview-unit-logo img { max-width:92px; }
+  .overview-unit-members { display:none; }
   .overview-story-tabs button, .overview-search-shortcuts > button, .overview-section-heading button { min-height:var(--gs-control-touch); }
 }
 @media (prefers-reduced-motion:reduce) { .portal-overview :where(button, a) { transform:none !important; } }
