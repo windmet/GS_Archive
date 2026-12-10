@@ -18,6 +18,18 @@ export function currentJapanMonth(now = Date.now()) {
   return japanMonthDay(Math.floor(now / 1000)).month
 }
 
+// Compare whole JST calendar days. A run may begin in the previous month or year.
+export function almanacRunOnDay(start, end, month, day) {
+  if (!Number.isFinite(start)) return false
+  const first = new Date((start + JST_OFFSET_SECONDS) * 1000)
+  const last = new Date(((end ?? start) + JST_OFFSET_SECONDS) * 1000)
+  for (let year = first.getUTCFullYear(); year <= last.getUTCFullYear(); year++) {
+    const date = new Date(Date.UTC(year, month - 1, day))
+    if (date.getUTCMonth() + 1 === month && date <= last && date.getTime() + 86400000 > first.getTime()) return true
+  }
+  return false
+}
+
 /**
  * An idol profile's birthday text to {month, day}. The text is the game's own ("6月2日"); one idol's
  * carries a calendar line first ("マヤ歴5174年\n10月9日"), so the last M月D日 is the birthday.

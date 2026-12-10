@@ -684,7 +684,7 @@
 <script setup>
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
-import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { ArrowUpRight, BookOpen, Cake, ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp, MessageSquareText, Phone, Play, Search, Sparkles, Users, X } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
@@ -692,7 +692,6 @@ import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import ArchiveIdolPickerPanel from './terminal/ArchiveIdolPickerPanel.vue'
-import PortalAlmanacHero from './PortalAlmanacHero.vue'
 import PortalBauhausMosaic from './PortalBauhausMosaic.vue'
 import { archiveNavigationIcons } from './archiveNavigationIcons.js'
 import { ARCHIVE_BRAND, sectionLabel } from '../../core/archiveSections.js'
@@ -709,6 +708,8 @@ import { projectCommunicationInlineContent } from '../../presentation/communicat
 import { resolveStoryRowVisual } from '../../presentation/storyRowVisual.js'
 import { idolStageLight } from '../../presentation/idolStageLight.js'
 import idolVisualFocus from '../../presentation/idolVisualFocus.json'
+
+const PortalAlmanacHero = defineAsyncComponent(() => import('./PortalAlmanacHero.vue'))
 
 const props = defineProps({
   canGoBack: Boolean,

@@ -111,6 +111,7 @@
 
     <!-- 3. De-noised scannable feed (neutral ink tabs, full-width titles without trailing arrow glyphs) -->
     <div class="almanac-spotlight">
+      <div v-if="isCurrentMonth" class="birthday-ribbon-head"><strong>历年今日进行中 <small>{{ pad2(monthNumber) }}/{{ pad2(todayJst.day) }}</small></strong></div>
       <div class="spotlight-bar">
         <div class="spotlight-tabs" role="tablist" aria-label="当月回顾分类">
           <button
@@ -121,7 +122,7 @@
             :aria-selected="activeTab === 'all'"
             @click="activeTab = 'all'"
           >
-            全部 <small v-if="almanacMonth">{{ allItems.length }}</small>
+            全部 <small v-if="almanacMonth">{{ spotlightItems.length }}</small>
           </button>
           <button
             type="button"
@@ -131,7 +132,7 @@
             :aria-selected="activeTab === 'events'"
             @click="activeTab = 'events'"
           >
-            活动 <small v-if="almanacMonth">{{ eventItems.length }}</small>
+            活动 <small v-if="almanacMonth">{{ spotlightEvents.length }}</small>
           </button>
           <button
             v-if="showGashaTab"
@@ -142,7 +143,7 @@
             :aria-selected="activeTab === 'gashas'"
             @click="activeTab = 'gashas'"
           >
-            卡池 <small v-if="almanacMonth?.gashaState === 'ready'">{{ gashaItems.length }}</small>
+            卡池 <small v-if="almanacMonth?.gashaState === 'ready'">{{ spotlightGashas.length }}</small>
           </button>
         </div>
       </div>
@@ -150,10 +151,10 @@
       <div v-if="previewItems.length" class="spotlight-list">
         <button
           v-for="item in previewItems"
-          :key="`${item.kindType}:${item.id}`"
+          :key="`${item.kindType}:${item.id}@${item.sortAt}`"
           type="button"
           class="spotlight-card"
-          :data-archive-focus-id="`portal-almanac-${item.kindType}:${item.id}`"
+          :data-archive-focus-id="`portal-almanac-${item.kindType}:${item.id}@${item.sortAt}`"
           @click="openSpot(item)"
         >
           <DomainMediaPreview class="spotlight-banner" :binding="item.image" :name="item.title" />
@@ -162,7 +163,7 @@
               <span v-if="activeTab === 'all'" class="spotlight-kind">
                 {{ item.kindType === 'gasha' ? '卡池' : '活动' }}
               </span>
-              <span class="spotlight-year">{{ almanacEventDate(item.sortAt) }}</span>
+              <span class="spotlight-year">{{ almanacEventDate(item.sortAt) }}<template v-if="isCurrentMonth && item.endAt"> – {{ almanacEventDate(item.endAt) }}</template></span>
               <span v-if="item.isReprint" class="spotlight-flag">复刻</span>
             </span>
             <strong class="spotlight-title">{{ item.title }}</strong>
@@ -173,12 +174,12 @@
 
       <!-- 4. Single progressive disclosure exit -->
       <button
-        v-if="activeItems.length > previewItems.length"
+        v-if="monthItems(activeTab).length > previewItems.length"
         type="button"
         class="almanac-expand-btn"
         @click="openFullArchive"
       >
-        <span>展开 {{ pad2(monthNumber) }} 月全部档案（共 {{ activeItems.length }} 项）</span>
+        <span>展开 {{ pad2(monthNumber) }} 月{{ activeTab === 'events' ? '活动' : activeTab === 'gashas' ? '卡池' : '全部' }}档案（共 {{ monthItems(activeTab).length }} 项）</span>
         <ArrowUpRight :size="14" aria-hidden="true" />
       </button>
     </div>
@@ -234,7 +235,7 @@
           <div class="sheet-year-list">
             <button
               v-for="item in group.items"
-              :key="`sheet:${item.kindType}:${item.id}`"
+              :key="`sheet:${item.kindType}:${item.id}@${item.sortAt}`"
               type="button"
               class="spotlight-card"
               @click="openSpotFromSheet(item)"
@@ -243,7 +244,7 @@
               <span class="spotlight-copy">
                 <span class="spotlight-meta">
                   <span class="spotlight-kind">{{ item.kindType === 'gasha' ? '卡池' : '活动' }}</span>
-                  <span class="spotlight-year">{{ almanacEventDate(item.sortAt) }}</span>
+                  <span class="spotlight-year">{{ almanacEventDate(item.sortAt) }}<template v-if="isCurrentMonth && item.endAt"> – {{ almanacEventDate(item.endAt) }}</template></span>
                   <span v-if="item.isReprint" class="spotlight-flag">复刻</span>
                 </span>
                 <strong class="spotlight-title">{{ item.title }}</strong>
@@ -263,7 +264,8 @@ import { ArrowUpRight, ChevronLeft, ChevronRight } from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
-import { ALMANAC_MONTHS, almanacEventDate, almanacEventTarget, almanacGashaTarget, birthdayCollectionTarget, japanMonthDay } from '../../presentation/PortalAlmanac.js'
+import periods from '../../presentation/almanacPeriods.json'
+import { almanacRunOnDay, ALMANAC_MONTHS, almanacEventDate, almanacEventTarget, almanacGashaTarget, birthdayCollectionTarget, japanMonthDay } from '../../presentation/PortalAlmanac.js'
 
 const props = defineProps({
   almanacMonth: { type: Object, default: null },
@@ -364,26 +366,39 @@ const fullArchiveOpen = ref(false)
 
 const showGashaTab = computed(() => props.almanacMonth?.gashaState !== 'unavailable')
 const birthdayItems = computed(() => props.almanacMonth?.birthdays || [])
-const eventItems = computed(() => (props.almanacMonth?.events || [])
-  .map(item => ({ ...item, kindType: 'event', sortAt: Number(item.releaseAt) || 0 }))
-  .sort((a, b) => b.sortAt - a.sortAt || String(a.id).localeCompare(String(b.id))))
-const gashaItems = computed(() => (props.almanacMonth?.gashas || [])
-  .map(item => ({ ...item, kindType: 'gasha', sortAt: Number(item.startAt) || 0 }))
-  .sort((a, b) => b.sortAt - a.sortAt || String(a.id).localeCompare(String(b.id))))
-const allItems = computed(() => [...eventItems.value, ...gashaItems.value]
-  .sort((a, b) => b.sortAt - a.sortAt || (a.kindType === b.kindType ? String(a.id).localeCompare(String(b.id)) : a.kindType === 'event' ? -1 : 1)))
-
-function itemsForTab(tab) {
-  if (tab === 'events') return eventItems.value
-  if (tab === 'gashas') return gashaItems.value
-  return allItems.value
+// Include earlier openings that still ran on this date in a historical year.
+function collectRuns(kindType) {
+  const isEvent = kindType === 'event'
+  const months = isEvent ? props.almanac?.months : props.almanacGashas?.months
+  return Object.entries(months || {}).flatMap(([month, value]) => {
+    const rows = isEvent ? value.events : value
+    return rows.flatMap(item => {
+      const sortAt = isEvent ? item.releaseAt : item.startAt
+      const endAt = periods[`${kindType}:${item.id}@${sortAt}`]
+      const onDay = isCurrentMonth.value && almanacRunOnDay(sortAt, endAt, props.monthNumber, todayJst.value.day)
+      return onDay || Number(month) === props.monthNumber ? [{ ...item, kindType, sortAt, endAt, onDay }] : []
+    })
+  }).sort(compareRuns)
 }
-const activeItems = computed(() => itemsForTab(activeTab.value))
-const previewLimit = computed(() => 2)
-const previewItems = computed(() => activeItems.value.slice(0, previewLimit.value))
+function compareRuns(a, b) {
+  return b.sortAt - a.sortAt || a.kindType.localeCompare(b.kindType) || String(a.id).localeCompare(String(b.id))
+}
+const eventItems = computed(() => collectRuns('event'))
+const gashaItems = computed(() => collectRuns('gasha'))
+const allItems = computed(() => [...eventItems.value, ...gashaItems.value].sort(compareRuns))
+function monthItems(tab) {
+  return tab === 'events' ? eventItems.value : tab === 'gashas' ? gashaItems.value : allItems.value
+}
+const spotlightItems = computed(() => isCurrentMonth.value ? allItems.value.filter(row => row.onDay) : allItems.value)
+const spotlightEvents = computed(() => spotlightItems.value.filter(row => row.kindType === 'event'))
+const spotlightGashas = computed(() => spotlightItems.value.filter(row => row.kindType === 'gasha'))
+const previewItems = computed(() => {
+  const rows = activeTab.value === 'events' ? spotlightEvents.value : activeTab.value === 'gashas' ? spotlightGashas.value : spotlightItems.value
+  return isCurrentMonth.value ? rows : rows.slice(0, 2)
+})
 
 const sheetYearGroups = computed(() => {
-  const rows = itemsForTab(sheetTab.value)
+  const rows = monthItems(sheetTab.value)
   const grouped = new Map()
   for (const item of rows) {
     const year = jstYear(item.sortAt)
@@ -415,6 +430,10 @@ const monthGridItems = computed(() => ALMANAC_MONTHS.map(month => {
 const spotStatusRole = computed(() => (props.loading || !props.almanacMonth || (activeTab.value === 'gashas' && props.almanacMonth?.gashaState === 'loading')) ? 'status' : undefined)
 const spotEmptyText = computed(() => {
   if (props.loading || !props.almanacMonth) return '正在读取当月开幕记录…'
+  if (isCurrentMonth.value) {
+    if (activeTab.value !== 'events' && props.almanacMonth.gashaState === 'loading') return '正在读取卡池…'
+    return '历年这一天没有收录到进行中的' + ({ all: '活动或卡池', events: '活动', gashas: '卡池' })[activeTab.value] + '。'
+  }
   if (activeTab.value === 'gashas') return props.almanacMonth.gashaState === 'loading' ? '正在读取卡池…' : '这个月还没有开过卡池。'
   if (activeTab.value === 'events') return '这个月还没有开过活动。'
   return '这个月还没有档案记录。'
