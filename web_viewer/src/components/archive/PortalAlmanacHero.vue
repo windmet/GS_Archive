@@ -15,31 +15,66 @@
         </button>
       </div>
 
-      <div ref="scrubberRef" class="month-scrubber" role="tablist" aria-label="选择月份">
-        <button
-          v-for="entry in monthGridItems"
-          :key="entry.month"
-          type="button"
-          role="tab"
-          class="scrub-btn"
-          :class="{ 'is-active': entry.month === monthNumber }"
-          :aria-selected="entry.month === monthNumber"
-          :data-month="entry.month"
-          @click="emit('select-month', entry.month)"
+      <div class="month-scrubber-wrap">
+        <div class="scrubber-fade scrubber-fade-left" :class="{ 'is-visible': canScrubLeft }">
+          <button
+            type="button"
+            class="scrubber-step-btn"
+            aria-label="向左滚动月份"
+            title="向左滚动月份（也支持鼠标滚轮）"
+            :tabindex="canScrubLeft ? 0 : -1"
+            @click="scrollMonthRail(-1)"
+          >
+            <ChevronLeft :size="15" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div
+          ref="scrubberRef"
+          class="month-scrubber"
+          role="tablist"
+          aria-label="选择月份"
+          @scroll="updateScrubberEdges"
+          @wheel="onMonthWheel"
         >
-          <span class="scrub-top">
-            <span class="scrub-num">{{ pad2(entry.month) }}月</span>
-            <span v-if="entry.month === todayJst.month" class="scrub-today-dot" aria-hidden="true"></span>
-          </span>
-          <span v-if="entry.birthdayColors.length" class="scrub-dots" aria-hidden="true">
-            <span
-              v-for="(color, idx) in entry.birthdayColors"
-              :key="`${entry.month}-${idx}`"
-              class="scrub-dot"
-              :style="{ background: color }"
-            ></span>
-          </span>
-        </button>
+          <button
+            v-for="entry in monthGridItems"
+            :key="entry.month"
+            type="button"
+            role="tab"
+            class="scrub-btn"
+            :class="{ 'is-active': entry.month === monthNumber }"
+            :aria-selected="entry.month === monthNumber"
+            :data-month="entry.month"
+            @click="emit('select-month', entry.month)"
+          >
+            <span class="scrub-top">
+              <span class="scrub-num">{{ pad2(entry.month) }}月</span>
+              <span v-if="entry.month === todayJst.month" class="scrub-today-dot" aria-hidden="true"></span>
+            </span>
+            <span v-if="entry.birthdayColors.length" class="scrub-dots" aria-hidden="true">
+              <span
+                v-for="(color, idx) in entry.birthdayColors"
+                :key="`${entry.month}-${idx}`"
+                class="scrub-dot"
+                :style="{ background: color }"
+              ></span>
+            </span>
+          </button>
+        </div>
+
+        <div class="scrubber-fade scrubber-fade-right" :class="{ 'is-visible': canScrubRight }">
+          <button
+            type="button"
+            class="scrubber-step-btn"
+            aria-label="向右滚动月份"
+            title="向右滚动月份（也支持鼠标滚轮）"
+            :tabindex="canScrubRight ? 0 : -1"
+            @click="scrollMonthRail(1)"
+          >
+            <ChevronRight :size="15" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </header>
 
@@ -47,7 +82,6 @@
     <div class="almanac-birthdays">
       <div class="birthday-ribbon-head">
         <strong>本月寿星 <small v-if="almanacMonth">{{ birthdayItems.length }}</small></strong>
-        <span v-if="birthdayItems.length">高亮为近期寿星</span>
       </div>
       <div v-if="birthdayItems.length" class="birthday-list">
         <button
@@ -225,7 +259,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowUpRight } from '@lucide/vue'
+import { ArrowUpRight, ChevronLeft, ChevronRight } from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
@@ -260,22 +294,65 @@ onMounted(() => {
     isPhone.value = phoneQuery.matches
     if (typeof phoneQuery.addEventListener === 'function') phoneQuery.addEventListener('change', syncPhoneState)
   }
-  nextTick(() => scrollActiveMonthIntoView(false))
+  if (typeof ResizeObserver !== 'undefined' && scrubberRef.value) {
+    scrubberResizeObserver = new ResizeObserver(updateScrubberEdges)
+    scrubberResizeObserver.observe(scrubberRef.value)
+  }
+  nextTick(() => {
+    scrollActiveMonthIntoView(false)
+    updateScrubberEdges()
+  })
 })
 onBeforeUnmount(() => {
   if (phoneQuery && typeof phoneQuery.removeEventListener === 'function') {
     phoneQuery.removeEventListener('change', syncPhoneState)
   }
+  if (scrubberResizeObserver) {
+    scrubberResizeObserver.disconnect()
+    scrubberResizeObserver = null
+  }
 })
 
 const scrubberRef = ref(null)
+const canScrubLeft = ref(false)
+const canScrubRight = ref(false)
+let scrubberResizeObserver = null
+
+function updateScrubberEdges() {
+  const el = scrubberRef.value
+  if (!el) {
+    canScrubLeft.value = false
+    canScrubRight.value = false
+    return
+  }
+  canScrubLeft.value = el.scrollLeft > 4
+  canScrubRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+}
+
+function scrollMonthRail(direction) {
+  const el = scrubberRef.value
+  if (!el) return
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  el.scrollBy({ left: direction * 210, behavior: reduced ? 'auto' : 'smooth' })
+}
+
+function onMonthWheel(event) {
+  const el = scrubberRef.value
+  if (!el) return
+  if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+    event.preventDefault()
+    el.scrollLeft += event.deltaY
+  }
+}
+
 function scrollActiveMonthIntoView(smooth = true) {
   const el = scrubberRef.value
   if (!el || typeof window === 'undefined') return
   const target = el.querySelector(`[data-month="${props.monthNumber}"]`)
   if (!target || typeof target.scrollIntoView !== 'function') return
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  target.scrollIntoView({ inline: 'center', block: 'nearest', behavior: smooth && !reduced ? 'smooth' : 'auto' })
+  target.scrollIntoView({ inline: 'center', block: 'nearest', container: 'nearest', behavior: smooth && !reduced ? 'smooth' : 'auto' })
+  setTimeout(updateScrubberEdges, 140)
 }
 watch(() => props.monthNumber, () => {
   nextTick(() => scrollActiveMonthIntoView(true))
@@ -302,7 +379,7 @@ function itemsForTab(tab) {
   return allItems.value
 }
 const activeItems = computed(() => itemsForTab(activeTab.value))
-const previewLimit = computed(() => (isPhone.value ? 2 : 3))
+const previewLimit = computed(() => 2)
 const previewItems = computed(() => activeItems.value.slice(0, previewLimit.value))
 
 const sheetYearGroups = computed(() => {
@@ -444,7 +521,61 @@ function birthdayDateLabel(birthday) {
 }
 .almanac-today-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 
-/* Horizontal 12-month scrubber */
+/* Horizontal 12-month scrubber with desktop mouse stepper + fade edges */
+.month-scrubber-wrap {
+  position: relative;
+}
+.scrubber-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 38px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--gs-motion-feedback) var(--gs-motion-ease);
+}
+.scrubber-fade.is-visible {
+  opacity: 1;
+}
+.scrubber-fade-left {
+  left: 0;
+  justify-content: flex-start;
+  background: linear-gradient(90deg, var(--gs-surface) 55%, transparent 100%);
+}
+.scrubber-fade-right {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(270deg, var(--gs-surface) 55%, transparent 100%);
+}
+.scrubber-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--gs-line);
+  border-radius: 50%;
+  background: var(--gs-surface);
+  color: var(--gs-ink);
+  box-shadow: var(--gs-shadow-pill);
+  pointer-events: none;
+  cursor: pointer;
+  transition: border-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease);
+}
+.scrubber-fade.is-visible .scrubber-step-btn {
+  pointer-events: auto;
+}
+.scrubber-step-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+@media (hover: hover) and (pointer: fine) {
+  .scrubber-step-btn:hover {
+    border-color: var(--gs-mint);
+    color: var(--gs-mint-ink);
+  }
+}
 .month-scrubber {
   display: flex;
   align-items: center;
@@ -722,9 +853,21 @@ function birthdayDateLabel(birthday) {
   font-size: var(--gs-text-meta);
   font-weight: var(--gs-weight-semibold);
   cursor: pointer;
-  transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease);
+  transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out);
 }
 .almanac-expand-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+.scrub-btn:active:not(:disabled),
+.scrubber-step-btn:active:not(:disabled),
+.spotlight-tab:active:not(:disabled),
+.birthday-chip:active:not(:disabled),
+.almanac-expand-btn:active:not(:disabled) {
+  transform: scale(0.97);
+  filter: none;
+}
+.spotlight-card:active:not(:disabled) {
+  transform: scale(0.988);
+  filter: none;
+}
 
 /* Sheet timeline */
 .sheet-years {
@@ -762,6 +905,7 @@ function birthdayDateLabel(birthday) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .almanac-today-btn, .scrub-btn, .birthday-chip, .spotlight-tab, .spotlight-title, .almanac-expand-btn { transition: none; }
+  .almanac-today-btn, .scrub-btn, .scrubber-step-btn, .birthday-chip, .spotlight-tab, .spotlight-title, .spotlight-card, .almanac-expand-btn { transition: none; }
+  .scrub-btn:active, .scrubber-step-btn:active, .spotlight-tab:active, .birthday-chip:active, .almanac-expand-btn:active, .spotlight-card:active { transform: none; }
 }
 </style>

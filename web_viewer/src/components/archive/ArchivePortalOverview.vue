@@ -4,9 +4,22 @@
         <div class="overview-brand">
           <h1 id="portal-title" ref="heading" tabindex="-1">资料馆</h1>
           <!-- The view switch: the whole archive, or one idol's workbench (the saved 担当, or whoever was opened). -->
-          <GsTabs class="overview-lens" :model-value="lensValue" :options="lensOptions" aria-label="资料馆视角" @update:model-value="chooseLens">
-            <template #default="{ option }"><ArchiveIdolAvatar v-if="option.code" :idol-code="option.code" :size="20" :ring-width="0" :gap="0" decorative /><span class="overview-lens-name">{{ option.label }}</span></template>
-          </GsTabs>
+          <div class="overview-lens-group">
+            <GsTabs class="overview-lens" :model-value="lensValue" :options="lensOptions" aria-label="资料馆视角" @update:model-value="chooseLens">
+              <template #default="{ option }"><ArchiveIdolAvatar v-if="option.code" :idol-code="option.code" :size="20" :ring-width="0" :gap="0" decorative /><span class="overview-lens-name">{{ option.label }}</span></template>
+            </GsTabs>
+            <button
+              type="button"
+              class="overview-lens-switch"
+              aria-haspopup="dialog"
+              :aria-expanded="scopeOpen"
+              data-archive-focus-id="portal-scope-switch"
+              @click="scopeOpen = true"
+            >
+              <ChevronsUpDown :size="14" aria-hidden="true" />
+              <span>切换偶像</span>
+            </button>
+          </div>
         </div>
 
 
@@ -86,18 +99,40 @@
             <header class="overview-identity">
               <div class="overview-portrait-slot"><img v-if="activePortrait && !portraitFailed" class="overview-idol-art" :src="activePortrait.url" alt="" decoding="async" @error="portraitFailed = true" />
               <ArchiveIdolAvatar v-else :idol-code="preferredReference.idolCode" :size="88" :accent-color="preferredReference.accentColor" decorative />
-              </div><div class="overview-identity-copy">
+              </div>
+              <div class="overview-identity-top">
                 <p class="overview-eyebrow" :class="{'is-favorite':preferredReference?.idolCode === savedIdolCode}">{{ preferredReference?.idolCode === savedIdolCode ? '我的担当' : '偶像档案' }}</p>
+                <div v-if="preferredReference.idolCode !== savedIdolCode" class="overview-hero-meta-actions">
+                  <button type="button" class="overview-hero-pill is-accent" @click="emit('save-preferred', preferredReference.idolCode)">
+                    <span>设为我的担当</span>
+                  </button>
+                </div>
+              </div>
+              <div class="overview-identity-copy">
+                <p v-if="desktopOverview.preferredUnitName" class="overview-unit-name"><img v-if="unitLogoUrl && !unitLogoFailed" :src="unitLogoUrl" :alt="desktopOverview.preferredUnitName" decoding="async" @error="unitLogoFailed = true" /><span v-else>{{ desktopOverview.preferredUnitName }}</span></p>
                 <h2 id="portal-workbench-title">{{ preferredName }}</h2>
                 <p v-if="desktopOverview.kana" class="overview-kana">{{ desktopOverview.kana }}</p>
-                <p v-if="desktopOverview.preferredUnitName" class="overview-unit-name"><img v-if="unitLogoUrl && !unitLogoFailed" :src="unitLogoUrl" :alt="desktopOverview.preferredUnitName" decoding="async" @error="unitLogoFailed = true" /><span v-else>{{ desktopOverview.preferredUnitName }}</span></p>
+                <div class="overview-hero-quick-links">
+                  <button type="button" class="overview-hero-pill" data-archive-focus-id="portal-preferred:profile" @click="emit('open-preferred', { action: 'profile', idolCode: preferredReference.idolCode })">
+                    <span>个人资料</span>
+                    <ArrowUpRight :size="12" aria-hidden="true" />
+                  </button>
+                  <button type="button" class="overview-hero-pill" data-archive-focus-id="portal-preferred:work" @click="emit('open-preferred', { action: 'work', idolCode: preferredReference.idolCode })">
+                    <span>工作剧情</span>
+                    <ArrowUpRight :size="12" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+              <div class="overview-identity-foot">
+                <button class="overview-home-action" type="button" data-archive-focus-id="portal-open-home" @click="emit('open-home', preferredReference.idolCode)">去{{ sectionLabel('home') }}<small v-if="homeVoiceLabel" class="overview-home-voices">{{ homeVoiceLabel }}</small><ChevronRight :size="16" aria-hidden="true" /></button>
               </div>
             </header>
-            <button class="overview-home-action" type="button" data-archive-focus-id="portal-open-home" @click="emit('open-home', preferredReference.idolCode)">去{{ sectionLabel('home') }}<small v-if="homeVoiceLabel" class="overview-home-voices">{{ homeVoiceLabel }}</small><ChevronRight :size="16" aria-hidden="true" /></button>
           </div>
           <PortalBauhausMosaic
             class="overview-personal-stats"
             mode="idol"
+            :active-panel="idolPanel"
+            :selected-story-group="storyTab"
             :idol-name="preferredName"
             :idol-code="preferredReference.idolCode"
             :saved-idol-code="savedIdolCode"
@@ -105,6 +140,8 @@
             :stat-tiles="statTiles"
             :card-fan="idolCardFan"
             :story-snippets="portalStorySnippets"
+            @select-panel="selectIdolPanel"
+            @select-story-group="selectIdolStoryGroup"
             @open-directory="openDirectory($event)"
             @open-preferred="emit('open-preferred', $event)"
             @open-result="emit('open-result', $event)"
@@ -127,16 +164,233 @@
           />
           <PortalBauhausMosaic
             mode="global"
+            :active-panel="globalPanel"
             :card-fan="globalCardFan"
             :global-summary="globalSummary"
             :story-snippets="portalStorySnippets"
             :shuffling="cardShuffling"
+            @select-panel="selectGlobalPanel"
             @open-directory="openDirectory($event)"
             @open-result="emit('open-result', $event)"
             @navigate="emit('navigate', $event)"
             @shuffle-cards="shuffleCards"
           />
         </template>
+      </section>
+
+      <!-- Global View Act 2: Unified Showcase (Linked to Top Bauhaus Bento) -->
+      <section v-if="!preferredReference?.actionable" id="portal-global-showcase" ref="globalShowcaseRef" class="overview-panel overview-workspace" aria-label="全站展厅">
+        <div class="workspace-sticky-bar">
+          <div class="workspace-tabs" role="tablist" aria-label="全站展厅分类">
+            <button
+              v-for="tab in globalShowcaseTabs"
+              :key="tab.id"
+              type="button"
+              role="tab"
+              class="workspace-tab"
+              :class="{ 'is-active': globalPanel === tab.id }"
+              :aria-selected="globalPanel === tab.id"
+              @click="globalPanel = tab.id"
+            >
+              <span>{{ tab.label }}</span>
+              <small v-if="tab.count">{{ tab.count }}</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="workspace-body" role="tabpanel">
+          <!-- Global Story Showcase -->
+          <template v-if="globalPanel === 'story'">
+            <div v-if="readableMainCollections.length" class="showcase-chapters-grid">
+              <button
+                v-for="(chapter, index) in readableMainCollections.slice(0, 2)"
+                :key="chapter.id"
+                type="button"
+                class="showcase-chapter-card"
+                @click="emit('open-result', chapter)"
+              >
+                <div class="showcase-chapter-cover">
+                  <img v-if="mainChapterArt(chapter, index)" :src="mainChapterArt(chapter, index)" alt="" :style="index < 2 ? mainArtStyle(index) : undefined" width="1456" height="553" loading="lazy" decoding="async" />
+                  <div v-else class="showcase-chapter-fallback">MAIN STORY</div>
+                </div>
+                <div class="showcase-chapter-info">
+                  <strong>{{ chapter.title }}</strong>
+                  <div class="showcase-chapter-foot">
+                    <span>{{ chapter.chapterCount }} 节 · {{ chapter.episodeCount }} 话</span>
+                    <span class="showcase-chapter-cta">开始阅读 →</span>
+                  </div>
+                </div>
+              </button>
+            </div>
+            <div class="showcase-cat-grid">
+              <button
+                v-for="cat in globalStoryCategories"
+                :key="cat.id"
+                type="button"
+                class="showcase-cat-btn"
+                @click="emit('open-result', { target: { view: 'story_gateway', gateway: cat.id } })"
+              >
+                <span class="showcase-cat-name">{{ cat.label }}</span>
+                <span class="showcase-cat-meta">{{ cat.count !== null ? `${formatCount(cat.count)} ${cat.unit}` : '进入' }} <ArrowUpRight :size="13" aria-hidden="true" /></span>
+              </button>
+            </div>
+            <div class="workspace-progressive-foot">
+              <div class="workspace-foot-actions">
+                <button type="button" class="workspace-dir-btn" @click="openDirectory('stories')">
+                  <span>浏览全部剧情目录</span>
+                  <ArrowUpRight :size="14" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <!-- Global Songs Showcase -->
+          <template v-else-if="globalPanel === 'songs'">
+            <div v-if="globalSongLineupTabs.length" class="workspace-sub-pills" role="tablist" aria-label="歌曲编制筛选">
+              <button
+                v-for="tab in globalSongLineupTabs"
+                :key="tab.id"
+                type="button"
+                role="tab"
+                class="workspace-sub-pill-btn"
+                :class="{ 'is-active': globalSongTab === tab.id }"
+                :aria-selected="globalSongTab === tab.id"
+                @click="globalSongTab = tab.id"
+              >
+                <span>{{ tab.label }}</span>
+                <small>{{ formatCount(tab.count) }}</small>
+              </button>
+            </div>
+            <div class="showcase-songs-grid">
+              <article v-for="song in globalFilteredSongs" :key="song.id" class="showcase-song-card">
+                <div class="overview-song-cover"><DomainMediaPreview class="overview-song-image" :binding="song.image" :name="song.title" deferred /></div>
+                <div class="overview-song-copy">
+                  <button class="overview-song-detail" type="button" :disabled="!song.target" :data-archive-focus-id="`portal-song:${song.id}`" @click="emit('open-result', song)">
+                    <strong>{{ song.title }}</strong>
+                    <small v-if="song.performerLabel">{{ song.performerLabel }}</small>
+                    <small v-else-if="song.performers?.length">{{ song.performers.map(person => person.name).join('、') }}</small>
+                    <small v-else-if="song.unitName">{{ song.unitName }}</small>
+                  </button>
+                </div>
+                <button v-if="song.stageTarget" class="overview-stage-button" type="button" :aria-label="`在舞台中打开 ${song.title}`" :title="`在舞台中打开 ${song.title}`" :data-archive-focus-id="`portal-song-stage:${song.id}`" @click="emit('open-stage', song.stageTarget)">
+                  <Play :size="15" aria-hidden="true" />
+                </button>
+              </article>
+              <button type="button" class="showcase-songs-all-card" @click="openDirectory('songs')">
+                <span class="showcase-songs-all-copy">
+                  <strong>进入完整曲库</strong>
+                  <small>查看全部 {{ formatCount(globalSummary.songCount) }} 首歌曲与舞台</small>
+                </span>
+                <ArrowUpRight :size="16" aria-hidden="true" />
+              </button>
+            </div>
+          </template>
+
+          <!-- Global Events & Gashas Showcase (Backed by Almanac Readmodels) -->
+          <template v-else-if="globalPanel === 'events'">
+            <div class="workspace-sub-pills" role="tablist" aria-label="活动与卡池分类">
+              <button
+                type="button"
+                role="tab"
+                class="workspace-sub-pill-btn"
+                :class="{ 'is-active': globalEventTab === 'all' }"
+                :aria-selected="globalEventTab === 'all'"
+                @click="globalEventTab = 'all'; globalEventsVisible = 6"
+              >
+                <span>全部</span>
+                <small>{{ formatCount(globalAlmanacAll.length) }}</small>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="workspace-sub-pill-btn"
+                :class="{ 'is-active': globalEventTab === 'events' }"
+                :aria-selected="globalEventTab === 'events'"
+                @click="globalEventTab = 'events'; globalEventsVisible = 6"
+              >
+                <span>活动</span>
+                <small>{{ formatCount(globalAlmanacEvents.length) }}</small>
+              </button>
+              <button
+                v-if="globalGashaState !== 'unavailable'"
+                type="button"
+                role="tab"
+                class="workspace-sub-pill-btn"
+                :class="{ 'is-active': globalEventTab === 'gashas' }"
+                :aria-selected="globalEventTab === 'gashas'"
+                @click="globalEventTab = 'gashas'; globalEventsVisible = 6"
+              >
+                <span>卡池</span>
+                <small v-if="globalGashaState === 'ready'">{{ formatCount(globalAlmanacGashas.length) }}</small>
+              </button>
+            </div>
+            <div v-if="visibleGlobalAlmanacItems.length" class="almanac-showcase-list">
+              <button
+                v-for="item in visibleGlobalAlmanacItems"
+                :key="`${item.kindType}:${item.id}:${item.sortAt}`"
+                type="button"
+                class="almanac-showcase-row"
+                :data-archive-focus-id="`portal-almanac-${item.kindType}:${item.id}`"
+                @click="openGlobalAlmanacItem(item)"
+              >
+                <div class="almanac-showcase-banner">
+                  <img v-if="item.image?.url" :src="item.image.url" alt="" loading="lazy" decoding="async" />
+                  <div v-else class="almanac-showcase-fallback">{{ item.kindType === 'gasha' ? '卡池' : '活动' }}</div>
+                </div>
+                <div class="almanac-showcase-copy">
+                  <div class="almanac-showcase-meta">
+                    <span class="almanac-showcase-kind">{{ item.kindType === 'gasha' ? '卡池' : '活动' }}</span>
+                    <span>{{ almanacEventDate(item.sortAt) }}</span>
+                    <span v-if="item.isReprint" class="almanac-showcase-flag">复刻</span>
+                  </div>
+                  <strong>{{ item.title }}</strong>
+                </div>
+              </button>
+            </div>
+            <p v-else class="overview-empty">{{ (desktopOverview.loading || (globalEventTab === 'gashas' && globalGashaState === 'loading')) ? '正在读取活动与卡池档案…' : '暂无可展示的记录，可前往目录查阅。' }}</p>
+            <div v-if="activeGlobalAlmanacItems.length > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
+              <div class="workspace-progress-row">
+                <span>已展示 <strong>{{ visibleGlobalAlmanacItems.length }}</strong> / {{ formatCount(activeGlobalAlmanacItems.length) }} 项</span>
+                <div class="workspace-progress-track" aria-hidden="true"><div class="workspace-progress-fill" :style="{ width: `${Math.min(100, Math.round((visibleGlobalAlmanacItems.length / activeGlobalAlmanacItems.length) * 100))}%` }"></div></div>
+              </div>
+              <div class="workspace-foot-actions">
+                <button v-if="visibleGlobalAlmanacItems.length < activeGlobalAlmanacItems.length" type="button" class="workspace-expand-btn" @click="globalEventsVisible += 6">
+                  <span>展开更多（+{{ Math.min(6, activeGlobalAlmanacItems.length - visibleGlobalAlmanacItems.length) }}，剩余 {{ activeGlobalAlmanacItems.length - visibleGlobalAlmanacItems.length }} 项）</span>
+                  <ChevronDown :size="14" aria-hidden="true" />
+                </button>
+                <button v-else type="button" class="workspace-collapse-btn" @click="globalEventsVisible = 6">
+                  <span>收起列表</span>
+                  <ChevronUp :size="14" aria-hidden="true" />
+                </button>
+                <button type="button" class="workspace-dir-btn" @click="openGlobalEventsDirectory">
+                  <span>{{ globalEventTab === 'gashas' ? '卡池目录' : '活动目录' }}</span>
+                  <ArrowUpRight :size="14" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <!-- Global Catalog & Communication Showcase -->
+          <template v-else-if="globalPanel === 'catalog'">
+            <div class="showcase-catalog-groups">
+              <div v-for="group in globalHubGroups" :key="group.id" class="showcase-catalog-group">
+                <h3 class="showcase-catalog-title">{{ group.label }}</h3>
+                <div class="showcase-cat-grid">
+                  <button
+                    v-for="entry in group.entries"
+                    :key="entry.id"
+                    type="button"
+                    class="showcase-cat-btn"
+                    @click="emit('navigate', entry.target)"
+                  >
+                    <span class="showcase-cat-name">{{ entry.label }}</span>
+                    <span class="showcase-cat-meta">{{ entry.count !== null ? formatCount(entry.count) : '进入' }} <ArrowUpRight :size="13" aria-hidden="true" /></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
       </section>
 
       <section v-if="!preferredReference?.actionable" class="overview-panel overview-unit-hub" aria-labelledby="portal-units-title">
@@ -147,35 +401,279 @@
         </article><article v-for="n in unitPlaceholderCount" :key="`unit-placeholder-${n}`" class="overview-unit-tile is-placeholder" aria-hidden="true"></article></div>
       </section>
 
-      <div v-if="preferredReference?.actionable" class="overview-content-grid">
-          <section class="overview-panel overview-music" aria-labelledby="portal-song-preview-title">
-            <header class="overview-section-heading"><h2 id="portal-song-preview-title">相关歌曲 <small>{{ collectionCount('songs') }}</small></h2><button type="button" data-archive-focus-id="portal-songs-all" @click="openDirectory('songs')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></header>
-            <div v-if="songs.length" class="overview-song-list">
-              <article v-for="song in songs" :key="song.id" class="overview-song">
+      <!-- Idol View Bottom: Unified Detail Workspace (Driven by Top 2x2 Bento) -->
+      <section v-if="preferredReference?.actionable" id="portal-idol-workspace" ref="idolWorkspaceRef" class="overview-panel overview-workspace" aria-label="个人资料工作台">
+        <div class="workspace-sticky-bar">
+          <div class="workspace-tabs" role="tablist" aria-label="个人档案分类">
+            <button
+              v-for="tab in idolWorkspaceTabs"
+              :key="tab.id"
+              type="button"
+              role="tab"
+              class="workspace-tab"
+              :class="{ 'is-active': idolPanel === tab.id }"
+              :aria-selected="idolPanel === tab.id"
+              @click="idolPanel = tab.id"
+            >
+              <span>{{ tab.label }}</span>
+              <small v-if="tab.count !== '—'">{{ tab.count }}</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="workspace-body" role="tabpanel">
+          <!-- Idol Stories Panel -->
+          <template v-if="idolPanel === 'story'">
+            <div class="workspace-sub-pills" role="tablist" aria-label="故事分类">
+              <button
+                v-for="tab in storyTabs"
+                :key="tab.id"
+                type="button"
+                role="tab"
+                class="workspace-sub-pill-btn"
+                :class="{ 'is-active': storyTab === tab.id }"
+                :aria-selected="storyTab === tab.id"
+                @click="selectIdolStoryGroup(tab.id)"
+              >
+                <span>{{ tab.label }}</span>
+                <small v-if="tab.id !== 'all'">{{ formatCount(tab.count) }}</small>
+              </button>
+            </div>
+
+            <div v-if="idolStoryCatTotal > SHORT_LIST_THRESHOLD" class="workspace-inline-search">
+              <Search :size="14" aria-hidden="true" />
+              <input v-model="storyInlineQuery" type="search" :placeholder="`在当前 ${formatCount(idolStoryCatTotal)} 篇中快速筛选标题…`" aria-label="快速筛选当前故事列表" @focus="ensureIdolStoriesExpanded" @input="ensureIdolStoriesExpanded" />
+              <button v-if="storyInlineQuery" type="button" class="workspace-inline-clear" @click="storyInlineQuery = ''">清除</button>
+            </div>
+
+            <div v-if="visibleIdolStoryRows.length" class="overview-story-list">
+              <article v-for="{ story, visual } in visibleIdolStoryRows" :key="story.id" class="overview-story">
+                <span class="overview-story-visual">
+                  <span v-if="visual.kind === 'cover'" class="overview-story-image"><img :src="visual.src" alt="" width="64" height="36" loading="lazy" decoding="async" /></span>
+                  <span v-else-if="visual.kind === 'unit'" class="overview-story-unit-logo"><img :src="visual.src" alt="" loading="lazy" decoding="async" /></span>
+                  <ArchiveIdolAvatar v-else-if="visual.kind === 'idol'" :idol-code="visual.idol.id" :accent-color="visual.idol.color || ''" ring="identity" :size="38" decorative />
+                  <span v-else class="overview-story-badge" aria-hidden="true"><component :is="storyVisualIcon(visual.icon)" :size="18" /></span>
+                </span>
+                <button type="button" :disabled="!story.target" :data-archive-focus-id="`portal-story:${story.id}`" @click="emit('open-result', story)">
+                  <span class="overview-story-copy">
+                    <small v-if="story.subtitle">{{ overviewStorySubtitle(story) }}</small>
+                    <strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ storyTitle.title(story.id, story.title, story.domain) }}</strong>
+                  </span>
+                  <span v-if="story.cast?.length" class="overview-story-cast" role="img" :aria-label="`登场偶像：${story.cast.map(idol => idol.name).join('、')}`">
+                    <ArchiveIdolAvatar v-for="idol in story.cast.slice(0, 3)" :key="idol.id" :idol-code="idol.id" ring="group" :size="24" :gap="0" decorative />
+                    <small v-if="story.cast.length > 3">+{{ story.cast.length - 3 }}</small>
+                  </span>
+                  <ArrowUpRight :size="16" aria-hidden="true" />
+                </button>
+              </article>
+            </div>
+            <p v-else class="overview-empty">{{ (desktopOverview.loading || desktopOverview.expandingStories) ? '正在读取全部故事目录…' : (storyInlineQuery.trim() ? `未找到包含「${storyInlineQuery.trim()}」的剧情` : '暂无可展示的故事预览，可前往目录查阅。') }}</p>
+
+            <div v-if="idolStoryEffectiveTotal > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
+              <div class="workspace-progress-row">
+                <span>已展示 <strong>{{ visibleIdolStoryRows.length }}</strong> / {{ formatCount(idolStoryEffectiveTotal) }} 篇</span>
+                <div class="workspace-progress-track" aria-hidden="true"><div class="workspace-progress-fill" :style="{ width: `${Math.min(100, Math.round((visibleIdolStoryRows.length / idolStoryEffectiveTotal) * 100))}%` }"></div></div>
+              </div>
+              <div class="workspace-foot-actions">
+                <button v-if="visibleIdolStoryRows.length < idolStoryEffectiveTotal" type="button" class="workspace-expand-btn" :disabled="desktopOverview.expandingStories" @click="expandMoreIdolStories">
+                  <span>{{ desktopOverview.expandingStories ? '正在载入全部剧情…' : `展开更多（+${Math.min(PAGE_STEP_LIST, idolStoryEffectiveTotal - visibleIdolStoryRows.length)}，剩余 ${idolStoryEffectiveTotal - visibleIdolStoryRows.length} 篇）` }}</span>
+                  <ChevronDown :size="14" aria-hidden="true" />
+                </button>
+                <button v-else type="button" class="workspace-collapse-btn" @click="storyVisible = 5">
+                  <span>已展示全部 {{ formatCount(idolStoryEffectiveTotal) }} 篇 · 收起列表</span>
+                  <ChevronUp :size="14" aria-hidden="true" />
+                </button>
+                <button type="button" class="workspace-dir-btn" data-archive-focus-id="portal-stories-all" @click="openIdolPanelDirectory">
+                  <span>完整目录</span>
+                  <ArrowUpRight :size="14" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <!-- Idol Songs Panel -->
+          <template v-else-if="idolPanel === 'songs'">
+            <div v-if="visibleIdolSongs.length" class="overview-song-list">
+              <article v-for="song in visibleIdolSongs" :key="song.id" class="overview-song">
                 <div class="overview-song-cover"><DomainMediaPreview class="overview-song-image" :binding="song.image" :name="song.title" deferred /></div>
                 <div class="overview-song-copy"><button class="overview-song-detail" type="button" :disabled="!song.target" :data-archive-focus-id="`portal-song:${song.id}`" @click="emit('open-result', song)"><strong>{{ song.title }}</strong><small v-if="song.performerLabel">{{ song.performerLabel }}</small><small v-else-if="song.performers?.length">{{ song.performers.map(person => person.name).join('、') }}</small><small v-else-if="song.unitName">{{ song.unitName }}</small><small v-if="song.relationLabel" class="overview-relation">{{ song.relationLabel }}</small></button></div>
                 <button v-if="song.stageTarget" class="overview-stage-button" type="button" :aria-label="`在舞台中打开 ${song.title}`" :title="`在舞台中打开 ${song.title}`" :data-archive-focus-id="`portal-song-stage:${song.id}`" @click="emit('open-stage', song.stageTarget)"><Play :size="15" aria-hidden="true" /><span class="overview-visually-hidden">打开舞台</span></button>
               </article>
             </div>
             <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取歌曲预览…' : '暂无可展示的歌曲预览，可前往目录查阅。' }}</p>
-          <ArchiveContinuation :remaining="songTotal - songs.length" unit="首" @click="openDirectory('songs')" />
-          </section>
-        <section class="overview-panel overview-stories" aria-labelledby="portal-story-preview-title">
-          <header class="overview-section-heading overview-chip-heading"><h2 id="portal-story-preview-title">出场故事 <small>{{ collectionCount('stories') }}</small></h2><div ref="storyChipsRef" class="overview-heading-chips overview-story-tabs" :class="{'has-overflow': storyChipsOverflow}" @scroll="updateStoryChipsOverflow" role="group" aria-label="故事分类"><button v-for="tab in storyTabs" :key="tab.id" type="button" :aria-pressed="storyTab === tab.id" @click="storyTab = tab.id">{{ tab.label }} <small v-if="tab.id !== 'all'">{{ tab.count }}</small></button></div><button type="button" data-archive-focus-id="portal-stories-all" @click="openDirectory('stories')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></header>
-          <div v-if="stories.length" class="overview-story-list"><article v-for="{ story, visual } in storyRows" :key="story.id" class="overview-story"><span class="overview-story-visual"><span v-if="visual.kind === 'cover'" class="overview-story-image"><img :src="visual.src" alt="" width="64" height="36" loading="lazy" decoding="async" /></span><span v-else-if="visual.kind === 'unit'" class="overview-story-unit-logo"><img :src="visual.src" alt="" loading="lazy" decoding="async" /></span><ArchiveIdolAvatar v-else-if="visual.kind === 'idol'" :idol-code="visual.idol.id" :accent-color="visual.idol.color || ''" ring="identity" :size="38" decorative /><span v-else class="overview-story-badge" aria-hidden="true"><component :is="storyVisualIcon(visual.icon)" :size="18" /></span></span><button type="button" :disabled="!story.target" :data-archive-focus-id="`portal-story:${story.id}`" @click="emit('open-result', story)"><span class="overview-story-copy"><small v-if="story.subtitle">{{ overviewStorySubtitle(story) }}</small><strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ storyTitle.title(story.id, story.title, story.domain) }}</strong></span><span v-if="story.cast?.length" class="overview-story-cast" role="img" :aria-label="`登场偶像：${story.cast.map(idol => idol.name).join('、')}`"><ArchiveIdolAvatar v-for="idol in story.cast.slice(0, 3)" :key="idol.id" :idol-code="idol.id" ring="group" :size="24" :gap="0" decorative /><small v-if="story.cast.length > 3">+{{ story.cast.length - 3 }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
-          <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取故事预览…' : '暂无可展示的故事预览，可前往目录查阅。' }}</p>
-          <ArchiveContinuation :remaining="storyTotal - stories.length" unit="篇" @click="openDirectory('stories')" />
-        </section>
-        <section class="overview-panel overview-events" aria-labelledby="portal-event-preview-title">
-          <header class="overview-section-heading"><h2 id="portal-event-preview-title">活动足迹</h2><button type="button" data-archive-focus-id="portal-events-all" @click="openDirectory('events')">查看全部<ChevronRight :size="16" aria-hidden="true" /></button></header>
-          <div v-if="events.length" class="overview-event-grid"><article v-for="event in events" :key="event.id" class="overview-event"><DomainMediaPreview v-if="event.image?.url" class="overview-event-image" :binding="event.image" :name="event.title" deferred /><button type="button" :disabled="!event.target" :data-archive-focus-id="`portal-event:${event.id}`" @click="emit('open-result', event)"><span><strong>{{ event.title }}</strong><small v-if="event.subtitle">{{ event.subtitle }}</small><small v-if="event.relationLabel" class="overview-relation">{{ event.relationLabel }}</small></span><ArrowUpRight :size="16" aria-hidden="true" /></button></article></div>
-          <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取活动预览…' : '暂无可展示的活动记录，可前往目录查阅。' }}</p>
-          <ArchiveContinuation :remaining="eventTotal - events.length" unit="场" @click="openDirectory('events')" />
-        </section>
-      </div>
+            <div v-if="allIdolSongs.length > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
+              <div class="workspace-foot-actions">
+                <button v-if="visibleIdolSongs.length < allIdolSongs.length" type="button" class="workspace-expand-btn" @click="songsVisible += PAGE_STEP_LIST">
+                  <span>展开更多（+{{ Math.min(PAGE_STEP_LIST, allIdolSongs.length - visibleIdolSongs.length) }}，剩余 {{ allIdolSongs.length - visibleIdolSongs.length }} 首）</span>
+                  <ChevronDown :size="14" aria-hidden="true" />
+                </button>
+                <button v-else type="button" class="workspace-collapse-btn" @click="songsVisible = 6">
+                  <span>收起列表</span>
+                  <ChevronUp :size="14" aria-hidden="true" />
+                </button>
+                <button type="button" class="workspace-dir-btn" data-archive-focus-id="portal-songs-all" @click="openDirectory('songs')">
+                  <span>完整目录</span>
+                  <ArrowUpRight :size="14" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <!-- Idol Events Panel -->
+          <template v-else-if="idolPanel === 'events'">
+            <div v-if="visibleIdolEvents.length" class="overview-event-grid">
+              <article v-for="event in visibleIdolEvents" :key="event.id" class="overview-event">
+                <DomainMediaPreview v-if="event.image?.url" class="overview-event-image" :binding="event.image" :name="event.title" deferred />
+                <button type="button" :disabled="!event.target" :data-archive-focus-id="`portal-event:${event.id}`" @click="emit('open-result', event)">
+                  <span>
+                    <strong>{{ event.title }}</strong>
+                    <small v-if="event.subtitle">{{ event.subtitle }}</small>
+                    <small v-if="event.relationLabel" class="overview-relation">{{ event.relationLabel }}</small>
+                  </span>
+                  <ArrowUpRight :size="16" aria-hidden="true" />
+                </button>
+              </article>
+            </div>
+            <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取活动预览…' : '暂无可展示的活动记录，可前往目录查阅。' }}</p>
+            <div v-if="events.length > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
+              <div class="workspace-foot-actions">
+                <button v-if="visibleIdolEvents.length < events.length" type="button" class="workspace-expand-btn" @click="eventsVisible += PAGE_STEP_LIST">
+                  <span>展开更多（+{{ Math.min(PAGE_STEP_LIST, events.length - visibleIdolEvents.length) }}，剩余 {{ events.length - visibleIdolEvents.length }} 场）</span>
+                  <ChevronDown :size="14" aria-hidden="true" />
+                </button>
+                <button v-else type="button" class="workspace-collapse-btn" @click="eventsVisible = 6">
+                  <span>收起列表</span>
+                  <ChevronUp :size="14" aria-hidden="true" />
+                </button>
+                <button type="button" class="workspace-dir-btn" data-archive-focus-id="portal-events-all" @click="openDirectory('events')">
+                  <span>完整目录</span>
+                  <ArrowUpRight :size="14" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <!-- Idol Cards Panel -->
+          <template v-else-if="idolPanel === 'cards'">
+            <div v-if="idolCardRarityTabs.length > 1" class="workspace-sub-pills" role="tablist" aria-label="卡片稀有度筛选">
+              <button
+                v-for="tab in idolCardRarityTabs"
+                :key="tab.id"
+                type="button"
+                role="tab"
+                class="workspace-sub-pill-btn"
+                :class="{ 'is-active': cardRarityTab === tab.id }"
+                :aria-selected="cardRarityTab === tab.id"
+                @click="cardRarityTab = tab.id; cardsVisible = 8"
+              >
+                <span>{{ tab.label }}</span>
+                <small v-if="tab.id !== 'all'">{{ formatCount(tab.count) }}</small>
+              </button>
+            </div>
+            <div v-if="desktopOverview.expandingCards" class="workspace-short-meta">
+              <span>正在载入全部卡片…</span>
+            </div>
+            <div v-if="visibleIdolCards.length" class="workspace-cards-grid">
+              <button
+                v-for="card in visibleIdolCards"
+                :key="card.id"
+                type="button"
+                class="workspace-card-tile"
+                @click="emit('open-result', card)"
+              >
+                <div class="workspace-card-art">
+                  <img v-if="card.image?.url" :src="card.image.url" alt="" loading="lazy" decoding="async" />
+                </div>
+                <div class="workspace-card-meta">
+                  <span v-if="card.rarity" class="workspace-card-rarity" :data-rarity="card.rarity">{{ card.rarity }}</span>
+                  <span class="workspace-card-title">{{ card.title }}</span>
+                </div>
+              </button>
+            </div>
+            <p v-else class="overview-empty">{{ (desktopOverview.loading || desktopOverview.expandingCards) ? '正在读取卡片列表…' : '暂无可展示的卡片，可前往目录查阅。' }}</p>
+            <div v-if="idolCardEffectiveTotal > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
+              <div class="workspace-progress-row">
+                <span>已展示 <strong>{{ visibleIdolCards.length }}</strong> / {{ formatCount(idolCardEffectiveTotal) }} 张</span>
+                <div class="workspace-progress-track" aria-hidden="true"><div class="workspace-progress-fill" :style="{ width: `${Math.min(100, Math.round((visibleIdolCards.length / idolCardEffectiveTotal) * 100))}%` }"></div></div>
+              </div>
+              <div class="workspace-foot-actions">
+                <button v-if="visibleIdolCards.length < idolCardEffectiveTotal" type="button" class="workspace-expand-btn" :disabled="desktopOverview.expandingCards" @click="expandMoreIdolCards">
+                  <span>{{ desktopOverview.expandingCards ? '正在载入全部卡片…' : `展开更多（+${Math.min(PAGE_STEP_CARDS, idolCardEffectiveTotal - visibleIdolCards.length)}，剩余 ${idolCardEffectiveTotal - visibleIdolCards.length} 张）` }}</span>
+                  <ChevronDown :size="14" aria-hidden="true" />
+                </button>
+                <button v-else type="button" class="workspace-collapse-btn" @click="cardsVisible = 8">
+                  <span>已展示全部 {{ formatCount(idolCardEffectiveTotal) }} 张 · 收起列表</span>
+                  <ChevronUp :size="14" aria-hidden="true" />
+                </button>
+                <button type="button" class="workspace-dir-btn" @click="openIdolPanelDirectory">
+                  <span>完整目录</span>
+                  <ArrowUpRight :size="14" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <!-- Idol Communication Panel -->
+          <template v-else-if="idolPanel === 'chat'">
+            <div class="workspace-sub-pills" role="tablist" aria-label="通信分类">
+              <button
+                v-for="tab in idolCommTabs"
+                :key="tab.id"
+                type="button"
+                role="tab"
+                class="workspace-sub-pill-btn"
+                :class="{ 'is-active': chatTab === tab.id }"
+                :aria-selected="chatTab === tab.id"
+                @click="chatTab = tab.id; chatVisible = 6"
+              >
+                <span>{{ tab.label }}</span>
+                <small>{{ formatCount(tab.count) }}</small>
+              </button>
+            </div>
+            <div v-if="visibleIdolCommRows.length" class="overview-story-list">
+              <article v-for="item in visibleIdolCommRows" :key="item.key" class="overview-story">
+                <span class="overview-story-visual">
+                  <span class="overview-story-badge" aria-hidden="true">
+                    <Phone v-if="item.icon === 'phone'" :size="18" />
+                    <MessageSquareText v-else :size="18" />
+                  </span>
+                </span>
+                <button type="button" :disabled="item.disabled" @click="emit('open-result', item.result)">
+                  <span class="overview-story-copy">
+                    <small>{{ item.meta }}</small>
+                    <strong :lang="item.lang" :class="{ 'is-title-pending': item.pending }"><template v-for="(part, index) in item.parts" :key="`${part.type}:${index}`"><span v-if="part.type === 'text'">{{ part.text }}</span><img v-else class="comm-inline-emoji" :src="getEmojiUrl(part.id)" :alt="part.alt" /></template></strong>
+                  </span>
+                  <ArrowUpRight :size="16" aria-hidden="true" />
+                </button>
+              </article>
+            </div>
+            <p v-else class="overview-empty">{{ (desktopOverview.loading || desktopOverview.loadingMobileComm) ? '正在读取通信记录…' : '暂无可展示的通信记录，可前往完整档案查阅。' }}</p>
+            <div class="workspace-progressive-foot">
+              <div v-if="activeIdolCommBundles.length > SHORT_LIST_THRESHOLD" class="workspace-progress-row">
+                <span>已展示 <strong>{{ visibleIdolCommRows.length }}</strong> / {{ formatCount(activeIdolCommBundles.length) }} 条</span>
+                <div class="workspace-progress-track" aria-hidden="true"><div class="workspace-progress-fill" :style="{ width: `${Math.min(100, Math.round((visibleIdolCommRows.length / activeIdolCommBundles.length) * 100))}%` }"></div></div>
+              </div>
+              <div class="workspace-foot-actions">
+                <button v-if="activeIdolCommBundles.length > SHORT_LIST_THRESHOLD && visibleIdolCommRows.length < activeIdolCommBundles.length" type="button" class="workspace-expand-btn" @click="chatVisible += PAGE_STEP_LIST">
+                  <span>展开更多（+{{ Math.min(PAGE_STEP_LIST, activeIdolCommBundles.length - visibleIdolCommRows.length) }}，剩余 {{ activeIdolCommBundles.length - visibleIdolCommRows.length }} 条）</span>
+                  <ChevronDown :size="14" aria-hidden="true" />
+                </button>
+                <button v-else-if="activeIdolCommBundles.length > SHORT_LIST_THRESHOLD" type="button" class="workspace-collapse-btn" @click="chatVisible = 6">
+                  <span>收起列表</span>
+                  <ChevronUp :size="14" aria-hidden="true" />
+                </button>
+                <button type="button" class="workspace-dir-btn" @click="emit('open-preferred', { action: 'mobile', idolCode: preferredReference.idolCode, mobileMode: chatTab })">
+                  <span>进入完整通信档案</span>
+                  <ArrowUpRight :size="14" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
       <ArchiveTerminalDialog class="portal-scope-dialog" :open="scopeOpen" title="切换资料馆视角" title-id="portal-scope-title" @close="scopeOpen = false">
         <p class="overview-dialog-note">切换浏览视角不会修改已保存的担当。</p>
-        <div class="overview-scope-actions"><button type="button" :aria-pressed="!preferredReference?.actionable" @click="chooseScope('')"><Users :size="18" />全站档案大厅</button><button v-if="savedIdolCode" type="button" @click="chooseScope(savedIdolCode)"><ArchiveIdolAvatar :idol-code="savedIdolCode" :accent-color="idols.find(row=>row.id===savedIdolCode)?.color || ''" ring="identity" :size="28" decorative />我的担当 · {{ idolName(savedIdolCode, idols.find(row=>row.id===savedIdolCode)?.name) }}</button></div>
+        <div class="overview-scope-actions" :class="{ 'is-single': !savedIdolCode }"><button type="button" :aria-pressed="!preferredReference?.actionable" @click="chooseScope('')"><Users :size="18" />全站档案大厅</button><button v-if="savedIdolCode" type="button" :aria-pressed="preferredReference?.idolCode === savedIdolCode" @click="chooseScope(savedIdolCode)"><ArchiveIdolAvatar :idol-code="savedIdolCode" :accent-color="idols.find(row=>row.id===savedIdolCode)?.color || ''" ring="identity" :size="28" decorative />我的担当 · {{ idolName(savedIdolCode, idols.find(row=>row.id===savedIdolCode)?.name) }}</button></div>
         <ArchiveIdolPickerPanel compact :idols="idols" :idol-name="idolName" :idol-search="idolSearch" :model-value="preferredReference?.idolCode || ''" @update:model-value="chooseScope" />
       </ArchiveTerminalDialog>
       <footer class="overview-footer">{{ ARCHIVE_BRAND.english }} · 非官方资料存档 · <button type="button" class="overview-footer-link" @click="emit('navigate', 'about')">关于本站</button></footer>
@@ -187,7 +685,7 @@
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
 import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { ArrowUpRight, BookOpen, Cake, ChevronRight, Phone, Play, Search, Sparkles, Users, X } from '@lucide/vue'
+import { ArrowUpRight, BookOpen, Cake, ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp, MessageSquareText, Phone, Play, Search, Sparkles, Users, X } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
@@ -201,10 +699,13 @@ import { ARCHIVE_BRAND, sectionLabel } from '../../core/archiveSections.js'
 import GsSearchField from '../gs/GsSearchField.vue'
 import GsTabs from '../gs/GsTabs.vue'
 import { useNearViewportKeys } from './useNearViewport.js'
-import { ALMANAC_MONTHS, currentJapanMonth, portalAlmanacMonth } from '../../presentation/PortalAlmanac.js'
+import { ALMANAC_MONTHS, almanacEventDate, almanacEventTarget, almanacGashaTarget, currentJapanMonth, portalAlmanacMonth } from '../../presentation/PortalAlmanac.js'
 import { PORTAL_FOOTPRINT_IDS, portalFootprintLabel } from '../../presentation/ArchivePortalPresentation.js'
-import { portalCardFilters, portalPreferredStatTiles } from '../../presentation/PortalOverviewPanels.js'
-import { getUnitLogoUrl } from '../../utils/AssetResolver.js'
+import { SONG_LINEUP_TAXONOMY, classifySongLineup } from '../../presentation/SongLineupTaxonomy.js'
+import { portalCardFilters, portalHubGroups, portalPreferredStatTiles } from '../../presentation/PortalOverviewPanels.js'
+import { getEmojiUrl, getUnitLogoUrl } from '../../utils/AssetResolver.js'
+import { archiveLineText, loadArchiveNames } from './useArchiveNamedText.js'
+import { projectCommunicationInlineContent } from '../../presentation/communicationInlineContent.js'
 import { resolveStoryRowVisual } from '../../presentation/storyRowVisual.js'
 import { idolStageLight } from '../../presentation/idolStageLight.js'
 import idolVisualFocus from '../../presentation/idolVisualFocus.json'
@@ -241,7 +742,7 @@ const overviewStorySubtitle = story => {
   if (story.domain === 'event') return storyTitle.subtitle({ file: story.id, domain: 'event', episodeLabel: parts.slice(1).join(' · '), domainLabel: parts[0] })
   return parts.map(chapterLabel).join(' · ')
 }
-const emit = defineEmits(['back', 'open-home', 'navigate', 'edit-personal', 'open-preferred', 'search', 'open-search', 'open-result', 'open-directory', 'open-stage', 'retry-overview', 'select-scope', 'save-preferred', 'expand-cards'])
+const emit = defineEmits(['back', 'open-home', 'navigate', 'edit-personal', 'open-preferred', 'search', 'open-search', 'open-result', 'open-directory', 'open-stage', 'retry-overview', 'select-scope', 'save-preferred', 'expand-cards', 'expand-stories', 'load-mobile-comm'])
 const SEARCH_COLLAPSED_KEY = 'sidem:portal-search-collapsed'
 function isSearchCollapsed() {
   try { return sessionStorage.getItem(SEARCH_COLLAPSED_KEY) === 'true' } catch { return false }
@@ -367,11 +868,83 @@ watch(storyChipsRef, (el, oldEl) => {
   nextTick(updateStoryChipsOverflow)
 })
 
+const SHORT_LIST_THRESHOLD = 6
+const PAGE_STEP_LIST = 8
+const PAGE_STEP_CARDS = 8
+
+const idolPanel = ref('story')
+const globalPanel = ref('story')
+const idolWorkspaceRef = ref(null)
+const globalShowcaseRef = ref(null)
+
+const storyVisible = ref(5)
+const storyInlineQuery = ref('')
+const songsVisible = ref(6)
+const eventsVisible = ref(6)
+const cardsVisible = ref(8)
+const cardRarityTab = ref('all')
+const chatTab = ref('personal')
+const chatVisible = ref(6)
+const globalSongTab = ref('configurable_formation')
+const globalEventTab = ref('all')
+const globalEventsVisible = ref(6)
+
+const MAIN_ART = [[178, 1138], [226, 1005]]
+function mainArtStyle(index) {
+  const [left, width] = MAIN_ART[index] || [0, 1456]
+  const windowLeft = Math.min(1456 - 1138, Math.max(0, left + width / 2 - 1138 / 2))
+  return { objectPosition: `${(windowLeft / (1456 - 1138) * 100).toFixed(2)}% 50%`, scale: String(Math.max(1, 1138 / width).toFixed(4)) }
+}
+function mainChapterArt(chapter, index) {
+  return index < 2 ? `/assets/stories/main/image_story_main_button_${String(index + 1).padStart(2, '0')}.png` : (chapter.image?.url || '')
+}
+
+function isCompactViewport() {
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 760px)').matches)
+}
+
+function selectIdolPanel(panelId) {
+  idolPanel.value = panelId
+  if (isCompactViewport()) {
+    nextTick(() => idolWorkspaceRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+}
+
+function selectGlobalPanel(panelId) {
+  globalPanel.value = panelId
+  if (isCompactViewport()) {
+    nextTick(() => globalShowcaseRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+}
+
+function selectIdolStoryGroup(groupId) {
+  storyTab.value = groupId
+  storyVisible.value = 5
+  storyInlineQuery.value = ''
+  idolPanel.value = 'story'
+}
+
 const storyTabs = computed(() => [{id:'all',label:'全部',count:props.desktopOverview.storyCounts?.all ?? (collections.value.stories || []).length},
   ...[['main','主线'],['event','活动'],['personal','个人'],['other','其他']].map(([id,label]) => ({id,label,count:props.desktopOverview.storyCounts?.[id] ?? (collections.value.stories || []).filter(row => storyGroup(row) === id).length})).filter(row => row.count)])
 function storyGroup(row) { return ['main','event'].includes(row.domain) ? row.domain : ['idol_story','card_scenarios','work','birthday'].includes(row.domain) ? 'personal' : 'other' }
 watch(storyTabs, () => { nextTick(updateStoryChipsOverflow); });
-watch(() => props.desktopOverview.scopeId, () => { storyTab.value = 'all'; portraitFailed.value = false })
+watch(() => props.desktopOverview.scopeId, () => {
+  storyTab.value = 'all'
+  storyVisible.value = 5
+  storyInlineQuery.value = ''
+  songsVisible.value = 6
+  eventsVisible.value = 6
+  cardsVisible.value = 8
+  cardRarityTab.value = 'all'
+  chatTab.value = 'personal'
+  chatVisible.value = 6
+  idolPanel.value = 'story'
+  globalPanel.value = 'story'
+  globalSongTab.value = 'configurable_formation'
+  globalEventTab.value = 'all'
+  globalEventsVisible.value = 6
+  portraitFailed.value = false
+})
 const cardOffset = ref(0)
 const cardShuffling = ref(false)
 let shuffleTimer = 0
@@ -465,18 +1038,293 @@ const portalStorySnippets = computed(() => (collections.value.stories || []).map
 })))
 
 const songs = computed(() => props.desktopOverview.songs || [])
-const stories = computed(() => (collections.value.stories || []).filter(row => storyTab.value === 'all' || storyGroup(row) === storyTab.value).slice(0, 4))
 const idolById = computed(() => new Map((props.idols || []).map(row => [row.id, row])))
-const storyRows = computed(() => stories.value.map(story => ({
+const events = computed(() => collections.value.events || props.desktopOverview.events || [])
+
+// Global Act 2 Showcase computed data
+const globalAlmanacEvents = computed(() => {
+  const months = props.desktopOverview.almanac?.months
+  if (!months) return []
+  const seen = new Set()
+  const rows = []
+  for (const month of Object.values(months)) {
+    for (const item of month?.events || []) {
+      const id = String(item.id)
+      if (seen.has(id)) continue
+      seen.add(id)
+      rows.push({ ...item, kindType: 'event', sortAt: Number(item.releaseAt) || 0 })
+    }
+  }
+  return rows.sort((a, b) => b.sortAt - a.sortAt || String(a.id).localeCompare(String(b.id)))
+})
+
+const globalGashaState = computed(() => {
+  const gashas = props.desktopOverview.almanacGashas
+  if (gashas === undefined) return 'loading'
+  return gashas?.months ? 'ready' : 'unavailable'
+})
+
+const globalAlmanacGashas = computed(() => {
+  const months = props.desktopOverview.almanacGashas?.months
+  if (!months) return []
+  const seen = new Set()
+  const rows = []
+  for (const month of Object.values(months)) {
+    for (const item of month || []) {
+      const key = `${item.id}:${item.startAt}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      rows.push({ ...item, kindType: 'gasha', sortAt: Number(item.startAt) || 0 })
+    }
+  }
+  return rows.sort((a, b) => b.sortAt - a.sortAt || String(a.id).localeCompare(String(b.id)))
+})
+
+const globalAlmanacAll = computed(() => [...globalAlmanacEvents.value, ...globalAlmanacGashas.value]
+  .sort((a, b) => b.sortAt - a.sortAt || (a.kindType === b.kindType ? String(a.id).localeCompare(String(b.id)) : a.kindType === 'event' ? -1 : 1)))
+
+const activeGlobalAlmanacItems = computed(() => {
+  if (globalEventTab.value === 'events') return globalAlmanacEvents.value
+  if (globalEventTab.value === 'gashas') return globalAlmanacGashas.value
+  return globalAlmanacAll.value
+})
+
+const visibleGlobalAlmanacItems = computed(() => activeGlobalAlmanacItems.value.slice(0, globalEventsVisible.value))
+
+watch(globalGashaState, state => {
+  if (state === 'unavailable' && globalEventTab.value === 'gashas') globalEventTab.value = 'all'
+})
+
+function openGlobalAlmanacItem(item) {
+  const target = item.kindType === 'gasha' ? almanacGashaTarget(item.id) : almanacEventTarget(item.id)
+  emit('open-result', { target })
+}
+
+function openGlobalEventsDirectory() {
+  if (globalEventTab.value === 'gashas') emit('navigate', 'gashas')
+  else openDirectory('events')
+}
+
+const globalShowcaseTabs = computed(() => [
+  { id: 'story', label: '主线与剧情', count: formatCount(globalSummary.value.storyCount) },
+  { id: 'songs', label: '歌曲与舞台', count: formatCount(globalSummary.value.songCount) },
+  { id: 'events', label: '活动与卡池', count: formatCount(globalAlmanacAll.value.length || globalSummary.value.eventCount) },
+  { id: 'catalog', label: '通信与图鉴', count: '' },
+])
+
+const globalStoryCategories = computed(() => {
+  const gw = props.desktopOverview.gatewayCountsByAction || {}
+  return [
+    { id: 'event', label: '活动剧情', unit: '篇', count: Number.isInteger(gw.event) ? gw.event : null },
+    { id: 'unit_story', label: '组合前传', unit: '篇', count: Number.isInteger(gw.unit_story) ? gw.unit_story : null },
+    { id: 'idol_story', label: '个人剧情', unit: '篇', count: Number.isInteger(gw.idol_story) ? gw.idol_story : null },
+    { id: 'work', label: '工作剧情', unit: '人', count: Number.isInteger(gw.work) ? gw.work : null },
+    { id: 'birthday', label: '生日剧情', unit: '篇', count: Number.isInteger(gw.birthday) ? gw.birthday : null },
+    { id: 'extra', label: '额外剧情', unit: '篇', count: Number.isInteger(gw.extra) ? gw.extra : null },
+  ]
+})
+
+const globalSongLineupTabs = computed(() => {
+  const sc = props.desktopOverview.songCounts || {}
+  return SONG_LINEUP_TAXONOMY.filter(entry => entry.id !== 'all').map(entry => {
+    const rawCount = sc[entry.id]
+    const extraCount = entry.id === 'fixed_special_lineup' && Number.isInteger(sc.unspecified_special) ? sc.unspecified_special : 0
+    return { id: entry.id, label: entry.label, count: Number.isInteger(rawCount) ? rawCount + extraCount : null }
+  }).filter(item => item.count !== null && item.count > 0)
+})
+
+const globalFilteredSongs = computed(() => {
+  const pool = collections.value.songs?.length ? collections.value.songs : songs.value
+  const matched = pool.filter(song => classifySongLineup(song) === globalSongTab.value)
+  return matched.length ? matched.slice(0, 5) : songs.value.slice(0, 5)
+})
+
+watch(globalSongLineupTabs, tabs => {
+  if (tabs.length && !tabs.some(tab => tab.id === globalSongTab.value)) globalSongTab.value = tabs[0].id
+}, { immediate: true })
+
+const globalHubGroups = computed(() => portalHubGroups(props.desktopOverview.collectionCounts))
+
+
+// Idol Unified Detail Workspace computed data
+const idolWorkspaceTabs = computed(() => {
+  const commTile = statTiles.value.find(t => t.id === 'communication')
+  return [
+    { id: 'story', label: '出场故事', count: collectionCount('stories') },
+    { id: 'songs', label: '相关歌曲', count: collectionCount('songs') },
+    { id: 'events', label: '活动足迹', count: collectionCount('events') },
+    { id: 'cards', label: '卡片', count: collectionCount('cards') },
+    { id: 'chat', label: '通信', count: commTile ? formatCount(commTile.value) : '—' },
+  ]
+})
+
+const idolStoriesByCat = computed(() => (collections.value.stories || []).filter(row => storyTab.value === 'all' || storyGroup(row) === storyTab.value))
+const idolStoryCatTotal = computed(() => props.desktopOverview.storyCounts?.[storyTab.value] ?? idolStoriesByCat.value.length)
+const idolStoriesNeedExpand = computed(() => idolStoriesByCat.value.length < idolStoryCatTotal.value)
+
+function ensureIdolStoriesExpanded() {
+  if (props.preferredReference?.actionable && idolStoriesNeedExpand.value && !props.desktopOverview.expandingStories) {
+    emit('expand-stories')
+  }
+}
+
+function expandMoreIdolStories() {
+  ensureIdolStoriesExpanded()
+  storyVisible.value += PAGE_STEP_LIST
+}
+
+const filteredIdolStories = computed(() => {
+  const q = storyInlineQuery.value.trim().toLowerCase()
+  if (!q) return idolStoriesByCat.value
+  return idolStoriesByCat.value.filter(row => {
+    const localized = storyTitle.title(row.id, row.title, row.domain) || ''
+    const subtitle = overviewStorySubtitle(row) || ''
+    return localized.toLowerCase().includes(q) || String(row.title || '').toLowerCase().includes(q) || subtitle.toLowerCase().includes(q)
+  })
+})
+
+const idolStoryEffectiveTotal = computed(() => storyInlineQuery.value.trim()
+  ? filteredIdolStories.value.length
+  : Math.max(filteredIdolStories.value.length, idolStoryCatTotal.value))
+
+const visibleIdolStories = computed(() => {
+  const list = filteredIdolStories.value
+  if (idolStoryEffectiveTotal.value <= SHORT_LIST_THRESHOLD) return list
+  return list.slice(0, Math.min(storyVisible.value, list.length))
+})
+
+const visibleIdolStoryRows = computed(() => visibleIdolStories.value.map(story => ({
   story,
   visual: resolveStoryRowVisual(story, { idolById: idolById.value }),
 })))
+
 const STORY_VISUAL_ICONS = { cake: Cake, phone: Phone, sparkles: Sparkles }
 const storyVisualIcon = name => STORY_VISUAL_ICONS[name] || BookOpen
-const events = computed(() => collections.value.events || props.desktopOverview.events || [])
-const storyTotal = computed(() => storyTabs.value.find(tab => tab.id === storyTab.value)?.count || 0)
-const songTotal = computed(() => props.desktopOverview.songCounts?.all ?? footprints.value.find(row => row.id === 'songs')?.value ?? 0)
-const eventTotal = computed(() => footprints.value.find(row => row.id === 'events')?.value || 0)
+
+const allIdolSongs = computed(() => collections.value.songs || songs.value)
+const visibleIdolSongs = computed(() => allIdolSongs.value.length <= SHORT_LIST_THRESHOLD
+  ? allIdolSongs.value
+  : allIdolSongs.value.slice(0, Math.min(songsVisible.value, allIdolSongs.value.length)))
+
+const visibleIdolEvents = computed(() => events.value.length <= SHORT_LIST_THRESHOLD
+  ? events.value
+  : events.value.slice(0, Math.min(eventsVisible.value, events.value.length)))
+
+const allIdolCards = computed(() => collections.value.cards || [])
+const idolCardRarityTabs = computed(() => {
+  const rc = props.desktopOverview.cardCounts?.rarity || {}
+  const total = props.desktopOverview.cardCounts?.total ?? allIdolCards.value.length
+  const tabs = [{ id: 'all', label: '全部', count: total }]
+  for (const r of ['SSR', 'SR', 'R', 'N']) {
+    const c = Number.isInteger(rc[r]) ? rc[r] : allIdolCards.value.filter(card => card.rarity === r).length
+    if (c > 0) tabs.push({ id: r, label: r, count: c })
+  }
+  return tabs
+})
+
+const filteredIdolCards = computed(() => cardRarityTab.value === 'all'
+  ? allIdolCards.value
+  : allIdolCards.value.filter(card => card.rarity === cardRarityTab.value))
+
+const idolCardEffectiveTotal = computed(() => {
+  const tabCount = idolCardRarityTabs.value.find(tab => tab.id === cardRarityTab.value)?.count
+  return Math.max(filteredIdolCards.value.length, Number.isInteger(tabCount) ? tabCount : 0)
+})
+
+const visibleIdolCards = computed(() => idolCardEffectiveTotal.value <= SHORT_LIST_THRESHOLD
+  ? filteredIdolCards.value
+  : filteredIdolCards.value.slice(0, Math.min(cardsVisible.value, filteredIdolCards.value.length)))
+
+function expandMoreIdolCards() {
+  const total = props.desktopOverview.cardCounts?.total ?? 0
+  if (allIdolCards.value.length < total && !props.desktopOverview.expandingCards) emit('expand-cards')
+  cardsVisible.value += PAGE_STEP_CARDS
+}
+
+const idolCommParts = computed(() => statTiles.value.find(t => t.id === 'communication')?.parts || [])
+const idolPhoneStories = computed(() => (collections.value.stories || []).filter(row => row.domain === 'card_scenarios'))
+const idolPersonalBundles = computed(() => props.desktopOverview.mobileComm?.personalBundles || [])
+const idolPhoneBundles = computed(() => props.desktopOverview.mobileComm?.phoneBundles || [])
+const idolCommTabs = computed(() => [
+  { id: 'personal', label: '个人聊天', count: props.desktopOverview.mobileComm ? idolPersonalBundles.value.length : (idolCommParts.value.find(p => p.id === 'chats')?.count ?? 0) },
+  { id: 'phone', label: '电话', count: props.desktopOverview.mobileComm ? idolPhoneBundles.value.length : (idolCommParts.value.find(p => p.id === 'phones')?.count ?? idolPhoneStories.value.length) },
+])
+const CHAT_KEYS = [['chat-line', 'text'], ['chat-choice', 'text'], ['chat-choice', 'detail']]
+const joinPreviewLines = (text, lang) => /^(ja|zh)/i.test(lang || 'ja') ? text.replace(/\s*\n\s*/g, '') : text.replace(/\s*\n\s*/g, ' ')
+function formatCommDate(timestamp) {
+  const value = Number(timestamp)
+  if (!Number.isFinite(value) || value < 946684800) return ''
+  return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Tokyo' }).format(new Date(value * 1000))
+}
+function commPersonalText(source) {
+  const result = archiveLineText('chats', CHAT_KEYS, source)
+  return result && typeof result.text === 'string' ? { ...result, text: joinPreviewLines(result.text, result.lang) } : result
+}
+const commCallTitleText = bundle => archiveLineText('card-lines', [['call-title', 'title']], bundle.scenarios?.[0]?.title || '')
+const activeIdolCommBundles = computed(() => {
+  if (chatTab.value === 'personal') return idolPersonalBundles.value
+  return props.desktopOverview.mobileComm ? idolPhoneBundles.value : idolPhoneStories.value
+})
+const visibleIdolCommRows = computed(() => {
+  const list = activeIdolCommBundles.value
+  const sliced = list.length <= SHORT_LIST_THRESHOLD ? list : list.slice(0, Math.min(chatVisible.value, list.length))
+  return sliced.map(row => {
+    if (row.kind === 'idol_talk' || row.kind === 'idol_phone') {
+      const isPhone = row.kind === 'idol_phone'
+      const localized = isPhone ? commCallTitleText(row) : commPersonalText(row.title)
+      const text = localized?.text || row.scenarios?.[0]?.title || row.title || ''
+      return {
+        key: row.id || row.file,
+        icon: isPhone ? 'phone' : 'chat',
+        meta: formatCommDate(row.releaseAt) || (isPhone ? '电话通信' : '个人聊天'),
+        parts: projectCommunicationInlineContent(text),
+        lang: localized?.lang,
+        pending: Boolean(localized?.pending),
+        disabled: false,
+        result: {
+          target: {
+            domain: 'mobile',
+            view: 'mobile_archive',
+            idolCode: props.preferredReference?.idolCode || '',
+            mobileMode: chatTab.value,
+            scenarioId: row.scenarios?.[0]?.id || '',
+            file: row.file || '',
+          },
+        },
+      }
+    }
+    return {
+      key: row.id,
+      icon: 'phone',
+      meta: overviewStorySubtitle(row),
+      parts: [{ type: 'text', text: storyTitle.title(row.id, row.title, row.domain) }],
+      lang: undefined,
+      pending: storyTitle.pending(),
+      disabled: !row.target,
+      result: row,
+    }
+  })
+})
+
+watch([idolPanel, () => props.desktopOverview.scopeId, () => props.desktopOverview.cardCounts?.total], () => {
+  if (!props.preferredReference?.actionable) return
+  if (idolPanel.value === 'cards') {
+    const total = props.desktopOverview.cardCounts?.total ?? 0
+    if (total > allIdolCards.value.length && !props.desktopOverview.expandingCards) emit('expand-cards')
+  } else if (idolPanel.value === 'chat') {
+    void loadArchiveNames('chats').catch(() => {})
+    void loadArchiveNames('card-lines').catch(() => {})
+    if (!props.desktopOverview.mobileComm && !props.desktopOverview.loadingMobileComm) emit('load-mobile-comm')
+  }
+}, { immediate: true })
+
+function openIdolPanelDirectory() {
+  if (idolPanel.value === 'story') openDirectory('stories', { storyDomain: ['main', 'event'].includes(storyTab.value) ? storyTab.value : '' })
+  else if (idolPanel.value === 'songs') openDirectory('songs')
+  else if (idolPanel.value === 'events') openDirectory('events')
+  else if (idolPanel.value === 'cards') openDirectory('cards', { rarity: cardRarityTab.value === 'all' ? '' : cardRarityTab.value })
+  else if (idolPanel.value === 'chat') emit('open-preferred', { action: 'mobile', idolCode: props.preferredReference?.idolCode })
+}
 const query = computed(() => props.globalSearch.query || '')
 const searchResults = computed(() => props.globalSearch.results || [])
 const searchGroups = computed(() => ['idols', 'cards', 'songs', 'stories'].map(domain => {
@@ -547,10 +1395,12 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-brand { display:flex;align-items:center;gap:var(--gs-space-5);min-width:0;align-self:stretch; }
 .overview-brand h1 { margin:0;font-size:var(--gs-text-section);font-weight:var(--gs-weight-bold);line-height:1.3;white-space:nowrap; }
 .overview-brand h1:focus { outline:none; }
+.overview-lens-group { display:flex;align-items:center;gap:var(--gs-space-3);min-width:0;max-width:100%;align-self:stretch;height:100%; }
 .overview-lens { min-width:0;max-width:100%;align-self:stretch;height:100%;border-bottom:0;gap:var(--gs-space-5); }
 .overview-lens :deep(.gs-tab) { height:100%;min-height:0; }
 .overview-lens-name { display:block; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.overview-toolbar-actions { display:flex;align-items:center;justify-content:flex-end;gap:var(--gs-space-1); }
+.overview-lens-switch { display:inline-flex;flex:none;align-items:center;gap:var(--gs-space-1);min-height:var(--gs-control-compact);padding:0 var(--gs-space-3);border:1px solid var(--gs-line);border-radius:var(--gs-radius-control);background:var(--gs-surface);color:var(--gs-ink-2);font:inherit;font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);white-space:nowrap;cursor:pointer;transition:background-color var(--gs-motion-feedback) var(--gs-ease-out), border-color var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out); }
+.overview-toolbar-actions { display:flex;align-items:center;justify-content:flex-end;gap:var(--gs-space-2);min-width:0; }
 .overview-toolbar-actions :deep(.archive-language-switch) { border:0;padding:0;background:transparent; }
 
 .overview-search { position:relative;justify-self:end;width:100%;max-width:288px;min-width:0; }
@@ -627,21 +1477,27 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-personal { position:relative;display:flex;flex-direction:column;gap:var(--gs-space-3); }
 /* The hero is artwork: the idol's light wash, the autograph in the idol's ink behind the figure,
    the figure placed by where the person stands. It gets the media radius and nothing else. */
-.overview-identity { position:relative;height:228px;overflow:hidden;border-radius:var(--gs-radius-panel);background:radial-gradient(circle at 76% 62%,var(--gs-surface) 0,var(--hero-wash,var(--gs-paper)) 58%); }
-.overview-portrait-slot { position:absolute;inset:0; }
+.overview-identity { position:relative;display:flex;flex-direction:column;justify-content:flex-start;gap:var(--gs-space-2);min-height:240px;padding:var(--gs-space-5);overflow:hidden;border-radius:var(--gs-radius-panel);background:radial-gradient(circle at 76% 62%,var(--gs-surface) 0,var(--hero-wash,var(--gs-paper)) 58%); }
+.overview-portrait-slot { position:absolute;inset:0;pointer-events:none; }
 .overview-idol-art { position:absolute;left:var(--hero-figure-left,40%);bottom:-40px;z-index:2;width:auto;max-width:none;height:300px;object-fit:contain;mask-image:linear-gradient(#000 85%,transparent);-webkit-mask-image:linear-gradient(#000 85%,transparent);filter:drop-shadow(6px 4px 0 color-mix(in oklab,var(--hero-ink,var(--gs-ink)) 24%,transparent)); }
-.overview-identity-copy { position:relative;z-index:3;display:flex;flex-direction:column;width:170px;padding:var(--gs-space-6) var(--gs-space-5); }
-.overview-eyebrow { order:0;margin:0;color:var(--hero-ink,var(--gs-ink-3));font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold); }
-.overview-unit-name { order:1;display:flex;align-items:center;margin:var(--gs-space-3) 0 0;color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
-.overview-unit-name > img { width:auto;max-width:112px;height:28px;object-fit:contain;object-position:left center; }
-.overview-identity-copy h2 { order:2;margin:6px 0 4px;font-size:var(--gs-text-section);font-weight:var(--gs-weight-bold);line-height:1.25;overflow-wrap:anywhere; }
-.overview-kana { order:3;margin:0;color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
-/* The way home sits on the art like the player's controls: a surface pill. */
-.overview-home-action { position:absolute;bottom:var(--gs-space-5);left:var(--gs-space-5);z-index:4;display:inline-flex;align-items:center;gap:2px;min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:0;border-radius:var(--gs-radius-pill);background:color-mix(in srgb, var(--gs-surface) 88%, transparent);color:var(--gs-ink);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);box-shadow:var(--gs-shadow-float); }
+.overview-identity-top { position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--gs-space-2); }
+.overview-hero-meta-actions { display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--gs-space-2); }
+.overview-hero-pill { display:inline-flex;align-items:center;gap:3px;min-height:28px;padding:0 var(--gs-space-3);border:1px solid color-mix(in srgb,var(--gs-surface) 75%,transparent);border-radius:var(--gs-radius-control);background:color-mix(in srgb,var(--gs-surface) 82%,transparent);backdrop-filter:blur(6px);color:var(--gs-ink);font:inherit;font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);cursor:pointer;transition:background-color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out); }
+.overview-hero-pill.is-accent { background:var(--gs-action-bg);border-color:var(--gs-action-bg);color:var(--gs-action-ink); }
+.overview-identity-copy { position:relative;z-index:3;display:flex;flex-direction:column;align-items:flex-start;max-width:62%;padding:0; }
+.overview-eyebrow { margin:0;color:var(--hero-ink,var(--gs-ink-3));font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold); }
+.overview-unit-name { display:flex;align-items:center;margin:var(--gs-space-1) 0 var(--gs-space-2);color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
+.overview-unit-name > img { width:auto;max-width:124px;height:30px;object-fit:contain;object-position:left center; }
+.overview-identity-copy h2 { margin:0 0 2px;font-size:var(--gs-text-section);font-weight:var(--gs-weight-bold);line-height:1.25;overflow-wrap:anywhere; }
+.overview-kana { margin:0;color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
+.overview-hero-quick-links { display:flex;flex-wrap:wrap;align-items:center;gap:var(--gs-space-2);margin-top:var(--gs-space-3); }
+.overview-identity-foot { position:relative;z-index:4;display:flex;align-items:center;margin-top:auto;padding-top:var(--gs-space-3); }
+/* The way home sits on the art like the player's controls: a surface pill in normal flow (never overlapping). */
+.overview-home-action { position:relative;z-index:4;display:inline-flex;align-items:center;gap:2px;min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:0;border-radius:var(--gs-radius-pill);background:color-mix(in srgb, var(--gs-surface) 92%, transparent);color:var(--gs-ink);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);box-shadow:var(--gs-shadow-float);transition:transform var(--gs-motion-feedback) var(--gs-ease-out), background-color var(--gs-motion-feedback) var(--gs-ease-out); }
 .overview-home-voices { margin-left:6px;color:var(--gs-ink-3);font-weight:var(--gs-weight-regular);font-variant-numeric:tabular-nums; }
 
-/* Global view: the unit matrix, in each unit's own colour. */
-.overview-unit-hub { margin-top:var(--gs-space-section); }
+/* Global view: the unit matrix, wrapped in unified surface card. */
+.overview-unit-hub { margin-top:var(--gs-space-section);padding:var(--gs-space-5);border-radius:var(--gs-radius-panel);background:var(--gs-surface);box-shadow:var(--gs-current-shadow); }
 /* 16 units as an 8 x 2 hairline grid: logo and the members' group-ring faces, no per-unit background colour. */
 .overview-unit-matrix { display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0;border-top:1px solid var(--gs-line);border-left:1px solid var(--gs-line); }
 @media (max-width:1100px) { .overview-unit-matrix { grid-template-columns:repeat(4,minmax(0,1fr)); } }
@@ -663,9 +1519,192 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-unit-members:has(> :nth-child(4)) button + button { margin-left:-6px; }
 }
 
-/* Content sections. Stories and music share a row on wide pages; the events follow full width. */
-.overview-content-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8); }
-.overview-events { grid-column:1 / -1; }
+/* Unified Linked Workspace (Global Act 2 Showcase & Idol Detail Workspace) */
+.overview-workspace {
+  border-radius: var(--gs-radius-panel);
+  background: var(--gs-surface);
+  box-shadow: var(--gs-current-shadow);
+}
+.workspace-sticky-bar {
+  position: sticky;
+  top: 61px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gs-space-3);
+  padding: 0 var(--gs-space-5);
+  border-bottom: 1px solid var(--gs-line);
+  border-top-left-radius: var(--gs-radius-panel);
+  border-top-right-radius: var(--gs-radius-panel);
+  background: color-mix(in srgb, var(--gs-surface) 95%, transparent);
+  backdrop-filter: blur(8px);
+}
+.workspace-tabs {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  align-items: stretch;
+  gap: var(--gs-space-5);
+  min-width: 0;
+  overflow-x: auto;
+  scroll-padding-inline: var(--gs-space-4);
+  scrollbar-width: none;
+}
+.workspace-tabs::-webkit-scrollbar { display: none; }
+.workspace-tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gs-space-1);
+  min-height: var(--gs-control-touch);
+  padding: 0 var(--gs-space-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--gs-ink-2);
+  font: inherit;
+  font-size: var(--gs-text-ui);
+  font-weight: var(--gs-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out);
+}
+.workspace-tab small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; font-weight: var(--gs-weight-regular); }
+.workspace-tab.is-active { color: var(--gs-ink); font-weight: var(--gs-weight-bold); }
+.workspace-tab.is-active::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--gs-mint);
+}
+.workspace-body { padding: var(--gs-space-5); }
+.workspace-story-subtabs { margin-bottom: var(--gs-space-3); }
+.workspace-sub-pills {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--gs-space-1);
+  max-width: 100%;
+  overflow-x: auto;
+  scroll-padding-inline: var(--gs-space-2);
+  scrollbar-width: none;
+  padding: 3px;
+  margin-bottom: var(--gs-space-4);
+  border-radius: var(--gs-radius-pill);
+  background: var(--gs-mode-track);
+}
+.workspace-sub-pills::-webkit-scrollbar { display: none; }
+.workspace-sub-pill-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--gs-space-1);
+  min-height: 28px;
+  padding: 0 var(--gs-space-3);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--gs-ink-2);
+  font: inherit;
+  font-size: var(--gs-text-meta);
+  font-weight: var(--gs-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out), box-shadow var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out);
+}
+.workspace-sub-pill-btn small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-variant-numeric: tabular-nums; font-weight: var(--gs-weight-regular); }
+.workspace-sub-pill-btn.is-active { background: var(--gs-mode-thumb); color: var(--gs-mode-ink); font-weight: var(--gs-weight-semibold); box-shadow: var(--gs-current-shadow); }
+.workspace-sub-pill-btn.is-active small { color: var(--gs-ink-3); }
+.workspace-inline-search {
+  display: flex;
+  align-items: center;
+  gap: var(--gs-space-2);
+  margin-bottom: var(--gs-space-3);
+  padding: var(--gs-space-2) var(--gs-space-3);
+  border: 1px solid var(--gs-line);
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-paper);
+  color: var(--gs-ink-3);
+}
+.workspace-inline-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--gs-ink); font: inherit; font-size: var(--gs-text-meta); }
+.workspace-inline-search input:focus { outline: none; }
+.workspace-inline-clear { border: 0; background: transparent; color: var(--gs-mint-ink); font: inherit; font-size: var(--gs-text-meta); font-weight: var(--gs-weight-bold); cursor: pointer; }
+
+.workspace-progressive-foot { margin-top: var(--gs-space-4); padding-top: var(--gs-space-3); border-top: 1px solid var(--gs-line); display: grid; gap: var(--gs-space-3); }
+.workspace-progress-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-3); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.workspace-progress-row strong { color: var(--gs-ink); }
+.workspace-progress-track { width: 96px; height: 6px; border-radius: var(--gs-radius-control); background: var(--gs-paper); overflow: hidden; }
+.workspace-progress-fill { height: 100%; border-radius: var(--gs-radius-control); background: var(--gs-mint); transition: width var(--gs-motion-feedback) var(--gs-ease-out); }
+.workspace-foot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2); }
+.workspace-expand-btn, .workspace-collapse-btn, .workspace-dir-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gs-space-1);
+  min-height: var(--gs-control-compact);
+  padding: var(--gs-space-2) var(--gs-space-4);
+  border: 0;
+  border-radius: var(--gs-radius-control);
+  font: inherit;
+  font-size: var(--gs-text-meta);
+  font-weight: var(--gs-weight-bold);
+  cursor: pointer;
+  transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out);
+}
+.workspace-expand-btn { flex: 1; background: var(--gs-mint-wash); color: var(--gs-mint-ink); }
+.workspace-collapse-btn { flex: 1; background: var(--gs-paper); color: var(--gs-ink-2); }
+.workspace-dir-btn { flex: none; background: var(--gs-paper); color: var(--gs-ink-2); }
+
+/* Global Showcase Grids (de-boxed: media-first or quiet paper tiles without double borders) */
+.showcase-chapters-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-5); margin-bottom: var(--gs-space-5); }
+.showcase-chapter-card { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: transform var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
+.showcase-chapter-cover { position: relative; width: 100%; aspect-ratio: 1138 / 553; overflow: hidden; border-radius: var(--gs-radius-media); background: var(--gs-paper-2); }
+.showcase-chapter-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.showcase-chapter-fallback { display: grid; place-items: center; width: 100%; height: 100%; font-size: var(--gs-text-meta); font-weight: var(--gs-weight-bold); color: var(--gs-ink-3); }
+.showcase-chapter-info { display: grid; gap: var(--gs-space-1); padding: var(--gs-space-3) 0 0; }
+.showcase-chapter-info strong { font-size: var(--gs-text-ui); font-weight: var(--gs-weight-bold); line-height: 1.35; color: var(--gs-ink); }
+.showcase-chapter-foot { display: flex; align-items: center; justify-content: space-between; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.showcase-chapter-cta { color: var(--gs-mint-ink); font-weight: var(--gs-weight-bold); }
+
+.almanac-showcase-list { display: grid; grid-template-columns: minmax(0, 1fr); }
+.almanac-showcase-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: var(--gs-space-3); padding: var(--gs-space-3) var(--gs-space-2); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
+.almanac-showcase-banner { width: 96px; aspect-ratio: 940 / 510; overflow: hidden; border-radius: var(--gs-radius-control); background: var(--gs-paper-2); flex: 0 0 auto; }
+.almanac-showcase-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.almanac-showcase-fallback { display: grid; place-items: center; width: 100%; height: 100%; color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
+.almanac-showcase-copy { display: grid; gap: 2px; min-width: 0; }
+.almanac-showcase-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2); color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
+.almanac-showcase-kind { font-family: var(--gs-font-body); font-weight: var(--gs-weight-semibold); color: var(--gs-ink-2); }
+.almanac-showcase-flag { font-family: var(--gs-font-body); color: var(--gs-ink-3); }
+.almanac-showcase-copy strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); line-height: 1.35; }
+
+.showcase-cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gs-space-3); }
+.showcase-cat-btn { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-2); min-height: var(--gs-control-touch); padding: var(--gs-space-2) var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-paper); color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out); }
+.showcase-cat-name { font-size: var(--gs-text-meta); font-weight: var(--gs-weight-bold); }
+.showcase-cat-meta { display: inline-flex; align-items: center; gap: 3px; color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
+
+.showcase-songs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-3); }
+.showcase-song-card { display: flex; align-items: center; gap: var(--gs-space-3); min-width: 0; padding: var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-paper); }
+.showcase-songs-all-card { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-3); padding: var(--gs-space-3) var(--gs-space-4); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-mint-wash); color: var(--gs-mint-ink); text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out); }
+.showcase-songs-all-copy { display: grid; gap: 2px; }
+.showcase-songs-all-copy strong { font-size: var(--gs-text-ui); }
+.showcase-songs-all-copy small { font-size: var(--gs-text-meta); color: var(--gs-ink-2); }
+
+.showcase-catalog-groups { display: grid; gap: var(--gs-space-5); }
+.showcase-catalog-title { margin: 0 0 var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-bold); }
+
+/* Idol Workspace Cards (4:5 portrait framing, borderless) & Comm */
+.workspace-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: var(--gs-space-5) var(--gs-space-4); }
+.workspace-card-tile { display: flex; flex-direction: column; gap: var(--gs-space-2); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: transform var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
+.workspace-card-art { position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: var(--gs-radius-media); background: var(--gs-paper-2); overflow: hidden; }
+.workspace-card-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; display: block; transition: transform var(--gs-current-motion); }
+.workspace-card-meta { display: grid; gap: 2px; min-width: 0; }
+.workspace-card-rarity { color: var(--gs-ink-2); font-family: var(--gs-font-stage); font-size: var(--gs-text-ui); font-style: italic; font-weight: var(--gs-weight-bold); line-height: 1.1; }
+.workspace-card-rarity[data-rarity="SSR"] { color: var(--gs-ink); }
+.workspace-card-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--gs-ink); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); line-height: 1.35; }
+
+.comm-inline-emoji { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.2em; object-fit: contain; }
 
 /* Filter chips: stories by kind. One scrolling row. */
 .overview-story-tabs { display:flex;gap:var(--gs-space-5);overflow-x:auto;margin:0 0 var(--gs-space-2);padding:0;scrollbar-width:none; }
@@ -695,9 +1734,9 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-story-unit-logo img { width:100%;height:100%;object-fit:contain; }
 .overview-story-badge { display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--gs-line);border-radius:50%;background:var(--gs-surface);color:var(--gs-ink-2); }
 .overview-event-image { width:132px;height:72px;background:var(--gs-paper); }
-.overview-song-image:deep(img) { display:block;width:100%;height:100%;margin:0;object-fit:cover; }
+.overview-song-image :deep(img) { display:block;width:100%;height:100%;min-height:0;max-height:none;margin:0;object-fit:cover; }
 /* Banners are about 47:25.5 with their text at the edge: show the whole picture instead of cropping it. */
-.overview-event-image:deep(img) { display:block;width:100%;height:100%;margin:0;object-fit:contain; }
+.overview-event-image :deep(img) { display:block;width:100%;height:100%;min-height:0;max-height:none;margin:0;object-fit:contain; }
 .overview-song-image:deep(.domain-resource-empty), .overview-event-image:deep(.domain-resource-empty) { display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;margin:0;background:transparent;color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
 .overview-song-image:deep(.domain-resource-empty span), .overview-song-image:deep(figcaption) { display:none; }
 .overview-event-image:deep(figcaption) { position:absolute;inset:auto var(--gs-space-3) var(--gs-space-2);margin:0;color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
@@ -717,38 +1756,69 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 /* Scope dialog and footer. */
 .overview-dialog-note { margin:0 0 var(--gs-space-4);color:var(--gs-ink-3);font-size:var(--gs-text-ui); }
 .overview-scope-actions { display:grid;grid-template-columns:1fr 1fr;gap:var(--gs-space-4);margin-bottom:var(--gs-space-5); }
+.overview-scope-actions.is-single { grid-template-columns:minmax(0,1fr); }
 .overview-scope-actions button { display:flex;align-items:center;justify-content:center;gap:var(--gs-space-3);min-height:52px;border:1px solid var(--gs-line);border-radius:var(--gs-radius-control);background:var(--gs-surface);color:var(--gs-ink);font:inherit; }
 .overview-scope-actions button[aria-pressed=true] { border-color:var(--gs-selected-line);background:var(--gs-selected-bg);color:var(--gs-selected-ink); }
 .overview-footer { margin-top:var(--gs-space-section);padding:var(--gs-space-5) 0;border-top:1px solid var(--gs-line);color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
 .overview-footer-link { min-height:var(--gs-control-touch);padding:0;border:0;background:none;color:var(--gs-mint-ink);font:inherit;text-decoration:underline;text-underline-offset:3px; }
+
+/* Tactile Press Feedback: graduated scale, no filter muddying */
+.showcase-chapter-card:active:not(:disabled),
+.workspace-card-tile:active:not(:disabled),
+.showcase-songs-all-card:active:not(:disabled) { transform:scale(0.988);filter:none; }
+.showcase-cat-btn:active:not(:disabled) { transform:scale(0.988);background:var(--gs-paper-2);filter:none; }
+.overview-lens-switch:active:not(:disabled),
+.overview-hero-pill:active:not(:disabled),
+.overview-home-action:active:not(:disabled),
+.workspace-expand-btn:active:not(:disabled),
+.workspace-collapse-btn:active:not(:disabled),
+.workspace-dir-btn:active:not(:disabled),
+.workspace-sub-pill-btn:active:not(:disabled),
+.workspace-tab:active:not(:disabled) { transform:scale(0.97);filter:none; }
+.almanac-showcase-row:active:not(:disabled),
+.overview-story > button:active:not(:disabled),
+.overview-song-detail:active:not(:disabled),
+.overview-event > button:active:not(:disabled) { background:var(--gs-hover);transform:none;filter:none; }
 
 @media (hover:hover) and (pointer:fine) {
   .overview-heading-chips button:not(:disabled):hover, .overview-story-tabs button:hover { color:var(--gs-ink); }
   .overview-section-heading button:hover, .overview-search-results li > button:hover { color:var(--gs-ink); }
   .overview-song-detail:hover strong, .overview-story > button:hover strong, .overview-event > button:hover strong { color:var(--gs-ink); }
   .overview-stage-button:hover, .overview-home-action:hover { color:var(--gs-ink); }
+  .overview-hero-pill:hover { background:var(--gs-surface); }
+  .overview-hero-pill.is-accent:hover { background:var(--gs-action-bg); }
+  .overview-lens-switch:hover { border-color:var(--gs-rule);color:var(--gs-ink); }
+  .workspace-tab:hover { color:var(--gs-ink); }
+  .workspace-sub-pill-btn:not(.is-active):hover { color:var(--gs-ink); }
+  .showcase-cat-btn:hover, .workspace-collapse-btn:hover, .workspace-dir-btn:hover { background:var(--gs-paper-2); }
+  .almanac-showcase-row:hover { background:var(--gs-hover); }
+  .showcase-chapter-card:hover .showcase-chapter-info strong, .almanac-showcase-row:hover .almanac-showcase-copy strong, .workspace-card-tile:hover .workspace-card-title { color:var(--gs-mint-ink); }
+  .workspace-card-tile:hover .workspace-card-art img { transform:scale(1.03); }
   .overview-unit-tile:hover { background:var(--gs-hover); }
 }
 
 /* Narrow page (the shell's middle tier or a phone): stacked Hero + Mosaic. */
+@container portal (min-width:841px) {
+  .almanac-showcase-list { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-6); }
+}
 @container portal (max-width:980px) {
   .overview-chip-heading { flex-wrap:wrap;row-gap:var(--gs-space-2); }
   .overview-chip-heading .overview-heading-chips { order:3;flex-basis:100%;margin:0 calc(-1 * var(--gs-space-1)); }
   .overview-featured { grid-template-columns:minmax(0,1fr);gap:var(--gs-space-6); }
   .overview-personal { display:flex;flex-direction:column;align-items:stretch; }
-  .overview-content-grid { grid-template-columns:minmax(0,1fr); }
   .overview-event-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @container portal (min-width:720px) {
   .overview-featured { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8);align-items:stretch;margin-top:var(--gs-space-4); }
-  .overview-featured .overview-identity { flex:1;height:auto;min-height:228px; }
+  .overview-featured .overview-identity { flex:1;height:auto;min-height:240px; }
   .overview-featured .overview-personal { display:flex;flex-direction:column;align-items:stretch;gap:var(--gs-space-3); }
 }
 @container portal (max-width:640px) {
   .overview-personal { display:flex;align-items:stretch; }
   .overview-unit-matrix { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .overview-unit-tile { height:84px; }
-  .overview-event-grid { grid-template-columns:minmax(0,1fr); }
+  .overview-event-grid, .showcase-chapters-grid, .showcase-songs-grid { grid-template-columns:minmax(0,1fr); }
+  .showcase-cat-grid, .workspace-cards-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .overview-event-image { width:116px;height:63px; }
   .overview-scope-actions { grid-template-columns:minmax(0,1fr); }
   .overview-section-heading h2, .overview-section-heading h3 { font-size:var(--gs-text-subtitle); }
@@ -767,11 +1837,17 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 @media (max-width:760px) {
   .portal-overview { padding:var(--gs-space-3) var(--gs-space-5) var(--gs-space-8); } /* the same 16px side margin as the other pages */
   .overview-personal { display:flex;align-items:stretch; }
+  .workspace-sticky-bar { top:0;padding:0 var(--gs-space-4); }
+  .workspace-tabs { gap:var(--gs-space-4); }
+  .workspace-tab { font-size:var(--gs-text-meta); }
+  .workspace-body { padding:var(--gs-space-4); }
+  .overview-unit-hub { padding:var(--gs-space-4); }
   .overview-toolbar { position:static;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(var(--gs-control-touch),auto);row-gap:0;align-items:center;height:auto;padding:var(--gs-space-3) var(--gs-space-5) 0;border-bottom:0; }
   .overview-brand { display:contents; }
   .overview-brand h1 { align-self:center; }
-  .overview-toolbar-actions { grid-column:3;grid-row:1; }
-  .overview-lens { grid-column:1 / -1;grid-row:2;justify-self:stretch;width:100%;height:var(--gs-control-touch);margin-top:var(--gs-space-2);border-bottom:1px solid var(--gs-line);gap:var(--gs-space-6); }
+  .overview-toolbar-actions { grid-column:2 / -1;grid-row:1;justify-self:end;min-width:0;max-width:100%; }
+  .overview-lens-group { grid-column:1 / -1;grid-row:2;justify-content:space-between;width:100%;height:var(--gs-control-touch);margin-top:var(--gs-space-2);border-bottom:1px solid var(--gs-line);gap:var(--gs-space-3); }
+  .overview-lens { height:100%;border-bottom:0;gap:var(--gs-space-5); }
   .overview-lens :deep(.gs-tab) { min-height:var(--gs-control-touch); }
   .overview-toolbar > .overview-search { grid-column:1 / -1;grid-row:3;max-width:none;margin-top:var(--gs-space-4); }
   .overview-search-results { width:100%;top:calc(var(--gs-control-touch) + var(--gs-space-2)); }
@@ -784,5 +1860,8 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-unit-members { display:none; }
   .overview-story-tabs button, .overview-search-shortcuts > button, .overview-section-heading button { min-height:var(--gs-control-touch); }
 }
-@media (prefers-reduced-motion:reduce) { .portal-overview :where(button, a) { transform:none !important; } }
+@media (prefers-reduced-motion:reduce) {
+  .portal-overview :where(button, a) { transform:none !important; }
+  .showcase-chapter-card, .almanac-showcase-row, .workspace-card-tile, .workspace-card-art img, .showcase-cat-btn, .showcase-songs-all-card, .overview-lens-switch, .overview-hero-pill, .overview-home-action, .workspace-expand-btn, .workspace-collapse-btn, .workspace-dir-btn, .workspace-sub-pill-btn, .workspace-tab { transition:none; }
+}
 </style>

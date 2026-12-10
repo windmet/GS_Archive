@@ -6,14 +6,14 @@
       <!-- 1. Stories (dominant span-7 tile on desktop, span-6 on phone; interactive excerpt + clickable story spine + stacked paper edge) -->
       <div
         class="b-tile b-tile-story"
-        :class="{ 'overview-stat': mode === 'idol' }"
+        :class="{ 'overview-stat': mode === 'idol', 'is-active': activePanel === 'story' || (mode === 'idol' && activePanel === 'events') }"
         role="button"
         tabindex="0"
         :aria-label="mode === 'idol' ? `出场剧情 ${storyPrimary}` : `故事档案 ${storyPrimary}`"
         :data-archive-focus-id="mode === 'idol' ? 'portal-stat:stories' : 'portal-global:stories'"
-        @click="emit('open-directory', 'stories')"
-        @keydown.enter.prevent="emit('open-directory', 'stories')"
-        @keydown.space.prevent="emit('open-directory', 'stories')"
+        @click="emit('select-panel', 'story')"
+        @keydown.enter.prevent="emit('select-panel', 'story')"
+        @keydown.space.prevent="emit('select-panel', 'story')"
       >
         <div class="story-head-row">
           <div class="story-title-group">
@@ -33,7 +33,7 @@
             >
               <RefreshCw :size="13" aria-hidden="true" :style="storyShuffleStyle" />
             </button>
-            <ArrowUpRight class="b-tile-arrow" :size="15" aria-hidden="true" />
+            <ArrowDownRight class="b-tile-arrow" :size="15" aria-hidden="true" />
           </span>
         </div>
 
@@ -72,7 +72,6 @@
             ></button>
           </div>
           <div v-if="activeStorySegment" class="story-spine-foot">
-            <span class="story-spine-hint">点色段切换</span>
             <span class="story-spine-active">{{ activeStorySegment.label }} · {{ formatCount(activeStorySegment.count) }}</span>
           </div>
         </div>
@@ -81,14 +80,14 @@
       <!-- 2. Cards (span-5 on desktop, span-6 on phone; face-clear portrait + bottom frosted dock + zero-flash crossfade + network spin) -->
       <div
         class="b-tile b-tile-card"
-        :class="{ 'overview-stat': mode === 'idol' }"
+        :class="{ 'overview-stat': mode === 'idol', 'is-active': mode === 'idol' && activePanel === 'cards' }"
         role="button"
         tabindex="0"
         :aria-label="mode === 'idol' ? `卡片 ${cardPrimary}` : `全站卡片 ${cardPrimary}`"
         :data-archive-focus-id="mode === 'idol' ? 'portal-stat:cards' : 'portal-global:cards'"
-        @click="emit('open-directory', 'cards')"
-        @keydown.enter.prevent="emit('open-directory', 'cards')"
-        @keydown.space.prevent="emit('open-directory', 'cards')"
+        @click="mode === 'idol' ? emit('select-panel', 'cards') : emit('open-directory', 'cards')"
+        @keydown.enter.prevent="mode === 'idol' ? emit('select-panel', 'cards') : emit('open-directory', 'cards')"
+        @keydown.space.prevent="mode === 'idol' ? emit('select-panel', 'cards') : emit('open-directory', 'cards')"
         @pointerenter="cardPaused = true"
         @pointerleave="cardPaused = false"
         @focusin="cardPaused = true"
@@ -124,8 +123,8 @@
               class="shuffle-icon-btn"
               :class="{ 'is-loading': cardLoading }"
               :aria-busy="cardLoading"
-              :aria-label="mode === 'global' ? '换一组精选卡面' : '切换卡面预览'"
-              :title="mode === 'global' ? '换一组精选卡面' : '切换卡面预览'"
+              :aria-label="mode === 'global' ? '换一组随机卡面' : '切换卡面预览'"
+              :title="mode === 'global' ? '换一组随机卡面' : '切换卡面预览'"
               @click.stop="cycleOrShuffleCard"
               @keydown.enter.stop
               @keydown.space.stop
@@ -133,7 +132,7 @@
               <RefreshCw :size="13" aria-hidden="true" :style="{ transform: `rotate(${shuffleSpinDeg}deg)` }" />
             </button>
             <span class="card-corner-arrow" aria-hidden="true">
-              <ArrowUpRight class="b-tile-arrow" :size="14" />
+              <component :is="mode === 'idol' ? ArrowDownRight : ArrowUpRight" class="b-tile-arrow" :size="14" />
             </span>
           </span>
         </span>
@@ -168,8 +167,9 @@
         v-if="mode === 'idol'"
         type="button"
         class="b-tile b-tile-comm overview-stat"
+        :class="{ 'is-active': activePanel === 'chat' }"
         data-archive-focus-id="portal-stat:communication"
-        @click="emit('open-preferred', { action: 'mobile', idolCode })"
+        @click="emit('select-panel', 'chat')"
       >
         <svg class="b-comm-circles" viewBox="0 0 92 92" aria-hidden="true">
           <circle cx="52" cy="54" r="34" class="comm-circle-outer" />
@@ -177,7 +177,7 @@
         </svg>
         <span class="b-tile-head">
           <span class="b-tile-label">通信</span>
-          <ArrowUpRight class="b-tile-arrow" :size="15" aria-hidden="true" />
+          <ArrowDownRight class="b-tile-arrow" :size="15" aria-hidden="true" />
         </span>
         <span class="b-tile-metric">
           <strong class="b-tile-num">{{ formatCount(idolTile('communication')?.value) }}</strong>
@@ -189,8 +189,9 @@
         v-else
         type="button"
         class="b-tile b-tile-comm"
+        :class="{ 'is-active': activePanel === 'events' }"
         data-archive-focus-id="portal-global:events"
-        @click="emit('open-directory', 'events')"
+        @click="emit('select-panel', 'events')"
       >
         <svg class="b-calendar-dots" viewBox="0 0 60 44" aria-hidden="true">
           <circle cx="8" cy="8" r="4" class="cal-dot-mint" />
@@ -208,7 +209,7 @@
         </svg>
         <span class="b-tile-head">
           <span class="b-tile-label">活动 · 卡池</span>
-          <ArrowUpRight class="b-tile-arrow" :size="15" aria-hidden="true" />
+          <ArrowDownRight class="b-tile-arrow" :size="15" aria-hidden="true" />
         </span>
         <span class="b-tile-metric">
           <strong class="b-tile-num">{{ formatCount(globalSummary.eventCount) }}</strong>
@@ -219,9 +220,9 @@
       <button
         type="button"
         class="b-tile b-tile-song"
-        :class="{ 'overview-stat': mode === 'idol' }"
+        :class="{ 'overview-stat': mode === 'idol', 'is-active': activePanel === 'songs' }"
         :data-archive-focus-id="mode === 'idol' ? 'portal-stat:songs' : 'portal-global:songs'"
-        @click="emit('open-directory', 'songs')"
+        @click="emit('select-panel', 'songs')"
       >
         <svg class="b-vinyl-wrap" viewBox="0 0 98 98" aria-hidden="true">
           <circle cx="49" cy="49" r="44" class="vinyl-disc" />
@@ -231,7 +232,7 @@
         </svg>
         <span class="b-tile-head">
           <span class="b-tile-label">{{ mode === 'idol' ? '参与歌曲' : '歌曲与舞台' }}</span>
-          <ArrowUpRight class="b-tile-arrow" :size="15" aria-hidden="true" />
+          <ArrowDownRight class="b-tile-arrow" :size="15" aria-hidden="true" />
         </span>
         <span class="b-tile-metric">
           <strong class="b-tile-num">{{ songPrimary }}</strong>
@@ -240,8 +241,21 @@
       </button>
 
       <!-- 5. Global Hub Strip (Interactions, Collections, Tools) -->
-      <div v-if="mode === 'global' && hubChips.length" class="b-tile b-tile-hub">
-        <span class="b-tile-label">通信 · 图鉴 · 工具</span>
+      <div
+        v-if="mode === 'global' && hubChips.length"
+        class="b-tile b-tile-hub"
+        :class="{ 'is-active': activePanel === 'catalog' }"
+        role="button"
+        tabindex="0"
+        aria-label="通信 · 图鉴 · 工具，点按联动展厅"
+        @click="emit('select-panel', 'catalog')"
+        @keydown.enter.prevent="emit('select-panel', 'catalog')"
+        @keydown.space.prevent="emit('select-panel', 'catalog')"
+      >
+        <span class="b-tile-head">
+          <span class="b-tile-label">通信 · 图鉴 · 工具</span>
+          <ArrowDownRight class="b-tile-arrow" :size="15" aria-hidden="true" />
+        </span>
         <div class="hub-pill-cluster">
           <button
             v-for="chip in hubChips"
@@ -249,7 +263,9 @@
             type="button"
             class="hub-chip"
             :data-archive-focus-id="`portal-hub:${chip.id}`"
-            @click="emit('navigate', chip.target)"
+            @click.stop="emit('navigate', chip.target)"
+            @keydown.enter.stop
+            @keydown.space.stop
           >
             <span>{{ chip.label }}</span>
             <small v-if="chip.count !== null">{{ formatCount(chip.count) }}</small>
@@ -258,57 +274,17 @@
         </div>
       </div>
     </div>
-
-    <!-- Idol-only supplementary links (Profile & Work, plus Save-Preferred / Producer) -->
-    <footer v-if="mode === 'idol'" class="idol-only-strip">
-      <div class="idol-only-links">
-        <button
-          type="button"
-          class="idol-only-btn"
-          data-archive-focus-id="portal-preferred:profile"
-          @click="emit('open-preferred', { action: 'profile', idolCode })"
-        >
-          <span>个人资料</span>
-          <ArrowUpRight :size="13" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="idol-only-btn"
-          data-archive-focus-id="portal-preferred:work"
-          @click="emit('open-preferred', { action: 'work', idolCode })"
-        >
-          <span>工作剧情</span>
-          <ArrowUpRight :size="13" aria-hidden="true" />
-        </button>
-      </div>
-      <div class="idol-only-meta">
-        <button
-          v-if="idolCode && idolCode !== savedIdolCode"
-          type="button"
-          class="idol-save-btn"
-          @click="emit('save-preferred', idolCode)"
-        >
-          设为我的担当
-        </button>
-        <button
-          type="button"
-          class="idol-only-btn"
-          @click="emit('edit-personal')"
-        >
-          <span>{{ producerDisplayName }}</span>
-          <ArrowUpRight :size="12" aria-hidden="true" />
-        </button>
-      </div>
-    </footer>
   </section>
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowUpRight, RefreshCw } from '@lucide/vue'
+import { ArrowDownRight, ArrowUpRight, RefreshCw } from '@lucide/vue'
 
 const props = defineProps({
   mode: { type: String, required: true, validator: value => ['idol', 'global'].includes(value) },
+  activePanel: { type: String, default: '' },
+  selectedStoryGroup: { type: String, default: '' },
   idolName: { type: String, default: '' },
   idolCode: { type: String, default: '' },
   savedIdolCode: { type: String, default: '' },
@@ -319,7 +295,7 @@ const props = defineProps({
   storySnippets: { type: Array, default: () => [] },
   shuffling: Boolean,
 })
-const emit = defineEmits(['open-directory', 'open-preferred', 'open-result', 'navigate', 'shuffle-cards', 'save-preferred', 'edit-personal'])
+const emit = defineEmits(['open-directory', 'open-preferred', 'open-result', 'navigate', 'shuffle-cards', 'save-preferred', 'edit-personal', 'select-panel', 'select-story-group'])
 
 function formatCount(value) {
   return typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString('zh-CN') : '—'
@@ -356,7 +332,7 @@ const storySegments = computed(() => {
 })
 
 // Interactive Story Spine & Excerpt state
-const selectedStoryGroup = ref('')
+const localStoryGroup = ref('')
 const storySnippetIndex = ref(0)
 const storyShuffleTurn = ref(0)
 
@@ -374,13 +350,22 @@ const snippetsByGroup = computed(() => {
 const hasStorySnippets = computed(() => (props.storySnippets || []).length > 0)
 
 watch([() => props.idolCode, () => props.mode], () => {
-  selectedStoryGroup.value = ''
+  localStoryGroup.value = ''
   storySnippetIndex.value = 0
+})
+
+watch(() => props.selectedStoryGroup, value => {
+  if (value && value !== 'all') {
+    localStoryGroup.value = value
+    storySnippetIndex.value = 0
+  }
 })
 
 const activeStoryGroup = computed(() => {
   const segs = storySegments.value
-  if (selectedStoryGroup.value && segs.some(seg => seg.id === selectedStoryGroup.value)) return selectedStoryGroup.value
+  const controlled = props.selectedStoryGroup && props.selectedStoryGroup !== 'all' ? props.selectedStoryGroup : ''
+  const target = controlled || localStoryGroup.value
+  if (target && segs.some(seg => seg.id === target)) return target
   const preferred = segs.find(seg => seg.id === 'event' && (snippetsByGroup.value.get('event') || []).length)
   if (preferred) return preferred.id
   const withSnippets = segs.find(seg => (snippetsByGroup.value.get(seg.id) || []).length)
@@ -422,8 +407,10 @@ const storyShuffleStyle = computed(() => storyShuffleTurn.value
   : undefined)
 
 function selectStoryGroup(groupId) {
-  selectedStoryGroup.value = groupId
+  localStoryGroup.value = groupId
   storySnippetIndex.value = 0
+  emit('select-story-group', groupId)
+  emit('select-panel', 'story')
 }
 
 function shuffleStorySnippet() {
@@ -437,7 +424,9 @@ function shuffleStorySnippet() {
   const availableGroups = storySegments.value.filter(seg => (snippetsByGroup.value.get(seg.id) || []).length > 0)
   if (availableGroups.length > 1) {
     const idx = availableGroups.findIndex(seg => seg.id === activeStoryGroup.value)
-    selectedStoryGroup.value = availableGroups[(idx + 1) % availableGroups.length].id
+    const nextGroup = availableGroups[(idx + 1) % availableGroups.length].id
+    localStoryGroup.value = nextGroup
+    emit('select-story-group', nextGroup)
   }
   storySnippetIndex.value = 0
 }
@@ -677,6 +666,7 @@ function cycleOrShuffleCard() {
   display: flex;
   flex-direction: column;
   gap: var(--gs-space-3);
+  height: 100%;
   min-width: 0;
 }
 .bauhaus-stage *, .bauhaus-stage *::before, .bauhaus-stage *::after { box-sizing: border-box; }
@@ -695,6 +685,7 @@ function cycleOrShuffleCard() {
 
 .b-mosaic {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--gs-space-3);
 }
@@ -706,7 +697,7 @@ function cycleOrShuffleCard() {
   min-width: 0;
   padding: var(--gs-space-4);
   overflow: hidden;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--gs-radius-panel);
   background: var(--gs-surface);
   box-shadow: var(--gs-current-shadow);
@@ -714,7 +705,16 @@ function cycleOrShuffleCard() {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform var(--gs-current-motion), box-shadow var(--gs-motion-feedback) var(--gs-motion-ease);
+  transition: transform var(--gs-current-motion), border-color var(--gs-motion-feedback) var(--gs-motion-ease), box-shadow var(--gs-motion-feedback) var(--gs-motion-ease);
+}
+.b-tile.is-active {
+  border-color: color-mix(in srgb, var(--gs-mint) 75%, transparent);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--gs-mint) 28%, transparent), var(--gs-current-shadow);
+}
+.b-tile:active:not(:has(button:active)) {
+  transform: scale(0.988);
+  filter: none;
+  box-shadow: var(--gs-current-shadow);
 }
 .b-tile:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 
@@ -847,12 +847,11 @@ function cycleOrShuffleCard() {
 .story-spine-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--gs-space-2);
   font-size: var(--gs-text-meta);
   line-height: 1.2;
 }
-.story-spine-hint { color: var(--gs-ink-3); }
 .story-spine-active {
   color: var(--gs-ink);
   font-weight: var(--gs-weight-semibold);
@@ -886,7 +885,7 @@ function cycleOrShuffleCard() {
   justify-content: space-between;
   gap: var(--gs-space-3);
   padding: var(--gs-space-3) var(--gs-space-4);
-  cursor: default;
+  cursor: pointer;
 }
 
 .b-tile-head {
@@ -1138,47 +1137,16 @@ function cycleOrShuffleCard() {
 }
 .hub-chip small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-weight: var(--gs-weight-regular); font-variant-numeric: tabular-nums; }
 .hub-chip:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+.tile-icon-btn:active:not(:disabled),
+.shuffle-icon-btn:active:not(:disabled),
+.hub-chip:active:not(:disabled) {
+  transform: scale(0.96);
+  filter: none;
+}
 
-/* Quiet idol-only strip */
-.idol-only-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gs-space-3);
-  padding: var(--gs-space-1) var(--gs-space-1) 0;
-}
-.idol-only-links, .idol-only-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gs-space-4);
-}
-.idol-only-btn, .idol-save-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gs-space-1);
-  min-height: var(--gs-control-compact);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--gs-ink-2);
-  font: inherit;
-  font-size: var(--gs-text-meta);
-  font-weight: var(--gs-weight-medium);
-  cursor: pointer;
-}
-.idol-save-btn {
-  color: var(--gs-ink);
-  font-weight: var(--gs-weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.idol-only-btn:focus-visible, .idol-save-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-
-@media (hover: hover) {
-  .b-tile:not(.b-tile-hub):hover { transform: translateY(-2px); box-shadow: var(--gs-current-shadow-hover); }
-  .b-tile:not(.b-tile-hub):hover .b-tile-arrow { transform: translate(2px, -2px); color: var(--gs-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .b-tile:hover { transform: translateY(-2px); box-shadow: var(--gs-current-shadow-hover); }
+  .b-tile:hover .b-tile-arrow { transform: translate(2px, -2px); color: var(--gs-ink); }
   .tile-icon-btn:hover { background: var(--gs-action-bg); color: var(--gs-surface); }
   .story-excerpt-box:hover { border-color: var(--gs-rule); background: var(--gs-paper-2); }
   .b-stacked-seg:not(.is-active):hover { opacity: 0.78; }
@@ -1186,7 +1154,6 @@ function cycleOrShuffleCard() {
   .b-tile-song:hover .b-vinyl-wrap { transform: rotate(28deg); }
   .shuffle-icon-btn:hover { background: var(--gs-action-bg); color: var(--gs-surface); }
   .hub-chip:hover { background: var(--gs-paper-2); }
-  .idol-only-btn:hover, .idol-save-btn:hover { color: var(--gs-ink); }
 }
 
 @media (max-width: 760px) {
@@ -1195,7 +1162,6 @@ function cycleOrShuffleCard() {
   .b-tile-story, .b-tile-card { grid-column: span 6; min-height: 222px; }
   .story-excerpt-box { padding: var(--gs-space-2); }
   .story-excerpt-text { -webkit-line-clamp: 3; }
-  .story-spine-hint { display: none; }
   .b-tile-comm, .b-tile-song { min-height: 108px; }
   .attr-dots { gap: var(--gs-space-1); }
   .attr-icon { width: 13px; height: 13px; }
@@ -1203,5 +1169,6 @@ function cycleOrShuffleCard() {
 
 @media (prefers-reduced-motion: reduce) {
   .b-tile, .b-tile-arrow, .tile-icon-btn, .tile-icon-btn :deep(svg), .story-excerpt-box, .b-stacked-seg, .card-art-img, .card-dot, .b-vinyl-wrap, .shuffle-icon-btn, .hub-chip { transition: none; }
+  .b-tile:active, .tile-icon-btn:active, .shuffle-icon-btn:active, .hub-chip:active { transform: none; }
 }
 </style>

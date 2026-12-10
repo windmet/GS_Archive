@@ -9,21 +9,26 @@ export function useArchivePortalData({ view, bootstrap, client, preferredIdol, s
   idolName, idolSearch, cardTitle, cardSearch, songTitle }) {
   const storyText = useLocalizedStoryText()
   const loading = ref(false), error = ref('')
+  const expandingCards = ref(false), expandingStories = ref(false), loadingMobileComm = ref(false)
   const query = searchQuery, searchLoading = ref(false), searchError = ref('')
   const rowsByDomain = shallowRef({})
   let disposed = false, revision = 0, searchRevision = 0, timer, searchController
+  let expandedCardsRevision = -1, expandedStoriesRevision = -1, loadedMobileCommRevision = -1
   // An empty scope follows the favorite; 'all' explicitly selects the whole archive.
   const scopeIdol = computed(() => scope.value === '' ? preferredIdol.value : bootstrap.idols.find(row => row.id === scope.value) || null)
   const preferredCode = computed(() => scopeIdol.value?.id || '')
   function selectScope(code) {
     if (code !== '' && !bootstrap.idols.some(row => row.id === code)) return
-    scope.value = code || 'all'
+    if (!code) { scope.value = 'all'; return }
+    scope.value = code === preferredIdol.value?.id ? '' : code
   }
   const repository = createPortalRepository({bootstrap,client})
   const projection = shallowRef(null)
+  const mobileCommDetail = shallowRef(null)
   let overviewController
   const overview = computed(() => ({...portalDisplayOverview(projection.value, {idolName,cardTitle}),
-    loading:loading.value,error:error.value}))
+    loading:loading.value,error:error.value,expandingCards:expandingCards.value,expandingStories:expandingStories.value,
+    mobileComm:mobileCommDetail.value,loadingMobileComm:loadingMobileComm.value}))
   const portalEventRows = computed(() => [
     ...(projection.value?.collections?.events || []),
     ...(projection.value?.almanac?.months ? Object.values(projection.value.almanac.months).flatMap(month => month?.events || []) : []),
@@ -31,7 +36,18 @@ export function useArchivePortalData({ view, bootstrap, client, preferredIdol, s
   const search = computed(() => ({ query: query.value, loading: searchLoading.value,
     error: searchError.value, results: buildPortalSearchResults({ query: query.value,
       rowsByDomain: rowsByDomain.value, bootstrap, eventRows: portalEventRows.value, idolName, idolSearch, cardTitle, cardSearch, songTitle, storyTitle: storyText.title }) }))
-  function stopOverview() { ++revision; overviewController?.abort(); overviewController = null }
+  function stopOverview() {
+    ++revision
+    overviewController?.abort()
+    overviewController = null
+    expandingCards.value = false
+    expandingStories.value = false
+    loadingMobileComm.value = false
+    mobileCommDetail.value = null
+    expandedCardsRevision = -1
+    expandedStoriesRevision = -1
+    loadedMobileCommRevision = -1
+  }
   async function refresh() {
     stopOverview()
     if (view.value !== 'portal' || disposed) return
@@ -53,7 +69,8 @@ export function useArchivePortalData({ view, bootstrap, client, preferredIdol, s
   }
   async function expandCardPool() {
     const ticket = revision, owner = overviewController
-    if (!projection.value || !owner || owner.signal.aborted) return
+    if (!projection.value || !owner || owner.signal.aborted || expandedCardsRevision === ticket || expandingCards.value) return
+    expandingCards.value = true
     try {
       const rows = await loadCards({signal:owner.signal,priority:'background'})
       if (disposed || ticket !== revision || owner.signal.aborted) return
@@ -61,7 +78,62 @@ export function useArchivePortalData({ view, bootstrap, client, preferredIdol, s
       const pool = buildPortalDesktopOverview({bootstrap,cards:selected,cardTitle,idolName}).collections.cards
         .map(row => ({...row,attribute:rows.find(source => source.resource_id === row.id)?.attribute || ''}))
       projection.value = {...projection.value,collections:{...projection.value.collections,cards:pool}}
+      expandedCardsRevision = ticket
     } catch (cause) { if (!owner.signal.aborted && ticket === revision) error.value = '卡面探索暂时无法读取，请重试。' }
+    finally { if (!disposed && ticket === revision) expandingCards.value = false }
+  }
+  async function expandStoryPool() {
+    const ticket = revision, owner = overviewController
+    if (!projection.value || !owner || owner.signal.aborted || expandedStoriesRevision === ticket || expandingStories.value) return
+    if (!bootstrap.domains?.stories) return
+    expandingStories.value = true
+    try {
+      const index = await client.load(bootstrap.domains.stories, { signal: owner.signal, priority: 'background' })
+      const descriptors = portalSearchPageDescriptors(bootstrap, 'stories', index)
+      const pages = await Promise.all(descriptors.map(descriptor => client.load(descriptor, { signal: owner.signal, priority: 'background' })))
+      if (disposed || ticket !== revision || owner.signal.aborted) return
+      const rows = pages.flatMap(page => page.rows || [])
+      validatePortalSearchRows('stories', rows, bootstrap, { expectedCount: index.searchCount })
+      const { storyEventResources } = await import('../../data/eventResourceGraph.js')
+      const enriched = rows.map(row => {
+        const resource = row.domain === 'event' ? storyEventResources(row) : null
+        return resource?.storyFile === row.file ? { ...row, image: resource.hero } : row
+      })
+      const pool = buildPortalDesktopOverview({ bootstrap, stories: enriched, preferredIdol: preferredCode.value, idolName }).collections.stories
+      projection.value = { ...projection.value, collections: { ...projection.value.collections, stories: pool } }
+      expandedStoriesRevision = ticket
+    } catch (cause) { if (!owner.signal.aborted && ticket === revision) error.value = '剧情目录暂时无法读取，请重试。' }
+    finally { if (!disposed && ticket === revision) expandingStories.value = false }
+  }
+  async function loadMobileComm() {
+    const ticket = revision, owner = overviewController, code = preferredCode.value
+    if (!projection.value || !owner || owner.signal.aborted || loadedMobileCommRevision === ticket || loadingMobileComm.value || !code) return
+    if (!bootstrap.domains?.['mobile-idols']) return
+    loadingMobileComm.value = true
+    try {
+      const index = await client.load(bootstrap.domains['mobile-idols'], { signal: owner.signal, priority: 'background' })
+      const pages = await Promise.all(index.pages.map(descriptor => client.load(descriptor, { signal: owner.signal, priority: 'background' })))
+      const rows = pages.flatMap(page => page.rows || [])
+      const row = rows.find(entry => entry.id === code)
+      if (!row?.detail) throw new Error(`Missing mobile-idols detail for ${code}`)
+      const detail = await client.load({ ...row.detail, expectedId: code }, {
+        signal: owner.signal,
+        priority: 'background',
+        expectedId: code,
+        validate: data => {
+          if (!Array.isArray(data.view?.personalBundles) || !Array.isArray(data.view?.phoneBundles)) {
+            throw new Error('mobile-idols detail shape mismatch')
+          }
+        },
+      })
+      if (disposed || ticket !== revision || owner.signal.aborted) return
+      mobileCommDetail.value = detail.view
+      loadedMobileCommRevision = ticket
+    } catch (cause) {
+      if (!disposed && !owner.signal.aborted && ticket === revision) mobileCommDetail.value = null
+    } finally {
+      if (!disposed && ticket === revision) loadingMobileComm.value = false
+    }
   }
   async function loadSearch(ticket) {
     searchController?.abort(); searchController = new AbortController()
@@ -114,5 +186,5 @@ export function useArchivePortalData({ view, bootstrap, client, preferredIdol, s
   onBeforeUnmount(() => {
     disposed = true; stopOverview(); ++searchRevision; clearTimeout(timer); searchController?.abort()
   })
-  return { scopeIdol, selectScope, overview, search, updateSearch, refresh, expandCardPool }
+  return { scopeIdol, selectScope, overview, search, updateSearch, refresh, expandCardPool, expandStoryPool, loadMobileComm }
 }
