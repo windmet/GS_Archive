@@ -34,9 +34,9 @@
   --gs-media-backdrop: #090e12;
   /* Roles. Components fill by role, never with --gs-ink: solid navy at full strength
      against the light paper reads as glare when it repeats across chips and tabs. */
-  --gs-selected-bg: var(--gs-mint-wash);   /* chosen chip, tab, segment, row */
-  --gs-selected-ink: var(--gs-mint-ink);
-  --gs-selected-line: var(--gs-mint);      /* its border, or the underline of a tab */
+  --gs-selected-bg: var(--gs-paper-2);     /* neutral ink-paper selected surface */
+  --gs-selected-ink: var(--gs-ink);
+  --gs-selected-line: var(--gs-rule);      /* quiet neutral hairline; tab underlines use --gs-mint */
   --gs-action-bg: #2e4166;                 /* dark surfaces, count chips, badges */
   --gs-action-ink: var(--gs-paper);
   --gs-btn-primary-bg: var(--gs-surface);  /* raised paper primary button on light/paper grounds */
@@ -198,6 +198,9 @@
   /* 当前项：比所在底面高一级的一块面，不画竖条、不加粗 */
   --gs-current-bg: var(--gs-surface);
   --gs-current-shadow: 0 0 0 1px rgb(19 33 58 / 7%), 0 1px 3px rgb(19 33 58 / 10%);
+  --gs-current-shadow-hover: 0 0 0 1px rgb(19 33 58 / 14%), 0 2px 5px rgb(19 33 58 / 10%);
+  --gs-active-paper-shadow: inset 0 0 0 1.5px rgb(19 33 58 / 32%), 0 1px 3px rgb(19 33 58 / 12%);
+  --gs-focus-paper-shadow: 0 0 0 1.5px var(--gs-mint), 0 0 0 3.5px color-mix(in srgb, var(--gs-mint) 18%, transparent), 0 2px 6px rgb(19 33 58 / 8%);
   --gs-current-bg-inset: var(--gs-paper-2);  /* 白底面板里 */
   --gs-current-motion: 180ms cubic-bezier(.2, .7, .2, 1);
   --gs-hover: rgb(19 33 58 / 5%);    /* 纸面与白底上的悬停，替代 mint-wash */

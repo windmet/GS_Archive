@@ -82,7 +82,7 @@
             </template>
             <h4 v-else :lang="chatText(bundle.title).lang" :class="{ 'is-pending': chatText(bundle.title).pending }"><template v-for="(part, index) in projectCommunicationInlineContent(chatText(bundle.title).text /* projectCommunicationInlineContent(bundle.title) */)" :key="`${part.type}:${index}`"><span v-if="part.type === 'text'">{{ part.text }}</span><img v-else class="inline-emoji" :src="getEmojiUrl(part.id)" :alt="part.alt" /></template></h4>
             <small v-if="formatDate(bundle.releaseAt)" class="conversation-date">{{ formatDate(bundle.releaseAt) }}</small>
-            <p v-if="bundle.guests?.length" class="call-guests"><span class="call-guest-faces" aria-hidden="true"><ArchiveIdolAvatar v-for="code in bundle.guests" :key="code" :idol-code="code" :size="22" :ring-width="0" :gap="0" decorative /></span>{{ guestNames(bundle) }} 也在通话中</p>
+            <p v-if="bundle.guests?.length" class="call-guests"><span class="call-guest-faces" aria-hidden="true"><ArchiveIdolAvatar v-for="code in bundle.guests" :key="code" :idol-code="code" ring="group" :size="22" :gap="0" decorative /></span>{{ guestNames(bundle) }} 也在通话中</p>
             <div v-if="showUnlockConditions && consolidatedUnlocks(bundle).length" class="unlock-list">
               <template v-for="unlock in consolidatedUnlocks(bundle)" :key="unlock.id">
                 <button v-if="isRelatedUnlock(unlock)" class="related" type="button" :title="unlockTitle(unlock)" @click="openUnlock(unlock)">
@@ -525,7 +525,7 @@ function timeWindow(topic) {
 .mobile-tabs::-webkit-scrollbar { display: none; }
 @media (min-width: 761px) { .mobile-tabs { flex-wrap: wrap; overflow-x: visible; } }
 .mobile-tabs button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-touch); padding: 0 var(--gs-space-4); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; white-space: nowrap; }
-.mobile-tabs button.active { border-color: var(--gs-selected-line); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
+.mobile-tabs button.active { border-color: var(--gs-mint); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
 .mobile-tabs small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-regular); }
 .mobile-content { box-sizing: border-box; max-width: var(--gs-content-width); margin: 0 auto; padding: var(--gs-space-6) var(--gs-space-7) calc(var(--gs-space-8) + var(--gs-safe-bottom)); }
 .content-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--gs-space-3); margin-bottom: var(--gs-space-2); }

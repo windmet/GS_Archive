@@ -5,11 +5,11 @@
     <header class="reader-compact-header">
       <button class="icon-button" aria-label="返回来源目录" title="返回来源目录" @click="emit('back')"><ArrowLeft :size="20" aria-hidden="true" /></button>
       <div class="reader-header-heading">
-        <h1 ref="heading" tabindex="-1"><button class="reader-title-button" :disabled="!hasChapters" :aria-expanded="panel === 'chapters'" aria-haspopup="dialog" @click="openPanel('chapters', $event)"><span>{{ chapterLabel ? `${chapterLabel} · ` : '' }}<span :class="{ 'is-title-pending': titlePending }">{{ title || '剧情阅读' }}</span></span><ChevronDown v-if="hasChapters" :size="16" aria-hidden="true" /></button></h1>
+        <h1 ref="heading" tabindex="-1"><button class="reader-title-button" :disabled="!(hasChapters || hasDirectory)" :aria-expanded="panel === 'directory' || panel === 'chapters'" aria-haspopup="dialog" @click="openPanel('directory', $event)"><span>{{ chapterLabel ? `${chapterLabel} · ` : '' }}<span :class="{ 'is-title-pending': titlePending }">{{ title || '剧情阅读' }}</span></span><ChevronDown v-if="hasChapters || hasDirectory" :size="16" aria-hidden="true" /></button></h1>
         <div v-if="$slots.context" class="reader-context-inline"><slot name="context" /></div>
       </div>
       <div class="reader-header-tools">
-        <button v-if="hasDirectory" class="toolbar-directory icon-button" aria-label="本话 EP 目录" title="本话 EP 目录" aria-haspopup="dialog" :aria-expanded="panel === 'directory'" @click="openPanel('directory', $event)"><ListOrdered :size="19" aria-hidden="true" /></button>
+        <button v-if="hasDirectory || hasChapters" class="toolbar-directory icon-button" aria-label="目录" title="目录" aria-haspopup="dialog" :aria-expanded="panel === 'directory' || panel === 'chapters'" @click="openPanel('directory', $event)"><ListOrdered :size="19" aria-hidden="true" /></button>
         <div class="compact-languages" role="group" aria-label="正文语言" :style="{'--modes':modes.length,'--mode-index':Math.max(0, modes.findIndex(item => item.id === mode))}"><span v-if="modes.some(item => item.id === mode)" class="mode-thumb" aria-hidden="true"></span><button v-for="item in modes" :key="item.id" :aria-pressed="mode === item.id" @click="emit('mode', item.id)">{{ item.label }}</button></div>
         <div class="compact-themes" role="group" aria-label="阅读主题"><button v-for="theme in READER_THEMES" :key="theme.id" :title="theme.label" :aria-label="theme.label" :aria-pressed="readerTheme === theme.id" @click="setReaderTheme(theme.id)"><span :style="{background:theme.swatch}" /></button></div>
         <button class="icon-button" :disabled="!searchable" aria-label="篇内查找" title="篇内查找" @click="openPanel('search', $event)"><Search :size="19" aria-hidden="true" /></button>
@@ -19,14 +19,14 @@
     <div class="reader-frame">
       <!-- Wide readers: the chapter directory stays on the left (236) and the text column is centred beside it. -->
       <ReaderTocRail v-if="hasDirectory || hasChapters" class="reader-rail" :title="title" :title-pending="titlePending" :chapter-label="chapterLabel" :segments="segments" :active-document-id="activeDocumentId" :chapter-navigation="chapterNavigation" :allow-unlinked="allowUnlinked" @select="emit('select', $event)" @chapter="emit('chapter', $event)" />
-      <div class="reader-main" @scroll.capture.passive="onReadingScroll">
+      <div ref="readerMain" class="reader-main" @scroll.capture.passive="onReadingScroll">
         <slot />
       </div>
     </div>
-    <nav class="reader-floating-dock" :class="{ 'is-tucked': dockTucked && !panel }" aria-label="阅读浮动导航">
-      <button class="icon-button" :disabled="!previousSegment" aria-label="上一 EP" :title="previousSegment ? `上一 EP · ${segmentLabel(previousSegment)}` : '已到本话首个 EP'" @click="emit('select', previousSegment)"><ChevronLeft :size="21" aria-hidden="true" /></button>
-      <button class="dock-directory" :disabled="!hasDirectory" aria-haspopup="dialog" :aria-expanded="panel === 'directory'" @click="openPanel('directory', $event)"><span class="dock-episode">{{ activeLabel }}</span><span class="dock-position">{{ activePosition ? `${activePosition} · ` : '' }}目录</span></button>
-      <button class="icon-button" :disabled="!nextSegment" aria-label="下一 EP" :title="nextSegment ? `下一 EP · ${segmentLabel(nextSegment)}` : '本话末个 EP；下一话入口在正文末尾'" @click="emit('select', nextSegment)"><ChevronRight :size="21" aria-hidden="true" /></button>
+    <nav class="reader-floating-dock" :class="{ 'is-tucked': (dockTucked || endCardVisible) && !panel }" aria-label="阅读浮动导航">
+      <button class="icon-button" :disabled="!previousTarget" :aria-label="previousTitle || '已到开头'" :title="previousTitle || '已到开头'" @click="navigateTarget(previousTarget)"><ChevronLeft :size="21" aria-hidden="true" /></button>
+      <button class="dock-directory" :disabled="!(hasDirectory || hasChapters)" aria-haspopup="dialog" :aria-expanded="panel === 'directory' || panel === 'chapters'" @click="openPanel('directory', $event)"><span class="dock-episode">{{ activeLabel }}</span><span class="dock-position">{{ activePosition ? `${activePosition} · ` : '' }}目录</span></button>
+      <button class="icon-button" :disabled="!nextTarget" :aria-label="nextTitle || '已到末尾'" :title="nextTitle || '已到末尾'" @click="navigateTarget(nextTarget)"><ChevronRight :size="21" aria-hidden="true" /></button>
       <!-- The text language lives in the settings sheet (原文 / 译文 / 双语); the dock only moves through the chapter. -->
       <button class="icon-button" aria-label="阅读设置" title="阅读设置" aria-haspopup="dialog" :aria-expanded="panel === 'settings' || panel === 'search'" @click="openPanel('settings', $event)"><Settings2 :size="19" aria-hidden="true" /></button>
     </nav>
@@ -34,8 +34,8 @@
       <div class="reader-sheet-content">
         <header class="sheet-header"><h2>{{ panelTitle }}<GsInfo v-if="panelNote" class="sheet-info" :label="`${panelTitle}说明`">{{ panelNote }}</GsInfo></h2><button class="icon-button" aria-label="关闭面板" @click="closePanel"><X :size="20" aria-hidden="true" /></button></header>
         <template v-if="shownPanel === 'directory' || shownPanel === 'chapters'">
-          <p class="sheet-context">{{ chapterLabel }} · {{ title }}</p>
-          <ReaderStoryNavigation :segments="shownPanel === 'directory' ? segments : []" :document-id="activeDocumentId" :chapter-navigation="shownPanel === 'chapters' ? chapterNavigation : null" :expand-chapters="shownPanel === 'chapters'" :allow-unlinked="allowUnlinked" @select="selectSegment" @chapter="selectChapter" />
+          <p class="sheet-context">{{ [chapterLabel, title].filter(Boolean).join(' · ') }}</p>
+          <ReaderStoryNavigation :segments="segments" :document-id="activeDocumentId" :chapter-navigation="chapterNavigation" :expand-chapters="true" :allow-unlinked="allowUnlinked" @select="selectSegment" @chapter="selectChapter" />
         </template>
         <template v-else>
           <ReaderControlBar v-if="shownPanel === 'settings' || shownPanel === 'producer'" :producer-only="shownPanel === 'producer'" :mode="mode" :searchable="searchable" @mode="emit('mode', $event)" @search="openPanel('search')" />
@@ -47,7 +47,7 @@
 </template>
 <script setup>
 import { chapterLabel as presentChapter } from '../../presentation/chapterLabel.js'
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ListOrdered, Search, Settings2, UserRound, X } from '@lucide/vue'
 import GsInfo from '../gs/GsInfo.vue'
 import ReaderControlBar from './ReaderControlBar.vue'
@@ -55,12 +55,12 @@ import ReaderStoryNavigation from './ReaderStoryNavigation.vue'
 import ReaderTocRail from './ReaderTocRail.vue'
 import { READER_THEMES, readerTheme, setReaderTheme } from '../../presentation/ReaderTheme.js'
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
-import { readerSegmentNeighbour } from '../../presentation/ReaderControls.js'
+import { readerChapterNeighbour, readerSegmentNeighbour } from '../../presentation/ReaderControls.js'
 import { useSheetDrag } from '../../composables/useSheetDrag.js'
 const props = defineProps({ title:String, titlePending:Boolean, subtitle:String, segments:{type:Array,default:()=>[]}, documentId:String, activeDocumentId:String, chapterNavigation:{type:Object,default:null}, mode:String, searchable:{type:Boolean,default:true}, allowUnlinked:Boolean })
 const emit = defineEmits(['back','chapter','select','mode'])
 const modes = [{id:'original',label:'原文'},{id:'translation',label:'译文'},{id:'bilingual',label:'双语'}]
-const dialog = ref(null), heading = ref(null), panel = ref(''), dockTucked = ref(false)
+const dialog = ref(null), heading = ref(null), readerMain = ref(null), panel = ref(''), dockTucked = ref(false), endCardVisible = ref(false)
 // On phones the panel is a bottom sheet: pulling it down closes it through closePanel (focus returns to the opener as usual).
 useSheetDrag(dialog, { handle: '.sheet-header', onClose: () => closePanel() })
 // What the sheet shows. It outlives panel by the exit fade (gs-motion.css) so a closing sheet keeps
@@ -70,13 +70,24 @@ let opener = null, releaseTimer = 0
 const chapterLabel = computed(() => presentChapter(props.chapterNavigation?.chapters.find(chapter => chapter.id === props.chapterNavigation.chapterId)?.label || ''))
 const previousSegment = computed(() => readerSegmentNeighbour(props.segments, props.activeDocumentId, -1, props.allowUnlinked))
 const nextSegment = computed(() => readerSegmentNeighbour(props.segments, props.activeDocumentId, 1, props.allowUnlinked))
+const previousChapter = computed(() => readerChapterNeighbour(props.chapterNavigation, -1))
+const nextChapter = computed(() => readerChapterNeighbour(props.chapterNavigation, 1))
+const previousTarget = computed(() => previousSegment.value ? { kind: 'segment', target: previousSegment.value } : previousChapter.value ? { kind: 'chapter', target: previousChapter.value } : null)
+const nextTarget = computed(() => nextSegment.value ? { kind: 'segment', target: nextSegment.value } : nextChapter.value ? { kind: 'chapter', target: nextChapter.value } : null)
+const previousTitle = computed(() => !previousTarget.value ? '' : previousTarget.value.kind === 'segment' ? `上一 EP · ${segmentLabel(previousTarget.value.target)}` : `上一话 · ${presentChapter(previousTarget.value.target.label)}`)
+const nextTitle = computed(() => !nextTarget.value ? '' : nextTarget.value.kind === 'segment' ? `下一 EP · ${segmentLabel(nextTarget.value.target)}` : `下一话 · ${presentChapter(nextTarget.value.target.label)}`)
+function navigateTarget(entry) {
+  if (!entry) return
+  if (entry.kind === 'segment') emit('select', entry.target)
+  else emit('chapter', entry.target.id)
+}
 const hasDirectory = computed(() => props.segments.length > 0)
 const hasChapters = computed(() => props.chapterNavigation?.chapters.length > 1)
 const segmentLabel = segment => presentIdolEpisodeLabel({sourceName:segment.label,format:'reader'})
 const activeIndex = computed(() => props.segments.findIndex(segment => (segment.documentId || segment.episodeKey) === props.activeDocumentId))
 const activeLabel = computed(() => segmentLabel(props.segments[activeIndex.value] || {label:props.subtitle}) || '目录')
 const activePosition = computed(() => activeIndex.value >= 0 && props.segments.length > 1 ? `${activeIndex.value + 1} / ${props.segments.length}` : '')
-const panelTitle = computed(() => shownPanel.value === 'chapters' ? '切换话目' : shownPanel.value === 'directory' ? '本话 EP 目录' : shownPanel.value === 'search' ? '篇内查找' : shownPanel.value === 'producer' ? 'P 名字' : '阅读设置')
+const panelTitle = computed(() => shownPanel.value === 'directory' || shownPanel.value === 'chapters' ? '目录' : shownPanel.value === 'search' ? '篇内查找' : shownPanel.value === 'producer' ? 'P 名字' : '阅读设置')
 // How-to notes live behind ⓘ (copy tier 2), not as paragraphs under the controls.
 const panelNote = computed(() => shownPanel.value === 'settings' ? '配色和 P 名字会保存在本机。篇内查找包含已载入的所有分支。'
   : shownPanel.value === 'producer' ? '显示名保存在本机，用于剧情、首页与卡面中的制作人称呼。留空时保留来源占位符。' : '')
@@ -102,25 +113,41 @@ async function selectSegment(segment) { closePanel({restoreFocus:false}); await 
 async function selectChapter(id) { closePanel({restoreFocus:false}); await nextTick(); emit('chapter', id) }
 function onReaderKey(event) {
   if (!['ArrowLeft','ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || dialog.value?.open || event.target.closest('input,select,textarea,button,[role="tab"],[contenteditable="true"]')) return
-  const segment = readerSegmentNeighbour(props.segments, props.activeDocumentId, event.key === 'ArrowLeft' ? -1 : 1, props.allowUnlinked)
-  if (segment) { event.preventDefault(); emit('select', segment) }
+  const target = event.key === 'ArrowLeft' ? previousTarget.value : nextTarget.value
+  if (target) { event.preventDefault(); navigateTarget(target) }
 }
-// Phones: reading down tucks the dock away so it covers no line; any upward scroll, or reaching
-// the top or the end of the text, brings it back.
+// Phones: reading down tucks the dock away so it covers no line; when scrolling up or near top it
+// returns, unless the end-of-episode card is in view (to avoid double navigation controls).
 const scrollTops = new WeakMap()
+let endObserver = null
+async function observeEndCard() {
+  endObserver?.disconnect()
+  endObserver = null
+  endCardVisible.value = false
+  if (typeof IntersectionObserver !== 'function') return
+  await nextTick()
+  const rootEl = readerMain.value?.querySelector('.story-reader') || null
+  const endEl = readerMain.value?.querySelector('.reader-chapter-end') || null
+  if (!endEl) return
+  endObserver = new IntersectionObserver(entries => {
+    endCardVisible.value = Boolean(entries.some(entry => entry.isIntersecting))
+  }, { root: rootEl, threshold: 0.15 })
+  endObserver.observe(endEl)
+}
 function onReadingScroll(event) {
   const box = event.target
   if (!(box instanceof Element) || !box.classList.contains('story-reader')) return
   const top = box.scrollTop, delta = top - (scrollTops.get(box) ?? top)
   scrollTops.set(box, top)
-  if (top < 80 || box.scrollHeight - top - box.clientHeight < 120) dockTucked.value = false
+  if (top < 80 || (!endCardVisible.value && box.scrollHeight - top - box.clientHeight < 120)) dockTucked.value = false
   else if (delta > 6) dockTucked.value = true
   else if (delta < -6) dockTucked.value = false
 }
-watch(() => [props.activeDocumentId, props.chapterNavigation?.chapterId], () => { dockTucked.value = false })
+onMounted(observeEndCard)
+watch(() => [props.activeDocumentId, props.chapterNavigation?.chapterId], () => { dockTucked.value = false; void observeEndCard() })
 watch(() => props.chapterNavigation?.chapterId, () => closePanel({restoreFocus:false}))
-onBeforeUnmount(() => { clearTimeout(releaseTimer); dialog.value?.close() })
-defineExpose({openSearch:() => openPanel('search'),closePanel,focusHeading:() => heading.value?.focus({preventScroll:true}),onReaderKey})
+onBeforeUnmount(() => { clearTimeout(releaseTimer); endObserver?.disconnect(); dialog.value?.close() })
+defineExpose({openSearch:() => openPanel('search'),openDirectory:() => openPanel('directory'),closePanel,focusHeading:() => heading.value?.focus({preventScroll:true}),onReaderKey})
 </script>
 <style scoped>
 /* A title still waiting for its translation keeps its place but stays hidden (no Japanese flash). */

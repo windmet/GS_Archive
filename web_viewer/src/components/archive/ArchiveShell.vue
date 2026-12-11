@@ -83,7 +83,7 @@
 
     <div v-if="hasSubnav" class="archive-subnav"><slot name="subnav" /></div>
 
-    <main class="archive-content">
+    <main ref="contentRef" class="archive-content">
       <slot />
     </main>
     <div v-if="$slots.pending" class="archive-pending-layer">
@@ -106,7 +106,8 @@
         type="button"
         :class="{ active: item.active }"
         :aria-current="item.active ? 'page' : undefined"
-        @click="emit('navigate', item.id)"
+        :aria-label="item.active && portalScrolled && item.id === 'portal' ? '回到资料馆顶部' : undefined"
+        @click="onMobileNavClick(item)"
       >
         <component :is="item.icon" :size="21" :stroke-width="1.8" aria-hidden="true" />
         <span>{{ item.label }}</span>
@@ -115,12 +116,15 @@
         ref="drawerToggle"
         type="button"
         class="archive-mobile-switch"
-        :class="{ active: drawerCell.active, 'is-open': drawerOpen }"
+        :class="{ active: drawerCell.active, 'is-open': drawerOpen, 'is-cue': drawerCell.cue }"
         :aria-expanded="drawerOpen"
         aria-controls="archive-navigation-drawer"
         @click="drawerOpen ? closeDrawer(false) : openNavigationDrawer($event)"
       >
-        <component :is="drawerCell.icon" :size="21" :stroke-width="1.8" aria-hidden="true" />
+        <span class="archive-switch-icon-wrap" aria-hidden="true">
+          <component :is="drawerCell.icon" :size="21" :stroke-width="1.8" />
+          <span v-if="drawerCell.cue" class="archive-switch-cue-dot"></span>
+        </span>
         <span class="archive-switch-label">{{ drawerCell.label }}<component :is="drawerOpen ? ChevronDown : ChevronUp" class="archive-switch-caret" :size="12" :stroke-width="2.4" aria-hidden="true" /></span>
       </button>
     </nav>
@@ -245,6 +249,26 @@ const ArchiveNavigationDrawer = defineAsyncComponent(() => import('./ArchiveNavi
 const ArchiveFlyoutMenu = defineAsyncComponent(() => import('./ArchiveFlyoutMenu.vue'))
 const drawerOpen = ref(false)
 const drawerToggle = ref(null)
+const contentRef = ref(null)
+const portalScrolled = ref(false)
+function onContentScroll(event) {
+  if (props.activeSection !== 'portal') { portalScrolled.value = false; return }
+  const target = event.target
+  if (target instanceof HTMLElement && target.matches('[data-archive-scroll-container]')) {
+    portalScrolled.value = target.scrollTop > 180
+  }
+}
+function onMobileNavClick(item) {
+  if (item.active) {
+    const scroller = contentRef.value?.querySelector('[data-archive-scroll-container]')
+    if (scroller && scroller.scrollTop > 0) {
+      const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+      scroller.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+    }
+    return
+  }
+  emit('navigate', item.id)
+}
 const drawerCell = computed(() => {
   if (drawerOpen.value) return { label: '收起', icon: X, active: true }
   const section = navigationSection.value
@@ -253,6 +277,9 @@ const drawerCell = computed(() => {
   }
   if (section === 'spine_lab') {
     return { label: 'Spine 实验室', icon: archiveNavigationIcons[section] || Info, active: true }
+  }
+  if (section === 'portal' && portalScrolled.value) {
+    return { label: '搜索·栏目', icon: Search, active: false, cue: true }
   }
   return { label: '导航', icon: Menu, active: false }
 })
@@ -278,7 +305,7 @@ function searchFromDrawer(query) {
   drawerOpen.value = false
   emit('open-search', query)
 }
-watch(() => props.activeSection, () => { drawerOpen.value = false })
+watch(() => props.activeSection, () => { drawerOpen.value = false; portalScrolled.value = false })
 
 // The sliding current-item slice: measured from the active destination. Re-measured when the route, the
 // rail state or the nav's size changes (and when the width transition ends).
@@ -300,9 +327,10 @@ watch([() => props.activeSection, navigationSection, railMode, peekOpen, devMode
 onMounted(() => {
   measureIndicator()
   if (typeof ResizeObserver === 'function' && navRef.value) { navObserver = new ResizeObserver(scheduleIndicator); navObserver.observe(navRef.value) }
+  contentRef.value?.addEventListener('scroll', onContentScroll, { capture: true, passive: true })
   document.fonts?.ready?.then(measureIndicator)
 })
-onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame) })
+onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame); contentRef.value?.removeEventListener('scroll', onContentScroll, { capture: true }) })
 </script>
 
 <style scoped>
@@ -619,6 +647,10 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
   }
   .archive-mobile-nav button.active { color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
   .archive-mobile-nav button.active svg { color: var(--gs-ink); }
+  .archive-mobile-switch { transition: color var(--gs-motion-feedback) var(--gs-motion-ease); }
+  .archive-mobile-switch.is-cue { color: var(--gs-ink); }
+  .archive-switch-icon-wrap { position: relative; display: inline-flex; }
+  .archive-switch-cue-dot { position: absolute; top: -1px; right: -4px; width: 6px; height: 6px; border-radius: 50%; background: var(--gs-mint); pointer-events: none; }
   .archive-mobile-nav button:active { background: var(--gs-hover); }
   .archive-mobile-nav button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -4px; }
   /* The caret hangs off the label, so the label stays centred under its icon like the two tabs. */
@@ -652,6 +684,7 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
 }
 @media (prefers-reduced-motion: reduce) {
   .archive-pending-layer > * { animation: none; }
+  .archive-mobile-switch { transition: none; }
 }
 /* Full-page modes: home focus, and the reader, which is its own page like LIVE and the photo studio
    (its header carries the way back, so the archive sidebar and topbar step aside at every width). */

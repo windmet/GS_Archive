@@ -38,7 +38,7 @@ assert.equal(normalizeArchiveUserPreferences({ version: 3, stageLight: '#fff' })
 
 // Role tokens are declared on :root from the mint tokens, so the override must be on the root element.
 const tokens = read('src/styles/GS_UI_TOKENS.css')
-for (const role of ['--gs-selected-bg: var(--gs-mint-wash)', '--gs-selected-ink: var(--gs-mint-ink)', '--gs-play-bg: var(--gs-mint)']) assert.ok(tokens.includes(role), role)
+for (const role of ['--gs-selected-bg: var(--gs-paper-2)', '--gs-selected-ink: var(--gs-ink)', '--gs-selected-line: var(--gs-rule)', '--gs-play-bg: var(--gs-mint)']) assert.ok(tokens.includes(role), role)
 const app = read('src/App.vue')
 assert.match(app, /stageLight === 'idol' \? preferredArchiveIdol\.value : null/)
 assert.match(app, /document\.documentElement[\s\S]{0,200}for \(const token of STAGE_LIGHT_TOKENS\)[\s\S]{0,200}removeProperty\(token\)/)

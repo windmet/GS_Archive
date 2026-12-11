@@ -5,10 +5,7 @@
 
 /* Toolbar: search with the count beside it, then one row of category filters. */
 .collection-page .collection-filters { display:flex;align-items:center;gap:var(--gs-space-4);flex-wrap:wrap;margin:var(--gs-space-4) 0; }
-.collection-page .collection-filters label { display:grid;gap:var(--gs-space-2);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);color:var(--gs-ink-3); }
 .collection-page .collection-search { flex:1;min-width:200px; }
-.collection-page .collection-filters label>span { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
-.collection-page .collection-filters input,.collection-page .collection-filters select { height:var(--gs-control-toolbar);min-height:var(--gs-control-toolbar);min-width:0;padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-field);background:var(--gs-surface);color:var(--gs-ink);font:inherit;font-size:var(--gs-text-ui);font-weight:var(--gs-weight-regular); }
 .collection-page .collection-filters .gs-filter-trigger { min-height:var(--gs-control-toolbar);border-radius:var(--gs-radius-field); }
 .collection-page .collection-count { padding-bottom:0;color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-variant-numeric:tabular-nums; }
 .collection-page .collection-chips { display:flex;gap:var(--gs-space-2);flex-wrap:wrap;margin:0 0 var(--gs-space-4); }
@@ -53,7 +50,7 @@
 
 .collection-page .domain-pagination { gap:var(--gs-space-5);margin-top:var(--gs-space-6); }
 .collection-page .domain-pagination button { font-size:var(--gs-text-ui); }
-.collection-page button:focus-visible,.collection-page input:focus-visible,.collection-page select:focus-visible { outline:var(--gs-focus-ring) solid var(--gs-mint-ink);outline-offset:var(--gs-focus-offset); }
+.collection-page button:focus-visible,.collection-page select:focus-visible { outline:var(--gs-focus-ring) solid var(--gs-mint-ink);outline-offset:var(--gs-focus-offset); }
 /* Touch keeps :hover after a tap, which would read as the selected entry. */
 @media (hover:hover) and (pointer:fine) {
  .collection-page .collection-cards:not(.is-honors)>button:not([aria-pressed=true]):hover { background:var(--gs-hover); }

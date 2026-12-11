@@ -84,6 +84,13 @@ export function readerOpening(index, entry, source, locale = 'zh-CN') {
   const opening = binding?.revision === entry?.sha256 ? binding.opening : null
   return opening && compact(opening.source) === compact(source) ? opening : null
 }
+// A document's full opening binding verified strictly by revision (for collections like birthday
+// where the catalog title is truncated to its first line and does not carry the full opening).
+export function readerDocumentOpening(index, entry, locale = 'zh-CN') {
+  if (locale === 'ja-JP' || !entry?.document_id) return null
+  const binding = index?.documents?.[entry.document_id]
+  return binding?.revision === entry?.sha256 ? (binding.opening || null) : null
+}
 export function readerTitle(index, entry, source, locale = 'zh-CN') {
   if (locale === 'ja-JP') return source
   const binding = index?.documents?.[entry?.document_id]

@@ -8,7 +8,7 @@
       <strong>{{ title }}</strong>
       <small>{{ [resource?.series, `全 ${resource?.episodeCount || 0} 话`].filter(Boolean).join(' · ') }}</small>
       <span class="cast-avatars" :aria-label="`登场偶像：${cast.map(idol => idolName(idol.code) || idol.name).join('、')}`">
-        <ArchiveIdolAvatar v-for="idol in cast" :key="idol.code" :idol-code="idol.code" :size="22" :ring-width="0" :gap="0" decorative />
+        <ArchiveIdolAvatar v-for="idol in cast" :key="idol.code" :idol-code="idol.code" ring="group" :size="22" :gap="0" decorative />
       </span>
     </span>
     <ChevronRight :size="18" aria-hidden="true" />
@@ -32,7 +32,7 @@ const cast=computed(()=>storyEventCast(resource.value))
 .event-story-row .story-row-thumb { aspect-ratio: 2 / 1; }
 .event-story-row .story-row-copy strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cast-avatars { display: flex; align-items: center; margin-top: var(--gs-space-1); }
-.cast-avatars > * { border-radius: 50%; box-shadow: 0 0 0 2px var(--gs-paper); }
+.cast-avatars > * { border-radius: 50%; box-shadow: 0 0 0 1.5px var(--gs-paper); }
 .cast-avatars > * + * { margin-left: -4px; }
 @container story-page (max-width: 560px) { .story-row.event-story-row { --thumb: 96px; } }
 </style>

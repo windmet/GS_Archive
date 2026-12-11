@@ -71,6 +71,8 @@
         @open-stage="openPortalStage"
         @retry-overview="portalData.refresh"
         @expand-cards="portalData.expandCardPool"
+        @expand-stories="portalData.expandStoryPool"
+        @load-mobile-comm="portalData.loadMobileComm"
         @save-preferred="savePreferredIdol"
         :loading-section="gashaReadModelStatus || homeEntryStatus || legacyEntryStatus"
         :retry-section="gashaReadModelStatus && !loading ? 'gashas' : ''"
@@ -338,6 +340,7 @@
         :entries="visibleStoryCatalogEntries"
         :scope-idol="catalogScopeIdol" @clear-idol="clearCatalogIdol"
         :all-entries="catalogStoryEntries"
+        :unscoped-entries="storyCatalogEntries"
         :search-entries="filteredStoryCatalog"
         :idol-directory="archiveBootstrap.idols"
         :search-query="filterQuery" @update:search-query="updateArchiveFilter('filterQuery',$event)"
@@ -367,8 +370,8 @@
         @browse="browseStoryCollection"
         @open-external-resources="openExternalStoryResources"
         @open-seasonal="openSeasonalCampaign()"
-        @open-work="openWorkArchive()"
-        @open-idol-story="openIdolStoryArchive($event)"
+        @open-work="openWorkArchive(preferredArchiveIdol?.id || '')"
+        @open-idol-story="openIdolStoryArchive($event || preferredArchiveIdol?.id || '')"
         @load-more="storyVisibleLimit += 80"
         @clear-section="updateArchiveFilter('currentStorySection', '')"
         @update:mode="setStoryMode"
@@ -641,7 +644,6 @@ import ArchiveCollectionTabs from './components/archive/ArchiveCollectionTabs.vu
 import ArchiveStageIdolSwitch from './components/archive/ArchiveStageIdolSwitch.vue'
 import ArchivePortalLauncher from './components/archive/ArchivePortalLauncher.vue'
 import { useArchivePortalData } from './components/archive/useArchivePortalData.js'
-import ArchiveWelcome from './components/archive/ArchiveWelcome.vue'
 import { buildIdolReference } from './presentation/IdolReferencePresentation.js'
 import { IDOL_THEME_TOKENS, STAGE_LIGHT_TOKENS, idolStageLightProperties, idolThemeProperties } from './presentation/idolStageLight.js'
 import { presentIdolEpisodeLabel, queueEpisodeLabel, playerEpisodeLabel } from './presentation/idolEpisodeLabel.js'
@@ -739,8 +741,9 @@ const chibiStageViewerLoader = () => import('./components/ChibiStageViewer.vue')
 // instead of showing nothing (the page-level components below do the same).
 const defineArchivePage = loader => defineAsyncComponent({ loader, errorComponent: ArchivePageLoadError })
 const StoryViewer = defineArchivePage(storyViewerLoader)
-// Only a first visit needs it.
+// Only a first visit or explicit picker/settings open needs it.
 const ArchiveOnboarding = defineArchivePage(() => import('./components/archive/ArchiveOnboarding.vue'))
+const ArchiveWelcome = defineArchivePage(() => import('./components/archive/ArchiveWelcome.vue'))
 const ArchiveImmersiveHome = defineArchivePage(immersiveHomeLoader)
 const SpineViewer = defineArchivePage(spineViewerLoader)
 const ChibiStageViewer = defineArchivePage(chibiStageViewerLoader)
@@ -2001,7 +2004,7 @@ function goHome() {
   }
 }
 
-function openPortalDirectory({ domain, idolCode = '', rarity = '', attribute = '' } = {}) {
+function openPortalDirectory({ domain, idolCode = '', rarity = '', attribute = '', storyDomain = '' } = {}) {
   if (view.value !== 'portal' || !['cards','songs','stories','events'].includes(domain)) return
   if (idolCode && !archiveBootstrap.idols.some(row => row.id === idolCode)) return
   captureDetailSource()
@@ -2012,7 +2015,7 @@ function openPortalDirectory({ domain, idolCode = '', rarity = '', attribute = '
   currentCardAssetState.value = 'all'; currentCardRelationState.value = 'all'
   if (domain === 'cards') return openPrimaryCards(idolCode, { rarity, attribute })
   if (domain === 'songs') return openSongCatalog({ idolCode })
-  if (domain === 'stories') return openStoryCatalog({ idolCode, mode: 'search' })
+  if (domain === 'stories') return openStoryCatalog({ idolCode, mode: idolCode ? 'search' : 'portal', domain: storyDomain || undefined })
   return openDomainCatalog('events', { idolCode })
 }
 
@@ -2032,7 +2035,15 @@ function navigateArchiveSection(section) {
   if (section !== 'gashas') gashaReadModelStatus.value = ''
   if (section === 'portal') {
     loading.value = false
-    return openArchivePortal()
+    if (view.value === 'portal') {
+      const scroller = document.querySelector('.archive-content [data-archive-scroll-container]')
+      if (scroller && scroller.scrollTop > 0) {
+        const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+        scroller.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+      }
+      return
+    }
+    return openRootPortal()
   }
   if (!['home', 'search', 'stories', 'songs', 'scores', 'idols', 'units', 'gashas', 'cards', 'resources', 'spine_lab', 'interactions','events','collections','honors','currencies','costumes','photos','unused','live','studio','about'].includes(section)) return
   if (section !== 'portal' && section !== 'home') {
@@ -2214,6 +2225,9 @@ function savePreferredIdol(idolCode) {
   if (idolCode && !archivePickerIdols.value.some(idol => idol.id === idolCode)) return
   const preferredIdol = idolCode || null
   storeUserPreferences({ preferredIdol })
+  if (view.value === 'portal' && portalScope.value !== 'all') {
+    portalScope.value = ''
+  }
 }
 
 function openWelcomeSettings() {
@@ -2245,7 +2259,7 @@ function openPreferredDestination(request) {
   if (destination === 'cards') openPrimaryCards(idolCode)
   else if (destination === 'work') openWorkArchive(idolCode)
   else if (destination === 'story') openIdolStoryArchive(idolCode)
-  else if (destination === 'mobile') openMobileArchive({ idolCode, mode: 'personal' })
+  else if (destination === 'mobile') openMobileArchive({ idolCode, mode: ['personal', 'unit', 'phone', 'random'].includes(request?.mobileMode) ? request.mobileMode : 'personal' })
 }
 
 const { openArchivePortal, closeArchivePortal } = usePortalNavigation({
@@ -2448,8 +2462,8 @@ async function openPortalResult(result) {
     if (target.domain === 'units' && target.view === 'unit_detail' && archiveBootstrap.idols.some(row => row.unitCode === target.unitCode)) {
       return openArchiveUnit({unit_code: target.unitCode})
     } else if (target.view === 'story_gateway') {
-      if (target.gateway === 'idol_story') return openIdolStoryArchive()
-      if (target.gateway === 'work') return openWorkArchive()
+      if (target.gateway === 'idol_story') return openIdolStoryArchive(preferredArchiveIdol.value?.id || '')
+      if (target.gateway === 'work') return openWorkArchive(preferredArchiveIdol.value?.id || '')
       if (target.gateway === 'seasonal_campaign') return openSeasonalCampaign()
       if (['birthday','extra','event','unit_story'].includes(target.gateway)) {
         captureDetailSource()
@@ -2475,6 +2489,13 @@ async function openPortalResult(result) {
       if (stillHere() && rows.some(row => String(row.id) === target.eventId)) return openEventDetail({ event_id: target.eventId }, originView)
     } else if (target.domain === 'gashas' && target.view === 'gasha_detail') {
       if (stillHere()) return openGasha({ id: target.gashaId })
+    } else if (target.domain === 'mobile' && target.view === 'mobile_archive') {
+      if (stillHere()) return openMobileArchive({
+        idolCode: target.idolCode || preferredArchiveIdol.value?.id || '',
+        mode: ['personal', 'phone', 'unit', 'random'].includes(target.mobileMode) ? target.mobileMode : 'personal',
+        scenarioId: target.scenarioId || '',
+        scenarioFile: target.file || '',
+      })
     }
   } catch (error) {
     if (stillHere()) userPreferenceNotice.value = '该资料暂时无法打开，请重试。'

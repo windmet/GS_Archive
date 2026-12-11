@@ -35,16 +35,12 @@
           </button>
         </div>
       </div>
-      <label class="song-search">
-        <Search :size="16" aria-hidden="true" />
-        <input
-          :value="query"
-          type="search"
-          aria-label="搜索歌曲"
-          placeholder="搜索曲名、读音或演唱者"
-          @input="query = $event.target.value"
-        />
-      </label>
+      <GsSearchField
+        v-model="query"
+        class="song-search"
+        aria-label="搜索歌曲"
+        placeholder="搜索曲名、读音或演唱者"
+      />
     </div>
 
     <!-- 按组合: lineups are sections of one list (代表曲 / 组合曲 / 特别编成), not filters. -->
@@ -79,7 +75,7 @@
           <button v-for="song in tiers.special" :key="song.song_code" type="button" class="song-special-item" :data-archive-focus-id="`song:${song.song_code}`" @click="$emit('open', song.song_code)">
             <img v-if="song.jacket_url" :src="song.jacket_url" alt="" loading="lazy" decoding="async" width="56" height="56" /><span v-else class="song-unit-nojacket" aria-hidden="true"></span>
             <span class="song-unit-copy"><strong :title="song.title">{{ song.title }}</strong><span class="song-performers" :title="performerLabel(song)">{{ performerSummary(song) }}</span><span v-if="songBadges(song).length" class="song-tags"><span v-for="badge in songBadges(song)" :key="badge.key">{{ badge.label }}</span></span></span>
-            <span v-if="specialFaces(song).length" class="song-special-faces" aria-hidden="true"><ArchiveIdolAvatar v-for="code in specialFaces(song)" :key="code" :idol-code="code" :size="24" :ring-width="0" :gap="0" decorative /></span>
+            <span v-if="specialFaces(song).length" class="song-special-faces" aria-hidden="true"><ArchiveIdolAvatar v-for="code in specialFaces(song)" :key="code" :idol-code="code" ring="group" :size="24" :gap="0" decorative /></span>
           </button>
         </div>
       </section>
@@ -119,10 +115,10 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Search } from '@lucide/vue'
 
 import ArchiveCatalogScope from './ArchiveCatalogScope.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
+import GsSearchField from '../gs/GsSearchField.vue'
 import GsSegmented from '../gs/GsSegmented.vue'
 import { getUnitLogoUrl } from '../../utils/AssetResolver.js'
 import { groupSongTiers } from '../../presentation/SongTiers.js'
@@ -338,19 +334,9 @@ const filteredSongs = computed(() => {
 .song-filters button.active { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
 .song-filters button.active span { color: inherit; }
 .song-search {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gs-space-3);
-  height: var(--gs-control-normal);
-  min-width: 240px;
-  padding: 0 var(--gs-space-4);
-  border: 1px solid var(--gs-line);
-  border-radius: var(--gs-radius-field);
-  color: var(--gs-ink-3);
-  background: var(--gs-surface);
+  width: 240px;
+  flex: 0 1 240px;
 }
-.song-search input { min-width: 0; width: 100%; height: 100%; border: 0; outline: 0; background: transparent; color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-regular); }
-.song-search:focus-within { border-color: var(--gs-mint-ink); outline: var(--gs-focus-ring) solid var(--gs-mint-ink); outline-offset: var(--gs-focus-offset); }
 .song-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gs-space-6); }
 .song-grid.empty { display: block; }
 .song-card {
@@ -420,7 +406,7 @@ const filteredSongs = computed(() => {
   .song-filters::-webkit-scrollbar { display: none; }
   .song-filter-segment { flex-wrap: nowrap; flex: none; }
   .song-filters button { flex: 0 0 auto; min-height: var(--gs-control-touch); white-space: nowrap; }
-  .song-search { min-width: 0; height: var(--gs-control-touch); }
+  .song-search { width: 100%; min-width: 0; }
   .song-grid { gap: 0; }
   .song-card { grid-template-columns: 60px minmax(0, 1fr); gap: var(--gs-space-3); padding: var(--gs-space-3) 0; }
   .song-card-jacket, .song-card-code { width: 60px; height: 60px; border-radius: var(--gs-radius-control); }
@@ -436,8 +422,6 @@ const filteredSongs = computed(() => {
 }
 
 @media (max-width: 760px), (pointer: coarse) {
-  .song-search { height: var(--gs-control-touch); }
-  .song-search input { font-size: var(--gs-text-subtitle); }
   .song-filters button, .song-catalog-status button { min-height: var(--gs-control-touch); }
   .song-catalog-status button { min-width: var(--gs-control-touch); }
 }
@@ -466,6 +450,7 @@ const filteredSongs = computed(() => {
 .song-special-item { border-bottom: 1px solid var(--gs-line); border-radius: 0; }
 .song-special-item .song-unit-copy { flex: 1; }
 .song-special-faces { display: inline-flex; flex: none; }
+.song-special-faces > :deep(.idol-avatar-shell) { box-shadow: 0 0 0 1.5px var(--gs-paper); }
 .song-special-faces > * + * { margin-left: -6px; }
 .song-unit-song:focus-visible, .song-special-item:focus-visible, .song-featured-item:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @media (max-width: 1100px) { .song-featured { grid-template-columns: repeat(3, minmax(0, 1fr)); } .song-unit-songs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

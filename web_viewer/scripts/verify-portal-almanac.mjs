@@ -8,6 +8,8 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import { almanacPeriods } from './lib/almanac-periods.mjs'
+import { almanacRunOnDay } from '../src/presentation/PortalAlmanac.js'
 import { ALMANAC_MONTHS, buildPortalAlmanac, parseIdolBirthday, portalAlmanacMonth, almanacEventDate, birthdayCollectionTarget, almanacEventTarget, almanacGashaTarget } from '../src/presentation/PortalAlmanac.js'
 
 const root = process.argv[2]
@@ -82,6 +84,19 @@ const evidence = json(new URL('../public/data/editorial/gasha-ticket-evidence.js
 const expectedRuns = [...gashaDirectory.map(row => ({ id: String(row.id), startAt: row.start_at, banner: row.banner_url, reprint: Boolean(row.is_reprint) })),
   ...evidence.rows.filter(row => !row.matched_ids.length).flatMap(row => (row.wiki_pools || []).map(run => ({ id: row.id, startAt: run.start_at, banner: null, reprint: false })))]
 const gashas = ALMANAC_MONTHS.flatMap(month => gashaMonths[month].map(row => ({ ...row, listedMonth: month })))
+const periods = almanacPeriods()
+assert.deepEqual(json(new URL('../src/presentation/almanacPeriods.json', import.meta.url)), periods, 'Regenerate the almanac periods with node scripts/lib/almanac-periods.mjs')
+for (const [kind, rows] of [['event', events], ['gasha', gashas]]) {
+  for (const row of rows) {
+    const start = row.releaseAt ?? row.startAt
+    assert.ok(periods[`${kind}:${row.id}@${start}`] >= start, `Missing period for ${kind} ${row.id} at ${start}`)
+  }
+}
+const dec31 = Date.parse('2021-12-31T15:00:00+09:00') / 1000
+const jan2 = Date.parse('2022-01-02T14:59:59+09:00') / 1000
+for (const [m, d, expected] of [[12, 30, false], [12, 31, true], [1, 1, true], [1, 2, true], [1, 3, false]]) {
+  assert.equal(almanacRunOnDay(dec31, jan2, m, d), expected)
+}
 assert.ok(gashaDirectory.length > 0 && expectedRuns.length > gashaDirectory.length, 'the directory and the ticket runs both contribute')
 assert.equal(gashas.length, expectedRuns.length, `${expectedRuns.length} gasha openings, each listed once`)
 const runKey = row => `${row.id}@${row.startAt}`

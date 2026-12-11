@@ -87,6 +87,10 @@ const choice = {
   setup: (props, { emit }) => () => Vue.h('select', { onChange: event => emit('update:modelValue', event.target.options.find(option => option.selected)?.value) },
     props.options.map(option => Vue.h('option', { value: option.value, selected: option.value === props.modelValue }, option.label))),
 }
+const searchField = {
+  props: { modelValue: String }, emits: ['update:modelValue'],
+  setup: (props, { emit }) => () => Vue.h('input', { type: 'search', value: props.modelValue, onInput: event => emit('update:modelValue', event.target.value) }),
+}
 const modules = {
   vue: Vue, '@lucide/vue': { ChevronRight: empty }, './EventResourceImage.vue': { default: empty },
   './DomainPresentation.mjs': { eventKindLabels, historicalDate },
@@ -95,7 +99,7 @@ const modules = {
   // Real scope filter; child shells render their slot so the filter controls stay under test.
   '../../presentation/CatalogIdolScope.js': { ...CatalogIdolScope },
   './ArchiveFilterSheet.vue': { default: passthrough }, './ArchiveCatalogScope.vue': { default: empty },
-  '../gs/GsFilterMenu.vue': { default: choice }, '../gs/GsSegmented.vue': { default: choice },
+  '../gs/GsFilterMenu.vue': { default: choice }, '../gs/GsSearchField.vue': { default: searchField }, '../gs/GsSegmented.vue': { default: choice },
 }
 // The real loading indicator (it imports only vue): the in-place status stays under test.
 const indicator = new vm.SourceTextModule(compileScript(parse(read('src/components/GsLoadingIndicator.vue')).descriptor, { id: 'event-catalog-indicator', inlineTemplate: true }).content, { context: componentContext })

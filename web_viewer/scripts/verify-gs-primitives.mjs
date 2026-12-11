@@ -5,6 +5,12 @@ import { fileURLToPath } from 'node:url'
 import { segmentedNextIndex } from '../src/presentation/GsSegmentedKeys.mjs'
 import { groupConsoleIdols } from '../src/presentation/HomeConsole.js'
 import { groupSongTiers } from '../src/presentation/SongTiers.js'
+import {
+  buildCastUnitGroups,
+  summarizeCastTokens,
+  toggleUnitSelection,
+  unitSelectionState,
+} from '../src/presentation/castFilterSelection.js'
 
 // P0 of the program-booklet 2.0 redesign: the v2 token increment and the four base components
 // (GsSegmented, GsRow, GsSwitch, GsInfo). Components may only read tokens that exist, so a
@@ -31,7 +37,7 @@ const files = readdirSync(dir).filter(name => name.endsWith('.vue')).sort()
 // P1.6 added GsFilterMenu (the many-values filter that replaced native selects); 线框减法册 L4 added GsTabs (underline
 // tabs for 3–5 categories); L7 added GsChoice (the 2–3 value text toggle); the LIVE chart table added GsFilterPanel
 // (several filters behind one button: a panel on wide screens, a sheet on phones). They meet the same rules.
-assert.deepEqual(files, ['GsChoice.vue', 'GsFilterMenu.vue', 'GsFilterPanel.vue', 'GsInfo.vue', 'GsRow.vue', 'GsSegmented.vue', 'GsSwitch.vue', 'GsTabs.vue'])
+assert.deepEqual(files, ['GsActiveToken.vue', 'GsCastFilter.vue', 'GsChoice.vue', 'GsFilterMenu.vue', 'GsFilterPanel.vue', 'GsInfo.vue', 'GsRow.vue', 'GsSearchField.vue', 'GsSegmented.vue', 'GsSwitch.vue', 'GsTabs.vue'])
 for (const file of files) {
   const source = readFileSync(path.join(dir, file), 'utf8')
   const used = [...source.matchAll(/var\((--gs-[a-z0-9-]+)/g)].map(match => match[1])
@@ -105,6 +111,54 @@ assert.deepEqual(groupConsoleIdols(roster, shown, '没有'), [])
   const menu = readFileSync(path.join(dir, 'GsFilterMenu.vue'), 'utf8')
   assert.match(menu, /<Teleport :to="layer">/, 'GsFilterMenu teleports to a computed layer, not to body')
   assert.match(menu, /layer\.value = root\.value\?\.closest\('dialog'\) \|\| 'body'/, 'the layer is the enclosing dialog when there is one')
+  assert.match(menu, /\.gs-filter-trigger\s*\{[^}]*border-radius:\s*var\(--gs-radius-control\)/, 'GsFilterMenu trigger uses rectangular control radius')
+  assert.doesNotMatch(menu, /var\(--gs-radius-pill\)/, 'GsFilterMenu no longer uses pill radius')
+
+  const activeToken = readFileSync(path.join(dir, 'GsActiveToken.vue'), 'utf8')
+  assert.match(activeToken, /var\(--gs-radius-control\)/, 'GsActiveToken uses compact neutral control radius')
+  assert.doesNotMatch(activeToken, /var\(--gs-radius-pill\)/, 'GsActiveToken no longer uses pill radius')
+  assert.match(activeToken, /:aria-label=/, 'GsActiveToken announces its removal label')
+
+  const segmented = readFileSync(path.join(dir, 'GsSegmented.vue'), 'utf8')
+  assert.match(segmented, /var\(--gs-radius-pill\)/, 'GsSegmented uses sleek concentric pill slider geometry')
+
+  const castFilter = readFileSync(path.join(dir, 'GsCastFilter.vue'), 'utf8')
+  assert.match(castFilter, /<Teleport :to="layer">/, 'GsCastFilter teleports to a computed layer')
+  assert.match(castFilter, /layer\.value = root\.value\?\.closest\('dialog'\) \|\| 'body'/, 'GsCastFilter uses enclosing dialog layer when inside one')
+  assert.match(castFilter, /role="checkbox"/, 'GsCastFilter uses semantic checkbox roles')
+  assert.match(castFilter, /:aria-checked="[^"]*mixed/, 'GsCastFilter supports tristate unit checkboxes')
+  assert.doesNotMatch(castFilter, /var\(--gs-radius-pill\)/, 'GsCastFilter uses rectangular control geometry, not pills')
+
+  // Cast filter selection & smart token collapsing
+  const castRoster = [
+    { id: '001tom', name: '天瀬冬馬', kana: 'あまがせ とうま', unitName: 'Jupiter' },
+    { id: '002hok', name: '伊集院北斗', kana: 'いじゅういん ほくと', unitName: 'Jupiter' },
+    { id: '003sho', name: '御手洗翔太', kana: 'みたらい しょうた', unitName: 'Jupiter' },
+    { id: '004ter', name: '天道輝', kana: 'てんどう てる', unitName: 'DRAMATIC STARS' },
+    { id: '005kao', name: '桜庭薫', kana: 'さくらば かおる', unitName: 'DRAMATIC STARS' },
+  ]
+  const castName = id => ({ '001tom': '天濑冬马', '002hok': '伊集院北斗', '003sho': '御手洗翔太', '004ter': '天道辉' })[id] || id
+  const filteredGroups = buildCastUnitGroups(castRoster, castName, () => '', '冬马')
+  assert.equal(filteredGroups.length, 1)
+  assert.deepEqual(filteredGroups[0].allIds, ['001tom', '002hok', '003sho'], 'unit search preserves full allIds for parent tristate')
+  assert.deepEqual(filteredGroups[0].idols.map(i => i.id), ['001tom'])
+  assert.equal(unitSelectionState(['001tom', '002hok', '003sho'], []), 'none')
+  assert.equal(unitSelectionState(['001tom', '002hok', '003sho'], ['001tom']), 'some')
+  assert.equal(unitSelectionState(['001tom', '002hok', '003sho'], ['001tom', '002hok', '003sho']), 'all')
+  assert.deepEqual(toggleUnitSelection(['001tom', '002hok', '003sho'], ['001tom', '004ter']), ['001tom', '004ter', '002hok', '003sho'])
+  assert.deepEqual(toggleUnitSelection(['001tom', '002hok', '003sho'], ['001tom', '002hok', '003sho', '004ter']), ['004ter'])
+  assert.deepEqual(
+    summarizeCastTokens(['001tom', '002hok', '003sho', '004ter'], castRoster, castName).map(t => ({ kind: t.kind, label: t.label, prefix: t.prefix || '' })),
+    [
+      { kind: 'unit', label: 'Jupiter（全员）', prefix: '组合' },
+      { kind: 'idol', label: '天道辉', prefix: '' },
+    ],
+  )
+  assert.deepEqual(
+    summarizeCastTokens(['001tom', '003sho'], castRoster, castName).map(t => t.label),
+    ['天濑冬马', '御手洗翔太'],
+  )
+
   // The settings note rule once reached the count inside the time-of-day chips and pushed the number onto its own line.
   const day = readFileSync(path.join(root, 'src/styles/archive-home-day.css'), 'utf8')
   assert.doesNotMatch(day, /\.settings-backgrounds small\s*\{[^}]*display:\s*block/, 'the scene note rule stays off the chip counts')

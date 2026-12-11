@@ -2,12 +2,13 @@
   <!-- A synopsis set as a quotation (idol stories): the translated synopsis row of the first reading
        document, its space kept while the translation loads, the catalogue text as the fallback. -->
   <div v-if="view.primary.text" :aria-busy="pending || undefined">
-    <span :lang="view.primary.locale" :class="{ 'is-pending': pending }">{{ presentProducerAddressingText(view.primary.text) }}</span>
+    <span :lang="view.primary.locale" :class="{ 'is-pending': pending }">{{ synopsisText }}</span>
     <small v-if="notice" class="synopsis-quote-notice" role="status">{{ notice }}</small>
   </div>
 </template>
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { reflowReadingText } from '../../../shared/reading/ReadingTypography.js'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
 import { useStorySynopsis } from './useStorySynopsis.js'
 // entries: the chapter's reading documents in order. They share one synopsis; when a document has no
@@ -23,6 +24,10 @@ const untranslated = computed(() => synopsis.mode.value !== 'original' && !synop
 const hasNext = computed(() => index.value < props.entries.length - 1)
 watch(untranslated, value => { if (value && hasNext.value) index.value++ })
 const view = synopsis.view
+const synopsisText = computed(() => {
+  const { text, locale } = view.value.primary
+  return reflowReadingText(presentProducerAddressingText(text), locale)
+})
 const pending = computed(() => synopsis.pending.value || (untranslated.value && hasNext.value))
 const notice = computed(() => pending.value ? '正在载入简介…' : synopsis.notice.value)
 </script>

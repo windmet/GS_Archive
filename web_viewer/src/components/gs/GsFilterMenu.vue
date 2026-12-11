@@ -1,7 +1,7 @@
 <template>
   <div ref="root" class="gs-filter-menu" :class="`is-${variant}`" @keydown.esc.stop="close(true)">
     <button ref="trigger" type="button" class="gs-filter-trigger" :class="{ 'is-filtered': variant === 'chip' && filtered, 'is-open': open }" :disabled="disabled" aria-haspopup="listbox" :aria-expanded="open" :aria-label="`${label}：${selectedLabel}`" @click="toggle">
-      <span class="gs-filter-label">{{ label }}</span><span class="gs-filter-value">{{ selectedLabel }}</span><ChevronRight v-if="variant !== 'chip'" class="gs-filter-caret" :size="17" aria-hidden="true" /><ChevronDown v-else class="gs-filter-caret" :size="14" aria-hidden="true" />
+      <span v-if="variant === 'chip' && filtered" class="gs-filter-dot" aria-hidden="true"></span><span class="gs-filter-label">{{ label }}</span><span class="gs-filter-value">{{ selectedLabel }}</span><ChevronRight v-if="variant !== 'chip'" class="gs-filter-caret" :size="17" aria-hidden="true" /><ChevronDown v-else class="gs-filter-caret" :size="14" aria-hidden="true" />
     </button>
     <Teleport :to="layer">
       <div v-if="open" class="gs-filter-layer" @pointerdown.self="close(false)">
@@ -22,8 +22,8 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { Check, ChevronDown, ChevronRight } from '@lucide/vue'
 
-// Filter with many values: a chip-shaped trigger 「资源：全部 ▾」 and a list of 44px choosable rows. Fewer than seven values
-// belong in filter chips instead. options: [{ value, label, count?, group? }]; on a phone (or a short landscape screen) the list is a bottom sheet.
+// Filter with many values: a rectangular control trigger (`--gs-radius-control`) 「资源：全部 ▾」 and a list of 44px choosable rows. Fewer than seven values
+// belong in underline tabs or segmented controls instead. options: [{ value, label, count?, group? }]; on a phone (or a short landscape screen) the list is a bottom sheet.
 // variant row: a settings row 「标签 · 当前值 ›」 that opens the same list (线框减法册 rule 1, the stage panel);
 // variant value: only 「当前值 ›」, for the control slot of a GsRow that already carries the label (the chart panel);
 // options carrying a group label get a 12px grey heading where the group changes (in place of <optgroup>).
@@ -83,26 +83,34 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKey, tru
 
 <style scoped>
 .gs-filter-menu { display: inline-flex; min-width: 0; }
-.gs-filter-trigger { display: inline-flex; align-items: center; gap: var(--gs-space-3); max-width: 100%; min-height: var(--gs-control-compact); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); white-space: nowrap; cursor: pointer; }
+.gs-filter-trigger { display: inline-flex; align-items: center; gap: var(--gs-space-2); max-width: 100%; min-height: var(--gs-control-compact); padding: 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-current-shadow); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); white-space: nowrap; cursor: pointer; transition: box-shadow var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease); }
+.gs-filter-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--gs-mint); }
 .gs-filter-label { color: var(--gs-ink-3); }
 .gs-filter-value { overflow: hidden; text-overflow: ellipsis; }
-.gs-filter-trigger.is-filtered { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
-.gs-filter-trigger.is-filtered .gs-filter-label, .gs-filter-caret { color: inherit; opacity: .7; }
+.gs-filter-caret { flex: none; color: var(--gs-ink-3); }
+.gs-filter-trigger.is-filtered { background: var(--gs-surface); box-shadow: var(--gs-active-paper-shadow); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
+.gs-filter-trigger.is-filtered .gs-filter-label { color: var(--gs-ink-3); opacity: 1; font-weight: var(--gs-weight-regular); }
+.gs-filter-trigger.is-filtered .gs-filter-caret { color: var(--gs-ink-2); opacity: 1; }
+.gs-filter-trigger.is-open { box-shadow: var(--gs-focus-paper-shadow); }
 .gs-filter-trigger:focus-visible, .gs-filter-option:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
-@media (hover: hover) { .gs-filter-trigger:not(.is-filtered):hover { background: var(--gs-hover); } }
+@media (hover: hover) {
+  .is-chip .gs-filter-trigger:not(.is-filtered):hover { background: var(--gs-surface); box-shadow: var(--gs-current-shadow-hover); color: var(--gs-ink); }
+}
 @media (pointer: coarse) { .gs-filter-trigger { min-height: var(--gs-control-touch); } }
 /* Row: the label column, the value, ›; no frame and no fill, the row's hairline belongs to the parent. */
 .gs-filter-menu.is-row { display: flex; }
-.is-row .gs-filter-trigger { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--gs-ink); text-align: left; white-space: normal; }
+.is-row .gs-filter-trigger { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--gs-ink); text-align: left; white-space: normal; }
 .is-row .gs-filter-label { color: var(--gs-ink-2); }
 .is-row .gs-filter-value { overflow: hidden; font-weight: var(--gs-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .is-row .gs-filter-caret { color: var(--gs-ink-3); opacity: 1; }
+.is-row .gs-filter-trigger.is-open, .is-value .gs-filter-trigger.is-open { box-shadow: none; }
 .is-row .gs-filter-trigger:disabled { opacity: .45; cursor: default; }
-@media (hover: hover) { .is-row .gs-filter-trigger:not(:disabled):hover { background: var(--gs-paper); } }
-.is-value .gs-filter-trigger { display: inline-flex; align-items: center; gap: var(--gs-space-1); min-height: 44px; padding: 0 0 0 var(--gs-space-3); border: 0; background: transparent; color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
+@media (hover: hover) { .is-row .gs-filter-trigger:not(:disabled):hover { background: var(--gs-paper); box-shadow: none; } }
+.is-value .gs-filter-trigger { display: inline-flex; align-items: center; gap: var(--gs-space-1); min-height: 44px; padding: 0 0 0 var(--gs-space-3); border: 0; background: transparent; box-shadow: none; color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
 .is-value .gs-filter-label { display: none; }
 .is-value .gs-filter-caret { color: var(--gs-ink-3); opacity: 1; }
 .is-value .gs-filter-trigger:disabled { opacity: .45; cursor: default; }
+@media (hover: hover) { .is-value .gs-filter-trigger:not(:disabled):hover { box-shadow: none; } }
 .gs-filter-group { margin: var(--gs-space-2) var(--gs-space-4) var(--gs-space-1); color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-semibold); }
 .gs-filter-layer { position: fixed; inset: 0; z-index: 1200; }
 .gs-filter-list { position: fixed; margin: 0; padding: var(--gs-space-2); max-height: min(60vh, 420px); overflow: auto; list-style: none; border-radius: var(--gs-radius-panel); background: var(--gs-surface); box-shadow: var(--gs-shadow-console); }
@@ -115,4 +123,5 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKey, tru
   .gs-filter-layer { background: rgb(11 20 36 / 18%); }
   .gs-filter-list { right: 0; bottom: 0; left: 0; max-height: 70dvh; padding-bottom: calc(var(--gs-space-3) + env(safe-area-inset-bottom, 0px)); border-bottom-right-radius: 0; border-bottom-left-radius: 0; }
 }
+@media (prefers-reduced-motion: reduce) { .gs-filter-trigger { transition: none; } }
 </style>

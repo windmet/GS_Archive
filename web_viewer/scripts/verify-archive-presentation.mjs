@@ -238,6 +238,22 @@ try {
   for (const domain of ['main', 'extra', 'birthday']) await checkPage('ArchiveStoryCatalog', { mode: 'portal', domain, mainDomain, extraDomain, birthdayDomain })
   const listResult = await checkPage('ArchiveStoryCatalog', { mode: 'search', entries: storyEntries, filteredTotal: storyEntries.length })
   assert.ok(!/\b1_\d_\d{3}_/.test(listResult.visible), 'resource identities stay out of search results')
+  const { storyDiscoveryState } = await server.ssrLoadModule('/src/data/storyDiscoveryState.js')
+  try {
+    const scopedList = await checkPage('ArchiveStoryCatalog', {
+      mode: 'search',
+      allEntries: storyEntries,
+      entries: storyEntries,
+      filteredTotal: storyEntries.length,
+      scopeIdol: { id: '001tom', name: '天瀬冬馬', unitName: 'Jupiter' },
+      idolDirectory: [
+        { id: '001tom', name: '天瀬冬馬', unitName: 'Jupiter' },
+        { id: '002hok', name: '伊集院北斗', unitName: 'Jupiter' },
+      ],
+      idolName,
+    })
+    assert.ok(scopedList.visible.includes('清除全部') && scopedList.visible.includes(idolName('001tom')), 'idol-scoped search renders active filter token bar cleanly')
+  } finally { storyDiscoveryState.idols = [] }
   for (const collection of buildStoryCollections(storyData, storyEntries, { extraDomain, birthdayDomain, idolEpisodes: json('masterdata/idol_episode_index.json') })) await checkPage('ArchiveStoryCollection', { collection })
   const cardList = await checkPage('ArchiveCardList', { cards: merged })
   assert.ok(!/\b\d{3}[a-z]{3}_(?:ssr|sr|r)\d/.test(cardList.visible), 'card list uses names')

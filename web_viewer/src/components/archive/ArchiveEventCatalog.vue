@@ -5,7 +5,7 @@
     <GsLoadingIndicator v-if="busy" variant="text" message="正在读取活动…" />
     <p v-if="error" role="alert">{{ error }} <button @click="load">重试</button></p>
     <div class="catalog-filter">
-      <label class="catalog-search"><span>搜索</span><input :value="query" type="search" placeholder="活动名称或编号" @input="emit('query',$event.target.value)" /></label>
+      <GsSearchField class="catalog-search" :model-value="query" aria-label="搜索活动" placeholder="搜索活动名称或编号…" @update:model-value="emit('query', $event)" />
       <ArchiveFilterSheet title="筛选活动" title-id="event-filter-title" :active-count="(eventKind ? 1 : 0) + (sort !== 'newest' ? 1 : 0)">
         <GsFilterMenu v-model="eventKind" label="活动形式" :options="kindOptions" neutral="" />
         <GsSegmented v-model="sort" :options="sortOptions" aria-label="排序" />
@@ -36,6 +36,7 @@ import {eventResources} from '../../data/eventResourceGraph.js'
 import EventResourceImage from './EventResourceImage.vue'
 import ArchiveFilterSheet from './ArchiveFilterSheet.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
+import GsSearchField from '../gs/GsSearchField.vue'
 import GsSegmented from '../gs/GsSegmented.vue'
 import ArchiveCatalogScope from './ArchiveCatalogScope.vue'
 import { eventMatchesIdol, idolEventIds } from '../../presentation/CatalogIdolScope.js'
@@ -88,12 +89,9 @@ watch(()=>props.scopeIdol?.id,load,{immediate:true})
 .catalog-footprint, .catalog-filter, .event-grid, .pagination, .event-catalog > p[role], .empty { max-width: var(--gs-content-width); margin-inline: auto; padding-inline: var(--gs-space-7); box-sizing: border-box; }
 .catalog-footprint { display: flex; flex-wrap: wrap; gap: var(--gs-space-2) var(--gs-space-5); margin-block: 0; padding-block: var(--gs-space-6) var(--gs-space-3); color: var(--gs-ink-3); font-size: var(--gs-text-ui); list-style: none; }
 .catalog-footprint b { margin-right: var(--gs-space-2); color: var(--gs-ink); font-family: var(--gs-font-stage); font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); font-variant-numeric: tabular-nums; }
-.catalog-filter { display: flex; flex-wrap: wrap; align-items: end; gap: var(--gs-space-3) var(--gs-space-5); padding-block: var(--gs-space-2) var(--gs-space-4); } /* no rule under the search: its box would sit on it (线框减法册 C) */
-.catalog-filter label { display: grid; gap: var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.catalog-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3) var(--gs-space-5); padding-block: var(--gs-space-2) var(--gs-space-4); } /* no rule under the search: its box would sit on it (线框减法册 C) */
 .catalog-filter .catalog-search { flex: 1 1 260px; }
-.catalog-search > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.catalog-filter input, .catalog-filter select { min-height: var(--gs-control-normal); max-width: 100%; padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-field); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); }
-.catalog-filter > span { margin-left: auto; padding-bottom: var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.catalog-filter > span { margin-left: auto; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); column-gap: var(--gs-space-8); padding-block: var(--gs-space-2) var(--gs-space-8); }
 .event-item { display: grid; grid-template-columns: 160px minmax(0, 1fr) 16px; align-items: center; gap: var(--gs-space-4); min-width: 0; margin-inline: calc(-1 * var(--gs-space-3)); padding: var(--gs-space-3); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .event-item > svg { color: var(--gs-ink-3); }
@@ -105,18 +103,17 @@ watch(()=>props.scopeIdol?.id,load,{immediate:true})
 .pagination button, .event-catalog > p[role] button { min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
 .pagination button:disabled { opacity: .45; cursor: default; }
 .event-catalog > p[role], .empty { margin-block: 0; padding-block: var(--gs-space-4); color: var(--gs-ink-2); }
-.event-catalog :is(button, input, select):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+.event-catalog :is(button, select):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @container event-catalog (max-width: 560px) {
   .catalog-footprint, .catalog-filter, .event-grid, .pagination, .event-catalog > p[role], .empty { padding-inline: var(--gs-space-5); }
   .catalog-footprint { padding-top: var(--gs-space-4); }
   .catalog-filter { flex-wrap: nowrap; align-items: center; }
   .catalog-filter .catalog-search { flex: 1 1 auto; min-width: 0; }
-  .catalog-filter input { width: 100%; min-height: var(--gs-control-touch); font-size: var(--gs-text-subtitle); }
   .catalog-filter > span { display: none; }
   .event-grid { grid-template-columns: 1fr; }
   .event-item { grid-template-columns: 96px minmax(0, 1fr) 16px; }
   .pagination button, .event-catalog > p[role] button { min-height: var(--gs-control-touch); }
 }
 /* iOS zooms the page when a focused input is under 16px; iPad is wider than the phone tier, so this follows the pointer. */
-@media (pointer: coarse) { .catalog-filter input, .catalog-filter select { font-size: var(--gs-text-subtitle); } }
+@media (pointer: coarse) { .catalog-filter select { font-size: var(--gs-text-subtitle); } }
 </style>

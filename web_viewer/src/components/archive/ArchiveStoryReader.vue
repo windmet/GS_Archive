@@ -40,9 +40,12 @@
           <ReadingTranscriptSection v-else :rows="presentedRows" :mode="mode" :anchor="anchor" :idol-directory="idolDirectory" :search-match-ids="searchMatchIds" />
           <!-- One EP at a time (phones): the end of each EP leads straight into the next, so reading
                continues down the page instead of back up to the EP switcher. -->
-          <ReaderChapterEnd v-if="nextSegmentEntry || chapterNavigation" :chapter-navigation="nextSegmentEntry ? null : chapterNavigation"
+          <ReaderChapterEnd v-if="previousSegmentEntry || nextSegmentEntry || chapterNavigation || segmentEntries.length > 0"
+            :chapter-navigation="chapterNavigation"
+            :previous-segment="previousSegmentEntry && { documentId: previousSegmentEntry.document_id, label: presentIdolEpisodeLabel({ sourceName: previousSegmentEntry.episode_label, format: 'reader' }) }"
             :next-segment="nextSegmentEntry && { documentId: nextSegmentEntry.document_id, label: presentIdolEpisodeLabel({ sourceName: nextSegmentEntry.episode_label, format: 'reader' }) }"
-            @chapter="emit('chapter', $event)" @segment="emit('select', $event)" />
+            :has-directory="segmentEntries.length > 0 || (chapterNavigation?.chapters?.length || 0) > 1"
+            @chapter="emit('chapter', $event)" @segment="emit('select', $event)" @open-directory="controls?.openDirectory()" />
         </template>
         </div>
       </section>
@@ -77,6 +80,10 @@ const segmentEntries = computed(() => {
   const entry = props.state.entries.find(candidate => candidate.document_id === props.documentId) ||
     (document.value && { logical_id: document.value.logical_id })
   return entry ? readingDirectoryEntries(props.state.entries, entry) : []
+})
+const previousSegmentEntry = computed(() => {
+  const index = segmentEntries.value.findIndex(entry => entry.document_id === props.documentId)
+  return index > 0 ? segmentEntries.value[index - 1] || null : null
 })
 const nextSegmentEntry = computed(() => {
   const index = segmentEntries.value.findIndex(entry => entry.document_id === props.documentId)
