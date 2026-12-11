@@ -743,12 +743,12 @@ function formatExtraDate(timestamp) {
 
 .story-footprint .inline-count { margin-inline: var(--gs-space-2); }
 .story-tile.placeholder .story-tile-copy strong { color: var(--gs-ink-3); }
-.extra-row { --thumb: 152px; }
-.extra-row .story-row-thumb { aspect-ratio: 2 / 1; background: transparent; }
+.story-row.extra-row { --thumb: 152px; }
+.story-row.extra-row .story-row-thumb { aspect-ratio: 2 / 1; background: transparent; }
 .extra-group + .extra-group { margin-top: var(--gs-space-7); }
 .extra-group-title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gs-space-3); margin: var(--gs-space-4) 0 var(--gs-space-2); color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 .extra-group-title small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
-.birthday-row, .gateway-row { --thumb: 40px; }
+.story-row.birthday-row, .story-row.gateway-row { --thumb: 40px; }
 .birthday-group + .birthday-group { margin-top: var(--gs-space-7); }
 .birthday-mark, .gateway-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gs-line); color: var(--gs-ink-2); }
 .gateway-icon { background: none; color: var(--gs-ink-2); }
@@ -794,8 +794,8 @@ function formatExtraDate(timestamp) {
 .unit-logos img { width: 76%; height: 36px; object-fit: contain; }
 
 /* Portal gateways: 3-column row for idol stories, 2-column row for special campaigns. */
-.gateway-rows-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.gateway-rows-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.story-rows.gateway-rows-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.story-rows.gateway-rows-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (hover: hover) {
   .event-four-item:hover strong, .main-start-action:hover { color: var(--gs-ink-2); }
   .unit-logos button:hover { background: var(--gs-paper-2); }
@@ -811,7 +811,7 @@ function formatExtraDate(timestamp) {
   .main-start { grid-column: 1 / -1; padding: var(--gs-space-3) 0 0; border-top: 1px solid var(--gs-line); border-left: 0; }
   .unit-grid { gap: var(--gs-space-5) var(--gs-space-4); }
   .event-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-5) var(--gs-space-4); }
-  .gateway-rows, .gateway-rows-3, .gateway-rows-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .story-rows.gateway-rows, .story-rows.gateway-rows-3, .story-rows.gateway-rows-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container story-page (max-width: 560px) {
   /* Phones: chapters half-width each, no start column; the year chips leave the heading; the logos become one sideways row. */
@@ -822,8 +822,8 @@ function formatExtraDate(timestamp) {
   .unit-logos { grid-auto-columns: 96px; grid-auto-flow: column; grid-template-columns: none; overflow-x: auto; margin-right: calc(-1 * var(--gs-space-5)); overscroll-behavior-x: contain; scrollbar-width: none; }
   .unit-logos button, .unit-logos button:nth-child(8n) { height: 54px; border-right: 1px solid var(--gs-line); }
   .unit-logos img { width: 72px; height: 32px; }
-  .gateway-rows, .gateway-rows-3, .gateway-rows-2 { grid-template-columns: 1fr; }
-  .extra-row { --thumb: 120px; }
+  .story-rows.gateway-rows, .story-rows.gateway-rows-3, .story-rows.gateway-rows-2 { grid-template-columns: 1fr; }
+  .story-row.extra-row { --thumb: 120px; }
   /* The unit landing lists every unit, two to a row. */
   .unit-grid-full { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

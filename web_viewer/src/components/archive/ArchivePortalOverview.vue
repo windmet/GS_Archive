@@ -1392,7 +1392,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 
 /* Toolbar: 资料馆 / scope · search · tools. */
 /* The same 61px row as every page's title row (and the sidebar's brand row): pinned, full width, one hairline under it. */
-.overview-toolbar { position:sticky;top:0;z-index:8;display:grid;grid-template-columns:auto minmax(180px,1fr) auto;align-items:center;gap:var(--gs-space-6);height:61px;padding:0 var(--gs-space-6) 0 var(--gs-gutter);border-bottom:1px solid var(--gs-line);background:var(--gs-paper); }
+.overview-toolbar { position:sticky;top:0;z-index:8;display:grid;grid-template-columns:auto minmax(140px,1fr) auto;align-items:center;gap:var(--gs-space-4);height:61px;padding:0 var(--gs-space-6) 0 var(--gs-gutter);border-bottom:1px solid var(--gs-line);background:var(--gs-paper); }
 .overview-brand { display:flex;align-items:center;gap:var(--gs-space-5);min-width:0;align-self:stretch; }
 .overview-brand h1 { margin:0;font-size:var(--gs-text-section);font-weight:var(--gs-weight-bold);line-height:1.3;white-space:nowrap; }
 .overview-brand h1:focus { outline:none; }
@@ -1833,6 +1833,12 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 }
 @media (max-width:1100px) {
   .portal-overview { padding:var(--gs-space-5); }
+  .overview-toolbar { grid-template-columns:minmax(0,auto) minmax(140px,1fr);grid-template-rows:auto auto;row-gap:var(--gs-space-2);column-gap:var(--gs-space-4);height:auto;padding:var(--gs-space-3) var(--gs-space-5); }
+  .overview-brand { display:contents; }
+  .overview-brand h1 { grid-column:1;grid-row:1;align-self:center; }
+  .overview-toolbar-actions { grid-column:2;grid-row:1;justify-self:end;min-width:0;max-width:100%; }
+  .overview-lens-group { grid-column:1;grid-row:2;height:var(--gs-control-normal); }
+  .overview-toolbar > .overview-search { grid-column:2;grid-row:2;justify-self:end;max-width:260px; }
 }
 /* Phones have no sidebar: 资料馆 and tools on row 1, underline lens on row 2, floating search on row 3. */
 @media (max-width:760px) {
@@ -1850,7 +1856,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-lens-group { grid-column:1 / -1;grid-row:2;justify-content:space-between;width:100%;height:var(--gs-control-touch);margin-top:var(--gs-space-2);border-bottom:1px solid var(--gs-line);gap:var(--gs-space-3); }
   .overview-lens { height:100%;border-bottom:0;gap:var(--gs-space-5); }
   .overview-lens :deep(.gs-tab) { min-height:var(--gs-control-touch); }
-  .overview-toolbar > .overview-search { grid-column:1 / -1;grid-row:3;max-width:none;margin-top:var(--gs-space-4); }
+  .overview-toolbar > .overview-search { grid-column:1 / -1;grid-row:3;justify-self:stretch;max-width:none;margin-top:var(--gs-space-4); }
   .overview-search-results { width:100%;top:calc(var(--gs-control-touch) + var(--gs-space-2)); }
   .overview-panel { margin-top:var(--gs-space-8); }
   .overview-featured { margin-top:var(--gs-space-3);gap:var(--gs-space-6); }
@@ -1860,6 +1866,9 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-unit-logo img { max-width:92px; }
   .overview-unit-members { display:none; }
   .overview-story-tabs button, .overview-search-shortcuts > button, .overview-section-heading button { min-height:var(--gs-control-touch); }
+}
+@media (pointer:coarse) {
+  .workspace-inline-search input { font-size:var(--gs-text-subtitle); }
 }
 @media (prefers-reduced-motion:reduce) {
   .portal-overview :where(button, a) { transform:none !important; }

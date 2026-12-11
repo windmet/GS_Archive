@@ -7,7 +7,7 @@
       <ArchiveIdolAvatar v-else-if="collection.subject?.kind === 'idol'" class="collection-avatar" :idol-code="collection.subject.code" :size="72" decorative />
       <div class="collection-copy">
         <div class="collection-title-row">
-          <h2>{{ collectionTitle }}</h2>
+          <h2 :class="{ 'birthday-title': collection.domain === 'birthday' }">{{ collectionTitle }}</h2>
           <button
             v-if="collection.domain === 'unit_story' && unitCode"
             type="button"
@@ -122,7 +122,7 @@
                 @click="readChapter(chapter)"
               >
                 <span class="birthday-row-copy">
-                  <strong>{{ birthdayChapterHeading(chapter) }}</strong>
+                  <strong>{{ birthdayChapterTitle(chapter) }}<span v-if="birthdayMode(chapter)" class="birthday-mode">（{{ birthdayMode(chapter) }}）</span></strong>
                   <p
                     v-if="soleEpisode(chapter)"
                     class="birthday-opening"
@@ -454,20 +454,25 @@ const birthdaySections = computed(() => {
   return sections
 })
 function birthdayChapterHeading(chapter) {
-  const isProducer = isProducerBirthdayChapter(chapter)
+  const mode = birthdayMode(chapter)
+  return birthdayChapterTitle(chapter) + (mode ? `（${mode}）` : '')
+}
+function birthdayMode(chapter) {
+  if (chapter.canonicalRelation || (props.collection?.subject?.kind !== 'shared' && !isProducerBirthdayChapter(chapter))) return ''
   const episode = soleEpisode(chapter)
+  return episode && !episode.voiceCount ? '手机消息' : '全语音'
+}
+function birthdayChapterTitle(chapter) {
   const label = String(chapter?.label || '')
   const year = label.includes('第2年') ? 2 : label.includes('第1年') ? 1 : 0
   if (chapter.canonicalRelation) {
     return year ? `第 ${year} 年 · 偶像生日（个人剧情共享）` : '偶像生日（个人剧情共享）'
   }
   if (props.collection?.subject?.kind === 'shared') {
-    const modeTag = episode && !episode.voiceCount ? '手机消息' : '全语音'
-    return year ? `第 ${year} 年 · 制作人生日公共篇（${modeTag}）` : `制作人生日公共篇（${modeTag}）`
+    return year ? `第 ${year} 年 · 制作人生日公共篇` : '制作人生日公共篇'
   }
-  if (isProducer) {
-    const modeTag = episode && !episode.voiceCount ? '手机消息' : '全语音'
-    return year ? `第 ${year} 年 · 制作人生日问候（${modeTag}）` : `制作人生日问候（${modeTag}）`
+  if (isProducerBirthdayChapter(chapter)) {
+    return year ? `第 ${year} 年 · 制作人生日问候` : '制作人生日问候'
   }
   return year ? `第 ${year} 年 · 偶像生日祝福` : chapterLabel(chapter.label)
 }
@@ -573,14 +578,16 @@ function externalResourcesForChapter(chapterId) {
 
 /* Birthday editorial flat list (distinct sections for Idol Birthday vs Producer Birthday) */
 .birthday-status-note { padding-inline: max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)); margin-bottom: var(--gs-space-3); }
-.birthday-episode-list { grid-template-columns: 1fr; }
-.birthday-episode-row { display: flex; align-items: center; gap: var(--gs-space-3); cursor: default; }
-.birthday-row-main { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--gs-space-4); min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.birthday-row-copy { display: flex; flex-direction: column; gap: var(--gs-space-1); min-width: 0; }
+.story-rows.birthday-episode-list { grid-template-columns: minmax(0, 1fr); }
+.story-row.birthday-episode-row { display: flex; align-items: center; gap: var(--gs-space-3); cursor: default; }
+.birthday-row-main { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--gs-space-4); width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.birthday-row-copy { display: flex; flex: 1; flex-direction: column; gap: var(--gs-space-1); min-width: 0; }
 .birthday-row-copy strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.45; }
-.birthday-episode-row.unavailable .birthday-row-copy strong { color: var(--gs-ink-3); }
+.story-row.birthday-episode-row.unavailable .birthday-row-copy strong { color: var(--gs-ink-3); }
 .birthday-row-tag { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.birthday-opening { display: -webkit-box; overflow: hidden; margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.birthday-title { word-break: keep-all; overflow-wrap: anywhere; }
+.birthday-mode { display: inline-block; white-space: nowrap; }
+.birthday-opening { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.55; overflow-wrap: anywhere; text-wrap: pretty; }
 .birthday-opening.is-pending { visibility: hidden; }
 .birthday-row-meta { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .birthday-jump-cue { display: inline-flex; flex: none; align-items: center; gap: var(--gs-space-1); color: var(--gs-mint-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); white-space: nowrap; }
@@ -590,7 +597,7 @@ function externalResourcesForChapter(chapterId) {
 }
 @container story-page (max-width: 560px) {
   .birthday-status-note { padding-inline: var(--gs-space-5); }
-  .birthday-episode-row { align-items: flex-start; }
+  .story-row.birthday-episode-row { align-items: flex-start; }
   .birthday-row-main.is-canonical { flex-direction: column; align-items: flex-start; gap: var(--gs-space-2); }
 }
 @container story-page (max-width: 760px) {

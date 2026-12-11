@@ -80,6 +80,7 @@ onMounted(async () => {
 .portal-producer-field input { width: 100%; min-width: 0; border: 0; padding: 0; background: transparent; color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); outline: none; }
 .portal-producer-field input::placeholder { color: var(--gs-ink-3); }
 @media (max-width: 760px) { .portal-producer-field { width: clamp(92px, 32vw, 132px); padding: 0 var(--gs-space-2); } }
+@media (pointer: coarse) { .portal-producer-field { height: var(--gs-control-normal); } .portal-producer-field input { font-size: var(--gs-text-subtitle); } }
 @media (prefers-reduced-motion: reduce) { .portal-producer-field { transition: none; } }
 .portal-control { display: grid; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); cursor: pointer; }
 @media (hover: hover) { .portal-control:hover { background: var(--gs-hover); color: var(--gs-ink); } }

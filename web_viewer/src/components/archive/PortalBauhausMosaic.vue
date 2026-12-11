@@ -691,8 +691,10 @@ function cycleOrShuffleCard() {
 }
 .b-tile {
   position: relative;
+  container: tile / inline-size;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   justify-content: space-between;
   min-width: 0;
   padding: var(--gs-space-4);
@@ -779,6 +781,8 @@ function cycleOrShuffleCard() {
   align-items: center;
   justify-content: space-between;
   gap: var(--gs-space-2);
+  width: 100%;
+  min-width: 0;
 }
 .story-cat-pill {
   padding: 1px var(--gs-space-1);
@@ -810,6 +814,9 @@ function cycleOrShuffleCard() {
 .story-excerpt-text.is-pending, .story-excerpt-source.is-pending { opacity: 0.35; }
 .story-excerpt-source {
   display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   color: var(--gs-ink-3);
   font-size: var(--gs-text-meta);
@@ -943,6 +950,8 @@ function cycleOrShuffleCard() {
   display: flex;
   flex-direction: column;
   gap: var(--gs-space-1);
+  width: 100%;
+  min-width: 0;
   margin-top: var(--gs-space-1);
 }
 .b-tile-num {
@@ -954,12 +963,16 @@ function cycleOrShuffleCard() {
   line-height: 1;
 }
 .b-tile-sub {
+  display: block;
+  width: 100%;
+  min-width: 0;
   color: var(--gs-ink-3);
   font-size: var(--gs-text-meta);
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .b-tile-sub-avoid {
-  max-width: calc(100% - 62px);
+  padding-right: 48px;
 }
 
 /* Face-safe full-bleed card art + zero-flash double-buffered dissolve + bottom frosted glass dock */
@@ -1116,6 +1129,12 @@ function cycleOrShuffleCard() {
 .vinyl-label { fill: var(--gs-mint); opacity: 0.85; }
 .vinyl-label.is-idol { fill: var(--hero-light, var(--gs-mint)); }
 .vinyl-spindle { fill: var(--gs-surface); }
+
+@container tile (max-width: 190px) {
+  .b-tile-sub-avoid { padding-right: 34px; }
+  .b-comm-circles { width: 72px; height: 72px; }
+  .b-vinyl-wrap { width: 78px; height: 78px; }
+}
 
 /* Hub strip */
 .hub-pill-cluster { display: flex; flex-wrap: wrap; gap: var(--gs-space-2); }
