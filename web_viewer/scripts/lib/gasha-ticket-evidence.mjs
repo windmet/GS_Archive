@@ -58,6 +58,18 @@ export function buildGashaTicketEvidence(items,index,translations,aliases={},med
  return {schema_version:1,rows,unresolved,excluded_tickets:excluded,summary:{existing_primary:primary.length,ticket_groups:rows.length,matched_groups:rows.filter(r=>r.matched_ids.length===1).length,ambiguous_groups:rows.filter(r=>r.matched_ids.length>1).length,supplemental_groups:rows.filter(r=>!r.matched_ids.length).length,tickets:rows.reduce((n,r)=>n+r.tickets.length,0),unlinked_selection_tickets:excluded.length}}
 }
 
+export function reviewedGashaTitles(evidence) {
+ const titles = Object.create(null)
+ for (const row of evidence.rows) {
+  if (row.status !== 'reviewed' || !row.translation) continue
+  if (Object.hasOwn(titles, row.source_name) && titles[row.source_name] !== row.translation) {
+   throw new Error(`Conflicting ticket translations for ${row.source_name}`)
+  }
+  titles[row.source_name] = row.translation
+ }
+ return titles
+}
+
 export function applyGashaTicketReview(evidence,revisions){
  for(const row of evidence.rows){
   const ticket=row.tickets.find(ticket=>ticket.id===row.translation_item_id)

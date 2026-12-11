@@ -1,16 +1,13 @@
 import evidence from '../../public/data/editorial/gasha-ticket-evidence.json' with {type:'json'}
 import {gashaPoolArt} from './gashaPoolDetails.js'
 
-const bySource=new Map(evidence.rows.map(row=>[row.source_name,row]))
+export { translatedGashaName } from '../presentation/GashaTitle.js'
 const byId=new Map(evidence.rows.flatMap(row=>row.matched_ids.map(id=>[id,row])))
 const byItem=new Map(evidence.rows.flatMap(row=>row.tickets.map(ticket=>[ticket.id,row])))
 export function gashaTicketPeriodLabel(timestamp) {
  return Number.isFinite(timestamp)?new Intl.DateTimeFormat('zh-CN',{dateStyle:'medium',timeZone:'Asia/Tokyo'}).format(new Date(timestamp*1000)):''
 }
 
-export function translatedGashaName(source,locale='zh-CN') {
- return locale==='zh-CN' ? bySource.get(source)?.translation || source || '' : source || ''
-}
 export function gashaTicketLinks(itemId) {
  const row=byItem.get(String(itemId))
  if(!row)return []
