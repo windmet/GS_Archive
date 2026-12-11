@@ -265,6 +265,7 @@ import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import periods from '../../presentation/almanacPeriods.json'
+import { gashaText } from './useArchiveGashaText.js'
 import { almanacRunOnDay, ALMANAC_MONTHS, almanacEventDate, almanacEventTarget, almanacGashaTarget, birthdayCollectionTarget, japanMonthDay } from '../../presentation/PortalAlmanac.js'
 
 const props = defineProps({
@@ -376,7 +377,8 @@ function collectRuns(kindType) {
       const sortAt = isEvent ? item.releaseAt : item.startAt
       const endAt = periods[`${kindType}:${item.id}@${sortAt}`]
       const onDay = isCurrentMonth.value && almanacRunOnDay(sortAt, endAt, props.monthNumber, todayJst.value.day)
-      return onDay || Number(month) === props.monthNumber ? [{ ...item, kindType, sortAt, endAt, onDay }] : []
+      if (!onDay && Number(month) !== props.monthNumber) return []
+      return [{ ...item, title: isEvent ? item.title : gashaText(item.title), kindType, sortAt, endAt, onDay }]
     })
   }).sort(compareRuns)
 }

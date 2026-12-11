@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {buildGashaTicketEvidence,applyGashaTicketReview,attachWikiPools,ticketGashaName,sourceHash,normalizeGashaName} from './lib/gasha-ticket-evidence.mjs'
+import {buildGashaTicketEvidence,applyGashaTicketReview,attachWikiPools,ticketGashaName,sourceHash,normalizeGashaName,reviewedGashaTitles} from './lib/gasha-ticket-evidence.mjs'
 import {supplementGashaCatalog,attachGashaTickets,gashaTicketLinks,translatedGashaName,gashaTicketPeriodLabel} from '../src/data/gashaTicketCatalog.js'
 import {filterGashaCatalog,buildGashaCategoryOptions} from '../src/data/gashaCatalog.js'
 import {validateItemIdolNames} from './lib/item-idol-name-policy.mjs'
@@ -10,6 +10,8 @@ const items=read('public/data/masterdata/domains/item_catalog.json').entries,ind
 const revisions=loadGeneralRevisions(process.cwd(),sourceUnits(process.cwd()))
 assert.deepEqual(overlay,attachWikiPools(applyGashaTicketReview(buildGashaTicketEvidence(items,index,translations,read('config/gasha-ticket-name-aliases.json'),read('public/data/masterdata/domains/collection_media.json').entries),revisions),read('public/data/editorial/wiki-acquisition-evidence.json'),read('public/data/masterdata/card_index.json')),'Regenerate stale ticket evidence')
 assert.equal(overlay.unresolved.length,0)
+assert.deepEqual(read('src/presentation/gashaTitles.zh-CN.json'), {...reviewedGashaTitles(overlay)}, 'Regenerate stale pool titles from the reviewed ticket evidence')
+assert.equal(translatedGashaName('未匹配的标题'), '未匹配的标题')
 const before=JSON.stringify(index),base=index.gashas.filter(g=>g.phase==='primary'),catalog=supplementGashaCatalog(base,index.meta)
 assert.equal(catalog.rows.length,82);assert.equal(new Set(catalog.rows.map(r=>r.id)).size,82)
 assert.equal(catalog.summary.ticket_supplement_count,25);assert.equal(catalog.summary.gasha_count,61)

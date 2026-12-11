@@ -140,7 +140,7 @@
         :card-title="source => archiveNamedText('card', source, 'title')"
         :card-search="source => archiveNamedSearchText('card', source, 'title')"
         :song-title="source => source || ''"
-        :gasha-title="source => archiveNamedText('gasha', source, 'title')"
+        :gasha-title="gashaText"
         @update:query="filterQuery = $event; syncArchiveRoute({ replace: true })"
         @update:domain="currentSearchDomain = $event; syncArchiveRoute({ replace: true })"
         @open-result="openPortalResult"
@@ -622,6 +622,7 @@ import { tracePlayer, playerTraceSnapshot } from './core/PlayerTrace.js'
 import { EXTERNAL_STORY_RESOURCES_ENABLED } from '../shared/deploy/ExternalStoryResourcePolicy.js'
 import { PRODUCER_NAME_SAMPLE } from './components/archive/producerNameSample.js'
 import {loadArchiveNames,loadArchiveLines,archiveNamedText,archiveNamesSettled,archiveNamedSearchText,archiveNamedTranslation} from './components/archive/useArchiveNamedText.js'
+import { gashaText } from './components/archive/useArchiveGashaText.js'
 import { useStoryPlaybackController } from './core/useStoryPlaybackController.js'
 import { useEpisodeQueue } from './core/useEpisodeQueue.js'
 import { buildCardVoicePreviewScenario, findCardVoiceCue } from './data/cardVoicePreview.js'

@@ -704,6 +704,7 @@ import { SONG_LINEUP_TAXONOMY, classifySongLineup } from '../../presentation/Son
 import { portalCardFilters, portalHubGroups, portalPreferredStatTiles } from '../../presentation/PortalOverviewPanels.js'
 import { getEmojiUrl, getUnitLogoUrl } from '../../utils/AssetResolver.js'
 import { archiveLineText, loadArchiveNames } from './useArchiveNamedText.js'
+import { gashaText } from './useArchiveGashaText.js'
 import { projectCommunicationInlineContent } from '../../presentation/communicationInlineContent.js'
 import { resolveStoryRowVisual } from '../../presentation/storyRowVisual.js'
 import { idolStageLight } from '../../presentation/idolStageLight.js'
@@ -1075,7 +1076,7 @@ const globalAlmanacGashas = computed(() => {
       const key = `${item.id}:${item.startAt}`
       if (seen.has(key)) continue
       seen.add(key)
-      rows.push({ ...item, kindType: 'gasha', sortAt: Number(item.startAt) || 0 })
+      rows.push({ ...item, title: gashaText(item.title), kindType: 'gasha', sortAt: Number(item.startAt) || 0 })
     }
   }
   return rows.sort((a, b) => b.sortAt - a.sortAt || String(a.id).localeCompare(String(b.id)))
