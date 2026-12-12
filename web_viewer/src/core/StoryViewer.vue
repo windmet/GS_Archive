@@ -1476,7 +1476,6 @@ watch(uiHidden, hidden => {
 })
 
 function handleVisibilityChange() {
-  debugVisibilityOverride.value = null
   applyVisibilityPause(document.hidden)
 }
 
