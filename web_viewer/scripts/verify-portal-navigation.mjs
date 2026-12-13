@@ -351,6 +351,20 @@ assert.doesNotMatch(overviewSource, /<ArchiveDirectoryGrid\b/, 'Portal overview 
 assert.doesNotMatch(overviewSource, /<PortalCardBento\b/, 'Portal overview retired the standalone card bento showcase')
 assert.match(overviewSource, /<PortalAlmanacHero\b/, 'global Portal elevates 315 岁时记 to the top Hero half')
 assert.equal((overviewSource.match(/<PortalBauhausMosaic\b/g) || []).length, 2, 'both idol and global Portal views render the Bauhaus geometric mosaic')
+// A category tap must not request the workspace scroll owned by the heading button.
+{
+  const mosaic = parse(readFileSync(new URL('../src/components/archive/PortalBauhausMosaic.vue', import.meta.url), 'utf8')).descriptor
+  const select = mosaic.scriptSetup.content.match(/function selectStoryGroup\(groupId\) \{[^]*?\n\}/)[0]
+  for (const mode of ['global', 'idol']) {
+    const calls = []
+    vm.runInNewContext(select + "\nselectStoryGroup('event')", {
+      props: { mode }, localStoryGroup: {}, storySnippetIndex: {},
+      shuffleStory: group => calls.push(['draw', group]), emit: (...args) => calls.push(args),
+    })
+    assert.deepEqual(calls, [[mode === 'global' ? 'draw' : 'select-story-group', 'event']])
+  }
+  assert.match(mosaic.template.content, /<button[^>]*class="story-overview-link"[^>]*@click="emit\('select-panel', 'story'\)"/)
+}
 const featuredIdx = overviewSource.indexOf('class="overview-panel overview-featured"')
 const unitHubIdx = overviewSource.indexOf('class="overview-panel overview-unit-hub"')
 assert.ok(featuredIdx > 0 && unitHubIdx > featuredIdx, 'all-archive view: top Hero + Mosaic comes before the unit hub')
