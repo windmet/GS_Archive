@@ -110,6 +110,7 @@
 </template>
 
 <script setup>
+import { eventText } from './useArchiveEventText.js'
 import { archiveNamedText, loadArchiveNames } from './useArchiveNamedText.js'
 void loadArchiveNames('profiles').catch(() => {})
 import { computed, ref, watch } from 'vue'
@@ -185,7 +186,7 @@ function relationItems(events, label, meta) {
       id: `event-${event.event_id}`,
       kind: 'event',
       label,
-      title: event.title,
+      title: eventText(event.title),
       meta: meta(event),
       evidenceLabel: confirmed ? 'Confirmed' : 'Derived',
       evidenceTone: confirmed ? 'confirmed' : 'derived',
@@ -194,7 +195,7 @@ function relationItems(events, label, meta) {
       statusTone: event.exists ? 'available' : 'missing',
       resource: event.file,
       imageUrl: eventBannerUrl(event),
-      imageAlt: event.title,
+      imageAlt: eventText(event.title),
       payload: event,
     }
   })

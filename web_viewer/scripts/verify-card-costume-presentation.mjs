@@ -1,3 +1,4 @@
+import { eventText } from '../src/components/archive/useArchiveEventText.js'
 import assert from 'node:assert/strict'
 import { eventBannerUrl } from '../src/data/eventResourceGraph.js'
 import { readFileSync } from 'node:fs'
@@ -234,6 +235,7 @@ const imports = {
   '../../data/cardVoicePreview.js': { cardVoicePreviewStep },
   '../../utils/AssetResolver.js': { getVoiceUrl },
   '../../utils/CardAssetResolver.js': cardAssets,
+  './useArchiveEventText.js': { eventText },
   '../../data/eventResourceGraph.js': { eventBannerUrl },
   '../../composables/useSmoothImage.js': { preloadImage: () => Promise.resolve(true), scheduleImagePrefetch: () => () => {} },
   './useArchiveCardText.js': { archiveText }, './useArchiveGashaText.js': { gashaText },
