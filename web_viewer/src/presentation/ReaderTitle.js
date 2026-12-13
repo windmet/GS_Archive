@@ -79,7 +79,7 @@ export function readerEventEpisodeLabel(index, storyFile, source, locale = 'zh-C
 // null so the caller can fall back.
 const compact = value => String(value || '').replace(/[\s　]/gu, '')
 export function readerOpening(index, entry, source, locale = 'zh-CN') {
-  if (locale === 'ja-JP' || !source) return null
+  if (locale === 'ja-JP' || !entry?.sha256 || !source) return null
   const binding = index?.documents?.[entry?.document_id]
   const opening = binding?.revision === entry?.sha256 ? binding.opening : null
   return opening && compact(opening.source) === compact(source) ? opening : null
@@ -87,7 +87,7 @@ export function readerOpening(index, entry, source, locale = 'zh-CN') {
 // A document's full opening binding verified strictly by revision (for collections like birthday
 // where the catalog title is truncated to its first line and does not carry the full opening).
 export function readerDocumentOpening(index, entry, locale = 'zh-CN') {
-  if (locale === 'ja-JP' || !entry?.document_id) return null
+  if (locale === 'ja-JP' || !entry?.document_id || !entry.sha256) return null
   const binding = index?.documents?.[entry.document_id]
   return binding?.revision === entry?.sha256 ? (binding.opening || null) : null
 }
