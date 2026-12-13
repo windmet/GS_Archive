@@ -681,7 +681,6 @@
 </template>
 
 <script setup>
-import { storyGroup } from '../../presentation/PortalDraw.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
 import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
@@ -703,6 +702,7 @@ import { SONG_LINEUP_TAXONOMY, classifySongLineup } from '../../presentation/Son
 import { portalCardFilters, portalHubGroups, portalPreferredStatTiles } from '../../presentation/PortalOverviewPanels.js'
 import { getEmojiUrl, getUnitLogoUrl } from '../../utils/AssetResolver.js'
 import { archiveLineText, loadArchiveNames } from './useArchiveNamedText.js'
+import { storyGroup } from '../../presentation/PortalDraw.js'
 import { gashaText } from './useArchiveGashaText.js'
 import { projectCommunicationInlineContent } from '../../presentation/communicationInlineContent.js'
 import { resolveStoryRowVisual } from '../../presentation/storyRowVisual.js'
@@ -998,20 +998,17 @@ const globalSummary = computed(() => {
   }
 })
 const portalStorySnippets = computed(() => (collections.value.stories || []).map(presentStory))
-function presentStory(story) {
-  const excerpt = storyTitle.synopsis(story.id, story.summary)
-  return {
-    id: story.id,
-    group: storyGroup(story),
-    title: storyTitle.title(story.id, story.title, story.domain),
-    titlePending: storyTitle.pending(),
-    subtitle: overviewStorySubtitle(story),
-    excerpt,
-    excerptPending: Boolean(excerpt) && storyTitle.synopsisPending(),
-    castLabel: story.cast?.length ? story.cast.slice(0, 3).map(person => person.name).join('、') + (story.cast.length > 3 ? ` 等${story.cast.length}人` : '') : '',
-    target: story.target,
-  }
-}
+const presentStory = story => ({
+  id: story.id,
+  group: storyGroup(story),
+  title: storyTitle.title(story.id, story.title, story.domain),
+  titlePending: storyTitle.pending(),
+  subtitle: overviewStorySubtitle(story),
+  excerpt: story.summary ? storyTitle.synopsis(story.id, story.summary) : '',
+  excerptPending: Boolean(story.summary) && storyTitle.synopsisPending(),
+  castLabel: story.cast?.length ? story.cast.slice(0, 3).map(person => person.name).join('、') + (story.cast.length > 3 ? ` 等${story.cast.length}人` : '') : '',
+  target: story.target,
+})
 
 const songs = computed(() => props.desktopOverview.songs || [])
 const idolById = computed(() => new Map((props.idols || []).map(row => [row.id, row])))
