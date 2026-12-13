@@ -1,3 +1,4 @@
+import { isWorkPlaceholder } from '../../presentation/ReadingFrontMatter.js'
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { readerDocumentOpening, readerEventEpisodeLabel, readerOpening, readerStoryFileBinding, readerStoryTitle, readerTitle, readerTitleShardKey } from '../../presentation/ReaderTitle.js'
 import { uiLocale } from '../../utils/LanguageStore.js'
@@ -111,7 +112,7 @@ export function useLocalizedStoryText() {
     }
     want()
     const currentIndex = index.value
-    const resolved = !jaMode ? readerStoryFileBinding(currentIndex, storyFile, raw, uiLocale.value, { preferOpening: domain === 'birthday' }) : null
+    const resolved = !jaMode ? readerStoryFileBinding(currentIndex, storyFile, raw, uiLocale.value, { preferOpening: domain === 'birthday' || domain === 'work' }) : null
     if (resolved?.text) {
       return presentProducerAddressingText(resolved.text, 'zh-CN')
     }
@@ -149,7 +150,7 @@ export function useLocalizedStoryText() {
   }
   const synopsis = (storyFile, fallbackSource = '') => {
     const fallback = typeof fallbackSource === 'string' ? fallbackSource : ''
-    if (!fallback) return ''
+    if (!fallback || isWorkPlaceholder(storyFile, fallback)) return ''
     if (uiLocale.value === 'ja-JP') return presentProducerAddressingText(fallback, 'ja')
     wantSynopses()
     const storyId = String(storyFile || '').replace(/\.json$/, '')

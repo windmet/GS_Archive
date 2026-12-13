@@ -2,7 +2,7 @@
   <section class="archive-portal" :style="idolTheme" aria-labelledby="portal-title">
     <ArchivePortalOverview ref="overview" :can-go-back="canGoBack" :producer-display-name="producerDisplayName" :preferred-reference="viewReference"
       :saved-idol-code="preferredReference?.idolCode || ''" :idols="idols" :idol-search="idolSearch" :idol-name="idolName"
-      :preferred-actions="preferredActions" :desktop-overview="desktopOverview" :global-search="globalSearch"
+      :preferred-actions="preferredActions" :desktop-overview="desktopOverview" :load-story-preview="loadStoryPreview" :global-search="globalSearch"
       @back="emit('back')" @open-home="emit('open-home', $event)" @navigate="emit('navigate', $event)" @edit-personal="emit('settings')"
       @open-preferred="emit('open-preferred', $event)" @search="emit('search', $event)" @open-search="emit('open-search', $event)" @open-directory="emit('open-directory', $event)"
       @open-result="emit('open-result', $event)" @open-stage="emit('open-stage', $event)" @retry-overview="emit('retry-overview')"
@@ -47,6 +47,7 @@ const props = defineProps({
   idolName: { type: Function, default: () => '' }, idolSearch: { type: Function, default: () => '' },
   idols: { type: Array, default: () => [] }, canGoBack: Boolean,
   loadingSection: { type: String, default: '' }, retrySection: { type: String, default: '' }, preferenceNotice: { type: String, default: '' },
+  loadStoryPreview: Function,
   desktopOverview: { type: Object, default: () => ({}) }, globalSearch: { type: Object, default: () => ({}) },
 })
 const emit = defineEmits(['navigate', 'back', 'settings', 'open-home', 'open-preferred', 'save-preferred', 'search', 'open-search', 'open-result', 'open-directory', 'open-stage', 'retry-overview', 'select-scope', 'expand-cards', 'expand-stories', 'load-mobile-comm'])

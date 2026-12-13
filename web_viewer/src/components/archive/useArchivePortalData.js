@@ -67,6 +67,15 @@ export function useArchivePortalData({ view, bootstrap, client, preferredIdol, s
       error.value = '门户资料暂时无法读取，可直接进入各目录或重试。'
     } finally { if (!disposed && ticket === revision) loading.value = false }
   }
+  async function loadStoryPreview(page, offset, signal) {
+    const options = { signal, priority: 'background' }
+    const index = await client.load(bootstrap.domains.stories, options)
+    const { rows } = await client.load(index.pages[page], options)
+    const row = rows[offset]
+    if (!row?.exists) throw Error('Unavailable portal preview')
+    const preview = buildPortalDesktopOverview({ bootstrap, stories: [row], idolName })
+    return preview.collections.stories[0]
+  }
   async function expandCardPool() {
     const ticket = revision, owner = overviewController
     if (!projection.value || !owner || owner.signal.aborted || expandedCardsRevision === ticket || expandingCards.value) return
@@ -186,5 +195,5 @@ export function useArchivePortalData({ view, bootstrap, client, preferredIdol, s
   onBeforeUnmount(() => {
     disposed = true; stopOverview(); ++searchRevision; clearTimeout(timer); searchController?.abort()
   })
-  return { scopeIdol, selectScope, overview, search, updateSearch, refresh, expandCardPool, expandStoryPool, loadMobileComm }
+  return { scopeIdol, selectScope, overview, search, updateSearch, refresh, loadStoryPreview, expandCardPool, expandStoryPool, loadMobileComm }
 }

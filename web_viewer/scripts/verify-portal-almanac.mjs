@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import { portalDrawIndex } from './lib/portal-draw-index.mjs'
 import { almanacPeriods } from './lib/almanac-periods.mjs'
 import { almanacRunOnDay } from '../src/presentation/PortalAlmanac.js'
 import { ALMANAC_MONTHS, buildPortalAlmanac, parseIdolBirthday, portalAlmanacMonth, almanacEventDate, birthdayCollectionTarget, almanacEventTarget, almanacGashaTarget } from '../src/presentation/PortalAlmanac.js'
@@ -22,6 +23,8 @@ const release = fs.readdirSync(pages).find(name => /^[a-f0-9]{64}$/.test(name))
 const base = path.join(pages, release)
 const allFile = path.join(base, 'portal', 'scopes', 'all.json')
 const all = payload(allFile).overview
+assert.deepEqual(json(new URL('../src/presentation/portalDrawIndex.json', import.meta.url)), portalDrawIndex(root),
+  'Regenerate the portal draw index with node scripts/lib/portal-draw-index.mjs <candidate>')
 const almanac = all.almanac
 assert.ok(almanac?.months, 'the all-idol scope carries the almanac')
 assert.deepEqual(Object.keys(almanac.months).map(Number), ALMANAC_MONTHS, 'twelve months, 1–12')

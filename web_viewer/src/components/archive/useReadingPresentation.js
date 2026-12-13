@@ -13,7 +13,7 @@ export function useReadingPresentation(document, mode) {
   const preferences = computed(() => ({ story_content_mode: mode.value, story_translation_locale: 'zh-CN', bilingual_primary: 'original', producer_name: producerName.value }))
   const localization = createStoryLocalization({ compiledData: input, storyPreferences: preferences })
   const sourceTitle = computed(() => document.value?.presentation?.title || document.value?.rows.find(row => row.kind === 'title')?.source_text || '剧情阅读')
-  const frontMatter = computed(() => projectReadingFrontMatter(document.value?.rows, sourceTitle.value))
+  const frontMatter = computed(() => projectReadingFrontMatter(document.value?.rows, sourceTitle.value, document.value?.source?.file))
   const presentedRows = computed(() => projectReadingChoiceRows(document.value).map(({ row, branch, anchorAliases }) => ({ row, branch, anchorAliases,
     frontMatter: frontMatter.value.frontMatterIds.has(row.anchor.row_id), mergedTitle: frontMatter.value.mergedTitleIds.has(row.anchor.row_id),
     avatar: readingSpeakerAvatarEntity(row), view: localization.resolveUnit({ source: row.source_text, textRef: row.text_ref,

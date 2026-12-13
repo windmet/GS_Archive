@@ -11,6 +11,16 @@ import { validateStoryTranslationOverlay } from '../src/localization/story/Trans
 import { projectReadingChoiceRows } from '../src/presentation/ReadingChoiceMetadata.js'
 import { renderProducerAddressing } from '../src/localization/story/ProducerAddressing.js'
 
+// Work template headings remain addressable, but never render as story content.
+for (const placeholder of ['【あらすじ】', 'ああああ']) {
+  const rows = [['title', 'お仕事中'], ['synopsis', placeholder], ['title', 'お仕事'], ['dialogue', '本文']]
+    .map(([kind, source_text], row_id) => ({ kind, source_text, anchor: { row_id } }))
+  assert.deepEqual([...projectReadingFrontMatter(rows, '作品', '1_5_001tom_1_5_001_01.json').mergedTitleIds], [0, 1, 2])
+  assert.equal(projectReadingFrontMatter(rows, '作品', 'other.json').mergedTitleIds.size, 0)
+  rows[1].source_text = '本当のあらすじ'
+  assert.equal(projectReadingFrontMatter(rows, '作品', '1_5_001tom_1_5_001_01.json').mergedTitleIds.size, 0)
+}
+
 // Exercise the actual Vue template's uncommon states without publishing fake stories.
 const server = await createServer({ configFile: false, plugins: [vue()], optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, watch: null }, appType: 'custom' })
 try {

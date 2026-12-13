@@ -278,6 +278,7 @@
 </template>
 
 <script setup>
+import { usePortalDraws } from './usePortalDraws.js'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ArrowDownRight, ArrowUpRight, RefreshCw } from '@lucide/vue'
 
@@ -292,10 +293,12 @@ const props = defineProps({
   statTiles: { type: Array, default: () => [] },
   cardFan: { type: Array, default: () => [] },
   globalSummary: { type: Object, default: () => ({}) },
+  previewStories: { type: Array, default: () => [] },
+  presentStory: Function,
+  loadStoryPreview: Function,
   storySnippets: { type: Array, default: () => [] },
-  shuffling: Boolean,
 })
-const emit = defineEmits(['open-directory', 'open-preferred', 'open-result', 'navigate', 'shuffle-cards', 'save-preferred', 'edit-personal', 'select-panel', 'select-story-group'])
+const emit = defineEmits(['open-directory', 'open-preferred', 'open-result', 'navigate', 'save-preferred', 'edit-personal', 'select-panel', 'select-story-group'])
 
 function formatCount(value) {
   return typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString('zh-CN') : '—'
@@ -331,6 +334,9 @@ const storySegments = computed(() => {
   })
 })
 
+const { globalCardFan, shuffleCards, drawnStory, shuffleStory } = usePortalDraws(props)
+const fan = computed(() => props.mode === 'global' ? globalCardFan.value : props.cardFan)
+
 // Interactive Story Spine & Excerpt state
 const localStoryGroup = ref('')
 const storySnippetIndex = ref(0)
@@ -347,7 +353,7 @@ const snippetsByGroup = computed(() => {
   return map
 })
 
-const hasStorySnippets = computed(() => (props.storySnippets || []).length > 0)
+const hasStorySnippets = computed(() => props.mode === 'global' ? Boolean(drawnStory.value) : props.storySnippets.length > 0)
 
 watch([() => props.idolCode, () => props.mode], () => {
   localStoryGroup.value = ''
@@ -363,6 +369,7 @@ watch(() => props.selectedStoryGroup, value => {
 
 const activeStoryGroup = computed(() => {
   const segs = storySegments.value
+  if (props.mode === 'global') return activeStorySnippet.value?.group || ''
   const controlled = props.selectedStoryGroup && props.selectedStoryGroup !== 'all' ? props.selectedStoryGroup : ''
   const target = controlled || localStoryGroup.value
   if (target && segs.some(seg => seg.id === target)) return target
@@ -380,6 +387,7 @@ const activeGroupSnippets = computed(() => {
 })
 
 const activeStorySnippet = computed(() => {
+  if (props.mode === 'global') return drawnStory.value ? props.presentStory(drawnStory.value) : null
   const list = activeGroupSnippets.value
   if (!list.length) return null
   return list[storySnippetIndex.value % list.length] || list[0]
@@ -409,12 +417,14 @@ const storyShuffleStyle = computed(() => storyShuffleTurn.value
 function selectStoryGroup(groupId) {
   localStoryGroup.value = groupId
   storySnippetIndex.value = 0
-  emit('select-story-group', groupId)
+  if (props.mode === 'global') shuffleStory(groupId)
+  else emit('select-story-group', groupId)
   emit('select-panel', 'story')
 }
 
 function shuffleStorySnippet() {
   storyShuffleTurn.value += 1
+  if (props.mode === 'global') return shuffleStory()
   const list = activeGroupSnippets.value
   if (!list.length) return
   if (storySnippetIndex.value + 1 < list.length) {
@@ -452,7 +462,7 @@ const songMeta = computed(() => props.mode === 'idol'
 const hubChips = computed(() => props.globalSummary.hubChips || [])
 
 const displayedFan = computed(() => {
-  const rows = (props.cardFan || []).slice(0, 3)
+  const rows = fan.value.slice(0, 3)
   if (rows.length) return rows
   return [{ id: 'ph-1', rarity: '' }, { id: 'ph-2', rarity: '' }, { id: 'ph-3', rarity: '' }]
 })
@@ -556,15 +566,19 @@ async function preloadCardImage(card) {
   if (primary) {
     try { return await loadSingleUrl(primary) } catch {}
   }
-  if (fallback && fallback !== primary) {
+  if (typeof document !== 'undefined' && !document.hidden && fallback && fallback !== primary) {
     try { return await loadSingleUrl(fallback) } catch {}
   }
   return ''
 }
 
-function warmCardQueue(cards) {
-  if (typeof Image === 'undefined') return
-  for (const card of cards) preloadCardImage(card).catch(() => {})
+// Share pending decodes with the transition. Keep only this hand, not every image ever drawn.
+const warmed = new Map()
+function warmCardQueue() {
+  if (typeof Image === 'undefined' || document.hidden) return
+  for (const card of displayedFan.value) {
+    if (card.image?.url && !warmed.has(card.id)) warmed.set(card.id, preloadCardImage(card))
+  }
 }
 
 async function transitionToCard(card) {
@@ -575,19 +589,13 @@ async function transitionToCard(card) {
     return
   }
 
-  if (!baseLayer.value.src) {
-    baseLayer.value = { src: primary, rarity: card.rarity || '', id: card.id || '' }
-    warmCardQueue(displayedFan.value)
-    if (manualShufflePending) finishShuffleSpin()
-    return
-  }
-
-  const resolvedUrl = await preloadCardImage(card)
-  if (token !== transitionToken) return
+  if (typeof document === 'undefined' || document.hidden) return
+  const resolvedUrl = await (warmed.get(card.id) || preloadCardImage(card))
+  if (token !== transitionToken || document.hidden) return
   if (manualShufflePending) finishShuffleSpin()
   if (!resolvedUrl) return
-  if (resolvedUrl === baseLayer.value.src && !incomingLayer.value) {
-    baseLayer.value = { ...baseLayer.value, rarity: card.rarity || '' }
+  if (!baseLayer.value.src || (resolvedUrl === baseLayer.value.src && !incomingLayer.value)) {
+    baseLayer.value = { src: resolvedUrl, rarity: card.rarity || '', id: card.id || '' }
     return
   }
 
@@ -622,35 +630,51 @@ async function transitionToCard(card) {
   })
 }
 
-watch(() => (props.cardFan || []).map(row => row?.id || '').join(','), () => {
+watch(() => fan.value.map(row => row?.id || '').join(','), () => {
   activeCardIndex.value = 0
-  warmCardQueue(displayedFan.value)
+  warmed.clear()
+  warmCardQueue()
 }, { immediate: true })
 
 watch(activeCard, card => {
   transitionToCard(card)
 }, { immediate: true })
 
-onMounted(() => {
-  if (typeof window !== 'undefined' && !isReducedMotion()) {
+function syncVisibility() {
+  clearInterval(cycleTimer)
+  if (document.hidden) {
+    stopShuffleSpinImmediate()
+    return
+  }
+  warmCardQueue()
+  if (activeCard.value?.id !== baseLayer.value.id) transitionToCard(activeCard.value)
+  if (!isReducedMotion()) {
     cycleTimer = window.setInterval(() => {
       if (!cardPaused.value && !cardLoading.value && displayedFan.value.length > 1) {
         activeCardIndex.value = (safeCardIndex.value + 1) % displayedFan.value.length
       }
     }, 4500)
   }
+}
+onMounted(() => {
+  document.addEventListener('visibilitychange', syncVisibility)
+  syncVisibility()
 })
 onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', syncVisibility)
+  transitionToken++
+  warmed.clear()
   if (cycleTimer) clearInterval(cycleTimer)
   clearTransitionTimers()
   stopShuffleSpinImmediate()
 })
 
 function cycleOrShuffleCard() {
+  if (cardLoading.value || document.hidden || !fan.value.length) return
   manualShufflePending = true
   startShuffleSpin()
   if (props.mode === 'global') {
-    emit('shuffle-cards')
+    shuffleCards()
     return
   }
   if (displayedFan.value.length > 1) {
