@@ -7,34 +7,31 @@
       <div
         class="b-tile b-tile-story"
         :class="{ 'overview-stat': mode === 'idol', 'is-active': activePanel === 'story' || (mode === 'idol' && activePanel === 'events') }"
-        role="button"
-        tabindex="0"
-        :aria-label="mode === 'idol' ? `出场剧情 ${storyPrimary}` : `故事档案 ${storyPrimary}`"
-        :data-archive-focus-id="mode === 'idol' ? 'portal-stat:stories' : 'portal-global:stories'"
-        @click="emit('select-panel', 'story')"
-        @keydown.enter.prevent="emit('select-panel', 'story')"
-        @keydown.space.prevent="emit('select-panel', 'story')"
       >
         <div class="story-head-row">
-          <div class="story-title-group">
-            <span class="b-tile-label">{{ mode === 'idol' ? '出场剧情' : '故事档案' }}</span>
-            <strong class="b-tile-num">{{ storyPrimary }}</strong>
-          </div>
-          <span class="b-tile-actions">
-            <button
-              v-if="hasStorySnippets"
-              type="button"
-              class="tile-icon-btn"
-              aria-label="换一条故事节选"
-              title="换一条故事节选"
-              @click.stop="shuffleStorySnippet"
-              @keydown.enter.stop
-              @keydown.space.stop
-            >
-              <RefreshCw :size="13" aria-hidden="true" :style="storyShuffleStyle" />
-            </button>
+          <button
+            type="button"
+            class="story-overview-link"
+            :aria-label="mode === 'idol' ? `查看出场剧情 ${storyPrimary}` : `查看故事档案 ${storyPrimary}`"
+            :data-archive-focus-id="mode === 'idol' ? 'portal-stat:stories' : 'portal-global:stories'"
+            @click="emit('select-panel', 'story')"
+          >
+            <span class="story-title-group">
+              <span class="b-tile-label">{{ mode === 'idol' ? '出场剧情' : '故事档案' }}</span>
+              <strong class="b-tile-num">{{ storyPrimary }}</strong>
+            </span>
             <ArrowDownRight class="b-tile-arrow" :size="15" aria-hidden="true" />
-          </span>
+          </button>
+          <button
+            v-if="hasStorySnippets"
+            type="button"
+            class="tile-icon-btn"
+            aria-label="换一条故事节选"
+            title="换一条故事节选"
+            @click="shuffleStorySnippet"
+          >
+            <RefreshCw :size="13" aria-hidden="true" :style="storyShuffleStyle" />
+          </button>
         </div>
 
         <button
@@ -42,9 +39,7 @@
           type="button"
           class="story-excerpt-box"
           :data-archive-focus-id="`portal-story-excerpt:${activeStorySnippet.id}`"
-          @click.stop="openStorySnippet(activeStorySnippet)"
-          @keydown.enter.stop="openStorySnippet(activeStorySnippet)"
-          @keydown.space.stop.prevent="openStorySnippet(activeStorySnippet)"
+          @click="openStorySnippet(activeStorySnippet)"
         >
           <span class="story-excerpt-head">
             <span class="story-cat-pill">{{ activeStorySegment?.fullLabel || activeStorySegment?.label || '故事节选' }}</span>
@@ -66,9 +61,7 @@
               :title="`${seg.fullLabel} · ${formatCount(seg.count)} 篇`"
               :aria-label="`${seg.fullLabel} ${seg.count} 篇`"
               :aria-pressed="seg.id === activeStoryGroup"
-              @click.stop="selectStoryGroup(seg.id)"
-              @keydown.enter.stop="selectStoryGroup(seg.id)"
-              @keydown.space.stop.prevent="selectStoryGroup(seg.id)"
+              @click="selectStoryGroup(seg.id)"
             ></button>
           </div>
           <div v-if="activeStorySegment" class="story-spine-foot">
@@ -419,7 +412,6 @@ function selectStoryGroup(groupId) {
   storySnippetIndex.value = 0
   if (props.mode === 'global') shuffleStory(groupId)
   else emit('select-story-group', groupId)
-  emit('select-panel', 'story')
 }
 
 function shuffleStorySnippet() {
@@ -737,7 +729,7 @@ function cycleOrShuffleCard() {
   border-color: color-mix(in srgb, var(--gs-mint) 75%, transparent);
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--gs-mint) 28%, transparent), var(--gs-current-shadow);
 }
-.b-tile:active:not(:has(button:active)) {
+.b-tile:not(.b-tile-story):active:not(:has(button:active)) {
   transform: scale(0.988);
   filter: none;
   box-shadow: var(--gs-current-shadow);
@@ -746,6 +738,7 @@ function cycleOrShuffleCard() {
 
 /* Story Archive: pure white editorial surface + subtle stacked paper page edge */
 .b-tile-story {
+  cursor: default;
   grid-column: span 7;
   min-height: 212px;
   gap: var(--gs-space-2);
@@ -758,6 +751,18 @@ function cycleOrShuffleCard() {
   justify-content: space-between;
   gap: var(--gs-space-2);
   width: 100%;
+}
+.story-overview-link {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gs-space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .story-title-group {
   display: flex;
@@ -779,7 +784,7 @@ function cycleOrShuffleCard() {
   transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease);
 }
 .tile-icon-btn :deep(svg) { transition: transform var(--gs-current-motion); }
-.tile-icon-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+.story-overview-link:focus-visible, .tile-icon-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 
 .story-excerpt-box {
   display: flex;
@@ -1188,8 +1193,8 @@ function cycleOrShuffleCard() {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .b-tile:hover { transform: translateY(-2px); box-shadow: var(--gs-current-shadow-hover); }
-  .b-tile:hover .b-tile-arrow { transform: translate(2px, -2px); color: var(--gs-ink); }
+  .b-tile:not(.b-tile-story):hover { transform: translateY(-2px); box-shadow: var(--gs-current-shadow-hover); }
+  .story-overview-link:hover .b-tile-arrow, .b-tile:not(.b-tile-story):hover .b-tile-arrow { transform: translate(2px, -2px); color: var(--gs-ink); }
   .tile-icon-btn:hover { background: var(--gs-action-bg); color: var(--gs-surface); }
   .story-excerpt-box:hover { border-color: var(--gs-rule); background: var(--gs-paper-2); }
   .b-stacked-seg:not(.is-active):hover { opacity: 0.78; }
