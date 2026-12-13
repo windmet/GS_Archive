@@ -63,6 +63,7 @@
         :view-reference="portalViewReference"
         @select-scope="portalData.selectScope"
         :desktop-overview="portalData.overview.value"
+        :load-story-preview="portalData.loadStoryPreview"
         :global-search="portalData.search.value"
         @search="portalData.updateSearch"
         @open-search="openGlobalSearch"
