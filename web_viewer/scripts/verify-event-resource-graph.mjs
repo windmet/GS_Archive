@@ -5,11 +5,27 @@ import {fileURLToPath} from 'node:url'
 import path from 'node:path'
 import {createArchiveAssetResolver} from './lib/archive-assets.mjs'
 import {editorialSourceHash,EDITORIAL_SOURCE_HASH_FORMAT} from './lib/editorial-source-hash.mjs'
-import {eventResources,storyEventResources} from '../src/data/eventResourceGraph.js'
+import { eventTitle } from '../src/presentation/EventTitle.js'
+import {eventResources,storyEventResources,storyEventTitle} from '../src/data/eventResourceGraph.js'
 const root=fileURLToPath(new URL('../',import.meta.url)),assets=createArchiveAssetResolver()
 const sourceOnly=process.argv.includes('--source-only')
 const json=async relative=>JSON.parse(await readFile(path.join(root,relative),'utf8'))
 const graph=await json('public/data/editorial/event-resource-graph.json')
+for (const {title} of graph.events) {
+  assert.equal(eventTitle(title, 'ja-JP'), title)
+  assert.equal(eventTitle(title, 'ja-JP', true), storyEventTitle({title}))
+  if (/GROWING (SIGN@L|SELECTION)/u.test(title)) {
+    assert.equal(eventTitle(title, 'zh-CN'), title)
+    assert.doesNotMatch(eventTitle(title, 'zh-CN', true), /GROWING/u)
+  }
+}
+assert.equal(eventTitle('復刻 GROWING SIGN@L -Not Alone-', 'zh-CN', true), '复刻 Not Alone')
+assert.equal(eventTitle('GROWING SELECTION -A-B-', 'ja-JP', true), 'A-B')
+assert.equal(eventTitle('Other-', 'zh-CN', true), 'Other-')
+for (const title of ['315カーニバル', '315 CARNIVAL', '315 Carnival']) {
+  assert.equal(eventTitle(title, 'zh-CN'), '315 嘉年华')
+  assert.equal(eventTitle(title, 'ja-JP', true), title)
+}
 const events=(await json('public/data/masterdata/domains/event_supplement_index.json')).entries
 const media=await json('public/data/masterdata/domains/event_media.json')
 const manifest=await json('public/data/archive_manifest.json')

@@ -17,6 +17,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { archiveCardName, archiveSongChartName, archiveSongStageName, archiveEntityTitle, archiveIdolPlaceName, archiveTabSectionTitle } from '../src/presentation/ArchiveDocumentTitle.js'
 import { PUBLIC_PATH_ROUTES, SECTION_PATH_ROUTES, ARCHIVE_SECTION_PATHS, publicRoutePath, publicRouteQueryDefaults } from '../src/core/publicRoutes.js'
+import { eventTitle } from '../src/presentation/EventTitle.js'
 import { translatedGashaName } from '../src/data/gashaTicketCatalog.js'
 import { SONG_PERFORMER_SCOPES } from '../src/presentation/SongPresentation.js'
 import { eventKindLabels, historicalDate } from '../src/presentation/DomainPresentation.mjs'
@@ -320,7 +321,7 @@ export function publishedEvents(supplementIndex, eventMedia, manifest) {
   const verified = image => image?.status === 'verified-local-file' ? image.url : ''
   const events = supplementIndex.entries.map(event => {
     const media = eventMedia.entries[`event:${event.id}`]
-    return { id: legacy.get(event.eventCode) || `event:${event.eventCode}`, code: event.eventCode, title: event.name, kind: event.eventKind,
+    return { id: legacy.get(event.eventCode) || `event:${event.eventCode}`, code: event.eventCode, title: eventTitle(event.name, 'zh-CN'), kind: event.eventKind,
       openAt: event.term?.openAt || 0,
       image: verified(media?.banner) || verified(media?.logo) }
   })

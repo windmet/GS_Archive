@@ -1,3 +1,4 @@
+import { compactEventTitle } from '../presentation/EventTitle.js'
 import graph from '../../public/data/editorial/event-resource-graph.json' with {type:'json'}
 
 const byCode=new Map(graph.events.map(event=>[event.eventCode,event]))
@@ -24,7 +25,7 @@ export function storyEventResources(entry){
 }
 /** The series is shown beside the title, so the title drops its "GROWING …" prefix. */
 export function storyEventTitle(entry){
-  return String(entry?.title||'').replace(/^GROWING (SIGN@L|SELECTION)\s*-\s*/,'').replace(/-$/,'')
+  return compactEventTitle(entry?.title)
 }
 export function storyEventCast(resource){
   return (resource?.storyCast||[]).map(code=>storyIdolRoster.find(idol=>idol.code===code)).filter(Boolean)

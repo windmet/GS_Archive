@@ -139,6 +139,7 @@
 </template>
 
 <script setup>
+import { eventText } from './useArchiveEventText.js'
 import { archiveLineText, archiveNamedText, loadArchiveNames } from './useArchiveNamedText.js'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { idolThemeProperties } from '../../presentation/idolStageLight.js'
@@ -326,7 +327,7 @@ const eventItems = computed(() => props.events.map(event => {
     id: `event-${event.event_id}`,
     kind: 'event',
     label: eventScopeLabel(event),
-    title: event.title,
+    title: eventText(event.title),
     meta: [event.series, formatDate(event.release_at)].filter(Boolean).join(' · '),
     evidenceLabel: confirmed ? 'Confirmed' : 'Derived',
     evidenceTone: confirmed ? 'confirmed' : 'derived',
@@ -335,7 +336,7 @@ const eventItems = computed(() => props.events.map(event => {
     statusTone: event.exists ? 'available' : 'missing',
     resource: event.file,
     imageUrl: eventBannerUrl(event),
-    imageAlt: event.title,
+    imageAlt: eventText(event.title),
     payload: event,
   }
 }))

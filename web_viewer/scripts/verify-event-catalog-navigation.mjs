@@ -1,3 +1,4 @@
+import { eventText } from '../src/components/archive/useArchiveEventText.js'
 import { bindEventNavigation, eventFixtureDetail } from './lib/event-navigation-harness.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -95,6 +96,7 @@ const modules = {
   vue: Vue, '@lucide/vue': { ChevronRight: empty }, './EventResourceImage.vue': { default: empty },
   './DomainPresentation.mjs': { eventKindLabels, historicalDate },
   '../../../readmodels/runtime/DomainRepository.mjs': { DomainRepository },
+  './useArchiveEventText.js': { eventText },
   '../../data/eventResourceGraph.js': { eventResources },
   // Real scope filter; child shells render their slot so the filter controls stay under test.
   '../../presentation/CatalogIdolScope.js': { ...CatalogIdolScope },
