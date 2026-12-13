@@ -31,7 +31,7 @@
           <span class="story-row-copy">
             <strong>{{ workTitle(story) }}</strong>
             <StoryLineText v-slot="line" :entry="readingByFile.get(story.compiled_file)" :load-document="loadReadingDocument" :source="story.dialogue_preview">
-              <p :lang="line.locale" :class="{ 'is-pending': line.pending }">{{ line.text }}</p>
+              <p class="gs-flow" :lang="line.locale" :class="{ 'is-pending': line.pending }">{{ reflowReadingText(line.text, line.locale) }}</p>
             </StoryLineText>
             <small>{{ [locationLabel(story), `${story.dialogue_count} 段对白`, `${story.voice_count} 段语音`].filter(Boolean).join(' · ') }}</small>
           </span>
@@ -49,7 +49,7 @@
           <span class="story-row-thumb"><img :src="backgroundUrl(line.background_resource_id)" :alt="locationLabel(line)" loading="lazy" decoding="async" /></span>
           <span class="story-row-copy">
             <StoryLineText v-slot="preview" :entry="readingByFile.get(line.compiled_file)" :load-document="loadReadingDocument" :source="line.dialogue_preview">
-              <strong :lang="preview.locale" :class="{ 'is-pending': preview.pending }">{{ preview.text }}</strong>
+              <strong class="gs-flow" :lang="preview.locale" :class="{ 'is-pending': preview.pending }">{{ reflowReadingText(preview.text, preview.locale) }}</strong>
             </StoryLineText>
             <small v-if="locationLabel(line)">{{ locationLabel(line) }}</small>
           </span>
@@ -66,6 +66,7 @@
 <script setup>
 import StoryLineText from './StoryLineText.vue'
 import { computed } from 'vue'
+import { reflowReadingText } from '../../../shared/reading/ReadingTypography.js'
 import { archiveNamedText, loadArchiveNames } from './useArchiveNamedText.js'
 import ArchiveIdolSwitcher from './ArchiveIdolSwitcher.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
@@ -113,6 +114,7 @@ button.work-row-main { cursor: pointer; }
   .idol-switcher { width: 100%; }
 }
 .story-row.work-row .story-row-thumb { aspect-ratio: 4 / 3; }
+.work-row .story-row-copy .gs-flow { display: block; overflow: visible; -webkit-line-clamp: unset; }
 .work-actions { display: flex; align-items: center; gap: var(--gs-space-2); }
 
 @container story-page (max-width: 560px) {
