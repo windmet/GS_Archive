@@ -95,6 +95,11 @@ export function readerTitle(index, entry, source, locale = 'zh-CN') {
   if (locale === 'ja-JP') return source
   const binding = index?.documents?.[entry?.document_id]
   const title = binding && (binding.record || index.titles[binding.title])
+  // Work scene lines use their opening as the heading. The script's first title is a workflow label.
+  if (title?.source === 'お仕事開始' && entry?.document_id?.startsWith('1_5_') && source !== title.source) {
+    const opening = readerDocumentOpening(index, entry, locale)
+    return opening && opening.source.split('\n')[0] === source ? opening.text.split('\n')[0] : source
+  }
   if (title?.unit_id?.startsWith('metadata:v1:seasonal-title:title:')) {
     // Directory and chapter-picker projections carry only document_id + sha256.
     // Exact source + revision still bind them; full manifest callers also check title/domain.

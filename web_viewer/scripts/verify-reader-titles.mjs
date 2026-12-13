@@ -39,7 +39,10 @@ for (const id of Object.keys(index.documents)) {
     assert.ok(binding.opening, `${id}: binding without title must carry an opening line`)
     continue
   }
-  assert.equal(readerTitle(index,entry,entry.title),translated.text)
+  if (entry.domain === 'work' && translated.source === 'お仕事開始') {
+    assert.equal(binding.opening.source.split('\n')[0], entry.title)
+    assert.equal(readerTitle(index,entry,entry.title), binding.opening.text.split('\n')[0])
+  } else assert.equal(readerTitle(index,entry,entry.title),translated.text)
   if (binding.record) {
     if (binding.record.unit_id.startsWith('metadata:v1:seasonal-title:title:')) {
       assert.equal(entry.domain,'seasonal')
