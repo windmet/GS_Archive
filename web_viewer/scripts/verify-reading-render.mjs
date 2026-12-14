@@ -57,6 +57,17 @@ try {
   }
   const navProps = {documentId:'first',segments:[{documentId:'first',label:'エピソード1',status:'ready'},{documentId:'second',label:'エピソード2',status:'ready'}],
     chapterNavigation:{chapterId:'one',chapters:[{id:'one',label:'第1話',title:'One',documentId:'first',storyFile:'one.json'},{id:'two',label:'第2話',title:'Two',documentId:'second',storyFile:'two.json'},{id:'missing',label:'第3話',title:'Missing',documentId:'',storyFile:'three.json'}]}}
+  const { default: ChapterEnd } = await server.ssrLoadModule('/src/components/archive/ReaderChapterEnd.vue')
+  const endHtml = (chapterId,domain) => renderToString(createSSRApp(ChapterEnd, {
+    chapterNavigation:chapterId ? {...navProps.chapterNavigation,chapterId} : null,
+    readerContext:{domain,returnLabel:'返回活动档案'},
+  }))
+  assert.match(await endHtml('one','main'), /下一话 · 第2话 Two/)
+  assert.match(await endHtml('one','seasonal_campaign'), /下一篇 · 第2话 Two/)
+  const gap = await endHtml('two','main')
+  assert.ok(gap.includes('下一话暂无正文') && !gap.includes('end-primary'))
+  const standalone = await endHtml(null,'work')
+  assert.ok(standalone.includes('本篇 完') && standalone.includes('返回活动档案') && !standalone.includes('end-event'))
   const navHtml = await renderToString(createSSRApp(StoryNavigation,navProps))
   // Source label 第2話 is shown with the Chinese chapter word in the Chinese UI.
   assert.ok(navHtml.includes('切换话目') && navHtml.includes('第2话 · Two'))

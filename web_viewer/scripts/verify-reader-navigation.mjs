@@ -15,7 +15,7 @@ import { ReadModelClient, entityShardDescriptor } from '../readmodels/runtime/Re
 import { withLoadDeadline } from '../src/core/AsyncLoadBoundary.js'
 import { isDirectScenarioEntry, playerReturnRoute, selectPlayerQueue, selectCollectionContinuation } from '../src/core/PlayerEntryRequest.js'
 import { buildArchiveSourceQuery, readArchiveSourceRoute } from '../src/core/archiveRoute.js'
-import { readerReturnDecision } from '../src/core/ReaderReturnPolicy.js'
+import { readerReturnDecision, readerReturnLabel } from '../src/core/ReaderReturnPolicy.js'
 import { readingParent } from '../src/data/ReadingRepository.js'
 import { storyContentMode } from '../src/utils/LanguageStore.js'
 
@@ -490,6 +490,11 @@ try {
     const base = { detailSourceRoute: '', storyDomain: 'main', characterId: '', storyFile: '', workMode: '', storySection: '', eventId: '', eventParentView: '', categoryId: '', unitCode: '' }
     const decide = patch => readerReturnDecision({ ...base, ...patch })
     const source = buildArchiveSourceQuery({ view: 'story_catalog' }), eventSource = buildArchiveSourceQuery({ view: 'event_detail', event: '1' }), otherSource = buildArchiveSourceQuery({ view: 'unit_detail', unit: '01jup' })
+    assert.equal(readerReturnLabel(decide({ detailSourceRoute: source }), source), '返回剧情目录')
+    assert.equal(readerReturnLabel(decide({ eventId: '1' })), '返回活动档案')
+    assert.equal(readerReturnLabel(decide({ storyDomain:'work', characterId:'001tom', workMode:'lines' })), '返回场景台词')
+    assert.equal(readerReturnLabel(decide({ storySection:'123' })), '返回剧情合集')
+
     assert.deepEqual(decide({ detailSourceRoute: source }), { action: 'restore-source' }, 'catalog source restores')
     assert.deepEqual(decide({ storyDomain: 'idol_story', characterId: '001tom', storySection: '20101', episodeId: '2010101', storyFile: 'episodes/1_2_001_01_a.json' }),
       { action: 'route', route: { view: 'idol_story_archive', storyType: 'idol_story', idol: '001tom', storySection: '20101', episode: '2010101' } }, 'a cold idol-story Reader returns to the idol story page, not a story collection')

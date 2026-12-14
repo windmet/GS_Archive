@@ -1,6 +1,6 @@
 <template>
   <div class="reader-workspace reader-container" :data-theme="readerTheme">
-    <ReaderWorkspaceControls ref="controls" :title="title" :title-pending="titlePending" :segments="chapter.segments" :document-id="documentId" :active-document-id="visibleDocumentId || documentId" :chapter-navigation="chapterNavigation" :mode="mode" allow-unlinked @back="emit('back')" @chapter="emit('chapter', $event)" @select="select" @mode="emit('mode', $event)">
+    <ReaderWorkspaceControls :return-label="readerContext?.returnLabel" ref="controls" :title="title" :title-pending="titlePending" :segments="chapter.segments" :document-id="documentId" :active-document-id="visibleDocumentId || documentId" :chapter-navigation="chapterNavigation" :mode="mode" allow-unlinked @back="emit('back')" @chapter="emit('chapter', $event)" @select="select" @mode="emit('mode', $event)">
       <template v-if="relatedEvent" #context><button class="reader-event-link" @click="emit('open-event')">本期活动档案 ↗</button></template>
       <template #search>
         <form role="search" aria-label="篇内查找" @submit.prevent="moveMatch(1)">
@@ -14,7 +14,7 @@
         <p v-if="notice" role="alert">{{ notice }} <button @click="emit('refresh')">重新载入正文</button></p>
         <p v-if="missingAnchor" role="alert">原定位行已不存在，请确认当前正文后重新选择。</p>
         <ChapterReadingSegment v-for="(segment, index) in chapter.segments" :key="segment.episodeKey" :ref="el => sections[index] = el" :segment="segment" :display-title="title" :chapter-title="chapter.title" :chapter-label="chapter.label" :source-title="!index && title !== originalTitle ? originalTitle : ''" :mode="mode" :anchor="segment.documentId === documentId ? anchor : ''" :query="query" :busy="busy" :idol-directory="idolDirectory" @play="emit('play', $event)" @retry="emit('retry', $event)" @before-layout="beforeSegmentLayout" @after-layout="afterSegmentLayout" />
-        <ReaderChapterEnd :related-event="relatedEvent" @open-event="emit('open-event')" :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" @back="emit('back')" />
+        <ReaderChapterEnd :reader-context="readerContext" :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" @back="emit('back')" />
       </div>
     </section>
     </ReaderWorkspaceControls>
@@ -31,7 +31,7 @@ import ChapterReadingSegment from './ChapterReadingSegment.vue'
 import { readerTheme } from '../../presentation/ReaderTheme.js'
 import '../../presentation/reader-theme.css'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
-const props = defineProps({ relatedEvent:String,chapter: Object, chapterNavigation: {type:Object,default:null}, documentId: String, anchor: String, mode: String, notice: String, busy: Boolean, idolDirectory:{type:Array,default:()=>[]} })
+const props = defineProps({ readerContext:Object, relatedEvent:String,chapter: Object, chapterNavigation: {type:Object,default:null}, documentId: String, anchor: String, mode: String, notice: String, busy: Boolean, idolDirectory:{type:Array,default:()=>[]} })
 const emit = defineEmits(['open-event','chapter', 'select', 'mode', 'back', 'retry', 'play', 'locate', 'refresh'])
 const root = ref(null), sections = ref([]), query = ref(''), controls = ref(null), visibleDocumentId = ref(props.documentId)
 const loadedCount = computed(() => props.chapter.segments.filter(segment => !['idle','loading'].includes(segment.status)).length)

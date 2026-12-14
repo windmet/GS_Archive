@@ -33,9 +33,10 @@ const segmentLabel = segment => presentIdolEpisodeLabel({sourceName:segment.labe
 function statusLabel(status) { return ({loading:'载入中',error:'载入失败',unsupported:'暂不支持',empty:'无正文','not-generated':'未生成'})[status] || '' }
 async function placeIndicator() {
   await nextTick()
-  const current = episodes.value?.querySelector('[aria-current]')
-  if (!current) { indicator.value = null; return }
-  indicator.value = { top: current.offsetTop, height: current.offsetHeight }
+  const episode = episodes.value?.querySelector('[aria-current]')
+  indicator.value = episode ? { top: episode.offsetTop, height: episode.offsetHeight } : null
+  const current = episode || rail.value?.querySelector('.toc-chapters [aria-current]')
+  if (!current) return
   // Keep the current EP in view inside the rail only; scrollIntoView would also move the reader.
   const box = rail.value
   if (box) {
@@ -44,7 +45,7 @@ async function placeIndicator() {
   }
   if (!indicatorReady.value) requestAnimationFrame(() => { indicatorReady.value = true })
 }
-watch(() => [props.activeDocumentId, props.segments.length], placeIndicator)
+watch(() => [props.activeDocumentId, props.segments.length, props.chapterNavigation?.chapterId, props.titlePending], placeIndicator)
 onMounted(placeIndicator)
 </script>
 <style scoped>
@@ -63,11 +64,12 @@ button:focus-visible { outline:2px solid var(--reader-accent-text); outline-offs
 .toc-indicator.is-ready { transition:transform var(--gs-current-motion), height var(--gs-current-motion); }
 i { width:5px; height:5px; margin-inline-start:auto; border-radius:50%; background:var(--reader-text-sub); }
 .status-error { background:var(--gs-critical); }
-.toc-chapters { margin-top:18px; padding-top:12px; border-top:1px solid var(--reader-border); }
-.toc-chapters button { align-items:baseline; padding-block:10px; line-height:1.45; }
-.toc-chapters b { flex:none; min-width:42px; font-size:var(--gs-text-meta); font-weight:var(--gs-weight-semibold); font-variant-numeric:tabular-nums; }
+.toc-chapters { grid-template-columns:minmax(0,1fr); }
+.toc-episodes + .toc-chapters { margin-top:18px; padding-top:12px; border-top:1px solid var(--reader-border); }
+.toc-chapters button { display:grid; grid-template-columns:minmax(0,1fr); gap:3px; padding-block:9px; line-height:1.5; min-width:0; color:var(--reader-text-main); }
+.toc-chapters b { color:var(--reader-text-sub); overflow-wrap:anywhere; font-size:var(--gs-text-meta); font-weight:var(--gs-weight-semibold); font-variant-numeric:tabular-nums; }
 .toc-chapters span { min-width:0; overflow-wrap:anywhere; }
-.toc-chapters button[aria-current] { background:var(--reader-hover); }
+.toc-chapters button[aria-current] { background:var(--reader-bg-card); box-shadow:inset 3px 0 var(--gs-mint); }
 @media (prefers-reduced-motion: reduce) { .toc-indicator.is-ready { transition:none; } }
 h2 small { flex:none; font-weight:var(--gs-weight-medium); }
 .toc-episodes button[aria-current] { font-weight:var(--gs-weight-semibold); }

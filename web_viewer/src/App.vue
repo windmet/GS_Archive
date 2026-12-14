@@ -46,7 +46,7 @@
           @save-startup="storeUserPreferences"
         />
       </template>
-      <ArchiveStoryReader v-if="view === 'reader'" :state="readingState" :chapter="chapterReadingState" :chapter-navigation="readingChapterNavigation" @chapter="selectReaderChapter" :document-id="readingDocumentId" :mode="readingMode" :anchor="readingRowId" :idol-directory="archiveBootstrap.idols"
+      <ArchiveStoryReader :reader-context="readerContext" v-if="view === 'reader'" :state="readingState" :chapter="chapterReadingState" :chapter-navigation="readingChapterNavigation" @chapter="selectReaderChapter" :document-id="readingDocumentId" :mode="readingMode" :anchor="readingRowId" :idol-directory="archiveBootstrap.idols"
         :related-event="currentEventId" @open-event="openEventDetail({event_id:currentEventId},'reader')"
         :notice="readingPlaybackNotice" :busy="loading" @refresh="refreshStoryReader" @play-document="openReaderPlayback(readingRowId, { fullDocument: true })" @select="selectReaderDocument" @retry-segment="chapterReadingSession.retry" @play-segment="playChapterReadingSegment" @locate-segment="locateChapterReadingRow" @mode="updateReadingMode" @locate="locateReadingRow" @back="closeStoryReader" @retry="openStoryReader(readingDocumentId)" />
       <ArchivePortalLauncher
@@ -1378,7 +1378,7 @@ const {
   readingState, chapterReadingState, readingPlaybackNotice, readingCatalogEntries, readingChapterNavigation, chapterReadingSession,
   loadSynopsisReadingDocument, openStoryReader, refreshStoryReader, openCollectionReader,
   selectReaderDocument, selectReaderChapter, locateChapterReadingRow, playChapterReadingSegment,
-  closeStoryReader, returnToReader, openEventReader, openIdolStoryReader, openWorkReader, openSeasonalReader,
+  readerContext, closeStoryReader, returnToReader, openEventReader, openIdolStoryReader, openWorkReader, openSeasonalReader,
   openReaderPlayback, updateReadingMode, locateReadingRow, resolveReaderContinuationSource,
   applyReaderRoute, loadReaderQueue,
 } = useReaderNavigation({

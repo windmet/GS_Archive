@@ -3,7 +3,7 @@
     <!-- One language choice in the reader: the text's own (原文 / 译文 / 双语). The archive-wide
          switch for names and descriptions is hidden here so the two do not nest. -->
     <header class="reader-compact-header">
-      <button class="icon-button" aria-label="返回来源目录" title="返回来源目录" @click="emit('back')"><ArrowLeft :size="20" aria-hidden="true" /></button>
+      <button class="icon-button" :aria-label="returnLabel" :title="returnLabel" @click="emit('back')"><ArrowLeft :size="20" aria-hidden="true" /></button>
       <div class="reader-header-heading">
         <h1 ref="heading" tabindex="-1"><button class="reader-title-button" :disabled="!(hasChapters || hasDirectory)" :aria-expanded="panel === 'directory' || panel === 'chapters'" aria-haspopup="dialog" @click="openPanel('directory', $event)"><span>{{ chapterLabel ? `${chapterLabel} · ` : '' }}<span :class="{ 'is-title-pending': titlePending }">{{ title || '剧情阅读' }}</span></span><ChevronDown v-if="hasChapters || hasDirectory" :size="16" aria-hidden="true" /></button></h1>
         <div v-if="$slots.context" class="reader-context-inline"><slot name="context" /></div>
@@ -72,7 +72,7 @@ import { readerSize, READER_THEMES, readerTheme, setReaderTheme } from '../../pr
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
 import { readerSegmentNeighbour } from '../../presentation/ReaderControls.js'
 import { useSheetDrag } from '../../composables/useSheetDrag.js'
-const props = defineProps({ title:String, titlePending:Boolean, subtitle:String, segments:{type:Array,default:()=>[]}, documentId:String, activeDocumentId:String, chapterNavigation:{type:Object,default:null}, mode:String, searchable:{type:Boolean,default:true}, allowUnlinked:Boolean })
+const props = defineProps({ returnLabel:{type:String,default:"返回来源页"}, title:String, titlePending:Boolean, subtitle:String, segments:{type:Array,default:()=>[]}, documentId:String, activeDocumentId:String, chapterNavigation:{type:Object,default:null}, mode:String, searchable:{type:Boolean,default:true}, allowUnlinked:Boolean })
 const emit = defineEmits(['back','chapter','select','mode'])
 const modes = [{value:'original',label:'原文'},{value:'translation',label:'译文'},{value:'bilingual',label:'双语'}]
 const currentMode = computed(() => modes.find(item => item.value === props.mode) || modes[0])

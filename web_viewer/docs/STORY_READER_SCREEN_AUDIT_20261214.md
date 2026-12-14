@@ -33,3 +33,13 @@ Chromium 使用本地数据，在 320×640、390×844、760×900、761×900、76
 - 666 次检查使用本轮 #235 工作区。工作短剧情保留当前占位内容，未并入 #233。
 - 63 次检查及 81–88 的截图用独立 Vite 实例，仅替换为 #231 的 StoryViewer.vue（a803b77f）。单独运行 #235 仍可能停在播放器加载页。对照结果不能视为 #235 已修复播放器。
 - 通过 build:check、design-tokens、gs-primitives、reader-controls、reader-language-control、reader-theme、reader-viewport、reader-navigation、reading-navigation、reading-render、reading-typography 与 reading-branch-tabs 检查。构建仍有大分块提示。遵循[构建验收规则](BUILD_ACCEPTANCE_POLICY.md)，未执行全量资源打包或部署。
+
+## 文末复验与合并前集成
+
+上文为历史截图记录。页面宽度正常仍可能出现目录标题被挤成单字列、当前话目超出侧栏和续读标题省略。以下结果来自合入 master 9ec5bef3（含 #231–234）后的正式组件，未使用临时 CSS 或播放器替换。
+
+- 两套阅读器共用文末和返回决策。桌面左侧为上一话或落款，右侧续读或返回。手机落款下只有一个操作。活动档案入口留在目录。相邻章节缺正文时不跳过，生日使用年份，季节企划使用篇次。
+- 复验场景 08、10、15、19、23、29、33、35、39、41、55、57、69。每次对正文滚动容器滚至末尾，检查剩余滚动距离、底栏净距、续读标题、当前目录项、列宽和占位简介。上述九档视口共 117 组均通过。1280px 下制作人生日最窄标题从 24px 增至 167px，最高目录项从 397px 减至 78px。
+- 在 320px 下点击 11 个场景的文末操作并核对目标 URL，覆盖主线续读、跨年、切换季节企划参与者、活动及多类目录返回。演出、回看、菜单、选集及三类通信另做 63 组视口检查。未覆盖全部历史栈、所有长标题或真机。
+- 本地留档 `.analysis/story-shots-83bb1362/GS_Reader_Final/index.html` 和同名 ZIP 含 104 张前后对照、234 行测量数据。对照图册使用 1280、768、390、320px 四档。
+- build:check 和前述专项验证通过，另通过 reader-titles、reading-playback、portal-navigation、event-catalog-navigation、archive-path-locator。事件目录验证使用 Node 的 --experimental-vm-modules。
