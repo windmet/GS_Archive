@@ -206,7 +206,8 @@ try {
   assert.equal(rail.split('aria-current="location"').length - 1, 1, 'exactly one current EP in the directory')
   const dock = railHtml.match(/aria-label="阅读浮动导航"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || ''
   assert.ok(dock && !dock.includes('正文语言') && !/aria-label="(原文|译文)"/.test(dock), 'the phone dock carries no text-language switch')
-  assert.ok(railHtml.includes('1 / 2 · 目录'), 'the dock shows the EP position and opens the directory')
+  assert.match(dock, /aria-label="EP 01 1 \/ 2 目录" aria-haspopup="dialog"/, 'the directory announces the current EP and exact position')
+  assert.ok(dock.includes('class="dock-track"') && dock.includes('width:50%'), 'the visible progress track follows the current EP')
   assert.ok(chapterHtml.includes('第1話'), 'distinct structural episode title stays visible')
   assert.ok(chapterHtml.includes('kind-synopsis front-matter'), 'synopsis is projected as front matter')
   const prologue = JSON.parse(readFileSync(new URL('../public/data/reading/1_4_001_00_a.json', import.meta.url)))

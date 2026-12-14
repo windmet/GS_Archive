@@ -1,7 +1,7 @@
 <template>
   <div class="reader-workspace reader-container" :data-theme="readerTheme">
     <ReaderWorkspaceControls ref="controls" :title="title" :title-pending="titlePending" :segments="chapter.segments" :document-id="documentId" :active-document-id="visibleDocumentId || documentId" :chapter-navigation="chapterNavigation" :mode="mode" allow-unlinked @back="emit('back')" @chapter="emit('chapter', $event)" @select="select" @mode="emit('mode', $event)">
-      <template v-if="relatedEvent" #context><button class="reader-event-link" @click="emit('open-event')">查看本期活动档案 →</button></template>
+      <template v-if="relatedEvent" #context><button class="reader-event-link" @click="emit('open-event')">本期活动档案 ↗</button></template>
       <template #search>
         <form role="search" aria-label="篇内查找" @submit.prevent="moveMatch(1)">
           <GsSearchField inset aria-label="篇内查找" v-model="query" placeholder="查找已载入正文、全部分支或说话人" />
@@ -14,7 +14,7 @@
         <p v-if="notice" role="alert">{{ notice }} <button @click="emit('refresh')">重新载入正文</button></p>
         <p v-if="missingAnchor" role="alert">原定位行已不存在，请确认当前正文后重新选择。</p>
         <ChapterReadingSegment v-for="(segment, index) in chapter.segments" :key="segment.episodeKey" :ref="el => sections[index] = el" :segment="segment" :display-title="title" :chapter-title="chapter.title" :chapter-label="chapter.label" :source-title="!index && title !== originalTitle ? originalTitle : ''" :mode="mode" :anchor="segment.documentId === documentId ? anchor : ''" :query="query" :busy="busy" :idol-directory="idolDirectory" @play="emit('play', $event)" @retry="emit('retry', $event)" @before-layout="beforeSegmentLayout" @after-layout="afterSegmentLayout" />
-        <ReaderChapterEnd :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" @back="emit('back')" />
+        <ReaderChapterEnd :related-event="relatedEvent" @open-event="emit('open-event')" :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" @back="emit('back')" />
       </div>
     </section>
     </ReaderWorkspaceControls>

@@ -2,7 +2,7 @@
   <ChapterStoryReader v-if="chapter" :related-event="relatedEvent" @open-event="emit('open-event')" :chapter="chapter" :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" :document-id="documentId" :mode="mode" :anchor="anchor" :notice="notice" :busy="busy" :idol-directory="idolDirectory" @select="emit('select', $event)" @mode="emit('mode', $event)" @back="emit('back')" @retry="emit('retry-segment', $event)" @play="emit('play-segment', $event)" @locate="emit('locate-segment', $event)" @refresh="emit('refresh')" />
   <div v-else class="reader-workspace reader-container" :data-theme="readerTheme">
     <ReaderWorkspaceControls ref="controls" :title="title" :title-pending="titlePending" :subtitle="episodeLabel" :segments="segmentEntries.map(entry => ({documentId:entry.document_id,label:entry.episode_label,status:entry.status}))" :document-id="documentId" :active-document-id="documentId" :chapter-navigation="chapterNavigation" :mode="mode" :searchable="state.status === 'ready'" @back="emit('back')" @chapter="emit('chapter', $event)" @select="emit('select', $event.documentId)" @mode="emit('mode', $event)">
-      <template v-if="relatedEvent" #context><button class="reader-event-link" @click="emit('open-event')">查看本期活动档案 →</button></template>
+      <template v-if="relatedEvent" #context><button class="reader-event-link" @click="emit('open-event')">本期活动档案 ↗</button></template>
       <template #search>
         <form id="reader-search" class="reader-search" role="search" aria-label="篇内查找" @submit.prevent="moveMatch(1)" @keydown.esc.prevent="closeSearch">
           <GsSearchField inset aria-label="篇内查找" v-model="searchQuery" placeholder="查找本段正文、全部分支或说话人" />
@@ -40,7 +40,7 @@
           <ReadingTranscriptSection v-else :rows="presentedRows" :mode="mode" :anchor="anchor" :idol-directory="idolDirectory" :search-match-ids="searchMatchIds" />
           <!-- One EP at a time (phones): the end of each EP leads straight into the next, so reading
                continues down the page instead of back up to the EP switcher. -->
-          <ReaderChapterEnd :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" @back="emit('back')" />
+          <ReaderChapterEnd :related-event="relatedEvent" @open-event="emit('open-event')" :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" @back="emit('back')" />
         </template>
         </div>
       </section>

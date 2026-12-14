@@ -39,4 +39,8 @@ p { margin:6px 0; max-width:52em; font-size:16px; line-height:1.85; white-space:
   .is-collapsed .synopsis-primary { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
   .is-collapsed .synopsis-secondary { display:none; }
 }
+.reader-row .story-synopsis-card { background:var(--reader-sheet,var(--reader-bg-card)); border:1px solid var(--reader-border); border-radius:var(--gs-radius-surface); box-shadow:var(--gs-current-shadow); padding:14px 16px; }
+.reader-row .synopsis-heading > span { color:var(--reader-text-sub); font-size:var(--gs-text-meta); letter-spacing:normal; }
+.reader-row .synopsis-heading > span::before { content:''; display:inline-block; width:5px; height:5px; margin-right:6px; vertical-align:middle; background:var(--gs-mint); border-radius:50%; }
+.reader-row .synopsis-primary { font-size:var(--gs-text-body); line-height:1.75; }
 </style>
