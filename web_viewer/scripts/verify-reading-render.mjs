@@ -153,10 +153,11 @@ try {
   const { default: Work } = await server.ssrLoadModule('/src/components/archive/ArchiveWorkStory.vue')
   for (const initialFile of ['', 'line.json']) {
     const workHtml = await renderToString(createSSRApp(Work, {
-      idol: { idol_code: '001tom', short_stories: [{ id: 'short', title: 'Short', compiled_file: 'short.json' }],
-        scene_lines: [{ id: 'line', background_name: 'Office', compiled_file: 'line.json' }] }, initialFile,
+      idol: { idol_code: '001tom', short_stories: [{ id: 'short', title: 'Short', dialogue_preview: '短剧情\n预览', compiled_file: 'short.json' }],
+        scene_lines: [{ id: 'line', background_name: 'Office', dialogue_preview: '场景\n台词', compiled_file: 'line.json' }] }, initialFile,
       readingEntries: ['short', 'line'].map(id => ({ document_id: id, source_file: `${id}.json`, status: 'ready' })),
     }))
+    assert.ok(workHtml.includes(initialFile ? '场景台词' : '短剧情预览'), 'work previews join textbox wraps in both tabs')
     assert.ok(workHtml.includes(`aria-label="阅读 ${initialFile ? 'Office' : 'Short'}"`), 'work return opens the matching content tab')
   }
   const workLinesHtml = await renderToString(createSSRApp(Work, {
