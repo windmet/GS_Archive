@@ -27,6 +27,9 @@ for (const name of ["A", "B"]) {
   assert.deepEqual(restored, doc);
   assert.equal(doc.actors.length, name === "A" ? 2 : 3);
   assert.equal(doc.stickers.length, 5);
+  const flipped = structuredClone(doc);
+  flipped.actors[0].flipX = flipped.stickers[0].flipX = true;
+  assert.deepEqual(parseStudioDocument(serializeStudioDocument(flipped)), flipped);
   const fileText = serializeStudioDocument(doc);
   assert.deepEqual(parseStudioDocument(fileText), doc);
   assert.deepEqual(parseStudioDocument('\uFEFF' + fileText), doc, 'Accept UTF-8 BOM from desktop editors');

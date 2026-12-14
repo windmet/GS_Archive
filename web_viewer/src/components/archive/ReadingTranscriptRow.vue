@@ -66,4 +66,5 @@ const speakerInk = computed(() => props.item.avatar ? props.idolDirectory.find(i
 .reader-kind { display: inline-block; margin-inline-end: 8px; font-size: 12px; color: var(--reader-text-sub); }
 @media (max-width:760px) { .reader-row { --reader-avatar-column:34px; --reader-column-gap:10px; --row-pad-b:10px; padding-block:10px; } .reader-avatar { --idol-avatar-override-size:34px; } .reader-primary { font-size:15px; } .reader-secondary { font-size:14px; } .kind-title .reader-primary { font-size:19px; } }
 
+.reader-row:last-child { border-bottom:0; }
 </style>

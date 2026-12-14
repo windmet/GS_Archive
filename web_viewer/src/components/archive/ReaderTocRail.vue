@@ -2,7 +2,7 @@
   <aside ref="rail" class="reader-toc-rail" aria-label="本话目录">
     <small v-if="chapterLabel">{{ chapterLabel }}</small>
     <h2><span :class="{ 'is-title-pending': titlePending }">{{ title || '剧情阅读' }}</span></h2>
-    <nav v-if="segments.length" ref="episodes" class="toc-episodes" aria-label="本话 EP">
+    <nav v-if="segments.length > 1" ref="episodes" class="toc-episodes" aria-label="本话 EP">
       <!-- One white chip per group; it slides to the current EP (selection rule A). -->
       <span v-if="indicator" class="toc-indicator" :class="{ 'is-ready': indicatorReady }" :style="{ transform: `translateY(${indicator.top}px)`, height: `${indicator.height}px` }" aria-hidden="true"></span>
       <button v-for="segment in segments" :key="segment.episodeKey || segment.documentId" :data-toc-key="segment.documentId || segment.episodeKey" :aria-current="(segment.documentId || segment.episodeKey) === activeDocumentId ? 'location' : undefined" :disabled="!segment.documentId && !allowUnlinked" :aria-label="`${segmentLabel(segment)}${statusLabel(segment.status) ? ` · ${statusLabel(segment.status)}` : ''}`" @click="emit('select', segment)">

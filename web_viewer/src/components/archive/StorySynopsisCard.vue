@@ -11,10 +11,10 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { reflowReadingText } from '../../../shared/reading/ReadingTypography.js'
-// collapsible: on phones a long synopsis shows three lines first, so the story itself starts on screen.
+// collapsible: on phones a long synopsis shows two lines first, so the story itself starts on screen.
 const props=defineProps({view:{type:Object,required:true},title:String,mode:String,switchable:Boolean,notice:String,retryable:Boolean,pending:Boolean,titlePending:Boolean,collapsible:Boolean})
 const open=ref(false)
-const folds=computed(()=>props.collapsible && [...String(props.view.primary?.text||'')].length + [...String(props.view.secondary?.text||'')].length > 80)
+const folds=computed(()=>props.collapsible && [...String(props.view.primary?.text||'')].length + [...String(props.view.secondary?.text||'')].length > 32)
 const emit=defineEmits(['mode','retry'])
 const modes=[{id:'original',label:'原文'},{id:'translation',label:'译文'},{id:'bilingual',label:'双语'}]
 </script>
@@ -36,7 +36,7 @@ p { margin:6px 0; max-width:52em; font-size:16px; line-height:1.85; white-space:
 @media(max-width:620px) { .story-synopsis-card { padding:12px 14px; } strong { font-size:16px; } p { font-size:15px; } .synopsis-secondary { font-size:14px; } }
 @media(max-width:760px) {
   .synopsis-toggle { display:inline-flex; align-items:center; min-height:40px; padding:0; color:var(--reader-accent-text, var(--gs-mint-ink)); }
-  .is-collapsed .synopsis-primary { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden; }
+  .is-collapsed .synopsis-primary { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
   .is-collapsed .synopsis-secondary { display:none; }
 }
 </style>

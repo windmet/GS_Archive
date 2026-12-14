@@ -231,11 +231,9 @@
       </section>
 
       <aside class="stage-inspector" :aria-label="isSpecialSingle ? '社长特别演出控制台' : '多人舞台控制台'">
-        <nav class="mobile-panel-tabs" aria-label="舞台控制分类">
-          <button type="button" :disabled="isSpecialSingle" :aria-pressed="panelTab === 'lineup' && !isSpecialSingle" :aria-controls="`${inspectorTitleId}-lineup`" @click="panelTab = 'lineup'">编队</button>
-          <button type="button" :aria-pressed="panelTab === 'song' || (isSpecialSingle && panelTab === 'lineup')" :aria-controls="`${inspectorTitleId}-song`" @click="panelTab = 'song'">曲目</button>
-          <button type="button" :aria-pressed="panelTab === 'viewing'" :aria-controls="`${inspectorTitleId}-viewing`" @click="panelTab = 'viewing'">画面</button>
-        </nav>
+        <GsTabs class="mobile-panel-tabs" size="panel" aria-label="舞台控制分类"
+          :model-value="isSpecialSingle && panelTab === 'lineup' ? 'song' : panelTab"
+          :options="panelOptions" @update:model-value="panelTab = $event" />
         <div class="inspector-scroll" :class="{ 'is-song-panel': panelTab === 'song' || (isSpecialSingle && panelTab === 'lineup') }">
           <section v-show="panelTab === 'song' || (isSpecialSingle && panelTab === 'lineup')" :id="`${inspectorTitleId}-song`" class="control-section panel-section song-section">
             <ChibiSongPicker ref="songPickerRef" :songs="songs" :song-directory="songDirectory" :selected-song-id="selectedSongId" :disabled="booting" @select-song="selectStageScript">
@@ -475,10 +473,11 @@
         <button type="button" role="radio" :aria-checked="pendingQuality === 'lite'" @click="pendingQuality = 'lite'"><strong>轻量加载<small v-if="recommendedQuality === 'lite'">推荐</small></strong><span>静态舞台、背景屏幕、舞台人物、应援棒、演出镜头与歌词。不开启光束和动态物件，手机与平板更流畅。</span></button>
         <button type="button" role="radio" :aria-checked="pendingQuality === 'full'" @click="pendingQuality = 'full'"><strong>完整加载<small v-if="recommendedQuality === 'full'">推荐</small></strong><span>另加灯光、光束与舞台动态物件。灯光仍是复刻中的近似效果，耗电较多。</span></button>
       </div>
+      <p class="quality-note">首次加载参考约 20 MB（BRAND NEW FIELD）。两种模式共用基础资源，实际流量随曲目、编队和缓存变化。</p>
       <p class="quality-tip"><Maximize :size="15" aria-hidden="true" />播放时选「沉浸观看」隐藏界面并全屏，画面最流畅。</p>
       <label class="camera-toggle"><span>记住选择，下次不再询问</span><GsSwitch :model-value="rememberViewing" aria-label="记住选择，下次不再询问" @update:model-value="rememberViewing = $event; saveStageViewing()" /></label>
       <small class="quality-note">之后可在「画面」里随时切换。</small>
-      <button type="button" class="quality-start" @click="chooseStageQuality(pendingQuality)">开始加载</button>
+      <button type="button" autofocus class="quality-start" @click="chooseStageQuality(pendingQuality)">开始加载</button>
     </ArchiveTerminalDialog>
     <!-- Pure mode keeps its controls in a strip along the top edge: hidden while the pointer is on the
          stage, shown when it reaches the top or a key moves focus there. -->
@@ -729,7 +728,7 @@ const imageLayersEnabled = ref(true)
 // offered on entry, can be changed under 画面, and is kept for this browser when asked.
 const STAGE_VIEWING_KEY = 'gs-stage-viewing'
 const touchUi = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(hover: none)').matches)
-const recommendedQuality = touchUi || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 'lite' : 'full'
+const recommendedQuality = touchUi || window.matchMedia('(max-width: 760px)').matches || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 'lite' : 'full'
 const savedViewing = (() => { try { return JSON.parse(localStorage.getItem(STAGE_VIEWING_KEY) || 'null') } catch { return null } })()
 const stageQuality = ref(['lite', 'full'].includes(savedViewing?.quality) ? savedViewing.quality : recommendedQuality)
 const frameRateSetting = ref(['auto', '30', '60', 'max'].includes(savedViewing?.frameRate) ? savedViewing.frameRate : 'auto')
@@ -1026,6 +1025,11 @@ const motionOffsetTrack = computed(() => {
 const motionClockTrack = computed(() => motionClockForSong(motionClockData.value,selectedSong.value))
 const motionClockTempo = frameValue(() => motionClockTrack.value ? nativeMotionTempoAt(motionClockTrack.value,stageTime.value) : null)
 const motionGateState = frameValue(() => randomMotionGateAt(motionOffsetTrack.value,stageTime.value))
+const panelOptions = computed(() => [
+  { value:'lineup', label:'编队', disabled:isSpecialSingle.value, controls:inspectorTitleId + '-lineup' },
+  { value:'song', label:'曲目', controls:inspectorTitleId + '-song' },
+  { value:'viewing', label:'画面', controls:inspectorTitleId + '-viewing' },
+])
 const isSpecialSingle = computed(() => selectedSong.value?.songCode === 'drv999')
 const stageVfxCoverage = computed(() => buildStageVfxCoverage(selectedSong.value, {
   commandInventory: commandInventory.value,
@@ -4445,9 +4449,7 @@ function formatTime(milliseconds) {
 
 .stage-inspector { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; overflow: hidden; border: 0; border-radius: 0; background: var(--gs-surface); }
 .inspector-scroll { flex: 1 1 0; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; }
-.mobile-panel-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: none; gap: 0; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--gs-surface); }
-.mobile-panel-tabs button { min-width: 0; min-height: 48px; padding: 0 8px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--gs-ink-3); background: transparent; font-size: var(--gs-text-body); cursor: pointer; }
-.mobile-panel-tabs button[aria-pressed="true"] { color: var(--gs-ink); border-bottom-color: var(--gs-selected-line); font-weight: var(--gs-weight-semibold); }
+.mobile-panel-tabs { flex:none; justify-content:space-around; background:var(--gs-surface); }
 .inspector-scroll.is-song-panel { display: flex; flex-direction: column; overflow: hidden; }
 .song-section { flex: 1; height: 100%; min-height: 0; }
 .control-section { min-width: 0; padding: 12px 20px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
@@ -4529,13 +4531,15 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .immersive-hint .immersive-hint-close { width: 36px; padding: 0; justify-content: center; background: none; color: var(--gs-surface); }
 .quality-options { display: grid; gap: 8px; }
 .quality-options button { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; }
-.quality-options button[aria-checked="true"] { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); }
+.quality-options button[aria-checked="true"] { position:relative; border-color:var(--gs-action-bg); background:var(--gs-selected-bg); color:var(--gs-selected-ink); }
+.quality-options button[aria-checked="true"]::after { content:"✓"; position:absolute; top:10px; right:12px; display:grid; place-items:center; width:18px; height:18px; border-radius:50%; color:var(--gs-ink); background:var(--gs-mint); }
+.stage-quality-dialog :deep(.terminal-icon-button) { border:0; box-shadow:none; background:transparent; }
 .quality-options strong { display: flex; align-items: center; gap: 8px; font-size: var(--gs-text-body); }
 .quality-options strong small { padding: 1px 8px; border-radius: var(--gs-radius-pill); background: var(--gs-mint-wash); color: var(--gs-mint-ink); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-semibold); }
 .quality-options span { color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.6; }
 .quality-options button[aria-checked="true"] span { color: inherit; }
-.quality-start { width: 100%; min-height: var(--gs-control-touch); margin-top: var(--gs-space-4); border: 1px solid var(--gs-btn-primary-border); border-radius: var(--gs-radius-control); background: var(--gs-btn-surface-bg); color: var(--gs-btn-primary-ink); box-shadow: var(--gs-btn-primary-shadow); font: inherit; font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); cursor: pointer; }
-@media (hover: hover) { .quality-start:not(:disabled):hover { background: var(--gs-btn-surface-hover-bg); } }
+.quality-start { width:100%; min-height:44px; margin-top:var(--gs-space-4); border:0; border-radius:var(--gs-radius-control); background:var(--gs-action-bg); color:var(--gs-action-ink); font:inherit; font-weight:var(--gs-weight-semibold); cursor:pointer; }
+@media (hover:hover) { .quality-start:hover,.costume-family-apply:not(:disabled):hover,.costume-sync-action:not(:disabled):hover { box-shadow:var(--gs-current-shadow); } }
 .quality-start:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 .quality-tip { display: flex; align-items: center; gap: 6px; margin: 12px 0 4px; color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.6; }
 .quality-note { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
@@ -4554,7 +4558,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .slot-editor-copy { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .idol-change-action strong { min-width: 0; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
 .costume-control { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 8px; color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
-.costume-sync-action { justify-self: start; min-height: 44px; padding: 0; border: 0; border-radius: var(--gs-radius-control); color: var(--gs-ink-2); background: transparent; cursor: pointer; font-size: var(--gs-text-ui); text-decoration: underline; text-underline-offset: 3px; }
+.costume-sync-action { justify-self:start; min-height:44px; padding:0 12px; border:1px solid var(--gs-rule); border-radius:var(--gs-radius-control); color:var(--gs-ink-2); background:transparent; cursor:pointer; font-size:var(--gs-text-ui); }
 .costume-sync-action:disabled { opacity: .4; cursor: default; }
 .common-costume-actions .costume-coverage { margin-top: 8px; }
 .common-costume-actions .costume-family-apply { margin-top: 16px; }
@@ -4570,7 +4574,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .costume-version-choices button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
 .costume-version-divider { color: var(--gs-rule); }
 .costume-coverage { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.6; overflow-wrap: anywhere; }
-.costume-family-apply { min-height: 44px; width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--gs-radius-control); color: var(--gs-ink); background: var(--gs-surface); cursor: pointer; font-size: var(--gs-text-ui); }
+.costume-family-apply { min-height:44px; width:100%; padding:8px 12px; border:0; border-radius:var(--gs-radius-control); color:var(--gs-action-ink); background:var(--gs-action-bg); cursor:pointer; font-size:var(--gs-text-ui); }
 .costume-family-apply:disabled { opacity: .4; cursor: default; }
 .costume-notice { margin: 0; color: var(--gs-ink-2); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .viewing-section { display: grid; }
@@ -4634,7 +4638,6 @@ kbd { padding: 2px 6px; border: 1px solid #577a7a; border-radius: 4px; font: inh
   .stage-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0; padding: 0 var(--stage-safe-right) var(--stage-safe-bottom) var(--stage-safe-left); }
   .stage-inspector { border-top-left-radius: var(--gs-radius-panel); border-top-right-radius: var(--gs-radius-panel); box-shadow: var(--gs-shadow-float); }
   .performance-shell { height: min(calc((100vw - 16px) * 9 / 16 + 150px), calc(100svh - var(--stage-header-height) - var(--stage-safe-bottom) - 160px)); }
-  .mobile-panel-tabs button:disabled { color: var(--gs-line); cursor: default; }
   .control-section { padding: 10px 12px; }
   .transport { grid-template-columns: 44px 48px minmax(110px, auto) minmax(0, 1fr); padding: 6px 8px; }
   select { font-size: 16px; }

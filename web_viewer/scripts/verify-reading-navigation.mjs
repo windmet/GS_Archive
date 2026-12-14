@@ -173,8 +173,8 @@ try {
   const mobile=setupReader({loadDirectory:async()=>detail}).context
   transport.requests.length=0
   await mobile.applyArchiveRoute({view:'reader',reading:'second',readingScope:'chapter',readingRow:'second:step-1:text',storyType:'main',storySection:'101',story:'two.json'})
-  assert.deepEqual(transport.requests.filter(item=>item.kind==='body').map(item=>item.path),['/data/reading/second.json'],'mobile loads only requested EP')
-  assert.equal(mobile.chapterReadingState.value,null);assert.equal(mobile.readingScope.value,'');assert.equal(mobile.readingRowId.value,'second:step-1:text')
+  assert.deepEqual(transport.requests.filter(item=>item.kind==='body').map(item=>item.path),['/data/reading/second.json'],'single-EP chapter loads its own text')
+  assert.equal(mobile.chapterReadingState.value.chapterId,'two');assert.equal(mobile.readingScope.value,'chapter');assert.equal(mobile.readingRowId.value,'second:step-1:text')
   const fromCollection=setupReader({loadDirectory:()=>{throw Error('verified collection metadata must be reused')}}).context
   fromCollection.view.value='story_collection';fromCollection.currentStoryDomain.value='main';fromCollection.currentStorySection.value='101'
   fromCollection.collectionReadModelDetail.value=detail

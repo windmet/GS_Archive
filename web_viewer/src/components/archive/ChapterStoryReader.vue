@@ -4,7 +4,7 @@
       <template v-if="relatedEvent" #context><button class="reader-event-link" @click="emit('open-event')">查看本期活动档案 →</button></template>
       <template #search>
         <form role="search" aria-label="篇内查找" @submit.prevent="moveMatch(1)">
-          <label>篇内查找<input v-model="query" type="search" placeholder="查找已载入正文、全部分支或说话人" /></label>
+          <GsSearchField inset aria-label="篇内查找" v-model="query" placeholder="查找已载入正文、全部分支或说话人" />
           <p role="status">已处理 {{ loadedCount }}/{{ chapter.segments.length }} 段（{{ readableCount }} 段可读）；{{ searchMatches.length }} 处匹配{{ loadedCount < chapter.segments.length ? '（尚未载入的段落未搜索）' : '' }}</p>
           <div class="search-actions"><button type="button" :disabled="!searchMatches.length" @click="moveMatch(-1)">上一处</button><button :disabled="!searchMatches.length">下一处</button><button type="button" @click="closeSearch">关闭查找</button></div>
         </form>
@@ -13,15 +13,15 @@
       <div class="reader-body">
         <p v-if="notice" role="alert">{{ notice }} <button @click="emit('refresh')">重新载入正文</button></p>
         <p v-if="missingAnchor" role="alert">原定位行已不存在，请确认当前正文后重新选择。</p>
-        <p v-if="title !== originalTitle" class="reader-source-title" lang="ja">{{ originalTitle }}</p>
-        <ChapterReadingSegment v-for="(segment, index) in chapter.segments" :key="segment.episodeKey" :ref="el => sections[index] = el" :segment="segment" :mode="mode" :anchor="segment.documentId === documentId ? anchor : ''" :query="query" :busy="busy" :idol-directory="idolDirectory" @play="emit('play', $event)" @retry="emit('retry', $event)" @before-layout="beforeSegmentLayout" @after-layout="afterSegmentLayout" />
-        <ReaderChapterEnd :chapter-navigation="chapterNavigation" :has-directory="chapter.segments.length > 0 || (chapterNavigation?.chapters?.length || 0) > 1" @chapter="emit('chapter', $event)" @open-directory="controls?.openDirectory()" />
+        <ChapterReadingSegment v-for="(segment, index) in chapter.segments" :key="segment.episodeKey" :ref="el => sections[index] = el" :segment="segment" :display-title="title" :chapter-title="chapter.title" :chapter-label="chapter.label" :source-title="!index && title !== originalTitle ? originalTitle : ''" :mode="mode" :anchor="segment.documentId === documentId ? anchor : ''" :query="query" :busy="busy" :idol-directory="idolDirectory" @play="emit('play', $event)" @retry="emit('retry', $event)" @before-layout="beforeSegmentLayout" @after-layout="afterSegmentLayout" />
+        <ReaderChapterEnd :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" @back="emit('back')" />
       </div>
     </section>
     </ReaderWorkspaceControls>
   </div>
 </template>
 <script setup>
+import GsSearchField from '../gs/GsSearchField.vue'
 import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onUpdated, ref, watch } from 'vue'
 import ReaderWorkspaceControls from './ReaderWorkspaceControls.vue'
 import ReaderChapterEnd from './ReaderChapterEnd.vue'
@@ -42,7 +42,15 @@ const originalTitle = computed(() => presentProducerAddressingText(props.chapter
 const title = useReaderTitle(computed(() => focused.value?.entry),originalTitle)
 const titlePending = title.pending
 const missingAnchor = computed(() => focused.value?.status === 'ready' && props.anchor && !focused.value.document.rows.some(row => row.anchor.row_id === props.anchor))
-function select(segment) { if (segment.documentId) emit('select', segment.documentId); else root.value?.querySelector(`[id="reading-document-${segment.episodeKey}"]`)?.scrollIntoView({ block:'start' }) }
+function select(segment) {
+  scrollInput.value = ''
+  if (segment.documentId) emit('select', segment.documentId)
+  if (!segment.documentId || (segment.documentId === props.documentId && !props.anchor)) {
+    const node = root.value?.querySelector('[id="reading-document-' + (segment.documentId || segment.episodeKey) + '"]')
+    node?.focus({ preventScroll:true })
+    node?.scrollIntoView({ block:'start', behavior:'instant' })
+  }
+}
 async function moveMatch(direction) {
   const list = searchMatches.value
   if (!list.length) return
@@ -83,7 +91,7 @@ watch(() => [props.documentId, props.anchor, focused.value?.status], async () =>
   await nextTick()
   const node = target()
   if (!node) return
-  positioned = key; anchoring.value = true
+  positioned = key; anchoring.value = true; scrollInput.value = ''
   node.focus({ preventScroll:true }); node.scrollIntoView({ block:'start', behavior:'instant' })
 }, { immediate:true })
 const segmentTops = new Map()
@@ -107,7 +115,6 @@ onUpdated(() => {
 <style scoped>
 .story-reader { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; background:var(--reader-bg-page); color:var(--reader-text-main); font-family:var(--gs-font-body); }
 .reader-body { max-width:var(--gs-reading-width); margin:0 auto; padding:0 max(24px,var(--archive-safe-right)) 60px max(24px,var(--archive-safe-left)); }
-.reader-source-title { font-size:13px; color:var(--reader-text-sub); margin:20px 0 0; }
 button { min-height:44px; padding:8px 14px; border:1px solid var(--reader-border); border-radius:6px; background:var(--reader-bg-card); color:var(--reader-accent-text); font:inherit; cursor:pointer; }
 button[aria-current],button[aria-pressed=true] { background:var(--reader-active); color:var(--reader-on-accent); }
 button:disabled { opacity:.5; cursor:default; }
@@ -116,5 +123,5 @@ label { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .search-actions { display:flex; flex-wrap:wrap; gap:8px; }
 form { padding:16px; background:var(--reader-bg-card); border:1px solid var(--reader-border); border-radius:12px; }
 button:focus-visible,input:focus-visible { outline:2px solid var(--reader-accent-text); outline-offset:3px; }
-@media(max-width:760px) { .reader-body { padding:16px 14px calc(100px + env(safe-area-inset-bottom,0px)); } }
+@media(max-width:760px) { .reader-body { padding:0 14px calc(96px + env(safe-area-inset-bottom,0px)); } }
 </style>

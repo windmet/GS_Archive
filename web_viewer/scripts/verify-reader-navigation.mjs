@@ -301,8 +301,12 @@ try {
   }
   {
     const t = await fixture(); globalThis.matchMedia = () => ({ matches: true })
-    await t.apply(chapter(0)); assert.equal(t.chapterReadingState.value, null); assert.equal(t.state.readingScope.value, '')
-    assert.equal(t.requests.filter(request => request.path.startsWith('/data/reading/')).length, 1, 'mobile reads only requested segment')
+    await t.apply(chapter(1))
+    assert.equal(t.chapterReadingState.value.chapterId, 'one')
+    assert.equal(t.state.readingScope.value, 'chapter')
+    const bodies = t.requests.filter(request => request.path.startsWith('/data/reading/'))
+    assert.equal(bodies[0].path, '/data/reading/' + entries[1].file, 'phone requests the target EP first')
+    assert.ok(bodies.some(request => request.path === '/data/reading/' + entries[0].file), 'previous EP also loads')
     globalThis.matchMedia = originalMedia; t.stop()
   }
   // Fresh locator publication changes the document revision; immutable cached text stays intact.

@@ -8,9 +8,13 @@
     </div>
     <template v-else>
       <ArchiveSongChartPreview :key="song.id" standalone :song-code="song.id" :title="song.title" :difficulties="song.gameplay.difficulties" :initial-difficulty="difficulty" :audio-track="song.playback.track">
-        <template #lead><div class="chart-lab-current" :title="song.title"><img v-if="song.jacketUrl" :src="song.jacketUrl" alt="" width="36" height="36" /><strong>{{ song.title }}</strong></div></template>
-        <template #actions><button type="button" class="chart-lab-switch" :aria-expanded="pickerOpen" @click="pickerOpen = true"><ListMusic :size="17" aria-hidden="true" />切换曲目</button></template>
       </ArchiveSongChartPreview>
+      <Teleport to="#experiment-heading">
+        <button type="button" class="chart-lab-current" :aria-label="'切换曲目，当前为' + song.title" aria-haspopup="dialog" :aria-expanded="pickerOpen" @click="pickerOpen = true">
+          <img v-if="song.jacketUrl" :src="song.jacketUrl" alt="" width="32" height="32" />
+          <strong>{{ song.title }}</strong><ChevronDown :size="16" aria-hidden="true" />
+        </button>
+      </Teleport>
       <ArchiveTerminalDialog class="chart-song-drawer" :open="pickerOpen" title="切换曲目" title-id="chart-song-drawer-title" @close="pickerOpen = false">
         <ArchiveChartSongPicker :songs="songs" :selected="song.id" @select="choose" />
       </ArchiveTerminalDialog>
@@ -19,7 +23,7 @@
 </template>
 <script setup>
 import { ref } from 'vue'
-import { ListMusic } from '@lucide/vue'
+import { ChevronDown } from '@lucide/vue'
 import ArchiveSongChartPreview from './ArchiveSongChartPreview.vue'
 import ArchiveChartSongPicker from './ArchiveChartSongPicker.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
@@ -39,11 +43,11 @@ function choose(code) { pickerOpen.value = false; selectedCode.value = code; emi
 .chart-lab-start > p { max-width: 46em; margin: var(--gs-space-3) 0 var(--gs-space-6); color: var(--gs-ink-2); font-size: var(--gs-text-body); line-height: 1.7; }
 .chart-lab-start > .chart-lab-status { margin-top: calc(-1 * var(--gs-space-4)); padding-left: var(--gs-space-4); border-left: 2px solid var(--gs-mint); }
 /* The song sits at the start of the chart's own toolbar row; its title gives way first when the row runs short. */
-.chart-lab-current { display: flex; flex: 1 1 160px; align-items: center; gap: var(--gs-space-3); min-width: 0; }
+.chart-lab-current { display: flex; width:fit-content; max-width:100%; min-height:44px; padding:0; border:0; background:transparent; color:var(--gs-ink); font:inherit; cursor:pointer; align-items: center; gap: var(--gs-space-3); min-width: 0; }
 .chart-lab-current img { flex: none; border-radius: var(--gs-radius-media); object-fit: cover; }
 .chart-lab-current strong { flex: 1; min-width: 0; overflow: hidden; font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
-.chart-lab-switch { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: var(--gs-control-touch); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
-.chart-lab-switch:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+.chart-lab-current svg { flex:none; }
+.chart-lab-current:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 /* Switching songs: a side drawer on wide screens, a bottom sheet on phones. */
 .chart-song-drawer { position: fixed; inset: 0 0 0 auto; width: min(var(--gs-surface-drawer-width), 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
 .chart-lab :deep(.chart-preview) { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0; padding: 0; border: 0; overflow: auto; }
