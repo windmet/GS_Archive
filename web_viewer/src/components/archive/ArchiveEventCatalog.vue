@@ -23,9 +23,9 @@
   </article>
 </template>
 <script setup>
-import ArchiveCatalogToolbar from './ArchiveCatalogToolbar.vue'
 import GsLoadingIndicator from '../GsLoadingIndicator.vue'
-import {computed,onBeforeUnmount,ref,shallowRef,watch} from 'vue'
+import {computed,onBeforeUnmount,ref,shallowRef,unref,watch} from 'vue'
+import ArchiveCatalogToolbar from './ArchiveCatalogToolbar.vue'
 import {ChevronRight} from '@lucide/vue'
 import {eventKindLabels,historicalDate} from './DomainPresentation.mjs'
 import {DomainRepository} from '../../../readmodels/runtime/DomainRepository.mjs'
@@ -43,11 +43,12 @@ const relatedEventIds=computed(()=>idolEventIds(scopeDetail.value))
 const sourceRows=shallowRef([]),busy=ref(false),error=ref('')
 function filterModel(key){return computed({get:()=>props.browseState[key] ?? (key==='page'?0:key==='sort'?'newest':''),set:value=>emit('browse',{...props.browseState,[key]:value,...(key==='page'?{}:{page:0})})})}
 const page=filterModel('page'),eventKind=filterModel('kind'),sort=filterModel('sort')
-const kindTokens = computed(() => eventKind.value ? [{
-  key: 'kind', label: eventKindLabels[eventKind.value], clear: () => { eventKind.value = '' },
-}] : [])
 const kindOptions=[{value:'',label:'全部'},...Object.entries(eventKindLabels).map(([value,label])=>({value,label}))]
 const sortOptions=[{value:'newest',label:'最新优先'},{value:'oldest',label:'最早优先'}]
+const kindTokens = computed(() => eventKind.value ? [{
+  key: 'kind', label: unref(kindOptions).find(option => option.value === eventKind.value)?.label || eventKind.value,
+  clear: () => { eventKind.value = '' },
+}] : [])
 const rows=computed(()=>sourceRows.value.filter(row=>eventMatchesIdol(row,props.scopeIdol,relatedEventIds.value)))
 const ready=computed(()=>!busy.value&&!error.value)
 const filtered=computed(()=>{

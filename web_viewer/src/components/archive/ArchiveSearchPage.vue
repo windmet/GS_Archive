@@ -135,8 +135,8 @@
 </template>
 
 <script setup>
-import GsTabs from '../gs/GsTabs.vue'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import GsTabs from '../gs/GsTabs.vue'
 import { ArrowUpRight, Box, ChevronRight, Search } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
