@@ -165,15 +165,14 @@
           <PortalBauhausMosaic
             mode="global"
             :active-panel="globalPanel"
-            :card-fan="globalCardFan"
             :global-summary="globalSummary"
-            :story-snippets="portalStorySnippets"
-            :shuffling="cardShuffling"
+            :preview-stories="collections.stories"
+            :load-story-preview="loadStoryPreview"
+            :present-story="presentStory"
             @select-panel="selectGlobalPanel"
             @open-directory="openDirectory($event)"
             @open-result="emit('open-result', $event)"
             @navigate="emit('navigate', $event)"
-            @shuffle-cards="shuffleCards"
           />
         </template>
       </section>
@@ -693,7 +692,6 @@ import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import ArchiveIdolPickerPanel from './terminal/ArchiveIdolPickerPanel.vue'
-import PortalBauhausMosaic from './PortalBauhausMosaic.vue'
 import { archiveNavigationIcons } from './archiveNavigationIcons.js'
 import { ARCHIVE_BRAND, sectionLabel } from '../../core/archiveSections.js'
 import GsSearchField from '../gs/GsSearchField.vue'
@@ -705,12 +703,14 @@ import { SONG_LINEUP_TAXONOMY, classifySongLineup } from '../../presentation/Son
 import { portalCardFilters, portalHubGroups, portalPreferredStatTiles } from '../../presentation/PortalOverviewPanels.js'
 import { getEmojiUrl, getUnitLogoUrl } from '../../utils/AssetResolver.js'
 import { archiveLineText, loadArchiveNames } from './useArchiveNamedText.js'
+import { storyGroup } from '../../presentation/PortalDraw.js'
 import { gashaText } from './useArchiveGashaText.js'
 import { projectCommunicationInlineContent } from '../../presentation/communicationInlineContent.js'
 import { resolveStoryRowVisual } from '../../presentation/storyRowVisual.js'
 import { idolStageLight } from '../../presentation/idolStageLight.js'
 import idolVisualFocus from '../../presentation/idolVisualFocus.json'
 
+const PortalBauhausMosaic = defineAsyncComponent(() => import('./PortalBauhausMosaic.vue'))
 const PortalAlmanacHero = defineAsyncComponent(() => import('./PortalAlmanacHero.vue'))
 
 const props = defineProps({
@@ -722,6 +722,7 @@ const props = defineProps({
   preferredReference: { type: Object, default: null },
   idolName: { type: Function, default: () => '' },
   preferredActions: { type: Array, default: () => [] },
+  loadStoryPreview: Function,
   desktopOverview: { type: Object, default: () => ({}) },
   globalSearch: { type: Object, default: () => ({}) },
 })
@@ -935,7 +936,6 @@ function selectIdolStoryGroup(groupId) {
 
 const storyTabs = computed(() => [{id:'all',label:'全部',count:props.desktopOverview.storyCounts?.all ?? (collections.value.stories || []).length},
   ...[['main','主线'],['event','活动'],['personal','个人'],['other','其他']].map(([id,label]) => ({id,label,count:props.desktopOverview.storyCounts?.[id] ?? (collections.value.stories || []).filter(row => storyGroup(row) === id).length})).filter(row => row.count)])
-function storyGroup(row) { return ['main','event'].includes(row.domain) ? row.domain : ['idol_story','card_scenarios','work','birthday'].includes(row.domain) ? 'personal' : 'other' }
 watch(storyTabs, () => { nextTick(updateStoryChipsOverflow); });
 watch(() => props.desktopOverview.scopeId, () => {
   storyTab.value = 'all'
@@ -954,18 +954,6 @@ watch(() => props.desktopOverview.scopeId, () => {
   globalEventsVisible.value = 6
   portraitFailed.value = false
 })
-const cardOffset = ref(0)
-const cardShuffling = ref(false)
-let shuffleTimer = 0
-function shuffleCards() {
-  cardOffset.value += 1
-  cardShuffling.value = true
-  clearTimeout(shuffleTimer)
-  shuffleTimer = setTimeout(() => { cardShuffling.value = false }, 180)
-  emit('expand-cards')
-}
-onBeforeUnmount(() => clearTimeout(shuffleTimer))
-
 const idolCardFan = computed(() => {
   if (!props.preferredReference?.actionable) return []
   const pool = (collections.value.cards || []).filter(row => row.image?.url)
@@ -980,24 +968,6 @@ const idolCardFan = computed(() => {
     if (!used.has(row.id)) { chosen.push(row); used.add(row.id) }
   }
   return chosen.slice(0, 3)
-})
-
-const globalCardFan = computed(() => {
-  if (props.preferredReference?.actionable) return []
-  const pool = (collections.value.cards || []).filter(row => row.image?.url).slice().sort((a, b) => a.id.localeCompare(b.id))
-  if (!pool.length) return []
-  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date())
-  let seed = 0
-  for (const ch of date) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0
-  const picked = []
-  const used = new Set()
-  for (let i = 0; i < Math.min(3, pool.length); i++) {
-    let idx = (seed + (cardOffset.value + i) * 37) % pool.length
-    while (used.has(pool[idx].id) && used.size < pool.length) idx = (idx + 1) % pool.length
-    used.add(pool[idx].id)
-    picked.push(pool[idx])
-  }
-  return picked
 })
 
 const STORY_PART_DEFS = [['birthday', '生日'], ['unit_story', '前传'], ['idol_story', '个人'], ['work', '工作'], ['extra', '额外'], ['event', '活动']]
@@ -1034,7 +1004,8 @@ const globalSummary = computed(() => {
     ],
   }
 })
-const portalStorySnippets = computed(() => (collections.value.stories || []).map(story => ({
+const portalStorySnippets = computed(() => (collections.value.stories || []).map(presentStory))
+const presentStory = story => ({
   id: story.id,
   group: storyGroup(story),
   title: portalStoryTitle(story.id, story.title, story.domain),
@@ -1044,7 +1015,7 @@ const portalStorySnippets = computed(() => (collections.value.stories || []).map
   excerptPending: Boolean(story.summary) && storyTitle.synopsisPending(),
   castLabel: story.cast?.length ? story.cast.slice(0, 3).map(person => person.name).join('、') + (story.cast.length > 3 ? ` 等${story.cast.length}人` : '') : '',
   target: story.target,
-})))
+})
 
 const songs = computed(() => props.desktopOverview.songs || [])
 const idolById = computed(() => new Map((props.idols || []).map(row => [row.id, row])))

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { createDraw } from '../src/presentation/PortalDraw.js'
+import drawIndex from '../src/presentation/portalDrawIndex.json' with { type: 'json' }
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { ARCHIVE_NAVIGATION, archiveSectionForRoute, buildArchiveSourceQuery, buildArchiveUrl, buildPortalReturnQuery, readArchiveRoute, readArchiveSourceRoute, readHomeReturnRoute, readPortalReturnRoute } from '../src/core/archiveRoute.js'
@@ -321,12 +323,48 @@ assert.match(shellSource, /\(drawerOpener\?\.isConnected \? drawerOpener : drawe
 assert.match(drawerSource, /<p class="archive-drawer-footer">[\s\S]*?sectionLabel\('about'\)[\s\S]*?<\/p>/, 'the footer offers 关于本站')
 assert.doesNotMatch(drawerSource, /回到页顶/, 'the navigation drawer does not carry a scroll-to-top link')
 // Bauhaus Portal layout: both views use a symmetric Hero + Mosaic top row; redundant ArchiveDirectoryGrid and
+// The same random value should still produce fresh hands, including at pool exhaustion.
+{
+  const ids = Object.values(drawIndex.portraits).flat()
+  assert.equal(new Set(ids).size, ids.length)
+  const draw = createDraw(12, () => 0)
+  const hands = Array.from({ length: 5 }, () => draw(ids, 3))
+  assert.equal(new Set(hands.flat()).size, 15)
+  assert.deepEqual(draw([], 3), [])
+  assert.equal(new Set(draw(ids.slice(0, 2), 3)).size, 2)
+  const stories = drawIndex.ranges.flatMap(({ group, page, start, count }) =>
+    Array.from({ length: count }, (_, i) => ({ group, key: page + '/' + (start + i) })))
+  assert.equal(new Set(stories.map(s => s.key)).size, stories.length)
+  const pick = createDraw(16, () => 0.999999)
+  assert.equal(pick(stories)[0], stories.at(-1))
+  for (const group of ['main', 'event', 'personal', 'other']) {
+    const pool = stories.filter(row => row.group === group)
+    const draws = Array.from({ length: 17 }, () => pick(pool)[0])
+    assert.equal(new Set(draws).size, 17)
+    assert.ok(draws.every(row => row.group === group))
+  }
+}
+
 // PortalCardBento showcases are retired from the Portal overview in favor of PortalBauhausMosaic and PortalAlmanacHero.
 const overviewSource = readFileSync(new URL('../src/components/archive/ArchivePortalOverview.vue', import.meta.url), 'utf8')
 assert.doesNotMatch(overviewSource, /<ArchiveDirectoryGrid\b/, 'Portal overview no longer embeds a duplicate directory grid')
 assert.doesNotMatch(overviewSource, /<PortalCardBento\b/, 'Portal overview retired the standalone card bento showcase')
 assert.match(overviewSource, /<PortalAlmanacHero\b/, 'global Portal elevates 315 岁时记 to the top Hero half')
 assert.equal((overviewSource.match(/<PortalBauhausMosaic\b/g) || []).length, 2, 'both idol and global Portal views render the Bauhaus geometric mosaic')
+// A category tap must not request the workspace scroll owned by the heading button.
+{
+  const mosaic = parse(readFileSync(new URL('../src/components/archive/PortalBauhausMosaic.vue', import.meta.url), 'utf8')).descriptor
+  const select = mosaic.scriptSetup.content.match(/function selectStoryGroup\(groupId\) \{[^]*?\n\}/)[0]
+  for (const mode of ['global', 'idol']) {
+    const calls = []
+    vm.runInNewContext(select + "\nselectStoryGroup('event')", {
+      props: { mode }, localStoryGroup: {}, storySnippetIndex: {},
+      shuffleStory: group => calls.push(['draw', group]), emit: (...args) => calls.push(args),
+    })
+    assert.deepEqual(calls, [[mode === 'global' ? 'draw' : 'select-story-group', 'event']])
+  }
+  assert.match(mosaic.template.content, /<button[^>]*class="story-overview-link"[^>]*@click="emit\('select-panel', 'story'\)"/)
+}
 const featuredIdx = overviewSource.indexOf('class="overview-panel overview-featured"')
 const unitHubIdx = overviewSource.indexOf('class="overview-panel overview-unit-hub"')
 assert.ok(featuredIdx > 0 && unitHubIdx > featuredIdx, 'all-archive view: top Hero + Mosaic comes before the unit hub')
