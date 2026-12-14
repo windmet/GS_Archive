@@ -1,6 +1,6 @@
 <template>
-  <div class="reader-story-navigation" :class="{ 'has-both': segments.length && chapterNavigation?.chapters.length > 1 }">
-    <section v-if="segments.length" class="directory-section">
+  <div class="reader-story-navigation" :class="{ 'has-both': segments.length > 1 && chapterNavigation?.chapters.length > 1 }">
+    <section v-if="segments.length > 1" class="directory-section">
       <h3 v-if="chapterNavigation?.chapters.length > 1" class="directory-heading">本话 EP</h3>
       <nav aria-label="本话阅读目录" class="reader-episode-directory">
         <button v-for="segment in segments" :key="segment.episodeKey || segment.documentId" :aria-label="`${presentIdolEpisodeLabel({ sourceName: segment.label })}${statusLabel(segment.status) ? ` · ${statusLabel(segment.status)}` : ''}`" :title="statusLabel(segment.status) || undefined" :aria-current="(segment.documentId || segment.episodeKey) === documentId ? 'location' : undefined" :disabled="!segment.documentId && !allowUnlinked" @click="emit('select', segment)">
@@ -38,14 +38,14 @@ function statusLabel(status) { return ({idle:'待载入',loading:'载入中',err
 summary { cursor:pointer; padding:12px 0; min-height:20px; }
 .reader-chapter-list { display:grid; gap:6px; margin-top:8px; }
 .reader-chapter-list button { text-align:left; padding:10px 12px; overflow-wrap:anywhere; }
-.reader-episode-directory { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:8px; margin-top:var(--gs-space-3); }
+.reader-episode-directory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,76px),1fr)); gap:8px; margin-top:var(--gs-space-3); }
 .reader-story-navigation:not(.has-both) .reader-episode-directory { margin-top:16px; }
-button { position:relative; min-height:44px; padding:8px 4px; border:1px solid var(--reader-border); border-radius:6px; background:var(--reader-bg-card); color:var(--reader-accent-text); font:inherit; font-size:14px; font-variant-numeric:tabular-nums; cursor:pointer; }
-button[aria-current] { background:var(--reader-active); color:var(--reader-on-accent); }
+button { min-width:0; overflow-wrap:anywhere; position:relative; min-height:44px; padding:8px 4px; border:1px solid var(--reader-border); border-radius:var(--gs-radius-control); background:var(--reader-bg-page); color:var(--reader-text-main); font:inherit; font-size:14px; font-variant-numeric:tabular-nums; cursor:pointer; }
+button[aria-current] { background:var(--gs-selected-bg); color:var(--gs-selected-ink); box-shadow:inset 2px 0 var(--gs-mint); }
 button:disabled { opacity:.5; cursor:default; }
 button:focus-visible,select:focus-visible { outline:2px solid var(--reader-accent-text); outline-offset:3px; }
 i { position:absolute; width:5px; height:5px; top:5px; right:5px; border-radius:50%; background:var(--reader-text-sub); }
 .status-error { background:#ba6659; }
-@media(max-width:1100px) { .reader-episode-directory { grid-template-columns:repeat(5,minmax(0,1fr)); } }
-@media(max-width:760px) { .reader-episode-directory { gap:6px; } button { font-size:13px; } }
+
+@media(max-width:760px) { .reader-episode-directory { grid-template-columns:repeat(auto-fit,minmax(min(100%,60px),1fr)); gap:6px; } button { font-size:13px; } }
 </style>

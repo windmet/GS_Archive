@@ -28,3 +28,17 @@ export function createReaderThemeStore({ getStorage = () => globalThis.localStor
 const store = createReaderThemeStore()
 export const readerTheme = store.theme
 export const setReaderTheme = store.setTheme
+
+// The text scale is independent of chrome, captions and the archive language.
+export const READER_SIZES = [14, 15, 17]
+const sizeKey = 'sidem_reader_text_size'
+export const readerSize = ref(15)
+export function setReaderSize(value) {
+  if (!READER_SIZES.includes(value)) return
+  readerSize.value = value
+  try { globalThis.localStorage?.setItem(sizeKey, String(value)) } catch { /* private browsing */ }
+}
+try {
+  const saved = Number(globalThis.localStorage?.getItem(sizeKey))
+  if (READER_SIZES.includes(saved)) readerSize.value = saved
+} catch { /* use the standard size */ }

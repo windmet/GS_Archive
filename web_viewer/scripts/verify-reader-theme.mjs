@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict'
-import { createReaderThemeStore, READER_THEME_KEY } from '../src/presentation/ReaderTheme.js'
+import { createReaderThemeStore, readerSize, setReaderSize, READER_SIZES, READER_THEME_KEY } from '../src/presentation/ReaderTheme.js'
+
+assert.deepEqual(READER_SIZES, [14, 15, 17])
+for (const size of READER_SIZES) {
+  setReaderSize(size)
+  assert.equal(readerSize.value, size)
+  setReaderSize(0)
+  assert.equal(readerSize.value, size, 'unsupported sizes leave the current scale intact')
+}
+setReaderSize(15)
 
 const records = new Map([['player-preferences', 'untouched']])
 const storage = { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) }

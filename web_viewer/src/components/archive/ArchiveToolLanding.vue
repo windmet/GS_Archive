@@ -174,18 +174,15 @@
   </section>
 
   <section v-else class="landing landing-live" data-archive-scroll-container>
-    <div class="tool-pair">
-      <button v-for="tool in TOOLS" :key="tool.id" type="button" class="tool" @click="emit(tool.id)">
-        <img :src="tool.image" :alt="tool.imageAlt" width="192" height="108" decoding="async" />
-        <span class="tool-copy">
-          <strong>{{ tool.heading }}<ArrowUpRight :size="16" aria-hidden="true" /></strong>
-          <span>{{ tool.summary }}</span>
-          <small>首次约 {{ tool.size }}<span class="tool-size-note"> · {{ tool.sizeNote }}</span></small>
-        </span>
-      </button>
-    </div>
-
-    <ArchiveLiveChartTable :songs="songs" @chart-song="(code, difficulty) => emit('chart-song', code, difficulty)" @stage-song="emit('stage-song', $event)" />
+    <ArchiveLiveChartTable :songs="songs" @chart-song="(code, difficulty) => emit('chart-song', code, difficulty)" @stage-song="emit('stage-song', $event)">
+      <template #tools>
+        <div class="tool-pair">
+          <button v-for="tool in TOOLS" :key="tool.id" type="button" class="tool" :title="tool.summary + ' · ' + tool.sizeNote" @click="emit(tool.id)">
+            {{ tool.heading }} <small>首次约 {{ tool.size }}</small><ArrowUpRight :size="16" aria-hidden="true" />
+          </button>
+        </div>
+      </template>
+    </ArchiveLiveChartTable>
   </section>
 </template>
 
@@ -193,8 +190,6 @@
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { ArrowUpRight, ChevronRight, History, Images, UserRound } from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
-import chartImage from '../../assets/tools/chart.webp'
-import stageImage from '../../assets/tools/stage.webp'
 import studioImage from '../../assets/tools/studio.webp'
 import studioRefA from '../../assets/tools/studio-ref-a.webp'
 import studioRefB from '../../assets/tools/studio-ref-b.webp'
@@ -211,9 +206,9 @@ const props = defineProps({
 })
 const emit = defineEmits(['charts', 'stage', 'photo', 'chart-song', 'stage-song'])
 const TOOLS = [
-  { id: 'charts', heading: '谱面预览', image: chartImage, imageAlt: '谱面预览：DRIVE A LIVE EXPERT 的透视轨道',
+  { id: 'charts', heading: '谱面预览',
     summary: '像在游戏里一样看音符落下，或展开成整首的长轨图。', size: '3 MB', sizeNote: '之后每首不到 0.1 MB' },
-  { id: 'stage', heading: '2D舞台', image: stageImage, imageAlt: '2D舞台：三位偶像的小人在舞台上跳舞',
+  { id: 'stage', heading: '2D舞台',
     summary: '把偶像编进想看的曲目，看小人们按游戏里的编舞唱跳。', size: '12 MB', sizeNote: '含一首歌的音频，建议流量充足时打开' },
 ]
 const MANUAL_SAVE_KEY = 'sidem-studio-document-v1'
@@ -343,14 +338,10 @@ onMounted(() => {
 .landing :focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
 
 /* LIVE: two tools on the paper, no cards. */
-.tool-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-7); max-width: var(--gs-content-width); margin: 0 auto; }
-.tool { display: flex; align-items: center; gap: var(--gs-space-5); padding: var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: inherit; text-align: left; cursor: pointer; }
-.tool img { flex: none; width: 192px; height: 108px; object-fit: cover; border-radius: var(--gs-radius-control); background: var(--gs-line); }
-.tool-copy { display: grid; gap: var(--gs-space-2); min-width: 0; }
-.tool-copy strong { display: flex; align-items: center; gap: var(--gs-space-2); font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); }
-.tool-copy strong svg { color: var(--gs-ink-3); }
-.tool-copy > span { color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.5; }
-.tool-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.landing.landing-live { padding-top: 0; }
+.tool-pair { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-2); }
+.tool { display: inline-flex; align-items: center; gap: var(--gs-space-1); min-height: var(--gs-control-touch); padding-inline: var(--gs-space-1); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); cursor: pointer; }
+.tool small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
 @media (hover: hover) { .tool:hover { background: var(--gs-hover); } }
 
 /* Studio lobby: flat program-booklet layout directly on paper (content first, hairlines instead of boxes). */
@@ -432,13 +423,6 @@ onMounted(() => {
 @media (max-width: 760px) {
   .landing { padding: var(--gs-space-4) var(--gs-space-4) var(--gs-space-7); }
   /* The two tools side by side: a 16:9 picture over the name ↗ and one line of size (线框减法册 L4). */
-  .tool-pair { gap: var(--gs-space-4); }
-  .tool { flex-direction: column; align-items: stretch; gap: var(--gs-space-2); padding: 0; }
-  .tool img { width: 100%; height: auto; aspect-ratio: 16 / 9; }
-  .tool-copy { gap: 2px; }
-  .tool-copy strong { font-size: var(--gs-text-ui); }
-  .tool-copy > span { display: none; }
-  .tool-size-note { display: none; }
 
   /* Mobile studio lobby: clean paper hierarchy + horizontal scroll-snap rails below. */
   .studio-lobby { gap: var(--gs-space-5); }
@@ -453,5 +437,9 @@ onMounted(() => {
   .studio-spot-shelf { display: flex; gap: var(--gs-space-3); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: var(--gs-space-1); }
   .studio-spot-shelf::-webkit-scrollbar { display: none; }
   .studio-spot-card { flex: 0 0 46%; padding: 0; scroll-snap-align: start; }
+}
+@media (max-width: 760px) {
+  .tool { font-size: var(--gs-text-ui); }
+  .tool svg { display: none; }
 }
 </style>

@@ -1,17 +1,13 @@
 <template>
   <article class="event-catalog" data-archive-scroll-container :aria-busy="busy">
     <ArchiveCatalogScope :idol="scopeIdol" :name="scopeIdol ? idolName(scopeIdol.id) : ''" @clear="emit('clear-idol')" />
-    <ul class="catalog-footprint" aria-label="活动收录"><li><b>{{ ready ? rows.length : '—' }}</b>历史活动</li><li><b>{{ ready ? storyCount : '—' }}</b>段关联剧情</li><li v-if="ready && reprintCount"><b>{{ reprintCount }}</b>次复刻</li></ul>
     <GsLoadingIndicator v-if="busy" variant="text" message="正在读取活动…" />
     <p v-if="error" role="alert">{{ error }} <button @click="load">重试</button></p>
-    <div class="catalog-filter">
-      <GsSearchField class="catalog-search" :model-value="query" aria-label="搜索活动" placeholder="搜索活动名称或编号…" @update:model-value="emit('query', $event)" />
-      <ArchiveFilterSheet title="筛选活动" title-id="event-filter-title" :active-count="(eventKind ? 1 : 0) + (sort !== 'newest' ? 1 : 0)">
-        <GsFilterMenu v-model="eventKind" label="活动形式" :options="kindOptions" neutral="" />
-        <GsSegmented v-model="sort" :options="sortOptions" aria-label="排序" />
-      </ArchiveFilterSheet>
-      <span>{{ ready ? `${filtered.length} 条结果` : busy ? '正在读取…' : '结果暂不可用' }}</span>
-    </div>
+    <ArchiveCatalogToolbar :model-value="query" placeholder="搜索活动名称或编号" title="筛选活动"
+      :status="ready ? `${filtered.length} 条结果` : busy ? '正在读取…' : '结果暂不可用'" :tokens="kindTokens" @update:model-value="emit('query', $event)">
+      <GsFilterMenu v-model="eventKind" label="活动形式" :options="kindOptions" neutral="" />
+      <GsSegmented v-model="sort" :options="sortOptions" aria-label="排序" />
+    </ArchiveCatalogToolbar>
     <div class="event-grid">
       <button v-for="row in visible" :key="row.id" type="button" class="event-item" :data-archive-focus-id="`event:${row.id}`" @click="select(row)">
         <EventResourceImage :binding="row.resources?.hero || row.image" :name="eventText(row.title)" />
@@ -29,15 +25,14 @@
 <script setup>
 import { eventText } from './useArchiveEventText.js'
 import GsLoadingIndicator from '../GsLoadingIndicator.vue'
-import {computed,onBeforeUnmount,ref,shallowRef,watch} from 'vue'
+import {computed,onBeforeUnmount,ref,shallowRef,unref,watch} from 'vue'
+import ArchiveCatalogToolbar from './ArchiveCatalogToolbar.vue'
 import {ChevronRight} from '@lucide/vue'
 import {eventKindLabels,historicalDate} from './DomainPresentation.mjs'
 import {DomainRepository} from '../../../readmodels/runtime/DomainRepository.mjs'
 import {eventResources} from '../../data/eventResourceGraph.js'
 import EventResourceImage from './EventResourceImage.vue'
-import ArchiveFilterSheet from './ArchiveFilterSheet.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
-import GsSearchField from '../gs/GsSearchField.vue'
 import GsSegmented from '../gs/GsSegmented.vue'
 import ArchiveCatalogScope from './ArchiveCatalogScope.vue'
 import { eventMatchesIdol, idolEventIds } from '../../presentation/CatalogIdolScope.js'
@@ -51,10 +46,12 @@ function filterModel(key){return computed({get:()=>props.browseState[key] ?? (ke
 const page=filterModel('page'),eventKind=filterModel('kind'),sort=filterModel('sort')
 const kindOptions=computed(()=>[{value:'',label:'全部'},...Object.entries(eventKindLabels).map(([value,label])=>({value,label:eventText(label)}))])
 const sortOptions=[{value:'newest',label:'最新优先'},{value:'oldest',label:'最早优先'}]
+const kindTokens = computed(() => eventKind.value ? [{
+  key: 'kind', label: unref(kindOptions).find(option => option.value === eventKind.value)?.label || eventKind.value,
+  clear: () => { eventKind.value = '' },
+}] : [])
 const rows=computed(()=>sourceRows.value.filter(row=>eventMatchesIdol(row,props.scopeIdol,relatedEventIds.value)))
 const ready=computed(()=>!busy.value&&!error.value)
-const storyCount=computed(()=>rows.value.filter(row=>row.resources?.storyAvailable).length)
-const reprintCount=computed(()=>rows.value.filter(row=>row.isReprint).length)
 const filtered=computed(()=>{
   const q=props.query.trim().toLocaleLowerCase()
   return rows.value.filter(row=>(!q||`${row.title} ${eventText(row.title)} ${eventKindLabels[row.eventKind]} ${row.id} ${row.event_code}`.toLocaleLowerCase().includes(q))&&(!eventKind.value||row.eventKind===eventKind.value))
@@ -87,12 +84,7 @@ watch(()=>props.scopeIdol?.id,load,{immediate:true})
 <style scoped>
 /* Event catalogue: footprint, one search line (other filters in the sheet on phones), hairline rows. */
 .event-catalog { height: 100%; overflow-y: auto; background: var(--gs-paper); color: var(--gs-ink); font-family: var(--gs-font-body); font-size: var(--gs-text-body); container: event-catalog / inline-size; }
-.catalog-footprint, .catalog-filter, .event-grid, .pagination, .event-catalog > p[role], .empty { max-width: var(--gs-content-width); margin-inline: auto; padding-inline: var(--gs-space-7); box-sizing: border-box; }
-.catalog-footprint { display: flex; flex-wrap: wrap; gap: var(--gs-space-2) var(--gs-space-5); margin-block: 0; padding-block: var(--gs-space-6) var(--gs-space-3); color: var(--gs-ink-3); font-size: var(--gs-text-ui); list-style: none; }
-.catalog-footprint b { margin-right: var(--gs-space-2); color: var(--gs-ink); font-family: var(--gs-font-stage); font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); font-variant-numeric: tabular-nums; }
-.catalog-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3) var(--gs-space-5); padding-block: var(--gs-space-2) var(--gs-space-4); } /* no rule under the search: its box would sit on it (线框减法册 C) */
-.catalog-filter .catalog-search { flex: 1 1 260px; }
-.catalog-filter > span { margin-left: auto; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.event-grid, .pagination, .event-catalog > p[role], .empty { max-width: var(--gs-content-width); margin-inline: auto; padding-inline: var(--gs-space-7); box-sizing: border-box; }
 .event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); column-gap: var(--gs-space-8); padding-block: var(--gs-space-2) var(--gs-space-8); }
 .event-item { display: grid; grid-template-columns: 160px minmax(0, 1fr) 16px; align-items: center; gap: var(--gs-space-4); min-width: 0; margin-inline: calc(-1 * var(--gs-space-3)); padding: var(--gs-space-3); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .event-item > svg { color: var(--gs-ink-3); }
@@ -106,15 +98,10 @@ watch(()=>props.scopeIdol?.id,load,{immediate:true})
 .event-catalog > p[role], .empty { margin-block: 0; padding-block: var(--gs-space-4); color: var(--gs-ink-2); }
 .event-catalog :is(button, select):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @container event-catalog (max-width: 560px) {
-  .catalog-footprint, .catalog-filter, .event-grid, .pagination, .event-catalog > p[role], .empty { padding-inline: var(--gs-space-5); }
-  .catalog-footprint { padding-top: var(--gs-space-4); }
-  .catalog-filter { flex-wrap: nowrap; align-items: center; }
-  .catalog-filter .catalog-search { flex: 1 1 auto; min-width: 0; }
-  .catalog-filter > span { display: none; }
+  .event-grid, .pagination, .event-catalog > p[role], .empty { padding-inline: var(--gs-space-5); }
   .event-grid { grid-template-columns: 1fr; }
   .event-item { grid-template-columns: 96px minmax(0, 1fr) 16px; }
   .pagination button, .event-catalog > p[role] button { min-height: var(--gs-control-touch); }
 }
 /* iOS zooms the page when a focused input is under 16px; iPad is wider than the phone tier, so this follows the pointer. */
-@media (pointer: coarse) { .catalog-filter select { font-size: var(--gs-text-subtitle); } }
 </style>

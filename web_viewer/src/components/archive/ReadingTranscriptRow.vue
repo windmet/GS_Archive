@@ -50,20 +50,21 @@ const speakerInk = computed(() => props.item.avatar ? props.idolDirectory.find(i
 .reader-avatar { grid-column:1; grid-row:auto; margin-top:3px; }
 .reader-row.selected, .reader-row.search-match { background:var(--reader-bg-card); box-shadow:inset 3px 0 var(--reader-accent); }
 .reader-row.merged-title { display:block; height:0; margin:0; padding:0; border:0; overflow:hidden; }
-.reader-primary, .reader-secondary { max-width:min(100%,52em); margin:4px 0; white-space:pre-wrap; overflow-wrap:break-word; line-break:strict; word-break:normal; font-size:17px; line-height:1.8; }
-.reader-secondary { color:var(--reader-text-sub); font-size:16px; }
+.reader-primary, .reader-secondary { max-width:min(100%,52em); margin:4px 0; white-space:pre-wrap; overflow-wrap:break-word; line-break:strict; word-break:normal; font-size:var(--reader-size); line-height:1.8; }
+.reader-secondary { color:var(--reader-text-sub); font-size:max(var(--gs-text-body),var(--reader-size) - 1px); }
 .reader-speaker { color:var(--reader-text-sub); font-size:var(--gs-text-meta); font-weight:var(--gs-weight-semibold); margin:0 0 2px; }
 .kind-title { display:block; padding:18px 0 12px; border:0; }
 .kind-title .reader-primary { font-weight:700; font-size:21px; line-height:1.6; }
 /* Narration reads as plain text on the speakers' text axis; a time / place telop is a small chip. */
 .kind-narration { display:block; margin:0; padding:12px 4px 12px calc(4px + var(--reader-avatar-column) + var(--reader-column-gap)); color:var(--reader-text-sub); }
-.kind-narration .reader-primary { font-size:15px; }
+
 .kind-caption { display:block; margin:0; padding:14px 4px 10px calc(4px + var(--reader-avatar-column) + var(--reader-column-gap)); border:0; }
 .kind-caption .reader-content { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; max-width:100%; padding:2px 10px; border-radius:var(--gs-radius-control); background:color-mix(in oklab, var(--reader-text-main) 6%, var(--reader-bg-page)); color:var(--reader-text-sub); }
 .kind-caption .reader-primary, .kind-caption .reader-secondary { margin:0; font-size:var(--gs-text-ui); line-height:1.6; }
-.kind-synopsis { display:block; padding:0; margin:12px 0 20px; border:0; }
+.reader-row.kind-synopsis { display:block; padding:0; margin:16px 0 20px; border:0; }
 .kind-choice, .kind-choice_detail { display:block; margin:8px 0; padding:12px 18px; border:0; border-left:3px solid var(--reader-accent); background:var(--reader-bg-card); }
 .reader-kind { display: inline-block; margin-inline-end: 8px; font-size: 12px; color: var(--reader-text-sub); }
-@media (max-width:760px) { .reader-row { --reader-avatar-column:34px; --reader-column-gap:10px; --row-pad-b:10px; padding-block:10px; } .reader-avatar { --idol-avatar-override-size:34px; } .reader-primary { font-size:15px; } .reader-secondary { font-size:14px; } .kind-title .reader-primary { font-size:19px; } }
+@media (max-width:760px) { .reader-row { --reader-avatar-column:34px; --reader-column-gap:10px; --row-pad-b:10px; padding-block:10px; } .reader-avatar { --idol-avatar-override-size:34px; } .kind-title .reader-primary { font-size:19px; } }
 
+.reader-row:last-child { border-bottom:0; }
 </style>

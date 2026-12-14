@@ -1,6 +1,6 @@
 import { ref, shallowRef, computed } from 'vue'
 import { chapterReadingPlan, createChapterReadingSession, directoryReadingPlan } from '../core/ChapterReadingPlan.js'
-import { readerReturnDecision } from '../core/ReaderReturnPolicy.js'
+import { readerReturnDecision, readerReturnLabel } from '../core/ReaderReturnPolicy.js'
 import { readerChapterNavigation } from '../core/ReaderChapterNavigation.js'
 import { seasonalReaderChapters } from '../core/SeasonalReaderChapters.js'
 import { readerScopeForViewport } from '../core/ReaderViewport.js'
@@ -166,13 +166,19 @@ export function useReaderNavigation({
     return openReaderPlayback(readingRowId.value, { fullDocument:true })
   }
 
-  function closeStoryReader() {
-    const decision = readerReturnDecision({
+  const returnDecision = computed(() => readerReturnDecision({
       detailSourceRoute: detailSourceRoute.value, storyDomain: currentStoryDomain.value, characterId: currentCharacterId.value,
       storyFile: currentStoryFile.value, workMode: currentWorkMode.value, storySection: currentStorySection.value, episodeId: currentEpisodeId.value,
       eventId: currentEventId.value, eventParentView: eventParentView.value, categoryId: currentCategoryId.value, unitCode: currentArchiveUnitCode.value,
       parent: readingState.value.parent?.route || null,
-    })
+    }))
+  const readerContext = computed(() => ({
+    returnLabel: readerReturnLabel(returnDecision.value, detailSourceRoute.value),
+    domain: currentStoryDomain.value,
+  }))
+
+  function closeStoryReader() {
+    const decision = returnDecision.value
     if (decision.action === 'restore-source') return restoreDetailSource(openStoryCatalog)
     if (decision.action === 'catalog') return openStoryCatalog()
     // The target page's data may not be loaded (refresh or a shared link opened straight into the Reader).
@@ -403,7 +409,7 @@ export function useReaderNavigation({
     readingState, chapterReadingState, readingPlaybackNotice, readingCatalogEntries, readingChapterNavigation, chapterReadingSession,
     loadSynopsisReadingDocument, openStoryReader, refreshStoryReader, openCollectionReader,
     selectReaderDocument, selectReaderChapter, locateChapterReadingRow, playChapterReadingSegment,
-    closeStoryReader, returnToReader, openEventReader, openIdolStoryReader, openWorkReader, openSeasonalReader,
+    readerContext, closeStoryReader, returnToReader, openEventReader, openIdolStoryReader, openWorkReader, openSeasonalReader,
     openReaderPlayback, updateReadingMode, locateReadingRow, resolveReaderContinuationSource,
     applyReaderRoute, loadReaderQueue,
   }

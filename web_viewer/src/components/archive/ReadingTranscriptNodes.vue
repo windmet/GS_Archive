@@ -50,12 +50,12 @@ async function moveTab(event, node, index) {
 }
 </script>
 <style scoped>
-.reader-branch { min-width:0; margin:18px 0; padding:14px; border:1px solid var(--reader-border); border-left:3px solid var(--reader-accent); border-radius:10px; background:var(--reader-bg-card); }
+.reader-branch { min-width:0; margin:18px 0; padding:14px; border:1px solid var(--reader-border); border-left:3px solid var(--reader-accent); border-radius:var(--gs-radius-surface); background:var(--reader-bg-card); }
 .branch-header { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 18px; margin-bottom:12px; color:var(--reader-text-sub); font-size:12px; }
 .branch-header span:first-child { font-weight:600; color:var(--reader-accent-text); }
 .branch-choices { display:flex; flex-wrap:wrap; gap:8px; }
-.branch-choice { position:relative; flex:1 1 180px; min-width:0; min-height:44px; padding:10px 14px; border:1px solid var(--reader-border); border-radius:18px; background:var(--reader-bg-page); color:var(--reader-text-main); font:inherit; text-align:start; cursor:pointer; scroll-margin-top:20px; overflow-wrap:anywhere; }
-.branch-choice[aria-selected=true] { background:var(--reader-active); color:var(--reader-on-accent); border-color:var(--reader-active); font-weight:600; }
+.branch-choice { position:relative; flex:1 1 180px; min-width:0; min-height:44px; padding:10px 14px; border:1px solid var(--reader-border); border-radius:var(--gs-radius-control); background:var(--reader-bg-page); color:var(--reader-text-main); font:inherit; font-size:var(--reader-size); text-align:start; cursor:pointer; scroll-margin-top:20px; overflow-wrap:anywhere; }
+.branch-choice[aria-selected=true] { background:var(--gs-selected-bg); color:var(--gs-selected-ink); border-color:var(--gs-selected-line); box-shadow:inset 3px 0 var(--gs-mint); font-weight:var(--gs-weight-semibold); }
 .branch-choice:focus-visible { outline:2px solid var(--reader-accent-text); outline-offset:3px; }
 .branch-choice.search-match { box-shadow:inset 0 0 0 2px var(--reader-accent); }
 .branch-option-text, .branch-primary, .branch-secondary { display:block; }

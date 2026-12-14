@@ -6,9 +6,9 @@ import { readFileSync } from 'node:fs'
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const controls = read('src/components/archive/ReaderWorkspaceControls.vue')
 assert.doesNotMatch(controls, /<ArchiveLanguageSwitch/, 'the reader chrome carries no archive-wide language switch')
-assert.match(controls, /\{id:'original',label:'原文'\},\{id:'translation',label:'译文'\},\{id:'bilingual',label:'双语'\}/,
+assert.match(controls, /\{value:'original',label:'原文'\},\{value:'translation',label:'译文'\},\{value:'bilingual',label:'双语'\}/,
   'the reader names its text modes in full')
-assert.match(controls, /role="group" aria-label="正文语言"/, 'the text language group is labelled as such')
+assert.match(controls, /<GsSegmented compact aria-label="正文语言"/, 'the text language group is labelled as such')
 const settings = read('src/components/archive/ReaderControlBar.vue')
 for (const label of ['原文', '译文', '双语']) assert.ok(settings.includes(`label:'${label}'`), `the settings sheet uses the same word: ${label}`)
 for (const reader of ['ArchiveStoryReader', 'ChapterStoryReader']) {

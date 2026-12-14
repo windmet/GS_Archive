@@ -440,6 +440,7 @@ export class StudioCompositionStage {
     this.applyFrame(model);
     if (frameChanged && !this.playing) this.updateModel(model, 0);
     model.spine.scale.set(model.baseScale * row.scale);
+    if (row.flipX) model.spine.scale.x *= -1;
     model.spine.position.set(W * row.x, H * row.y);
     model.spine.rotation = (row.rotation * Math.PI) / 180;
     this.render();
@@ -493,6 +494,7 @@ export class StudioCompositionStage {
     entry.sprite.visible = !row.hidden;
     entry.sprite.position.set(W * row.x, H * row.y);
     entry.sprite.scale.set(row.scale);
+    if (row.flipX) entry.sprite.scale.x *= -1;
     entry.sprite.rotation = (row.rotation * Math.PI) / 180;
     this.render();
   }

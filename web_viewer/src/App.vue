@@ -3,15 +3,11 @@
 
     <ArchiveShell
       v-if="archiveShellVisible"
-      :model-value="filterQuery"
-      @update:model-value="updateArchiveFilter('filterQuery', $event)"
       :active-section="archiveSection"
       compact-mobile
       :immersive-tool="view === 'song_detail'"
       :home-focus="view === 'home' && homeFocus"
       :title="archiveTitle"
-      :searchable="archiveSearchable"
-      :search-placeholder="archiveSearchPlaceholder"
       :show-back="archiveShowBack"
       :breadcrumbs="archiveBreadcrumbs"
       @navigate="navigateArchiveSection"
@@ -50,7 +46,7 @@
           @save-startup="storeUserPreferences"
         />
       </template>
-      <ArchiveStoryReader v-if="view === 'reader'" :state="readingState" :chapter="chapterReadingState" :chapter-navigation="readingChapterNavigation" @chapter="selectReaderChapter" :document-id="readingDocumentId" :mode="readingMode" :anchor="readingRowId" :idol-directory="archiveBootstrap.idols"
+      <ArchiveStoryReader :reader-context="readerContext" v-if="view === 'reader'" :state="readingState" :chapter="chapterReadingState" :chapter-navigation="readingChapterNavigation" @chapter="selectReaderChapter" :document-id="readingDocumentId" :mode="readingMode" :anchor="readingRowId" :idol-directory="archiveBootstrap.idols"
         :related-event="currentEventId" @open-event="openEventDetail({event_id:currentEventId},'reader')"
         :notice="readingPlaybackNotice" :busy="loading" @refresh="refreshStoryReader" @play-document="openReaderPlayback(readingRowId, { fullDocument: true })" @select="selectReaderDocument" @retry-segment="chapterReadingSession.retry" @play-segment="playChapterReadingSegment" @locate-segment="locateChapterReadingRow" @mode="updateReadingMode" @locate="locateReadingRow" @back="closeStoryReader" @retry="openStoryReader(readingDocumentId)" />
       <ArchivePortalLauncher
@@ -152,17 +148,13 @@
         @charts="openChartTool" @chart-song="openChartSong" @stage="openChibiStage()" @stage-song="openChibiStage({ songCode: $event })" @photo="startPictureStudio" />
       <ArchiveIdolGrid
         v-if="view === 'idols'"
-        embedded
         :model-value="filterQuery"
         @update:model-value="updateArchiveFilter('filterQuery', $event)"
-        :title="categoryHeaderText"
-        :filter-placeholder="categoryFilterPlaceholder"
         :idols="filteredIdols"
         :idol-name="idolDisplayName"
         :unit-options="idolUnitOptions"
         :current-unit="currentIdolUnitFilter"
         :idols-before-unit-filter="searchMatchedIdols.length"
-        @back="goArchiveBack"
         @select="openIdol"
         @select-unit="updateArchiveFilter('currentIdolUnitFilter', $event)"
         @open-unit="openArchiveUnit"
@@ -170,10 +162,8 @@
 
       <ArchiveCardList
         v-if="view === 'cards'"
-        embedded
         :model-value="filterQuery"
         @update:model-value="updateArchiveFilter('filterQuery', $event)"
-        :title="currentCardCharacterName"
         :cards="filteredCardRows"
         :idol-name="idolDisplayName"
         :rarity-tabs="cardRarityTabs"
@@ -184,7 +174,6 @@
         :idols="bootstrapIdolSwitcher"
         :selected-idol="currentCharacterId"
         v-model:layout="cardLayout"
-        @back="goArchiveBack"
         @select-card="openCard"
         @select-rarity="updateArchiveFilter('currentCardRarity', $event)"
         @select-attribute="updateArchiveFilter('currentCardAttribute', $event)"
@@ -242,13 +231,12 @@
 
       <ArchiveGashaCatalog
         v-if="view === 'gashas'"
+        :model-value="filterQuery"
+        @update:model-value="updateArchiveFilter('filterQuery', $event)"
         :gashas="filteredGashas"
         :category-options="gashaCategoryOptions"
         :category="currentGashaCategory"
         :total-gashas="gashaCatalog.length"
-        :announcement-count="gashaReadModelCatalog?.summary?.gasha_count || 0"
-        :pickup-count="gashaReadModelCatalog?.summary?.derived_pickup_count || 0"
-        :supplement-count="gashaReadModelCatalog?.summary?.ticket_supplement_count || 0"
         :loaded="Boolean(gashaReadModelCatalog)"
         :busy="loading"
         :status="gashaReadModelStatus"
@@ -1223,13 +1211,6 @@ const categoryHeaderText = computed(() => {
   return sectionLabel('idols')
 })
 
-const categoryFilterPlaceholder = computed(() => {
-  if (currentCategoryId.value === 'cards') return 'Search card idol...'
-  if (currentCategoryId.value === 'idol_chat') return 'Search chat...'
-  if (currentCategoryId.value === 'idol_phone') return 'Search phone...'
-  return '搜索偶像姓名或组合…'
-})
-
 const mainStoryDomain = computed(() => storyCatalogLanding.value?.main || null)
 
 const {
@@ -1397,7 +1378,7 @@ const {
   readingState, chapterReadingState, readingPlaybackNotice, readingCatalogEntries, readingChapterNavigation, chapterReadingSession,
   loadSynopsisReadingDocument, openStoryReader, refreshStoryReader, openCollectionReader,
   selectReaderDocument, selectReaderChapter, locateChapterReadingRow, playChapterReadingSegment,
-  closeStoryReader, returnToReader, openEventReader, openIdolStoryReader, openWorkReader, openSeasonalReader,
+  readerContext, closeStoryReader, returnToReader, openEventReader, openIdolStoryReader, openWorkReader, openSeasonalReader,
   openReaderPlayback, updateReadingMode, locateReadingRow, resolveReaderContinuationSource,
   applyReaderRoute, loadReaderQueue,
 } = useReaderNavigation({
@@ -1500,16 +1481,6 @@ const archiveTitle = computed(() => {
   if (view.value === 'cards') return currentCardCharacterName.value
   if (view.value === 'card_detail') return archiveNamedText('card',currentCard.value?.title,'title') || '卡片详情'
   return ARCHIVE_BRAND.english
-})
-
-const archiveSearchable = computed(() => ['idols', 'cards', 'gashas'].includes(view.value))
-
-const archiveSearchPlaceholder = computed(() => {
-  if (view.value === 'idols') return '筛选当前列表（偶像姓名或组合）'
-  if (view.value === 'cards') return '筛选当前列表（卡名、偶像或稀有度）'
-  if (view.value === 'gashas') return '筛选当前列表（卡池名、卡片或偶像）'
-  if (view.value === 'story_catalog') return '筛选剧情标题或角色'
-  return '筛选当前列表'
 })
 
 const archiveShowBack = computed(() => view.value === 'home' ? Boolean(homeFrom.value) : (view.value !== 'portal' || Boolean(portalFrom.value)))

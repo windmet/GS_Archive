@@ -1,49 +1,19 @@
 <template>
   <section class="song-catalog" data-archive-scroll-container>
     <ArchiveCatalogScope :idol="scopeIdol" :name="scopeIdol ? idolName(scopeIdol.id) : ''" @clear="emit('clear-idol')" />
-    <header class="song-hero">
-      <div>
-        <p>浏览歌曲作品、演唱成员与不同演出版本；进入歌曲详情查看收录资料和可用试听。</p>
-      </div>
-      <dl aria-label="歌曲统计">
-        <div><dt>歌曲作品</dt><dd>{{ catalog ? songs.length : '—' }}</dd></div>
-        <div><dt>3DMV</dt><dd>{{ catalog ? summary.three_d_movie_count : '—' }}</dd></div>
-        <div><dt>MV LIVE</dt><dd>{{ catalog ? summary.mvlive_count : '—' }}</dd></div>
-        <div><dt>分轨演唱</dt><dd>{{ catalog ? summary.layered_song_count : '—' }}</dd></div>
-      </dl>
-    </header>
-
     <p v-if="status" class="song-catalog-status" role="status">
       {{ status }}
       <button v-if="status.includes('重试')" type="button" @click="$emit('retry')">重试</button>
     </p>
 
-    <div class="song-toolbar">
-      <div class="song-filters" role="group" aria-label="曲目过滤">
-        <GsSegmented v-model="view" :options="VIEW_OPTIONS" aria-label="歌曲排列方式" />
-        <span class="song-filter-divider" aria-hidden="true"></span>
-        <div class="song-filter-segment" role="group" aria-label="技术标签筛选">
-          <button
-            v-for="tag in techFilters"
-            :key="tag.id"
-            :class="{ active: activeTech === tag.id }"
-            :aria-pressed="activeTech === tag.id"
-            @click="setTech(tag.id)"
-          >
-            {{ tag.label }}
-            <span>{{ catalog ? filterCount(tag.id) : '—' }}</span>
-          </button>
-        </div>
-      </div>
-      <GsSearchField
-        v-model="query"
-        class="song-search"
-        aria-label="搜索歌曲"
-        placeholder="搜索曲名、读音或演唱者"
-      />
-    </div>
+    <ArchiveCatalogToolbar v-model="query" search-label="搜索歌曲" placeholder="搜索曲名、读音或演唱者" title="筛选歌曲"
+      :count="filteredSongs.length" :tokens="songTokens" :inline-width="740" :clear-all="clearSongFilters">
+      <GsFilterMenu label="特性" :model-value="activeTech" :options="techOptions" neutral="all" @update:model-value="setTech" />
+      <GsFilterMenu label="编成" :model-value="activeLineup" :options="lineupOptions" neutral="all" @update:model-value="setLineup" />
+      <GsSegmented v-model="view" :options="VIEW_OPTIONS" aria-label="歌曲排列方式" />
+    </ArchiveCatalogToolbar>
 
-    <!-- 按组合: lineups are sections of one list (代表曲 / 组合曲 / 特别编成), not filters. -->
+
     <div v-if="view === 'unit' && filteredSongs.length" class="song-tiers">
       <section v-if="tiers.featured.length" class="song-tier" aria-labelledby="song-tier-featured">
         <h2 id="song-tier-featured">代表曲 <small>{{ tiers.featured.length }}</small></h2>
@@ -114,11 +84,12 @@
 </template>
 
 <script setup>
+import ArchiveCatalogToolbar from './ArchiveCatalogToolbar.vue'
+import GsFilterMenu from '../gs/GsFilterMenu.vue'
 import { computed, ref } from 'vue'
 
 import ArchiveCatalogScope from './ArchiveCatalogScope.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
-import GsSearchField from '../gs/GsSearchField.vue'
 import GsSegmented from '../gs/GsSegmented.vue'
 import { getUnitLogoUrl } from '../../utils/AssetResolver.js'
 import { groupSongTiers } from '../../presentation/SongTiers.js'
@@ -169,10 +140,6 @@ const songs = computed(() => {
     .sort((a, b) => (a.song_id || 0) - (b.song_id || 0))
 })
 
-const summary = computed(() => props.scopeIdol ? {
-  three_d_movie_count: filterCount('movie'), mvlive_count: filterCount('mvlive'), layered_song_count: filterCount('layered'),
-} : props.catalog?.summary || {})
-
 const VIEW_OPTIONS = [{ value: 'unit', label: '按组合' }, { value: 'title', label: '按曲名' }]
 const view = ref('unit')
 const failedUnitLogos = ref(new Set())
@@ -187,6 +154,21 @@ const techFilters = [
   { id: 'oneshot', label: 'Center 台词' },
   { id: 'special', label: '特殊版本' },
 ]
+
+const techOptions = computed(() => [
+  { value: 'all', label: '全部', count: songs.value.length },
+  ...techFilters.map(tag => ({ value: tag.id, label: tag.label, count: filterCount(tag.id) })),
+])
+const lineupOptions = computed(() => SONG_LINEUP_TAXONOMY.map(tag => ({
+  value: tag.id, label: tag.label, count: filterCount(tag.id),
+})))
+const songTokens = computed(() => [
+  { key: 'tech', value: activeTech.value, options: techOptions.value, clear: () => setTech('all') },
+  { key: 'lineup', value: activeLineup.value, options: lineupOptions.value, clear: () => setLineup('all') },
+].filter(token => token.value !== 'all').map(({ key, value, options, clear }) => ({
+  key, label: options.find(option => option.value === value)?.label || value, clear,
+})))
+function clearSongFilters() { emitScope('all', 'all') }
 
 const TECH_TAG_IDS = new Set(['movie', 'mvlive', 'layered', 'oneshot', 'special'])
 const LINEUP_IDS = new Set(['configurable_formation', 'fixed_unit', 'fixed_special_lineup'])
@@ -301,42 +283,10 @@ const filteredSongs = computed(() => {
 </script>
 
 <style scoped>
-.song-catalog { height: 100%; padding: var(--gs-space-7); overflow-y: auto; background: var(--gs-paper); font-family: var(--gs-font-directory); font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); }
+.song-catalog { height: 100%; padding: 0 var(--gs-space-7) var(--gs-space-7); overflow-y: auto; background: var(--gs-paper); font-family: var(--gs-font-directory); font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); }
 .song-catalog-status { padding: var(--gs-space-4) var(--gs-space-5); background: var(--gs-mint-wash); color: var(--gs-mint-ink); font-size: var(--gs-text-ui); }
 .song-catalog-status button { margin-left: var(--gs-space-3); border: 0; background: none; color: var(--gs-mint-ink); font: inherit; text-decoration: underline; cursor: pointer; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); min-height: var(--gs-control-normal); }
-.song-hero { display: grid; gap: var(--gs-space-4); padding-bottom: var(--gs-space-5); border-bottom: 1px solid var(--gs-line); }
-.song-hero p { max-width: 62ch; margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-body); line-height: 1.7; }
-/* Archive scale as one line of figures. */
-.song-hero dl { display: flex; flex-wrap: wrap; gap: var(--gs-space-2) var(--gs-space-8); margin: 0; }
-.song-hero dl div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: var(--gs-space-2); }
-.song-hero dt { color: var(--gs-ink-3); font-size: var(--gs-text-ui); }
-.song-hero dd { margin: 0; font-family: var(--gs-font-stage); font-size: var(--gs-text-section); font-weight: var(--gs-weight-semibold); }
-.song-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-4); flex-wrap: wrap; padding: var(--gs-space-5) 0 var(--gs-space-4); }
-.song-filters { display: flex; align-items: center; gap: var(--gs-space-2, 8px); flex-wrap: wrap; }
-.song-filter-segment { display: flex; align-items: center; gap: var(--gs-space-2, 8px); flex-wrap: wrap; }
-.song-filter-divider { width: 1px; height: 18px; background: var(--gs-line); margin: 0 var(--gs-space-2, 8px); align-self: center; flex: none; }
-.song-filters button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--gs-control-compact);
-  padding: 0 var(--gs-space-4);
-  border: 1px solid var(--gs-line);
-  border-radius: var(--gs-radius-pill);
-  background: var(--gs-surface);
-  color: var(--gs-ink-2);
-  font: inherit;
-  font-size: var(--gs-text-ui);
-  cursor: pointer;
-  font-weight: var(--gs-weight-regular);
-}
-.song-filters button span { color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-medium); }
-.song-filters button.active { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
-.song-filters button.active span { color: inherit; }
-.song-search {
-  width: 240px;
-  flex: 0 1 240px;
-}
+.song-catalog .catalog-tools { padding-inline: 0; position: sticky; top: 0; z-index: 2; background: var(--gs-paper); }
 .song-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gs-space-6); }
 .song-grid.empty { display: block; }
 .song-card {
@@ -357,7 +307,7 @@ const filteredSongs = computed(() => {
   font: inherit;
   transition: background-color var(--gs-motion-feedback) var(--gs-ease-out);
 }
-.song-card:focus-visible, .song-filters button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint-ink); outline-offset: calc(-1 * var(--gs-focus-ring)); }
+.song-card:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint-ink); outline-offset: calc(-1 * var(--gs-focus-ring)); }
 .song-card-code {
   display: grid;
   place-items: center;
@@ -400,13 +350,6 @@ const filteredSongs = computed(() => {
 
 @media (max-width: 760px) {
   .song-catalog { padding: 0 var(--gs-space-4) calc(76px + env(safe-area-inset-bottom)); }
-  .song-hero { display: none; }
-  .song-toolbar { position: sticky; top: 0; z-index: 2; display: grid; gap: var(--gs-space-3); padding: var(--gs-space-3) 0 var(--gs-space-4); background: var(--gs-paper); }
-  .song-filters { min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
-  .song-filters::-webkit-scrollbar { display: none; }
-  .song-filter-segment { flex-wrap: nowrap; flex: none; }
-  .song-filters button { flex: 0 0 auto; min-height: var(--gs-control-touch); white-space: nowrap; }
-  .song-search { width: 100%; min-width: 0; }
   .song-grid { gap: 0; }
   .song-card { grid-template-columns: 60px minmax(0, 1fr); gap: var(--gs-space-3); padding: var(--gs-space-3) 0; }
   .song-card-jacket, .song-card-code { width: 60px; height: 60px; border-radius: var(--gs-radius-control); }
@@ -422,7 +365,6 @@ const filteredSongs = computed(() => {
 }
 
 @media (max-width: 760px), (pointer: coarse) {
-  .song-filters button, .song-catalog-status button { min-height: var(--gs-control-touch); }
   .song-catalog-status button { min-width: var(--gs-control-touch); }
 }
 /* Three tiers: big covers, a hairline unit table, a two-column special list. Tags are neutral hairline labels, never mint. */

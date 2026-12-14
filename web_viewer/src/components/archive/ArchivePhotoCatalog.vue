@@ -1,54 +1,33 @@
 <template>
   <article class="domain-page photo-page" data-archive-scroll-container :aria-busy="busy">
     <PhotoColorFilterDefs prefix="catalog-photo-filter" />
-    <p class="domain-intro">查阅摄影地点（含各时段场景）和偶像的表情与动作。</p>
-    <nav ref="tabsElement" class="domain-tabs" aria-label="摄影分类">
-      <button
-        v-for="tab in visibleTabs"
-        :key="tab.id"
-        :data-archive-focus-id="`photo-tab:${tab.id}`"
-        type="button"
-        :aria-pressed="photoTab === tab.id"
-        @click="switchPhotoTab(tab.id)"
-      >
-        {{ tab.label }}
-      </button>
-    </nav>
     <GsLoadingIndicator v-if="busy" class="domain-muted" variant="text" :message="`正在读取${loadingActorName ? `${loadingActorName}的` : ''}摄影资料…`" />
     <p v-if="error" role="alert" class="domain-error">
       {{ error }}<button type="button" @click="load">重试</button>
     </p>
       <section class="photo-directory" aria-label="资料目录">
-        <div class="domain-tools photo-tools">
-          <label class="photo-search"
-            ><span>搜索</span><input
-              ref="searchElement"
-              type="search"
-              :value="query"
-              placeholder="搜索摄影资料名称…"
-              @input="emit('query', $event.target.value)"
+        <ArchiveCatalogToolbar ref="searchElement" :model-value="query" placeholder="搜索摄影资料名称" title="筛选摄影资料"
+          :status="activeDataReady ? `${filtered.length} 条资料` : busy ? '正在读取…' : error ? '结果暂不可用' : '— 条资料'" :tokens="photoTokens" @update:model-value="emit('query', $event)">
+          <template #tabs>
+            <div ref="tabsElement">
+              <GsTabs size="panel" aria-label="摄影分类" :model-value="photoTab" :options="photoOptions" @update:model-value="switchPhotoTab" />
+            </div>
+          </template>
+          <template v-if="hasFilters" #default>
+            <ArchivePersonPicker
+              v-if="['faces', 'poses'].includes(photoTab)"
+              class="photo-idol-picker"
+              :idols="pickerIdols"
+              :model-value="selectedIdolCode"
+              :idol-name="pickerIdolName"
+              :idol-search="pickerIdolSearch"
+              label="偶像"
+              @update:model-value="selectPickerIdol"
             />
-          </label>
-          <ArchivePersonPicker
-            v-if="['faces', 'poses'].includes(photoTab)"
-            class="photo-idol-picker"
-            :idols="pickerIdols"
-            :model-value="selectedIdolCode"
-            :idol-name="pickerIdolName"
-            :idol-search="pickerIdolSearch"
-            label="偶像"
-            @update:model-value="selectPickerIdol"
-          />
-        </div>
-        <nav v-if="photoTab === 'spots' && variants.length" class="photo-variants" aria-label="时段与天气">
-          <button type="button" :aria-pressed="!variant" @click="setVariant('')">全部</button>
-          <button v-for="entry in variants" :key="entry.id" type="button" :aria-pressed="variant === entry.id" @click="setVariant(entry.id)">{{ entry.label }} <small>{{ entry.count }}</small></button>
-        </nav>
-        <nav v-if="photoTab === 'stickers' && stickerGroups.length" class="photo-variants" aria-label="贴纸分类">
-          <button type="button" :aria-pressed="!stickerGroup" @click="setStickerGroup('')">全部</button>
-          <button v-for="entry in stickerGroups" :key="entry.id" type="button" :aria-pressed="stickerGroup === entry.id" @click="setStickerGroup(entry.id)">{{ entry.label }} <small>{{ entry.count }}</small></button>
-        </nav>
-        <p class="domain-count">{{ activeDataReady ? `${filtered.length} 条资料` : busy ? '正在读取…' : error ? '结果暂不可用' : '— 条资料' }}</p>
+            <GsFilterMenu v-if="filterOptions.length" :label="photoTab === 'spots' ? '时段与天气' : '贴纸分类'"
+              :model-value="filterValue" :options="filterOptions" neutral="" @update:model-value="changeFilter" />
+          </template>
+        </ArchiveCatalogToolbar>
         <div ref="gridElement" class="photo-grid" :class="{ 'is-backgrounds': ['spots', 'scenes'].includes(photoTab), 'is-frames': photoTab === 'frames', 'is-filters': photoTab === 'filters' }">
           <button
             v-for="row in visible"
@@ -118,6 +97,9 @@
   </article>
 </template>
 <script setup>
+import ArchiveCatalogToolbar from './ArchiveCatalogToolbar.vue'
+import GsTabs from '../gs/GsTabs.vue'
+import GsFilterMenu from '../gs/GsFilterMenu.vue'
 import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import {
   computed,
@@ -169,6 +151,23 @@ const materials = shallowRef(null),
   pendingTabSelection = ref(false),
   detailOpen = ref(false),
   failedThumbnails = shallowRef(new Set());
+const photoOptions = computed(() => visibleTabs.map(tab => ({
+  value: tab.id, label: tab.label, focusId: 'photo-tab:' + tab.id,
+})))
+const filterOptions = computed(() => {
+  const entries = photoTab.value === 'spots' ? variants.value : photoTab.value === 'stickers' ? stickerGroups.value : []
+  return entries.length ? [{ value: '', label: '全部' }, ...entries.map(row => ({ ...row, value: row.id }))] : []
+})
+const hasFilters = computed(() => filterOptions.value.length || ['faces', 'poses'].includes(photoTab.value))
+const filterValue = computed(() => photoTab.value === 'spots' ? variant.value : stickerGroup.value)
+function changeFilter(id) {
+  if (photoTab.value === 'spots') setVariant(id)
+  else setStickerGroup(id)
+}
+const photoTokens = computed(() => {
+  const option = filterOptions.value.find(row => row.value && row.value === filterValue.value)
+  return option ? [{ key: 'category', label: option.label, clear: () => changeFilter('') }] : []
+})
 const gridElement = ref(null), tabsElement = ref(null), searchElement = ref(null);
 const photoTabs = [
   { id: "spots", label: "地点" },
@@ -457,8 +456,9 @@ async function closeDetail() {
   if (revision !== interactionRevision || photoTab.value !== tab) return;
   const find = (element, focusId) => Array.from(element?.querySelectorAll('[data-archive-focus-id]') || [])
     .find(node => node.dataset.archiveFocusId === focusId && node.isConnected);
-  const target = find(gridElement.value, key) || find(tabsElement.value, `photo-tab:${tab}`) || searchElement.value;
+  const target = find(gridElement.value, key) || find(tabsElement.value, `photo-tab:${tab}`);
   if (target?.isConnected) target.focus({ preventScroll: true });
+  else searchElement.value?.focus({ preventScroll: true });
 }
 function selectRelatedScene(id) {
   if (photoTab.value !== 'spots' || !scenesForSpot.value.some(row => row.id === id)) return;
@@ -512,23 +512,12 @@ watch(
 );
 </script>
 <style scoped>
+.domain-page.photo-page { padding-top: 0; }
+.photo-page .catalog-tools { padding-inline: 0; }
 .photo-page{font-family:var(--gs-font-directory);font-size:var(--gs-text-body);font-weight:var(--gs-weight-regular);min-width:0;}
-.photo-page .domain-intro{margin-bottom:var(--gs-space-6);}
 .photo-page button,.photo-page input{font:inherit;min-height:var(--gs-control-touch);font-size:var(--gs-text-ui);}
 .photo-page button{font-weight:var(--gs-weight-semibold);}
-.photo-page .domain-tabs{gap:var(--gs-space-3);margin-bottom:var(--gs-space-5);}
-.photo-page .domain-tabs button{min-height:var(--gs-control-compact);font-weight:var(--gs-weight-regular);}
-.photo-page .domain-tabs button[aria-pressed=true]{font-weight:var(--gs-weight-semibold);}
-.photo-page .photo-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gs-space-4);margin-bottom:var(--gs-space-5);}
-.photo-page .photo-search{position:relative;display:flex;flex:1 1 200px;min-width:0;}
-.photo-page .photo-search>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
-.photo-page .photo-search input{width:100%;height:var(--gs-control-toolbar);min-height:var(--gs-control-toolbar);padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-field);background:var(--gs-surface);color:var(--gs-ink);font-weight:var(--gs-weight-regular);}
 .photo-page .photo-idol-picker{flex:0 1 240px;min-width:180px;}
-.photo-variants{display:flex;flex-wrap:wrap;gap:var(--gs-space-2);margin:0 0 var(--gs-space-4);}
-.photo-variants button{display:inline-flex;align-items:center;gap:6px;min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);font-weight:var(--gs-weight-regular);border:1px solid var(--gs-line);border-radius:var(--gs-radius-pill);background:var(--gs-surface);color:var(--gs-ink-2);cursor:pointer;white-space:nowrap;}
-.photo-variants button small{color:var(--gs-ink-3);font-size:var(--gs-text-caption);font-weight:var(--gs-weight-regular);}
-.photo-variants button[aria-pressed=true]{border-color:var(--gs-selected-line);background:var(--gs-selected-bg);color:var(--gs-selected-ink);font-weight:var(--gs-weight-semibold);}
-.photo-variants button[aria-pressed=true] small{color:inherit;}
 .photo-page .domain-count{margin-bottom:var(--gs-space-3);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-medium);}
 .photo-directory{min-width:0;}
 .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px;}
@@ -554,10 +543,7 @@ watch(
 @media(hover:hover) and (pointer:fine){.photo-grid>button:not([aria-pressed=true]):hover{background:var(--gs-hover);}}
 @media(prefers-reduced-motion:reduce){.photo-grid>button{transition:none;}}
 @media(max-width:760px), (pointer:coarse){
- .photo-page .photo-search input{height:var(--gs-control-touch);min-height:var(--gs-control-touch);font-size:var(--gs-text-subtitle);}
- .photo-variants button,.photo-page .domain-tabs button{min-height:var(--gs-control-touch);}
 }
-@media(max-width:760px){.photo-variants{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * var(--gs-space-4));padding-inline:var(--gs-space-4);}.photo-variants button{flex:none;}}
-@media(max-width:760px){.photo-page .domain-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;}.photo-page .domain-tabs button{flex:none;}.photo-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}.photo-grid>button{padding:6px;gap:6px;}.photo-grid.is-backgrounds,.photo-grid.is-frames{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.photo-grid.is-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.photo-page .photo-tools{margin-bottom:var(--gs-space-4);}.photo-page .photo-idol-picker{flex:1 1 100%;min-width:0;}}
+@media(max-width:760px){.photo-page .domain-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;}.photo-page .domain-tabs button{flex:none;}.photo-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}.photo-grid>button{padding:6px;gap:6px;}.photo-grid.is-backgrounds,.photo-grid.is-frames{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.photo-grid.is-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.photo-page .photo-idol-picker{flex:1 1 100%;min-width:0;}}
 @media(max-width:360px){.photo-grid:not(.is-backgrounds):not(.is-frames):not(.is-filters){grid-template-columns:repeat(3,minmax(0,1fr));}}
 </style>

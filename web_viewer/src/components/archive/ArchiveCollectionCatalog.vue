@@ -3,19 +3,15 @@
     <GsLoadingIndicator v-if="catalogBusy" variant="text" message="正在读取藏品目录…" />
     <p v-if="errorScope==='catalog'" role="alert">{{ error }}<button @click="load">重试</button></p>
     <section v-if="rows.length" class="collection-directory" aria-label="资料目录">
-      <div class="collection-filters">
-        <GsSearchField v-if="rows.length>=SEARCH_MIN_ROWS" class="collection-search" :model-value="query" aria-label="搜索藏品" :placeholder="placeholder" @update:model-value="emit('query', $event)" />
-        <template v-if="owned">
-          <ArchivePersonPicker v-model="idol" :idols="personIdols" :idol-name="personName" label="偶像" allow-all />
-          <GsFilterMenu v-model="unit" label="组合" :options="unitOptions" neutral="" />
+      <ArchiveCatalogToolbar :model-value="query" :placeholder="placeholder" :count="filtered.length"
+        title="筛选藏品" :tokens="tokens" :clear-all="clearFilters" :inline-width="740" @update:model-value="emit('query', $event)">
+        <template v-if="owned || groups.length" #default>
+          <ArchivePersonPicker v-if="owned" v-model="idol" :idols="personIdols" :idol-name="personName" label="偶像" allow-all />
+          <GsFilterMenu v-if="owned" v-model="unit" label="组合" :options="unitOptions" neutral="" />
+          <GsFilterMenu v-if="groups.length" label="分类" :model-value="category" :options="categoryOptions" neutral="" @update:model-value="setCategory" />
+          <GsFilterMenu v-if="kind==='items' && category==='card-materials'" v-model="attribute" label="属性" :options="attributeOptions" neutral="" />
         </template>
-        <span class="collection-count">{{ filtered.length }} 件</span>
-      </div>
-      <nav v-if="groups.length" class="collection-chips" :aria-label="({items:'道具用途',honors:'称号分类',costumes:'衣装用途'})[kind]">
-        <button type="button" :aria-pressed="!category" @click="setCategory('')">全部 <small>{{ rows.length }}</small></button>
-        <button v-for="group in groups" :key="group.key" type="button" :aria-pressed="category===group.key" @click="setCategory(group.key)">{{ group.label }}</button>
-      </nav>
-      <nav v-if="kind==='items' && category==='card-materials'" class="collection-chips collection-attributes" aria-label="道具属性"><button v-for="entry in attributes" :key="entry.id" type="button" :class="entry.id" :aria-pressed="attribute===entry.id" @click="attribute=entry.id">{{ entry.label }}</button></nav>
+      </ArchiveCatalogToolbar>
       <div class="collection-cards" :class="{'is-honors':kind==='honors'}">
         <button v-for="row in visible" :key="row.id" type="button" :class="kind==='items'?itemAttribute(row):''" :aria-label="entryName(row)" :title="entryName(row)" :aria-describedby="tooltipRow===row?tooltipId:undefined" :aria-pressed="detailOpen&&String(row.id)===selectedId" @pointerenter="showTooltip(row,$event)" @pointerleave="hideTooltip" @focus="showTooltip(row,$event)" @blur="hideTooltip" @keydown.esc="hideTooltip" @click="select(row)">
           <span v-if="kind==='items' && collectionItemVariant(row.nameJa)" class="collection-variant">{{ collectionItemVariant(row.nameJa) }}</span>
@@ -35,6 +31,7 @@
   </article>
 </template>
 <script setup>
+import ArchiveCatalogToolbar from './ArchiveCatalogToolbar.vue'
 import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import {computed,getCurrentInstance,nextTick,onBeforeUnmount,ref,shallowRef,watch} from 'vue'
 import {Box,Coins,Medal,Shirt} from '@lucide/vue'
@@ -46,7 +43,6 @@ import CollectionDetailPanel from './CollectionDetailPanel.vue'
 import ArchiveFloatingTooltip from './ArchiveFloatingTooltip.vue'
 import ArchivePersonPicker from './ArchivePersonPicker.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
-import GsSearchField from '../gs/GsSearchField.vue'
 import {archiveText,archiveSearchText} from './useArchiveCollectionText.js'
 import {honorTitle} from './useHonorTitle.js'
 import {archiveSearchText as costumeSearchText} from './useArchiveCostumeText.js'
@@ -60,7 +56,6 @@ const props=defineProps({client:Object,bootstrap:Object,displayIdolName:{type:Fu
 const emit=defineEmits(['query','entity','browse','open-event','open-gasha','open-card','open-idol'])
 const repository=new DomainRepository(props.client,props.bootstrap)
 // A short list (the seven currencies) reads at a glance; search only earns its row once the catalog is long.
-const SEARCH_MIN_ROWS=20
 const kind=computed(()=>props.browseState.kind),rows=shallowRef([]),detail=shallowRef(null),catalogBusy=ref(false),detailBusy=ref(false),selectedId=ref(''),error=ref(''),errorScope=ref('')
 function filterModel(key){return computed({get:()=>props.browseState[key] ?? (key==='page'?0:''),set:value=>emit('browse',{...props.browseState,[key]:value,...(key==='page'?{}:{page:0})})})}
 const page=filterModel('page'),category=filterModel('category'),idol=filterModel('idol'),unit=filterModel('unit'),attribute=filterModel('attribute'),detailOpen=computed(()=>Boolean(props.entity)),failedThumbnails=shallowRef(new Set())
@@ -91,6 +86,20 @@ const ownerName=owner=>owner ? (props.displayIdolName(owner.id)||owner.name) : '
 const personIdols=collectionIdols.map(entry=>({id:entry.id,name:entry.name,unitCode:entry.unit||'',unitName:UNIT_CODE_TO_NAME[entry.unit]||''}))
 const personName=id=>ownerName(collectionIdols.find(entry=>entry.id===id))
 const unitOptions=[{value:'',label:'全部组合'},...units.map(entry=>({value:entry.id,label:entry.name}))]
+const categoryOptions = computed(() => [
+  { value: '', label: '全部', count: rows.value.length },
+  ...groups.value.map(group => ({ value: group.key, label: group.label })),
+])
+const attributeOptions = attributes.map(entry => ({ value: entry.id, label: entry.label }))
+function clearFilters() {
+  emit('browse', { ...props.browseState, idol: '', unit: '', category: '', attribute: '', page: 0 })
+}
+const tokens = computed(() => [
+  ['idol', idol.value, personName(idol.value), () => { idol.value = '' }],
+  ['unit', unit.value, UNIT_CODE_TO_NAME[unit.value], () => { unit.value = '' }],
+  ['category', category.value, groups.value.find(group => group.key === category.value)?.label, () => setCategory('')],
+  ['attribute', attribute.value, attributes.find(entry => entry.id === attribute.value)?.label, () => { attribute.value = '' }],
+].filter(([, value]) => value).map(([key, value, label, clear]) => ({ key, label: label || value, clear })))
 const filtered=computed(()=>{
  const q=props.query.trim().toLowerCase()
  return rows.value.filter(row=>{

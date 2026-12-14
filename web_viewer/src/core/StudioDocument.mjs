@@ -52,6 +52,7 @@ export function validateStudioDocument(input) {
       y: numeric(row.y, -1, 3, "纵向位置"),
       scale: numeric(row.scale, 0.1, 5, "大小"),
       rotation: numeric(row.rotation ?? 0, -180, 180, "旋转"),
+      ...(row.flipX === true ? { flipX: true } : {}),
       ...(row.locked ? { locked: true } : {}),
       ...(row.hidden ? { hidden: true } : {}),
     };

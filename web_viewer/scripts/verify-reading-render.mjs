@@ -57,6 +57,17 @@ try {
   }
   const navProps = {documentId:'first',segments:[{documentId:'first',label:'エピソード1',status:'ready'},{documentId:'second',label:'エピソード2',status:'ready'}],
     chapterNavigation:{chapterId:'one',chapters:[{id:'one',label:'第1話',title:'One',documentId:'first',storyFile:'one.json'},{id:'two',label:'第2話',title:'Two',documentId:'second',storyFile:'two.json'},{id:'missing',label:'第3話',title:'Missing',documentId:'',storyFile:'three.json'}]}}
+  const { default: ChapterEnd } = await server.ssrLoadModule('/src/components/archive/ReaderChapterEnd.vue')
+  const endHtml = (chapterId,domain) => renderToString(createSSRApp(ChapterEnd, {
+    chapterNavigation:chapterId ? {...navProps.chapterNavigation,chapterId} : null,
+    readerContext:{domain,returnLabel:'返回活动档案'},
+  }))
+  assert.match(await endHtml('one','main'), /下一话 · 第2话 Two/)
+  assert.match(await endHtml('one','seasonal_campaign'), /下一篇 · 第2话 Two/)
+  const gap = await endHtml('two','main')
+  assert.ok(gap.includes('下一话暂无正文') && !gap.includes('end-primary'))
+  const standalone = await endHtml(null,'work')
+  assert.ok(standalone.includes('本篇 完') && standalone.includes('返回活动档案') && !standalone.includes('end-event'))
   const navHtml = await renderToString(createSSRApp(StoryNavigation,navProps))
   // Source label 第2話 is shown with the Chinese chapter word in the Chinese UI.
   assert.ok(navHtml.includes('切换话目') && navHtml.includes('第2话 · Two'))
@@ -217,7 +228,8 @@ try {
   assert.equal(rail.split('aria-current="location"').length - 1, 1, 'exactly one current EP in the directory')
   const dock = railHtml.match(/aria-label="阅读浮动导航"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || ''
   assert.ok(dock && !dock.includes('正文语言') && !/aria-label="(原文|译文)"/.test(dock), 'the phone dock carries no text-language switch')
-  assert.ok(railHtml.includes('1 / 2 · 目录'), 'the dock shows the EP position and opens the directory')
+  assert.match(dock, /aria-label="EP 01 1 \/ 2 目录" aria-haspopup="dialog"/, 'the directory announces the current EP and exact position')
+  assert.ok(dock.includes('class="dock-track"') && dock.includes('width:50%'), 'the visible progress track follows the current EP')
   assert.ok(chapterHtml.includes('第1話'), 'distinct structural episode title stays visible')
   assert.ok(chapterHtml.includes('kind-synopsis front-matter'), 'synopsis is projected as front matter')
   const prologue = JSON.parse(readFileSync(new URL('../public/data/reading/1_4_001_00_a.json', import.meta.url)))

@@ -1,6 +1,6 @@
 <template>
   <div class="gs-tabs" :class="`is-${size}`" role="group" :aria-label="ariaLabel">
-    <button v-for="option in options" :key="String(option.value)" type="button" class="gs-tab" :aria-pressed="option.value === modelValue"
+    <button v-for="option in options" :key="String(option.value)" type="button" class="gs-tab" :disabled="option.disabled" :aria-controls="option.controls" :data-archive-focus-id="option.focusId" :aria-pressed="option.value === modelValue"
       @click="option.value === modelValue || emit('update:modelValue', option.value)">
       <slot :option="option">{{ option.label }}<small v-if="option.count !== undefined && option.count !== null">{{ option.count }}</small></slot>
     </button>
@@ -36,4 +36,5 @@ const emit = defineEmits(['update:modelValue'])
   .gs-tab { min-height: 44px; }
   .is-panel .gs-tab { min-height: 36px; }
 }
+.gs-tab:disabled { color:var(--gs-ink-3); opacity:.5; cursor:default; }
 </style>

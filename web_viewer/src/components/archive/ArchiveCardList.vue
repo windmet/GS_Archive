@@ -1,52 +1,21 @@
 <template>
   <section class="screen list-screen" data-archive-scroll-container>
-    <ArchiveListHeader v-if="!embedded" :title="title" @back="emit('back')">
-      <template #filters>
-        <GsSearchField
-          ref="searchInput"
-          class="filter-input"
-          :model-value="modelValue"
-          placeholder="搜索卡片标题、偶像或稀有度"
-          aria-label="搜索卡片"
-          @update:model-value="emit('update:modelValue', $event)"
-        />
+    <ArchiveCatalogToolbar ref="searchInput" :model-value="modelValue" placeholder="搜索卡名、偶像或稀有度"
+      title="筛选卡片" :inline-width="960" :tokens="tokens" :active-count="tokens.length + (selectedIdol ? 1 : 0)"
+      @update:model-value="emit('update:modelValue', $event)">
+      <template #tabs>
+        <GsTabs aria-label="稀有度" :options="rarityTabs.map(tab => ({ ...tab, value: tab.id }))"
+          :model-value="currentRarity" @update:model-value="emit('select-rarity', $event)" />
       </template>
-    </ArchiveListHeader>
-
-    <div class="card-idol-heading">
-      <ArchiveIdolSwitcher
-        :idols="idols"
-        allow-all
-        :selected-idol="selectedIdol"
-        @select="emit('select-idol', $event)"
-      />
-    </div>
-
-    <div class="embedded-filters" aria-label="卡片目录工具栏">
-      <div class="card-rarity-tabs">
-        <button
-          v-for="tab in rarityTabs"
-          :key="tab.id"
-          class="card-rarity-tab"
-          :class="{ active: currentRarity === tab.id }"
-          :aria-pressed="currentRarity === tab.id"
-          @click="emit('select-rarity', tab.id)"
-        >
-          <span>{{ tab.label }}</span>
-          <small>{{ tab.count }}</small>
-        </button>
-      </div>
-
-      <ArchiveFilterSheet title="筛选卡片" title-id="card-filter-title" :active-count="activeFilterCount">
+      <template #scope>
+        <ArchiveCatalogScope :idol="scopeIdol" @clear="emit('select-idol', '')" />
+      </template>
+      <ArchiveIdolSwitcher :idols="idols" allow-all :selected-idol="selectedIdol" @select="emit('select-idol', $event)" />
       <GsFilterMenu label="属性" :model-value="currentAttribute" :options="attributeOptions" neutral="all" @update:model-value="emit('select-attribute', $event)" />
       <GsFilterMenu label="资源" :model-value="currentAssetState" :options="assetMenuOptions" :neutral="assetMenuOptions[0]?.value" @update:model-value="emit('select-asset-state', $event)" />
       <GsFilterMenu label="关联" :model-value="currentRelationState" :options="relationMenuOptions" :neutral="relationMenuOptions[0]?.value" @update:model-value="emit('select-relation-state', $event)" />
-      </ArchiveFilterSheet>
-
-      <div class="card-layout-toggle" role="group" aria-label="视图模式">
-        <button v-for="option in layoutOptions" :key="option.value" type="button" :aria-pressed="layout === option.value" :aria-label="option.ariaLabel" :title="option.label" @click="layout === option.value || emit('update:layout', option.value)"><component :is="option.icon" :size="18" aria-hidden="true" /></button>
-      </div>
-    </div>
+      <GsSegmented :model-value="layout" :options="layoutOptions" aria-label="视图模式" @update:model-value="emit('update:layout', $event)" />
+    </ArchiveCatalogToolbar>
 
     <div v-if="!cards.length" class="card-empty-state" role="status">
       <p class="card-empty-title">{{ hasActiveFilters ? '未找到匹配的卡片' : '暂无卡片数据' }}</p>
@@ -91,19 +60,19 @@
 </template>
 
 <script setup>
+import ArchiveCatalogToolbar from './ArchiveCatalogToolbar.vue'
+import ArchiveCatalogScope from './ArchiveCatalogScope.vue'
+import GsSegmented from '../gs/GsSegmented.vue'
+import GsTabs from '../gs/GsTabs.vue'
 import { computed, nextTick, ref } from 'vue'
 import { ChevronRight, LayoutGrid, List } from '@lucide/vue'
-import ArchiveFilterSheet from './ArchiveFilterSheet.vue'
-import ArchiveListHeader from './ArchiveListHeader.vue'
 import ArchiveIdolSwitcher from './ArchiveIdolSwitcher.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
-import GsSearchField from '../gs/GsSearchField.vue'
 import {archiveText} from './useArchiveCardTitle.js'
 import { getCardIconUrl } from '../../utils/CardAssetResolver.js'
 import { attributeLabel } from '../../presentation/AttributeLabel.js'
 
 const props = defineProps({
-  title: { type: String, default: '' },
   cards: { type: Array, default: () => [] },
   idolName: { type: Function, default: () => '' },
   rarityTabs: { type: Array, default: () => [] },
@@ -112,14 +81,12 @@ const props = defineProps({
   currentAssetState: { type: String, default: 'all' },
   currentRelationState: { type: String, default: 'all' },
   modelValue: { type: String, default: '' },
-  embedded: { type: Boolean, default: false },
   layout: { type: String, default: 'compact' },
   idols: { type: Array, default: () => [] },
   selectedIdol: { type: String, default: '' },
 })
 
 const emit = defineEmits([
-  'back',
   'select-card',
   'select-rarity',
   'select-attribute',
@@ -154,7 +121,18 @@ const relationMenuOptions = relationStateOptions.map(option => ({ value: option.
 const attributeOptions = [{ value: 'all', label: '全部属性' }, ...['Physical', 'Intelligence', 'Mental'].map(attribute => ({ value: attribute, label: attributeLabel(attribute) }))]
 const layoutOptions = [{ value: 'compact', icon: List, ariaLabel: '紧凑列表', label: '紧凑列表' }, { value: 'grid', icon: LayoutGrid, ariaLabel: '网格视图', label: '网格视图' }]
 
-const activeFilterCount = computed(() => [props.currentAttribute, props.currentAssetState, props.currentRelationState].filter(value => value !== 'all').length)
+const scopeIdol = computed(() => {
+  const idol = props.idols.find(row => row.idol_code === props.selectedIdol)
+  return idol && { id: idol.idol_code, name: idol.display_name, color: idol.color }
+})
+const tokens = computed(() => [
+  ['select-attribute', props.currentAttribute, attributeOptions],
+  ['select-asset-state', props.currentAssetState, assetMenuOptions],
+  ['select-relation-state', props.currentRelationState, relationMenuOptions],
+].filter(([, value]) => value !== 'all').map(([key, value, options]) => ({
+  key, label: options.find(option => option.value === value)?.label || value,
+  clear: () => emit(key, 'all'),
+})))
 
 const hasActiveFilters = computed(() => {
   return Boolean(
@@ -174,16 +152,7 @@ function resetFilters() {
   emit('select-attribute', 'all')
   emit('select-asset-state', 'all')
   emit('select-relation-state', 'all')
-  nextTick(() => {
-    if (searchInput.value) {
-      searchInput.value.focus({ preventScroll: true })
-      return
-    }
-    const fallback = document.querySelector('.card-rarity-tab.active') ||
-      document.querySelector('.card-rarity-tab') ||
-      document.querySelector('.card-archive-row')
-    fallback?.focus?.({ preventScroll: true })
-  })
+  nextTick(() => searchInput.value?.focus({ preventScroll: true }))
 }
 
 // Counts read as words; a zero is simply left out.
@@ -209,20 +178,6 @@ function fallbackCardIcon(event, resourceId) {
 <style scoped>
 /* Card catalogue: heading, one filter bar, then hairline rows or a border-free art grid. */
 .list-screen { height: 100%; padding: 0; overflow-x: hidden; overflow-y: auto; background: var(--gs-paper); color: var(--gs-ink); font-family: var(--gs-font-body); }
-.card-idol-heading { display: flex; align-items: center; justify-content: flex-start; gap: var(--gs-space-6); max-width: var(--gs-content-width); margin: 0 auto; padding: var(--gs-space-6) var(--gs-space-8) var(--gs-space-3); }
-.card-idol-heading :deep(.idol-switcher) { width: min(380px, 100%); }
-.embedded-filters { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3) var(--gs-space-5); max-width: var(--gs-content-width); margin: 0 auto; padding: var(--gs-space-3) var(--gs-space-8) var(--gs-space-4); background: var(--gs-paper); }
-.card-rarity-tabs { display: flex; flex-wrap: wrap; gap: var(--gs-space-2); margin-right: auto; }
-/* Toolbar without a rule of its own (线框减法册 C): rarity as text tabs with the mint underline, the view
-   switch as two icon buttons; the list starts 16px below. */
-.card-rarity-tab { display: inline-flex; align-items: baseline; gap: var(--gs-space-2); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-1); border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--gs-ink-3); cursor: pointer; font: inherit; font-size: var(--gs-text-ui); }
-.card-layout-toggle { display: flex; gap: var(--gs-space-1); }
-.card-layout-toggle button { display: grid; place-items: center; width: var(--gs-control-compact); height: var(--gs-control-compact); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-3); cursor: pointer; }
-.card-layout-toggle button[aria-pressed='true'] { background: var(--gs-current-bg-inset); color: var(--gs-ink); }
-.card-layout-toggle button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
-.card-rarity-tab small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); }
-.card-rarity-tab.active { border-bottom-color: var(--gs-mint); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
-
 .card-archive-list { display: grid; gap: 0 var(--gs-space-7); grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); max-width: var(--gs-content-width); margin: 0 auto; padding: var(--gs-space-3) var(--gs-space-8) var(--gs-space-9); }
 .card-archive-row { display: grid; grid-template-columns: 56px 40px minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-4); width: calc(100% + 2 * var(--gs-space-2)); min-height: 72px; margin-inline: calc(-1 * var(--gs-space-2)); padding: var(--gs-space-3) var(--gs-space-2); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: none; color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; }
 .card-thumb { grid-column: 1; width: 56px; height: 56px; border-radius: var(--gs-radius-media); background: var(--gs-line); object-fit: cover; }
@@ -253,21 +208,12 @@ function fallbackCardIcon(event, resourceId) {
 @media (hover: hover) {
   .card-empty-reset:hover { border-color: var(--gs-rule); background: var(--gs-hover); color: var(--gs-ink); }
   .card-archive-row:hover { background: var(--gs-hover); }
-  .card-rarity-tab:hover:not(.active) { border-color: var(--gs-ink-3); }
 }
-.card-archive-row:focus-visible, .card-rarity-tab:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+.card-archive-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 
 @media (max-width: 760px) {
   .card-empty-state { padding: var(--gs-space-8) var(--gs-space-5); }
   .card-empty-reset { min-height: var(--gs-control-touch); }
-  .card-idol-heading { padding: var(--gs-space-3) var(--gs-space-5); }
-  .card-idol-heading :deep(.idol-switcher) { width: 100%; }
-  .embedded-filters { gap: var(--gs-space-3); padding: var(--gs-space-2) var(--gs-space-5) var(--gs-space-3); }
-  .card-rarity-tabs { flex: 1 0 100%; flex-wrap: nowrap; margin: 0; overflow-x: auto; scrollbar-width: none; }
-  .embedded-filters :deep(.filter-sheet-trigger) { margin-right: auto; }
-  .card-rarity-tabs::-webkit-scrollbar { display: none; }
-  .card-rarity-tab { flex: 0 0 auto; min-height: var(--gs-control-touch); align-items: center; white-space: nowrap; }
-  .card-layout-toggle button { width: var(--gs-control-touch); height: var(--gs-control-touch); }
   .card-archive-list { grid-template-columns: minmax(0, 1fr); padding: var(--gs-space-2) var(--gs-space-5) calc(var(--gs-space-8) + env(safe-area-inset-bottom)); }
   .card-archive-row { grid-template-columns: 56px minmax(0, 1fr) 18px; grid-template-rows: auto auto; gap: var(--gs-space-1) var(--gs-space-4); }
   .card-thumb { grid-column: 1; grid-row: 1 / 3; align-self: center; }

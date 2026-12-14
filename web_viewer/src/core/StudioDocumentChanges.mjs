@@ -6,7 +6,7 @@ export function studioResourceSignature(doc) {
 }
 
 export function applyStudioDocumentTransforms(stage, doc) {
-  const keys = ['x', 'y', 'scale', 'rotation', 'hidden', 'locked', 'poseTime', 'faceTime'];
+  const keys = ['x', 'y', 'scale', 'rotation', 'flipX', 'hidden', 'locked', 'poseTime', 'faceTime'];
   for (const [rows, models, apply] of [
     [doc.actors, stage.actorInstances, row => stage.setActorTransform(row.instanceId, row)],
     [doc.stickers, stage.stickerInstances, row => stage.setStickerTransform(row.instanceId, row)],

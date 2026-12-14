@@ -17,19 +17,7 @@
           @submit="submitImmediate"
         />
 
-        <nav class="search-tabs" role="tablist" aria-label="按类别筛选搜索结果">
-          <button
-            v-for="tab in GLOBAL_SEARCH_TABS"
-            :key="tab.id"
-            type="button"
-            role="tab"
-            :aria-selected="activeDomain === tab.id"
-            @click="selectDomain(tab.id)"
-          >
-            <span>{{ tab.label }}</span>
-            <small v-if="hasQuery && tabCount(tab.id) !== null">{{ formatCount(tabCount(tab.id)) }}</small>
-          </button>
-        </nav>
+        <GsTabs :model-value="activeDomain" aria-label="按类别筛选搜索结果" :options="domainTabs" @update:model-value="selectDomain" />
       </header>
 
       <div v-if="!hasQuery" class="search-empty-guide">
@@ -149,6 +137,7 @@
 <script setup>
 import { eventText } from './useArchiveEventText.js'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import GsTabs from '../gs/GsTabs.vue'
 import { ArrowUpRight, Box, ChevronRight, Search } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
@@ -247,6 +236,11 @@ function applyQuickTerm(term) {
   localQuery.value = term
   emit('update:query', term)
 }
+
+const domainTabs = computed(() => GLOBAL_SEARCH_TABS.map(tab => ({
+  value: tab.id, label: tab.label,
+  count: hasQuery.value && tabCount(tab.id) !== null ? formatCount(tabCount(tab.id)) : null,
+})))
 
 function selectDomain(id) {
   emit('update:domain', id)
@@ -391,14 +385,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .archive-search-page { height: 100%; overflow-x: hidden; overflow-y: auto; background: var(--gs-paper); color: var(--gs-ink); font-family: var(--gs-font-body); }
-.search-shell { box-sizing: border-box; width: 100%; max-width: var(--gs-content-width); margin: 0 auto; padding: var(--gs-space-7) var(--gs-space-8) var(--gs-space-9); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-6); }
+.search-shell { box-sizing: border-box; width: 100%; max-width: var(--gs-content-width); margin: 0 auto; padding: var(--gs-space-4) var(--gs-space-8) var(--gs-space-9); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-6); }
 .search-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .search-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-4); min-width: 0; }
-.search-tabs { display: flex; flex-wrap: wrap; gap: var(--gs-space-2); min-width: 0; max-width: 100%; padding: var(--gs-space-1) 0; }
-.search-tabs button { flex: none; display: inline-flex; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); white-space: nowrap; cursor: pointer; }
-.search-tabs button small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
-.search-tabs button[aria-selected="true"] { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
-.search-tabs button[aria-selected="true"] small { color: inherit; }
 
 .search-empty-guide { display: grid; gap: var(--gs-space-4); padding: var(--gs-space-6) 0; }
 .search-guide-lead { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-body); line-height: var(--gs-leading-body); }
@@ -441,14 +430,11 @@ onBeforeUnmount(() => {
 @media (hover: hover) {
   .search-result-row:hover { background: var(--gs-hover); }
   .search-result-row:hover .search-row-arrow { color: var(--gs-ink); }
-  .search-quick-row button:hover, .search-tabs button:not([aria-selected="true"]):hover, .search-collection-prompt button:hover, .search-more:hover { border-color: var(--gs-rule); background: var(--gs-hover); color: var(--gs-ink); }
+  .search-quick-row button:hover, .search-collection-prompt button:hover, .search-more:hover { border-color: var(--gs-rule); background: var(--gs-hover); color: var(--gs-ink); }
   .search-group-head button:hover { background: var(--gs-hover); }
 }
 @media (max-width: 760px) {
   .search-shell { padding: var(--gs-space-4) var(--gs-space-5) var(--gs-space-8); gap: var(--gs-space-5); }
-  .search-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .search-tabs::-webkit-scrollbar { display: none; }
-  .search-tabs button { min-height: var(--gs-control-touch); }
   .search-result-row { min-height: 60px; padding: var(--gs-space-3) 0; }
 }
 </style>

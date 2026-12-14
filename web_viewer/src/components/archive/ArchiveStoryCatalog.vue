@@ -1,15 +1,8 @@
 <template>
   <section class="story-catalog story-page" data-archive-scroll-container>
-    <div class="catalog-switcher" role="group" aria-label="故事浏览方式">
-      <button :class="{ active: mode === 'portal' }" :aria-pressed="mode === 'portal'" @click="emit('update:mode', 'portal')">
-        <LayoutGrid :size="16" />
-        <span>分类入口</span>
-      </button>
-      <button :class="{ active: mode === 'search' }" :aria-pressed="mode === 'search'" @click="emit('update:mode', 'search')">
-        <Search :size="16" />
-        <span>全部检索</span>
-      </button>
-    </div>
+    <GsTabs class="story-mode" :model-value="mode" aria-label="故事浏览方式"
+      :options="[{ value: 'portal', label: '分类入口' }, { value: 'search', label: '全部检索' }]"
+      @update:model-value="emit('update:mode', $event)" />
     <div v-if="mode === 'portal' && domain === 'main'" class="main-domain-landing">
       <header class="story-head">
         <h2 class="shell-named">主线剧情</h2>
@@ -434,6 +427,7 @@
 </template>
 
 <script setup>
+import GsTabs from '../gs/GsTabs.vue'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useStoryTitles } from './useReaderTitles.js'
 import {storyGateways,storyGatewayCount,storyGatewayNote} from '../../presentation/StoryGateways.js'
@@ -443,7 +437,7 @@ import { computed, ref } from 'vue'
 import GsChoice from '../gs/GsChoice.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
-import { ArrowRight, BookOpen, Cake, ChevronRight, LayoutGrid, Search } from '@lucide/vue'
+import { ArrowRight, BookOpen, Cake, ChevronRight } from '@lucide/vue'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
 import EventStoryRow from './EventStoryRow.vue'
 import EventResourceImage from './EventResourceImage.vue'
@@ -737,9 +731,7 @@ function formatExtraDate(timestamp) {
 </script>
 
 <style scoped>
-.catalog-switcher { position: sticky; top: 0; z-index: 6; display: flex; justify-content: center; gap: 2px; padding: 0 var(--gs-space-5); border-bottom: 1px solid var(--gs-line); background: var(--gs-paper); }
-.catalog-switcher button { display: inline-flex; align-items: center; justify-content: center; gap: var(--gs-space-3); min-width: 120px; min-height: var(--gs-control-touch); padding: 0 var(--gs-space-4); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--gs-ink-3); cursor: pointer; font: inherit; font-size: var(--gs-text-ui); }
-.catalog-switcher button.active { border-color: var(--gs-mint); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
+.story-mode { position: sticky; top: 0; z-index: 6; padding-inline: var(--gs-space-5); background: var(--gs-paper); }
 
 .story-footprint .inline-count { margin-inline: var(--gs-space-2); }
 .story-tile.placeholder .story-tile-copy strong { color: var(--gs-ink-3); }

@@ -13,8 +13,8 @@
         <small>{{ barSubtitle }}<template v-if="autoSavedAt"> · 已自动暂存</template></small>
       </span>
       <button class="studio-bar-icon" type="button" :disabled="!canUndoDelete" aria-label="撤销删除" title="恢复最近删除的图层" @click="undoDelete"><Undo2 :size="20" /></button>
-      <button class="studio-bar-icon" type="button" :disabled="busy || rendering || !!error" aria-label="纯享预览" title="隐藏操作框，预览完整成片" @click="setPreviewMode(true)"><Eye :size="19" /></button>
-      <button ref="filesButton" class="studio-bar-icon" type="button" :aria-expanded="filesOpen" aria-controls="studio-files" title="保存构图、导出图片及全屏设置" aria-label="保存与构图" @click="filesOpen = !filesOpen"><Save :size="18" /></button>
+      <button class="studio-bar-icon studio-desktop" type="button" :disabled="busy || rendering || !!error" aria-label="纯享预览" title="隐藏操作框，预览完整成片" @click="setPreviewMode(true)"><Eye :size="19" /></button>
+      <button ref="filesButton" class="studio-bar-icon" type="button" :aria-expanded="filesOpen" aria-controls="studio-files" title="保存构图、导出图片及全屏设置" aria-label="更多操作，保存与构图" @click="filesOpen = !filesOpen"><Save class="studio-desktop" :size="18" /><Ellipsis class="studio-phone" :size="20" /></button>
       <button
         type="button"
         class="studio-bar-export"
@@ -133,20 +133,6 @@
         <output v-if="interaction && (interaction.mode === 'rotate' || interaction.aligned || interaction.snapped)" class="studio-interaction-feedback">{{ interaction.mode === 'rotate' || interaction.snapped ? `${interaction.rotation}°${interaction.snapped ? ' · 已吸附' : ''}` : '已对齐' }}</output>
         <output v-else-if="slowRender" class="studio-interaction-feedback" role="status">正在载入素材…</output>
 
-        <div v-if="!busy && !error && !previewMode && !objects.length && !emptyGuideDismissed" class="studio-empty-guide" role="region" aria-label="开拍引导">
-          <div class="studio-empty-guide-head">
-            <strong>开始你的第一张构图</strong>
-            <button type="button" aria-label="关闭开拍引导" @click="emptyGuideDismissed = true"><X :size="15" /></button>
-          </div>
-          <p>① 在左侧选地点 → ② 点人物或贴纸加入画布 → ③ 调服装表情并导出 PNG</p>
-          <div class="studio-empty-guide-actions">
-            <button v-if="preferredIdol" type="button" class="is-primary" :disabled="personBusy" @click="addPerson(preferredIdol.id)">添加{{ preferredDisplayName }}</button>
-            <button v-else type="button" class="is-primary" @click="showMaterials('actors')">选一位偶像</button>
-            <button type="button" title="THE 虎牙道 · Live House 斗嘴名场面（2 人物 · 5 贴纸）" @click="reference('A')">参考 A · 虎牙道</button>
-            <button type="button" title="DRAMATIC STARS · 后台蛋糕小互动（3 人物 · 5 贴纸）" @click="reference('B')">参考 B · DS 后台</button>
-          </div>
-        </div>
-
         <div v-if="previewMode" class="studio-preview-hud" role="toolbar" aria-label="纯享预览操作">
           <button type="button" :aria-pressed="playing" :disabled="busy || rendering" @click="togglePlayback"><Pause v-if="playing" :size="16" /><Play v-else :size="16" />{{ playing ? '返回定格' : '预览动作' }}</button>
           <button type="button" class="is-primary" :disabled="busy || rendering || exporting" @click="exportAndDownload"><Download :size="16" />保存 PNG</button>
@@ -159,12 +145,13 @@
           <button type="button" class="studio-selection-name" :disabled="!selected" :aria-label="selected ? `编辑 ${objectName(selected)}` : '未选择图层'" title="在检查器中编辑所选图层" @click="openSelectionProperties"><span><strong>{{ selected ? objectName(selected) : '未选择图层' }}</strong><small>{{ selected ? (selected.idolId ? '人物' : '贴纸') : '点选画面中的对象' }}</small></span><ChevronRight class="studio-selection-chevron" :size="16" aria-hidden="true" /></button>
           <button type="button" :disabled="!selected || selected.locked || selected.hidden" aria-label="缩小所选图层" title="缩小" @click="adjustSelected(1 / 1.1)"><Minus :size="18" /></button>
           <button type="button" :disabled="!selected || selected.locked || selected.hidden" aria-label="放大所选图层" title="放大" @click="adjustSelected(1.1)"><Plus :size="18" /></button>
-          <button type="button" class="hint-pointer" :disabled="!selected || selected.locked || selected.hidden" aria-label="逆时针旋转所选图层" title="左转 5°" @click="adjustSelected(1, -5)"><RotateCcw :size="17" /></button>
-          <button type="button" class="hint-pointer" :disabled="!selected || selected.locked || selected.hidden" aria-label="顺时针旋转所选图层" title="右转 5°" @click="adjustSelected(1, 5)"><RotateCw :size="17" /></button>
-          <button type="button" :disabled="!selected || selected.locked || selected.hidden" aria-label="水平居中" title="画布水平居中" @click="centerSelected"><AlignCenterHorizontal :size="17" /></button>
-          <button type="button" class="studio-angle-zero" :disabled="!selected || selected.locked || selected.hidden || Math.round(selected.rotation) === 0" aria-label="旋转归零" title="旋转角度归零 (0°)" @click="resetRotationSelected">0°</button>
-          <button type="button" :disabled="!selected || duplicateAtLimit" aria-label="复制图层" title="复制当前图层" @click="duplicateSelected"><CopyPlus :size="17" /></button>
-          <button type="button" class="studio-delete" :disabled="!selected" aria-label="删除所选图层" title="删除所选图层，可撤销这次删除" @click="remove(selectedId)"><Trash2 :size="17" /></button>
+          <button type="button" :disabled="!selected || selected.locked || selected.hidden" aria-label="水平翻转" :aria-pressed="!!selected?.flipX" @click="selected.flipX = !selected.flipX"><FlipHorizontal2 :size="18" /></button>
+          <button type="button" class="studio-desktop hint-pointer" :disabled="!selected || selected.locked || selected.hidden" aria-label="逆时针旋转所选图层" title="左转 5°" @click="adjustSelected(1, -5)"><RotateCcw :size="17" /></button>
+          <button type="button" class="studio-desktop hint-pointer" :disabled="!selected || selected.locked || selected.hidden" aria-label="顺时针旋转所选图层" title="右转 5°" @click="adjustSelected(1, 5)"><RotateCw :size="17" /></button>
+          <button class="studio-desktop" type="button" :disabled="!selected || selected.locked || selected.hidden" aria-label="水平居中" title="画布水平居中" @click="centerSelected"><AlignCenterHorizontal :size="17" /></button>
+          <button type="button" class="studio-desktop studio-angle-zero" :disabled="!selected || selected.locked || selected.hidden || Math.round(selected.rotation) === 0" aria-label="旋转归零" title="旋转角度归零 (0°)" @click="resetRotationSelected">0°</button>
+          <button class="studio-desktop" type="button" :disabled="!selected || duplicateAtLimit" aria-label="复制图层" title="复制当前图层" @click="duplicateSelected"><CopyPlus :size="17" /></button>
+          <button type="button" class="studio-desktop studio-delete" :disabled="!selected" aria-label="删除所选图层" title="删除所选图层，可撤销这次删除" @click="remove(selectedId)"><Trash2 :size="17" /></button>
         </div>
         <div class="studio-canvas-view">
           <div v-if="selectedActor && !selected.locked && !selected.hidden" class="studio-inline-pills" role="group" aria-label="景别快切">
@@ -178,6 +165,19 @@
           <GsInfo label="画布操作：说明"><span class="hint-touch">点一下选中，拖动移动；拖四角缩放，拖圆柄旋转；两指捏合同时缩放和旋转。吸附：对齐线与 0°/90°。</span><span class="hint-pointer">拖动移动，四角缩放，圆柄旋转；滚轮缩放，Shift＋滚轮旋转；方向键微调，＋/− 大小，[ / ] 旋转。按住 Alt 临时关闭吸附。</span></GsInfo>
         </div>
         <p role="status" class="studio-stage-status">{{ rendering ? '正在更新构图…' : playing ? '正在预览动作' : status }}</p>
+      </div>
+      <div v-if="!busy && !error && !previewMode && !objects.length && !emptyGuideDismissed" class="studio-empty-guide" role="region" aria-label="开拍引导">
+        <div class="studio-empty-guide-head">
+          <button type="button" aria-label="关闭开拍引导" @click="emptyGuideDismissed = true"><X :size="15" /></button>
+        </div>
+        <p class="studio-desktop">选地点与人物 → 调服装表情 → 导出</p>
+        <p class="studio-phone">① 在下方「素材」选地点与人物 → ② 切到「属性」调服装表情 → ③ 右上角导出</p>
+        <div class="studio-empty-guide-actions">
+          <button v-if="preferredIdol" type="button" class="is-primary" :disabled="personBusy" @click="addPerson(preferredIdol.id)">添加{{ preferredDisplayName }}</button>
+          <button v-else type="button" class="is-primary" @click="showMaterials('actors')">选一位偶像</button>
+          <button type="button" title="THE 虎牙道 · Live House 斗嘴名场面（2 人物 · 5 贴纸）" @click="reference('A')">参考 A · 虎牙道</button>
+          <button type="button" title="DRAMATIC STARS · 后台蛋糕小互动（3 人物 · 5 贴纸）" @click="reference('B')">参考 B · DS 后台</button>
+        </div>
       </div>
     </section>
 
@@ -356,6 +356,7 @@
           </details>
         </div>
         <div class="studio-files-group">
+          <button class="studio-phone" type="button" :disabled="busy || rendering || !!error" @click="closeFiles(); setPreviewMode(true)"><Eye :size="18" />纯享预览</button>
           <h4>构图</h4>
           <div class="studio-files-actions">
             <button type="button" :disabled="busy || rendering || documentLoading" @click="save"><Save :size="16" />保存构图</button>
@@ -416,6 +417,7 @@ import {costumeImage} from '../../presentation/CostumeCollection.js'
 import {storyCostumeLabel} from '../../presentation/costumeSeries.js'
 import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from "vue";
 import {
+  Ellipsis, FlipHorizontal2,
   Download,
   Copy,
   CopyPlus,

@@ -5,15 +5,16 @@
       <header class="chart-toolbar">
         <div v-if="$slots.lead" class="chart-lead"><slot name="lead" /></div>
         <div class="chart-difficulties" role="group" aria-label="谱面难度"><button v-for="d in difficulties" :key="d.type" type="button" :class="`difficulty-${d.type}`" :aria-pressed="selected === d.type" @click="selected = d.type">{{ d.label }} <small>Lv {{ d.levelLabel }}</small></button></div>
-        <GsSegmented class="chart-modes" v-model="mode" :options="MODE_OPTIONS" aria-label="谱面视图" />
-        <button v-if="mode === 'long'" type="button" :aria-pressed="followPlayback" @click="followPlayback = !followPlayback">跟随播放</button>
-        <button v-if="chart && !immersive" type="button" class="chart-immersive-enter" @click="enterImmersive"><Maximize :size="15" aria-hidden="true" />沉浸查看</button>
+        <GsSegmented compact class="chart-modes" v-model="mode" :options="MODE_OPTIONS" aria-label="谱面视图" />
         <button v-if="immersive" type="button" class="chart-immersive-lock" @click="lockControls"><Lock :size="15" aria-hidden="true" />锁定</button>
         <button v-if="immersive" type="button" class="chart-immersive-exit" @click="leaveImmersive"><Minimize :size="15" aria-hidden="true" />退出沉浸</button>
-        <div class="chart-actions"><button type="button" :aria-expanded="infoOpen" @click="infoOpen = !infoOpen"><Info :size="15" aria-hidden="true" />谱面信息</button><button v-if="!standalone" type="button" @click="opened = false"><X :size="15" aria-hidden="true" />收起谱面</button><slot name="actions" /><span v-if="chart && mode === 'long'" class="chart-export-actions"><button type="button" :disabled="exporting" :aria-busy="exporting && exportFormat === 'png'" @click="download('png')"><Download :size="15" aria-hidden="true" />{{ exporting && exportFormat === 'png' ? `正在导出 PNG ${exportProgress}%…` : '保存长轨 PNG' }}</button><button type="button" :disabled="exporting" :aria-busy="exporting && exportFormat === 'svg'" @click="download('svg')"><Download :size="15" aria-hidden="true" />{{ exporting && exportFormat === 'svg' ? '正在导出…' : '导出 SVG' }}</button></span></div>
       </header>
       <div class="chart-layout" :class="{ 'has-panel': residentPanel }">
       <div class="chart-main">
+        <div v-if="!standalone || $slots.actions" class="chart-actions">
+          <button v-if="!standalone" type="button" @click="opened = false"><X :size="15" aria-hidden="true" />收起谱面</button>
+          <slot name="actions" />
+        </div>
       <p v-if="exportError" role="alert">{{ exportError }} <button type="button" :disabled="exporting" @click="download(exportFormat)">重试导出</button></p>
       <p v-if="audioError" role="alert">{{ audioError }}</p>
       <p v-if="soundError" role="alert">{{ soundError }}</p>
@@ -25,7 +26,12 @@
         <div v-if="locked" class="chart-lock-shield" data-chart-lock-shield @pointerdown="showUnlock">
           <button type="button" class="chart-unlock" :class="{ 'is-shown': unlockShown, 'is-holding': unlockHolding }" aria-label="长按解锁" :style="{ '--unlock-press': `${UNLOCK_PRESS_MS}ms` }" @pointerdown.stop="startUnlock" @pointerup="cancelUnlock" @pointercancel="cancelUnlock" @pointerleave="cancelUnlock" @click.prevent @keydown.enter.prevent="unlockControls" @keydown.space.prevent="unlockControls"><LockOpen :size="17" aria-hidden="true" />长按解锁</button>
         </div>
-        <div class="chart-viewport" :class="{ 'is-long': mode === 'long' }" tabindex="0" role="region" aria-label="谱面画布" @keydown="onCanvasKey"><p class="chart-count chart-hud"><strong>{{ activeDifficulty.label }}</strong><span>最大 Combo {{ activeDifficulty.maxCombo }}</span></p><ArchiveSongTrackPreview v-if="mode === 'perspective'" :chart="chart" :skin="skin" :title="`${title} ${activeDifficulty.label}`" :position="trackPosition" :speed="safeSpeed" :effects="trackEffects" :combo="trackCombo" :combo-enabled="comboEnabled" :demonstration-enabled="demonstrationEnabled" @texture-status="trackTextures = $event" /><ArchiveSongLongPreview v-else ref="longPreview" :chart="chart" :skin="skin" :title="`${title} ${activeDifficulty.label}`" :cursor="safeCursor" :scale="scale" :layout="longLayout" :follow="followPlayback && playing" @seek="seek" /></div>
+        <div class="chart-viewport" :class="{ 'is-long': mode === 'long' }" tabindex="0" role="region" aria-label="谱面画布" @keydown="onCanvasKey">
+          <div v-if="!immersive" class="chart-float">
+            <button type="button" aria-label="谱面信息" title="谱面信息" aria-haspopup="dialog" :aria-expanded="infoOpen" @click="infoOpen = !infoOpen"><Info :size="17" aria-hidden="true" /></button>
+            <button type="button" class="chart-immersive-enter" aria-label="沉浸查看" title="沉浸查看" @click="enterImmersive"><Maximize :size="17" aria-hidden="true" /></button>
+          </div>
+          <p class="chart-count chart-hud"><strong>{{ activeDifficulty.label }}</strong><span>最大 Combo {{ activeDifficulty.maxCombo }}</span></p><ArchiveSongTrackPreview v-if="mode === 'perspective'" :chart="chart" :skin="skin" :title="`${title} ${activeDifficulty.label}`" :position="trackPosition" :speed="safeSpeed" :effects="trackEffects" :combo="trackCombo" :combo-enabled="comboEnabled" :demonstration-enabled="demonstrationEnabled" @texture-status="trackTextures = $event" /><ArchiveSongLongPreview v-else ref="longPreview" :chart="chart" :skin="skin" :title="`${title} ${activeDifficulty.label}`" :cursor="safeCursor" :scale="scale" :layout="longLayout" :follow="followPlayback && playing" @seek="seek" /></div>
         <footer class="chart-transport" aria-label="谱面播放控制台" :data-clock-phase="clockSnapshot.phase" :data-sound-set="soundSet" :data-sound-scheduled="soundStats.scheduled" :data-sound-active="soundStats.active" :data-sound-decoded="soundStats.decoded" :data-sound-context="soundStats.context">
           <audio v-if="audioTrack?.url" ref="audio" :src="audioTrack.url" preload="none" aria-label="谱面同步完整混音" @loadedmetadata="applyPendingSeek" />
           <div class="chart-timeline"><span class="chart-time">{{ formatChartTime(currentSeconds) }} <small>/ {{ formatChartTime(totalSeconds) }}</small></span><input :value="currentSeconds" type="range" min="0" :max="totalSeconds" step="0.01" aria-label="谱面时间轴" @input="seekSeconds(Number($event.target.value))" /><div v-if="maintainer" class="tick-position"><button v-if="!editingTick" ref="tickButton" type="button" class="tick-readout" aria-label="编辑谱面 tick 位置" title="点击输入 tick 精确定位" :data-tick="Math.round(safeCursor)" @click="editTick">Tick {{ Math.round(safeCursor) }} <span>/ {{ chart.maxTick }}</span></button><label v-else>Tick <input ref="tickInput" v-model="tickDraft" type="number" min="0" :max="chart.maxTick" step="1" aria-label="轨道位置 tick" @blur="commitTick()" @keydown.enter.prevent="commitTick(true)" @keydown.esc.stop.prevent="cancelTick(true)" /> <span>/ {{ chart.maxTick }}</span></label></div></div>
@@ -36,14 +42,18 @@
       </template>
       </div>
         <div v-if="panelVisible" :id="`${uid}-settings`" class="chart-settings" :class="wide ? 'is-resident' : 'is-tabbed'" role="group" aria-label="谱面视图设置">
-          <div v-if="!wide" class="chart-settings-tabs" role="tablist" aria-label="谱面设置分组" @keydown="onSettingsTabKey"><button v-for="group in SETTINGS_GROUPS" :id="`${uid}-tab-${group.id}`" :key="group.id" type="button" role="tab" :aria-selected="settingsTab === group.id" :aria-controls="`${uid}-panel-${group.id}`" :tabindex="settingsTab === group.id ? 0 : -1" @click="settingsTab = group.id">{{ group.label }}</button></div>
-          <section v-show="wide || settingsTab === 'view'" :id="`${uid}-panel-view`" class="chart-group" :role="wide ? undefined : 'tabpanel'" :aria-labelledby="wide ? `${uid}-g-view` : `${uid}-tab-view`">
+          <GsTabs v-if="!wide" v-model="settingsTab" class="chart-settings-tabs" @keydown="onSettingsTabKey" size="panel" aria-label="谱面设置分组" :options="SETTINGS_GROUPS" />
+          <section v-show="wide || settingsTab === 'view'" :id="`${uid}-panel-view`" class="chart-group" aria-label="观看">
             <h3 v-if="wide" :id="`${uid}-g-view`">观看</h3>
+            <div v-if="mode === 'long'" class="chart-actions">
+              <button type="button" :aria-pressed="followPlayback" @click="followPlayback = !followPlayback">跟随播放</button>
+              <span v-if="chart" class="chart-export-actions"><button type="button" :disabled="exporting" :aria-busy="exporting && exportFormat === 'png'" @click="download('png')"><Download :size="15" aria-hidden="true" />{{ exporting && exportFormat === 'png' ? `正在导出 PNG ${exportProgress}%…` : '保存长轨 PNG' }}</button><button type="button" :disabled="exporting" :aria-busy="exporting && exportFormat === 'svg'" @click="download('svg')"><Download :size="15" aria-hidden="true" />{{ exporting && exportFormat === 'svg' ? '正在导出…' : '导出 SVG' }}</button></span>
+            </div>
             <GsRow label="贴图样式"><GsChoice v-model="skin" aria-label="轨道音符贴图" :options="[{ value: 'Note1SpriteAtlas', label: '圆形' }, { value: 'Note2SpriteAtlas', label: '菱形' }, { value: 'Note3SpriteAtlas', label: '横条' }]" /></GsRow>
             <template v-if="mode === 'perspective'"><GsRow label="音符速度"><template #info>1.0–11.0，沿用原作设置刻度；越大落下越快。</template><input v-model.number="speed" class="chart-number" type="number" min="1" max="11" step="0.1" aria-label="轨道视觉配速" @change="speed = safeSpeed" /><input v-model.number="speed" class="chart-range" type="range" min="1" max="11" step="0.1" aria-label="轨道配速滑杆" /></GsRow></template>
             <template v-else><GsRow label="纵向缩放"><GsChoice v-model="scale" aria-label="谱面纵向缩放" :options="[{ value: 55, label: '紧凑' }, { value: 90, label: '标准' }, { value: 150, label: '放大' }]" /></GsRow><GsRow label="长轨排布"><GsChoice v-model="longLayout" aria-label="长轨排布" :options="[{ value: 'auto', label: '自动' }, { value: 'columns', label: '分栏横读' }, { value: 'continuous', label: '单栏纵读' }]" /></GsRow></template>
           </section>
-          <section v-show="wide || settingsTab === 'sound'" :id="`${uid}-panel-sound`" class="chart-group" :role="wide ? undefined : 'tabpanel'" :aria-labelledby="wide ? `${uid}-g-sound` : `${uid}-tab-sound`">
+          <section v-show="wide || settingsTab === 'sound'" :id="`${uid}-panel-sound`" class="chart-group" aria-label="声音">
             <h3 v-if="wide" :id="`${uid}-g-sound`">声音</h3>
             <GsRow label="播放速度"><GsFilterMenu v-model="playbackRate" variant="value" label="谱面播放速度" :options="[0.5, 0.75, 1, 1.25, 1.5].map(rate => ({ value: rate, label: `${rate}×` }))" /></GsRow>
             <GsRow label="音量"><input v-model.number="volume" class="chart-range" type="range" min="0" max="1" step="0.01" aria-label="谱面音量" /></GsRow>
@@ -51,14 +61,16 @@
             <GsRow label="音效音量"><input v-model.number="soundVolume" class="chart-range" type="range" min="0" max="1" step="0.01" aria-label="谱面音效音量" /></GsRow>
             <GsRow label="音符时机"><template #info>{{ noteTimingMilliseconds }} ms · 原作刻度 -30～30，每格约 16.67ms。正值延后、负值提前谱面与打击音，0 为关闭；歌曲音频不变。</template><input v-model.number="noteTiming" class="chart-number" type="number" min="-30" max="30" step="1" aria-label="音符时机调整" @change="noteTiming = Math.max(-30,Math.min(30,Math.round(Number(noteTiming)||0)))" /></GsRow>
           </section>
-          <section v-show="wide || settingsTab === 'demo'" :id="`${uid}-panel-demo`" class="chart-group" :role="wide ? undefined : 'tabpanel'" :aria-labelledby="wide ? `${uid}-g-demo` : `${uid}-tab-demo`">
+          <section v-show="wide || settingsTab === 'demo'" :id="`${uid}-panel-demo`" class="chart-group" aria-label="演示">
             <h3 v-if="wide" :id="`${uid}-g-demo`">演示</h3>
             <GsRow label="自动演示"><template #info>显示当前位置已过事件与持续长条，不进行触摸判定或评分。</template><GsSwitch v-model="demonstrationEnabled" aria-label="自动演示事件统计" /></GsRow>
             <GsRow label="Combo 提示"><template #info>显示已过谱面事件的 Combo，数字动画随播放暂停，不进行评分。</template><GsSwitch v-model="comboEnabled" aria-label="Combo 提示动画" /></GsRow>
           </section>
         </div>
       </div>
-      <div v-if="infoOpen" class="chart-info"><p v-if="chart" class="chart-shortcuts">聚焦画布：<kbd>空格</kbd> 播放 / 暂停 <span>·</span> <kbd>←</kbd><kbd>→</kbd> 跳音符 <span>·</span> <kbd>Home</kbd><kbd>End</kbd> 首尾</p><p v-if="chart">{{ activeDifficulty.label }} · {{ chart.noteObjectCount }} 个原始音符对象 · 最大 Combo {{ activeDifficulty.maxCombo }}。音符对象和判定点计数不同。<template v-if="chart.hiddenAfterSongEnd">原始数据另有 {{ chart.hiddenAfterSongEnd }} 个音符位于歌曲结束之后，游戏中不会出现，此处不显示。</template></p><p v-if="chart && mode === 'long'">PNG 保存完整单栏长轨（2×，宽 820px）；SVG 保存当前排布。超出浏览器 PNG 预算时，可保存 SVG 后离线导出。</p></div>
+      <ArchiveTerminalDialog :open="infoOpen" title="谱面信息" :title-id="uid + '-info'" @close="infoOpen = false">
+        <div class="chart-info"><p v-if="chart" class="chart-shortcuts">聚焦画布：<kbd>空格</kbd> 播放 / 暂停 <span>·</span> <kbd>←</kbd><kbd>→</kbd> 跳音符 <span>·</span> <kbd>Home</kbd><kbd>End</kbd> 首尾</p><p v-if="chart">{{ activeDifficulty.label }} · {{ chart.noteObjectCount }} 个原始音符对象 · 最大 Combo {{ activeDifficulty.maxCombo }}。音符对象和判定点计数不同。<template v-if="chart.hiddenAfterSongEnd">原始数据另有 {{ chart.hiddenAfterSongEnd }} 个音符位于歌曲结束之后，游戏中不会出现，此处不显示。</template></p><p v-if="chart && mode === 'long'">PNG 保存完整单栏长轨（2×，宽 820px）；SVG 保存当前排布。超出浏览器 PNG 预算时，可保存 SVG 后离线导出。</p></div>
+      </ArchiveTerminalDialog>
     </template>
   </section>
 </template>
@@ -85,6 +97,8 @@ import ArchiveSongTrackPreview from './ArchiveSongTrackPreview.vue'
 import GsChoice from '../gs/GsChoice.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
 import GsRow from '../gs/GsRow.vue'
+import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
+import GsTabs from '../gs/GsTabs.vue'
 import GsSegmented from '../gs/GsSegmented.vue'
 import GsSwitch from '../gs/GsSwitch.vue'
 import { useDeveloperMode } from '../../core/maintainerMode.js'
@@ -183,7 +197,7 @@ const maintainer = useDeveloperMode()
 const wide = ref(false)
 const residentPanel = computed(() => wide.value && !immersive.value && opened.value)
 const panelVisible = computed(() => opened.value && !immersive.value)
-const SETTINGS_GROUPS = [{ id: 'view', label: '观看' }, { id: 'sound', label: '声音' }, { id: 'demo', label: '演示' }]
+const SETTINGS_GROUPS = [{ value: 'view', label: '观看' }, { value: 'sound', label: '声音' }, { value: 'demo', label: '演示' }]
 const settingsTab = ref('view')
 let widthObserver
 const editingTick = ref(false), tickDraft = ref(''), tickInput = ref(null), tickButton = ref(null)
@@ -420,12 +434,13 @@ function onCanvasKey(event) {
 }
 // Arrow keys move between the three tabs, as a tablist does.
 function onSettingsTabKey(event) {
-  const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+  const step = { ArrowLeft:-1, ArrowRight:1 }[event.key]
   if (!step) return
   event.preventDefault()
-  const index = SETTINGS_GROUPS.findIndex(group => group.id === settingsTab.value)
-  settingsTab.value = SETTINGS_GROUPS[(index + step + SETTINGS_GROUPS.length) % SETTINGS_GROUPS.length].id
-  void nextTick(() => document.getElementById(`${uid}-tab-${settingsTab.value}`)?.focus())
+  const index = SETTINGS_GROUPS.findIndex(group => group.value === settingsTab.value)
+  const next = (index + step + SETTINGS_GROUPS.length) % SETTINGS_GROUPS.length
+  settingsTab.value = SETTINGS_GROUPS[next].value
+  event.currentTarget.querySelectorAll('button')[next]?.focus()
 }
 async function editTick() {
   syncMediaPosition()
@@ -470,20 +485,20 @@ async function download(format = 'svg') {
 button, select, input[type=number] { box-sizing: border-box; border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); cursor: pointer; }
 button:disabled { opacity: .4; cursor: default; }
-button:not(:disabled):hover { border-color: var(--gs-ink-3); }
-.chart-toolbar > button[aria-pressed=true] { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); }
+@media (hover:hover) { button:not(:disabled):hover { border-color: var(--gs-ink-3); } }
+.chart-actions > button[aria-pressed=true] { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); }
 select { max-width: 100%; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-3); }
 input[type=number] { min-height: var(--gs-control-compact); padding: 0 var(--gs-space-2); }
 .chart-open { min-height: var(--gs-control-touch); }
 .chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3); margin-bottom: var(--gs-space-3); }
 .chart-difficulties, .chart-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2); }
-.chart-difficulties button { flex-direction: column; gap: var(--gs-space-1); min-width: 76px; height: var(--gs-control-touch); padding: 0 var(--gs-space-3); border-color: var(--diff-color); color: var(--diff-color); font-size: var(--gs-text-meta); line-height: 1.2; white-space: nowrap; }
+.chart-difficulties button { flex-direction: column; gap: var(--gs-space-1); min-width: 76px; height: var(--gs-control-touch); padding: 0 var(--gs-space-3); border:0; border-top:3px solid var(--diff-color); color:var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.2; white-space: nowrap; }
 .chart-difficulties small { font-family: var(--gs-font-stage); font-size: var(--gs-text-caption); }
 .difficulty-1 { --diff-color: #247145; }
 .difficulty-2 { --diff-color: #24649c; }
 .difficulty-3 { --diff-color: #936309; }
 .difficulty-4 { --diff-color: #994070; }
-.chart-difficulties button[aria-pressed=true] { background: var(--diff-color); color: var(--gs-surface); }
+.chart-difficulties button[aria-pressed=true] { background:var(--gs-selected-bg); color:var(--gs-selected-ink); font-weight:var(--gs-weight-bold); box-shadow:var(--gs-active-paper-shadow); }
 .chart-actions { margin-left: auto; }
 /* lead: what the host puts first in the row (the chart tool's song); it gives way before the controls wrap. */
 .chart-lead { display: flex; flex: 1 1 160px; min-width: 0; }
@@ -493,11 +508,6 @@ input[type=number] { min-height: var(--gs-control-compact); padding: 0 var(--gs-
 .chart-settings { box-sizing: border-box; display: flex; flex-direction: column; color: var(--gs-ink); }
 /* Under the canvas: three panel tabs (40px, underline), then the chosen group's rows. */
 .chart-settings.is-tabbed { margin-top: var(--gs-gap-group); }
-.chart-settings-tabs { display: flex; height: 40px; border-bottom: 1px solid var(--gs-line); }
-.chart-settings-tabs button { flex: 1; min-width: 0; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); cursor: pointer; }
-.chart-settings-tabs button:hover { color: var(--gs-ink); }
-.chart-settings-tabs button[aria-selected=true] { border-bottom-color: var(--gs-selected-line); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
-.chart-settings-tabs button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
 .chart-layout.has-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--gs-tool-panel-compact); gap: var(--gs-gap-group); align-items: start; }
 .chart-main { min-width: 0; }
 /* Resident column: three groups on the paper, a hairline under each heading; no box. */
@@ -604,5 +614,14 @@ section.chart-preview.is-immersive { position: fixed; z-index: 1100; inset: 0; d
   .chart-step button { width: var(--gs-control-touch); height: var(--gs-control-touch); }
   .chart-step .chart-play { width: 96px; height: 48px; }
   .chart-settings select, .chart-settings input[type=range] { min-height: var(--gs-control-touch); }
+}
+.chart-settings-tabs { justify-content:space-around; }
+.chart-float { position:absolute; z-index:3; top:4px; right:4px; display:flex; gap:4px; }
+.chart-float button { width:40px; min-height:40px; padding:0; border:0; background:var(--gs-media-scrim); color:var(--gs-media-ink); }
+@container chart-preview (max-width: 560px) {
+  .chart-toolbar { gap:6px; }
+  .chart-toolbar .chart-difficulties { flex:1; min-width:0; gap:4px; }
+  .chart-difficulties button { padding:0; font-family:var(--gs-font-stage); }
+  .chart-modes :deep(button) { padding-inline:6px; }
 }
 </style>

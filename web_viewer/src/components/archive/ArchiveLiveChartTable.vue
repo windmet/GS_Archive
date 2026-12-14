@@ -1,12 +1,11 @@
 <template>
-  <section class="chart-table" aria-labelledby="live-song-start">
-    <h2 id="live-song-start">从一首歌开始</h2>
-    <GsTabs v-model="difficulty" :options="DIFFICULTIES" aria-label="难度" />
+  <section class="chart-table" aria-label="歌曲谱面">
+    <div class="chart-heading">
+      <GsTabs v-model="difficulty" :options="DIFFICULTIES" aria-label="难度" />
+      <slot name="tools" />
+    </div>
     <div class="chart-table-tools">
-      <label class="chart-table-search">
-        <Search :size="17" aria-hidden="true" />
-        <input v-model="query" type="search" aria-label="搜索曲目" placeholder="搜索歌名或组合" autocomplete="off" />
-      </label>
+      <GsSearchField class="chart-query" v-model="query" aria-label="搜索曲目" placeholder="搜索歌名或组合" />
       <GsFilterPanel v-model="filters" :sections="sections" :result-label="`显示 ${rows.length} 张`">
         <template #sheet>
           <section class="chart-table-sort" aria-label="排序">
@@ -70,9 +69,10 @@
 </template>
 
 <script setup>
+import GsSearchField from '../gs/GsSearchField.vue'
 import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import { computed, ref } from 'vue'
-import { ArrowDown, ArrowUp, Clapperboard, Search } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Clapperboard } from '@lucide/vue'
 import GsFilterPanel from '../gs/GsFilterPanel.vue'
 import GsInfo from '../gs/GsInfo.vue'
 import GsTabs from '../gs/GsTabs.vue'
@@ -171,14 +171,17 @@ const rows = computed(() => {
 <style scoped>
 /* The tabs' own rule is the section's only line above the table (线框减法册 rule 2); rows sit on hairlines. Hover and the
    chosen chips use the stage light (--gs-mint*), which follows the idol when 跟随担当配色 is on. */
-.chart-table { container: chart-table / inline-size; max-width: var(--gs-content-width); margin: var(--gs-space-7) auto 0;
+.chart-table { container: chart-table / inline-size; max-width: var(--gs-content-width); margin: 0 auto;
   --mix-tap: var(--gs-mint); --mix-hold: var(--gs-mint-ink); --mix-flick: var(--gs-attr-mental); --mix-large: var(--gs-attr-intelli); --mix-special: var(--gs-diff-expert); }
-.chart-table > h2 { margin: 0 0 var(--gs-space-2); font-size: var(--gs-text-section); font-weight: var(--gs-weight-semibold); }
+.chart-heading { display: flex; align-items: center; gap: var(--gs-space-4); }
+.chart-heading .gs-tabs { flex: 1; }
+@container chart-table (max-width: 760px) {
+  .chart-heading .gs-tabs { flex: none; }
+  .chart-heading { flex-direction: column-reverse; align-items: stretch; gap: 0; }
+}
 .chart-table button { font: inherit; }
-.chart-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3); margin: var(--gs-space-5) 0 var(--gs-space-4); }
-.chart-table-search { display: flex; flex: 1 1 200px; align-items: center; gap: var(--gs-space-3); min-width: 0; max-width: 360px; height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink-3); }
-.chart-table-search:focus-within { border-color: var(--gs-mint); }
-.chart-table-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); }
+.chart-query { flex: 1 1 0; min-width: 0; }
+.chart-table-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-3); margin-block: var(--gs-space-3); }
 .chart-table-status { margin: var(--gs-space-5) 0; color: var(--gs-ink-3); font-size: var(--gs-text-ui); }
 .chart-table-status button { min-height: var(--gs-control-normal); margin-left: var(--gs-space-3); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); cursor: pointer; }
 .chart-table-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs-space-3); padding-bottom: var(--gs-space-3); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
@@ -246,7 +249,6 @@ const rows = computed(() => {
 /* Phones: one tap target per row (手机端通用模式 4): jacket, title, one line of figures, the difficulty and level on the right. */
 @container chart-table (max-width: 600px) {
   .chart-head, .chart-table-legend { display: none; }
-  .chart-table-search { max-width: none; }
   .chart-grid { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--gs-space-4); }
   .chart-row > .col-combo, .chart-row > .col-bpm, .chart-row > .col-time, .chart-row > .col-stage { display: none; }
   .chart-row-actions { position: relative; z-index: 1; display: grid; grid-column: 1 / -1; grid-template-rows: 0fr; transition: grid-template-rows var(--gs-motion-enter) var(--gs-ease-out); }
@@ -265,5 +267,4 @@ const rows = computed(() => {
   .chart-row-level { grid-column: 2; grid-row: 2; align-self: start; text-align: right; }
 }
 /* iOS zooms the page when a focused input is under 16px; iPad is wider than the phone tier, so this follows the pointer. */
-@media (pointer: coarse) { .chart-table-search input { font-size: var(--gs-text-subtitle); } }
 </style>
