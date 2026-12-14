@@ -63,16 +63,6 @@
       </template>
       <template #actions>
         <div class="archive-header-actions">
-        <button v-if="searchable" class="archive-search-toggle" type="button" aria-label="搜索目录" :aria-expanded="mobileSearchOpen" @click="mobileSearchOpen = !mobileSearchOpen"><Search :size="19" /></button>
-        <label v-if="searchable" class="archive-search" :class="{ 'is-open': mobileSearchOpen }">
-          <Search :size="17" aria-hidden="true" />
-          <input
-            :value="modelValue"
-            :placeholder="searchPlaceholder"
-            aria-label="搜索目录内容"
-            @input="emit('update:modelValue', $event.target.value)"
-          />
-        </label>
         <div v-if="$slots['header-actions']" class="archive-page-actions"><slot name="header-actions" /></div>
         <ArchiveLanguageSwitch :compact-mobile="compactMobile" />
         </div>
@@ -148,20 +138,14 @@ const props = defineProps({
   compactMobile: Boolean, homeFocus: Boolean, immersiveTool: Boolean,
   activeSection: { type: String, default: 'home' },
   title: { type: String, default: '' },
-  searchable: { type: Boolean, default: false },
-  searchPlaceholder: { type: String, default: '搜索剧情、偶像或歌曲' },
-  modelValue: { type: String, default: '' },
   showBack: { type: Boolean, default: false },
   hasInspector: { type: Boolean, default: false },
   breadcrumbs: { type: Array, default: () => [] },
 })
 const slots = useSlots()
 const hasSubnav = computed(() => Boolean(slots.subnav) && !['portal', 'reader', 'home'].includes(props.activeSection))
-const mobileSearchOpen = ref(Boolean(props.modelValue))
-watch(() => props.activeSection, () => { mobileSearchOpen.value = Boolean(props.modelValue) })
-watch(() => props.modelValue, value => { if (value) mobileSearchOpen.value = true })
 
-const emit = defineEmits(['navigate', 'follow', 'back', 'open-search', 'update:modelValue'])
+const emit = defineEmits(['navigate', 'follow', 'back', 'open-search'])
 
 const devMode = useDeveloperMode()
 function exitDeveloperMode() { setDeveloperMode(false) }
@@ -521,34 +505,8 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.archive-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--gs-control-normal);
-  min-width: 0;
-  padding: 0 var(--gs-space-4);
-  border: 1px solid var(--gs-line);
-  border-radius: var(--gs-radius-control);
-  color: var(--gs-ink-3);
-  background: var(--gs-surface);
-}
-.archive-search:focus-within { border-color: var(--gs-ink-3); box-shadow: 0 0 0 var(--gs-focus-ring) var(--gs-mint); }
-.archive-header-actions { display: flex; flex: 0 1 clamp(260px, 38%, 440px); align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
-.archive-header-actions .archive-search { flex: 1; }
+.archive-header-actions { display: flex; flex: 0 1 auto; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .archive-page-actions { display: flex; flex: none; align-items: center; }
-.archive-search input {
-  min-width: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--archive-ink);
-  font: inherit;
-  font-size: var(--gs-text-ui);
-  font-weight: var(--gs-weight-regular);
-}
 .archive-subnav { grid-column: 2; grid-row: 2; min-width: 0; }
 .archive-shell.has-subnav { grid-template-rows: var(--archive-topbar) 44px minmax(0, 1fr); }
 .archive-shell.has-subnav .archive-content, .archive-shell.has-subnav .archive-pending-layer { grid-row: 3; }
@@ -570,7 +528,6 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
   background: var(--gs-paper);
 }
 .archive-mobile-brand, .archive-mobile-nav { display: none; }
-.archive-search-toggle { display:none; }
 
 @media (max-width: 760px) {
   .archive-dev-mobile { display: inline-flex; }
@@ -612,12 +569,10 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
   .archive-topbar:has(.archive-back) .archive-mobile-brand { grid-column: 2; }
   .archive-heading { grid-row: 2; grid-column: 1; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
   .archive-topbar h1 { font-size: var(--gs-text-section); }
-  .archive-search { grid-row: 2; grid-column: 2; height: var(--gs-control-touch); }
-  .archive-search input { font-size: var(--gs-text-subtitle); }
   .archive-header-actions { display:contents; }
   .archive-header-actions :deep(.archive-language-switch) { grid-row:1; grid-column:2; justify-self:end; }
   .archive-topbar .archive-mobile-brand { display:none; }
-  .archive-topbar:not(:has(.archive-search)) .archive-heading { grid-column: 1 / -1; }
+  .archive-topbar .archive-heading { grid-column: 1 / -1; }
   .archive-content { grid-column: 1; grid-row: 2; padding-bottom: 0; }
   .archive-inspector { display: none; }
   .archive-mobile-nav {
@@ -693,10 +648,6 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
 .archive-shell.is-reader .archive-sidebar, .archive-shell.is-reader .archive-topbar { display: none; }
 .archive-shell.is-home-focus .archive-content, .archive-shell.is-reader .archive-content { grid-column: 1; grid-row: 1; }
 .archive-shell.is-home-focus .archive-pending-layer, .archive-shell.is-reader .archive-pending-layer { grid-column: 1; grid-row: 1; }
-@media (pointer: coarse) {
-  .archive-search { height: var(--gs-control-touch); }
-  .archive-search input { font-size: var(--gs-text-subtitle); }
-}
 </style>
 
 <style scoped>
@@ -713,12 +664,8 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
 <style scoped>
 @media(max-width:760px) {
  .archive-shell.is-compact-mobile:not(.is-home):not(.is-portal):not(.is-reader) { --archive-topbar:calc(48px + var(--archive-safe-top)); }
- /* Search is an in-flow row: 44px hit area plus 8px separation below it. */
- .archive-shell.is-compact-mobile:not(.is-home):not(.is-portal):not(.is-reader):has(.archive-search.is-open) { --archive-topbar:calc(48px + var(--gs-control-touch) + var(--gs-space-3) + var(--archive-safe-top)); }
- .is-compact-mobile .archive-topbar {display:grid;grid-template-columns:44px minmax(0,1fr) 44px 48px;grid-template-rows:48px;gap:0;padding:var(--archive-safe-top) max(10px,var(--archive-safe-right)) 0 max(10px,var(--archive-safe-left));}
- .is-compact-mobile .archive-topbar:not(:has(.archive-search)) {grid-template-columns:44px minmax(0,1fr) 48px;}
+ .is-compact-mobile .archive-topbar {display:grid;grid-template-columns:44px minmax(0,1fr) 48px;grid-template-rows:48px;gap:0;padding:var(--archive-safe-top) max(10px,var(--archive-safe-right)) 0 max(10px,var(--archive-safe-left));}
  .is-compact-mobile .archive-heading {grid-column:2;grid-row:1;min-width:0;text-align:left;}
- .is-compact-mobile .archive-topbar:not(:has(.archive-search)) .archive-heading {grid-column:2;}
  /* One line, left-aligned after the back arrow (线框减法册 L1): a long entity name ends in an ellipsis;
     the full name is the page's own heading below the bar. The heading is a flex-start column (narrow rule
     above), so the title needs its own cap or a nowrap name keeps its full width and runs under the switch. */
@@ -728,16 +675,12 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
  .is-compact-mobile .archive-dev-mobile .archive-dev-status span {display: none;}
  .is-compact-mobile .archive-heading :deep(.archive-breadcrumb),.is-compact-mobile :deep(.archive-back span) {display:none;}
  .is-compact-mobile .archive-topbar :deep(.archive-back) {width:44px;padding:0;}
- .is-compact-mobile .archive-header-actions :deep(.archive-language-switch) {grid-column:4;grid-row:1;}
- .is-compact-mobile .archive-topbar:not(:has(.archive-search)) :deep(.archive-language-switch) {grid-column:3;}
+ .is-compact-mobile .archive-topbar :deep(.archive-language-switch) {grid-column:3;}
  /* A detail page's own actions (previous / next, the unit's faces) take a column before the language switch. */
- .is-compact-mobile .archive-topbar:not(:has(.archive-search)):has(.archive-page-actions) {grid-template-columns:44px minmax(0,1fr) auto auto;column-gap:var(--gs-space-1);}
+ .is-compact-mobile .archive-topbar:has(.archive-page-actions) {grid-template-columns:44px minmax(0,1fr) auto auto;column-gap:var(--gs-space-1);}
  .is-compact-mobile .archive-topbar .archive-page-actions {grid-column:3;grid-row:1;}
  .is-compact-mobile .archive-topbar :deep(.archive-page-actions > *) {margin-right:0;}
- .is-compact-mobile .archive-topbar:not(:has(.archive-search)):has(.archive-page-actions) :deep(.archive-language-switch) {grid-column:4;}
- .is-compact-mobile .archive-search-toggle {display:grid;place-items:center;grid-column:3;grid-row:1;width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--gs-ink-2);cursor:pointer;}
- .is-compact-mobile .archive-search {display:none;grid-column:1/-1;grid-row:2;height:var(--gs-control-touch);width:100%;margin-bottom:var(--gs-space-3);}
- .is-compact-mobile .archive-search.is-open {display:flex;animation:gs-fade-in var(--gs-motion-enter) var(--gs-ease-out) backwards;}
+ .is-compact-mobile .archive-topbar:has(.archive-page-actions) :deep(.archive-language-switch) {grid-column:4;}
 }
 </style>
 

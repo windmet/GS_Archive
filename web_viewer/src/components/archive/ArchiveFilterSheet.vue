@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!compact" class="filter-inline"><slot /></div>
+  <div v-if="!compact && !forceSheet" class="filter-inline"><slot /></div>
   <template v-else>
     <button class="filter-sheet-trigger" :class="{ 'is-active': activeCount > 0 }" type="button" :aria-expanded="open" @click="open = true">
       <SlidersHorizontal :size="16" aria-hidden="true" />筛选<small v-if="activeCount">{{ activeCount }}</small>
@@ -11,16 +11,17 @@
   </template>
 </template>
 <script setup>
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { SlidersHorizontal } from '@lucide/vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 // Phone toolbar rule: one search line plus a "筛选" button; every other filter lives in a bottom
 // sheet. On wider screens the same controls sit inline, so a page writes its filters once.
-defineProps({ title: { type: String, default: '筛选' }, titleId: { type: String, required: true }, activeCount: { type: Number, default: 0 } })
+const props = defineProps({ forceSheet: Boolean, title: { type: String, default: '筛选' }, titleId: { type: String, required: true }, activeCount: { type: Number, default: 0 } })
 const open = ref(false)
 const query = typeof window === 'undefined' ? null : window.matchMedia?.('(max-width: 760px)')
 const compact = ref(Boolean(query?.matches))
-const sync = event => { compact.value = event.matches; if (!event.matches) open.value = false }
+const sync = event => { compact.value = event.matches }
+watch(() => compact.value || props.forceSheet, visible => { if (!visible) open.value = false })
 query?.addEventListener?.('change', sync)
 onBeforeUnmount(() => query?.removeEventListener?.('change', sync))
 </script>

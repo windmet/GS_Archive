@@ -1,14 +1,17 @@
 <template>
   <article class="unused-page" data-archive-scroll-container>
-    <header class="unused-intro">
-      <p>偶像、卡片与剧情页之外的游戏语音，共 {{ total }} 条，按在游戏里听到的地方分为事务所、登录、LIVE 与摄影，每组标出使用状态。没有文字的语音也可以直接试听。</p>
-    </header>
-    <nav class="unused-places" aria-label="语音分类">
-      <button v-for="entry in PLACES" :key="entry.id" type="button" :data-unused-place="entry.id" :aria-pressed="entry.id === place.id" @click="select(entry.shelves[0].id)">{{ entry.label }}</button>
-    </nav>
-    <nav v-if="place.shelves.length > 1" class="unused-shelves" :aria-label="`${place.label}分组`">
-      <button v-for="entry in place.shelves" :key="entry.id" type="button" :data-unused-shelf="entry.id" :aria-pressed="entry.id === shelf.id" @click="select(entry.id)">{{ entry.label }}</button>
-    </nav>
+    <ArchiveCatalogToolbar v-model="query" placeholder="搜索人物、台词或语音编号" title="选择语音分组" :tokens="shelfTokens">
+      <template #tabs>
+        <GsTabs size="panel" aria-label="语音分类" :model-value="place.id" :options="placeOptions" @update:model-value="choosePlace" />
+      </template>
+      <template v-if="place.shelves.length > 1" #default>
+        <GsFilterMenu label="分组" :model-value="shelf.id" :options="shelfOptions" :neutral="place.shelves[0].id" @update:model-value="select" />
+      </template>
+      <template #info>
+        <GsInfo label="语音收录说明">共 {{ total }} 条语音，按场所和用途分类。没有文字的语音也可以直接试听。</GsInfo>
+      </template>
+    </ArchiveCatalogToolbar>
+    <p v-if="!families.length" role="status">没有匹配的语音。</p>
     <section class="unused-shelf" :data-unused-shelf-view="shelf.id" :aria-label="`${place.label} · ${shelf.label}`">
       <template v-for="(family, index) in families" :key="family.id">
         <header class="unused-family" :data-unused-family="family.id">
@@ -22,7 +25,7 @@
             <ArchiveIdolAvatar :idol-code="OFFICE_VOICES.speaker.code" :size="34" :ring-width="0" :gap="0" decorative :fallback-text="speakerName(OFFICE_VOICES.speaker.code).slice(0, 1)" />
             <strong>{{ speakerName(OFFICE_VOICES.speaker.code) }}</strong>
           </div>
-          <section v-for="scene in OFFICE_VOICES.scenes" :key="scene.id" class="office-scene" :data-office-scene="scene.id">
+          <section v-for="scene in officeScenes" :key="scene.id" class="office-scene" :data-office-scene="scene.id">
             <h4>{{ scene.label }} <small>{{ scene.lines.length }} 句</small></h4>
             <p class="unused-note">{{ scene.note }}</p>
             <p v-if="maintainer && scene.maintainerNote" class="unused-note">{{ scene.maintainerNote }}</p>
@@ -35,7 +38,7 @@
             </ol>
           </section>
         </div>
-        <ol v-else-if="family.speakers.length === 1" class="unused-lines">
+        <ol v-else-if="!shelf.merge && FAMILY[family.id].speakers.length === 1" class="unused-lines">
           <template v-for="speaker in family.speakers" :key="speaker.code">
             <li v-for="(line, index) in speaker.cues" :key="line.cue" :data-unused-cue="line.cue">
               <button type="button" class="unused-play" :aria-pressed="playing === line.cue" :aria-label="`播放 ${speakerName(speaker.code)} ${line.cue}`" @click="play(line.cue)"><component :is="playing === line.cue ? Pause : Play" :size="18" aria-hidden="true" /></button>
@@ -64,6 +67,10 @@
   </article>
 </template>
 <script setup>
+import ArchiveCatalogToolbar from './ArchiveCatalogToolbar.vue'
+import GsTabs from '../gs/GsTabs.vue'
+import GsInfo from '../gs/GsInfo.vue'
+import GsFilterMenu from '../gs/GsFilterMenu.vue'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { MonitorPlay, Pause, Play } from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
@@ -99,13 +106,38 @@ const total = Object.values(FAMILY).reduce((sum, family) => sum + family.count, 
 const playing = ref(''), failed = ref(''), audio = ref(null)
 const shelf = computed(() => SHELVES.find(entry => entry.id === props.shelf) || SHELVES[0])
 const place = computed(() => PLACES.find(entry => entry.id === shelf.value.place))
-const families = computed(() => shelf.value.families.map(id => FAMILY[id]))
+const query = ref('')
+const placeOptions = PLACES.map(entry => ({ value: entry.id, label: entry.label }))
+const shelfTokens = computed(() => shelf.value === place.value.shelves[0] ? [] : [{
+  key: 'shelf', label: shelf.value.label, clear: () => select(place.value.shelves[0].id),
+}])
+const shelfOptions = computed(() => place.value.shelves.map(entry => ({ value: entry.id, label: entry.label })))
+function choosePlace(id) { select(PLACES.find(entry => entry.id === id).shelves[0].id) }
+const needle = computed(() => query.value.trim().toLowerCase())
+function matches(...values) {
+  return values.some(value => String(value ?? '').toLowerCase().includes(needle.value))
+}
+const officeScenes = computed(() => !needle.value ? OFFICE_VOICES.scenes : OFFICE_VOICES.scenes.map(scene => ({
+  ...scene, lines: scene.lines.filter(line => matches(scene.label, speakerName(OFFICE_VOICES.speaker.code), line.cue, line.text, officeLine(line).text)),
+})).filter(scene => scene.lines.length))
+const families = computed(() => shelf.value.families.map(id => FAMILY[id]).flatMap(family => {
+  if (!needle.value) return [family]
+  if (family.id === OFFICE.id) {
+    const count = officeScenes.value.reduce((sum, scene) => sum + scene.lines.length, 0)
+    return count ? [{ ...family, count }] : []
+  }
+  const speakers = family.speakers.map(speaker => ({
+    ...speaker, cues: speaker.cues.filter(line => matches(family.label, speakerName(speaker.code), line.cue, line.text, line.text && lineText(line).text)),
+  })).filter(speaker => speaker.cues.length)
+  const count = speakers.reduce((sum, speaker) => sum + speaker.cues.length, 0)
+  return count ? [{ ...family, speakers, count }] : []
+}))
 // One entry per idol; on a merged shelf a button is named by its family, otherwise by the cue's number.
 function speakerRows(list) {
   const rows = new Map()
   for (const family of list) for (const speaker of family.speakers) {
     if (!rows.has(speaker.code)) rows.set(speaker.code, { code: speaker.code, cues: [] })
-    for (const line of speaker.cues) rows.get(speaker.code).cues.push({ cue: line.cue, label: list.length > 1 ? family.label : line.cue.split('_').at(-1) })
+    for (const line of speaker.cues) rows.get(speaker.code).cues.push({ cue: line.cue, label: shelf.value.merge ? family.label : line.cue.split('_').at(-1) })
   }
   return [...rows.values()]
 }
@@ -131,17 +163,7 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
 </script>
 <style scoped>
 .unused-page { display: grid; align-content: start; gap: var(--gs-space-5); height: 100%; padding: var(--gs-space-8); overflow-y: auto; box-sizing: border-box; background: var(--gs-paper); color: var(--gs-ink-2); }
-.unused-intro p, .unused-note { margin: 0; max-width: 72ch; color: var(--gs-ink-3); font-size: var(--gs-text-ui); line-height: 1.7; }
-/* Places: one row of underlined tabs that stays in view, equal cells on a phone. Shelves: one row of short pills. */
-/* Sticky offsets count from the page's padding edge; pull the bar up so it meets the header with no gap. */
-.unused-places { position: sticky; top: calc(-1 * var(--gs-space-8)); z-index: 2; display: flex; gap: var(--gs-space-1); border-bottom: 1px solid var(--gs-line); background: var(--gs-paper); }
-.unused-places button { min-width: 88px; min-height: var(--gs-control-touch); padding: 0 var(--gs-space-4); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-body); cursor: pointer; white-space: nowrap; }
-.unused-places button[aria-pressed='true'] { border-color: var(--gs-selected-line); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
-/* A scroll container's automatic minimum height is 0, so the page grid would collapse the row without one. */
-.unused-shelves { display: flex; flex-wrap: wrap; gap: var(--gs-space-2) var(--gs-space-4); min-height: var(--gs-control-compact); }
-/* Shelves are the second tier under the place tabs: plain text, the current one ink and bold (no pills on the rule). */
-.unused-shelves button { flex: none; min-height: var(--gs-control-compact); padding: 0 var(--gs-space-1); border: 0; background: none; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; white-space: nowrap; }
-.unused-shelves button[aria-pressed='true'] { color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
+.unused-note { margin: 0; max-width: 72ch; color: var(--gs-ink-3); font-size: var(--gs-text-ui); line-height: 1.7; }
 .unused-shelf { display: grid; gap: var(--gs-space-4); padding: var(--gs-space-6); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-surface); background: var(--gs-surface); }
 .unused-family { display: grid; gap: var(--gs-space-2); }
 .unused-family:not(:first-child) { margin-top: var(--gs-space-3); padding-top: var(--gs-space-5); border-top: 1px solid var(--gs-line); }
@@ -171,10 +193,6 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
 .unused-status { min-height: 1em; margin: 0; color: var(--gs-critical); font-size: var(--gs-text-ui); }
 @media (max-width: 760px) {
   .unused-page { gap: var(--gs-space-4); padding: var(--gs-space-5) var(--gs-space-4); }
-  .unused-places { top: calc(-1 * var(--gs-space-5)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .unused-places button { min-width: 0; padding: 0; }
-  .unused-shelves { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .unused-shelves::-webkit-scrollbar { display: none; }
   .unused-shelf { padding: var(--gs-space-4); }
   /* One idol per row: the numbered buttons of a family fit on one or two lines instead of a tall column. */
   .unused-speakers { grid-template-columns: 1fr; gap: 6px; }
@@ -188,4 +206,6 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
   .voice-preview-btn:hover { background: var(--gs-current-bg-inset); color: var(--gs-ink); }
   .unused-chip:hover, .unused-play:hover { border-color: var(--gs-mint-ink); color: var(--gs-mint-ink); }
 }
+.unused-page { padding-top: 0; grid-template-columns: minmax(0, 1fr); }
+.unused-page .catalog-tools { position: sticky; top: 0; z-index: 2; padding-inline: 0; width: 100%; background: var(--gs-paper); }
 </style>

@@ -60,7 +60,7 @@ const remove = item => {
   item.parent = null
 }
 const all = root => [root, ...root.children.flatMap(all)]
-const text = root => root.text + root.children.map(text).join('')
+const text = root => root.type === '#comment' ? '' : root.text + root.children.map(text).join('')
 const hasClass = (item, name) => String(item.props.class || '').split(/\s+/).includes(name)
 const rootOf = item => { while (item.parent) item = item.parent; return item }
 let activeRoot = null
@@ -155,6 +155,15 @@ async function component(file) {
   await module.evaluate()
   return module.namespace.default
 }
+modules['../gs/GsTabs.vue'] = { default: await component('src/components/gs/GsTabs.vue') }
+modules['../gs/GsFilterMenu.vue'] = { default: emptyComponent }
+modules['../gs/GsActiveToken.vue'] = { default: emptyComponent }
+modules['../gs/GsSearchField.vue'] = { default: {
+  props: { modelValue: String }, emits: ['update:modelValue'],
+  setup: (props, { emit }) => () => Vue.h('input', { type: 'search', value: props.modelValue, onInput: event => emit('update:modelValue', event.target.value) }),
+} }
+modules['./ArchiveFilterSheet.vue'] = { default: { inheritAttrs: false, setup: (_, { slots }) => () => slots.default?.() } }
+modules['./ArchiveCatalogToolbar.vue'] = { default: await component('src/components/archive/ArchiveCatalogToolbar.vue') }
 modules['./ArchivePersonPicker.vue']={default:ArchivePersonPickerStub}
 modules['./DomainMediaPreview.vue']={default:await component('src/components/archive/DomainMediaPreview.vue')}
 modules['./terminal/ArchiveTerminalDialog.vue']={default:await component('src/components/archive/terminal/ArchiveTerminalDialog.vue')}
@@ -244,9 +253,9 @@ const detailTitle = t => { const heading = dialog(t) && all(dialog(t)).find(item
 const tools = t => ({ input: all(t.root).find(item => item.type === 'input'), picker: all(t.root).find(item => hasClass(item, 'person-trigger')) })
 const chooseIdol = (t, id) => tools(t).picker.props.onChoose(dictionary.by_numeric_id[id].idol_code)
 const studioButton = t => dialog(t) && all(dialog(t)).find(item => hasClass(item, 'domain-action'))
-const count = t => text(all(t.root).find(item => hasClass(item, 'domain-count')))
+const count = t => text(all(t.root).find(item => hasClass(item, 'catalog-count')))
 const tabButton = (t, label) => all(t.root).find(item => item.type === 'button' && text(item).trim() === label)
-const activeTab = t => all(all(t.root).find(item => item.type === 'nav' && item.props['aria-label'] === '摄影分类')).find(item => item.type === 'button' && item.props['aria-pressed'] === true)
+const activeTab = t => all(all(t.root).find(item => item.props.role === 'group' && item.props['aria-label'] === '摄影分类')).find(item => item.type === 'button' && item.props['aria-pressed'] === true)
 const closeButton = t => dialog(t) && all(dialog(t)).find(item => item.type === 'button' && item.props['aria-label'] === '关闭')
 const clickGrid = async (t, key) => {
   const row = gridButtons(t).find(item => item.dataset.archiveFocusId === 'photo:' + key)

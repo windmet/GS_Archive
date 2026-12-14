@@ -79,7 +79,6 @@ const renderer = Vue.createRenderer({
 const errors = []
 const componentContext = vm.createContext({ AbortController, console: { ...console, error: (...args) => errors.push(args) } })
 const empty = { render: () => null }
-const passthrough = { inheritAttrs: false, setup: (_, { slots }) => () => slots.default?.() }
 // The filter menu and the segmented sort stand in as one select each over the same options and v-model,
 // so the catalog's own filter wiring (browse state, page reset, focus) stays under test.
 const choice = {
@@ -98,25 +97,31 @@ const modules = {
   '../../data/eventResourceGraph.js': { eventResources },
   // Real scope filter; child shells render their slot so the filter controls stay under test.
   '../../presentation/CatalogIdolScope.js': { ...CatalogIdolScope },
-  './ArchiveFilterSheet.vue': { default: passthrough }, './ArchiveCatalogScope.vue': { default: empty },
-  '../gs/GsFilterMenu.vue': { default: choice }, '../gs/GsSearchField.vue': { default: searchField }, '../gs/GsSegmented.vue': { default: choice },
+  './ArchiveFilterSheet.vue': { default: { inheritAttrs: false, setup: (_, { slots }) => () => slots.default?.() } },
+  '../gs/GsActiveToken.vue': { default: empty }, '../gs/GsSearchField.vue': { default: searchField },
+  './ArchiveCatalogScope.vue': { default: empty },
+  '../gs/GsFilterMenu.vue': { default: choice }, '../gs/GsSegmented.vue': { default: choice },
 }
 // The real loading indicator (it imports only vue): the in-place status stays under test.
 const indicator = new vm.SourceTextModule(compileScript(parse(read('src/components/GsLoadingIndicator.vue')).descriptor, { id: 'event-catalog-indicator', inlineTemplate: true }).content, { context: componentContext })
 await indicator.link(() => new vm.SyntheticModule(Object.keys(Vue), function () { for (const [name, value] of Object.entries(Vue)) this.setExport(name, value) }, { context: componentContext }))
 await indicator.evaluate()
 modules['../GsLoadingIndicator.vue'] = { default: indicator.namespace.default }
-const { descriptor } = parse(read('src/components/archive/ArchiveEventCatalog.vue'))
-const module = new vm.SourceTextModule(compileScript(descriptor, { id: 'event-catalog-navigation', inlineTemplate: true }).content, { context: componentContext })
-await module.link(specifier => {
-  assert.ok(Object.hasOwn(modules, specifier), `Unexpected production dependency: ${specifier}`)
-  const exports = modules[specifier]
-  return new vm.SyntheticModule(Object.keys(exports), function () {
-    for (const [name, value] of Object.entries(exports)) this.setExport(name, value)
-  }, { context: componentContext })
-})
-await module.evaluate()
-const Component = module.namespace.default
+async function component(file) {
+  const { descriptor } = parse(read(file))
+  const module = new vm.SourceTextModule(compileScript(descriptor, { id: file, inlineTemplate: true }).content, { context: componentContext })
+  await module.link(specifier => {
+    assert.ok(Object.hasOwn(modules, specifier), `Unexpected production dependency: ${specifier}`)
+    const exports = modules[specifier]
+    return new vm.SyntheticModule(Object.keys(exports), function () {
+      for (const [name, value] of Object.entries(exports)) this.setExport(name, value)
+    }, { context: componentContext })
+  })
+  await module.evaluate()
+  return module.namespace.default
+}
+modules['./ArchiveCatalogToolbar.vue'] = { default: await component('src/components/archive/ArchiveCatalogToolbar.vue') }
+const Component = await component('src/components/archive/ArchiveEventCatalog.vue')
 const flush = async () => { for (let i = 0; i < 24; i++) { await Promise.resolve(); await Vue.nextTick() } }
 const deferred = () => {
   let resolve, reject
@@ -210,7 +215,7 @@ function select(t, index, value) {
 {
   const t = fixture({}, { delayed: true, saved: { scrollTop: 315, focusId: 'event:25' } }); await flush()
   assert.equal(t.state.currentEventBrowseState.value.page, 1); assert.equal(t.browseEvents.length, 0)
-  assert.ok(text(t.root).includes('—历史活动')); assert.ok(text(t.root).includes('正在读取…'))
+  assert.ok(!text(t.root).includes('0 条结果')); assert.ok(text(t.root).includes('正在读取…'))
   assert.equal(t.root.focuses.length, 0)
   t.finish(); await flush()
   assert.equal(firstId(t), 'event:25'); assert.equal(t.state.currentEventBrowseState.value.page, 1)
@@ -270,7 +275,7 @@ for (const action of ['query', 'kind', 'sort']) {
 {
   const t = fixture({ eventBrowse: { ...browse, page: 1 } }, { fail: true }); await flush()
   assert.equal(t.state.currentEventBrowseState.value.page, 1); assert.equal(t.browseEvents.length, 0); assert.equal(t.readyEvents.length, 0)
-  assert.ok(text(t.root).includes('结果暂不可用')); assert.ok(text(t.root).includes('—历史活动'))
+  assert.ok(text(t.root).includes('结果暂不可用')); assert.ok(!text(t.root).includes('0 条结果'))
   t.retry(); await all(t.root).find(item => item.type === 'button' && text(item) === '重试').props.onClick(); await flush()
   assert.equal(firstId(t), 'event:25'); assert.equal(t.readyEvents.length, 1); assert.equal(errors.length, 1)
   t.dispose()

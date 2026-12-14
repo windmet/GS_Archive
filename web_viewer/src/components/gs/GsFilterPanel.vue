@@ -3,9 +3,12 @@
     <button ref="trigger" type="button" class="gs-filter-panel-trigger" :class="{ 'is-filtered': active.length > 0 }" aria-haspopup="dialog" :aria-expanded="open" @click="open ? close(true) : show()">
       <SlidersHorizontal :size="17" aria-hidden="true" />{{ label }}<span v-if="active.length" class="gs-filter-panel-count" :aria-label="`${active.length} 项生效`">{{ active.length }}</span>
     </button>
-    <button v-for="item in active" :key="item.key" type="button" class="gs-filter-panel-token" :aria-label="`移除筛选：${item.label}`" @click="set(item.key, neutral)">
-      <i v-if="item.swatch" class="gs-filter-panel-swatch" :style="{ backgroundImage: item.swatch }" aria-hidden="true"></i>{{ item.label }}<X :size="14" aria-hidden="true" />
-    </button>
+    <div v-if="active.length" class="gs-filter-panel-tokens">
+      <GsActiveToken v-for="item in active" :key="item.key" :label="item.label" @remove="set(item.key, neutral)">
+        <template v-if="item.swatch" #leading><i class="gs-filter-panel-swatch" :style="{ backgroundImage: item.swatch }"></i></template>
+      </GsActiveToken>
+      <button v-if="active.length > 1" class="gs-filter-panel-clear" type="button" @click="clear">清除全部</button>
+    </div>
     <Teleport to="body">
       <div v-if="open" class="gs-filter-panel-layer" :class="{ 'is-sheet': sheet }" @pointerdown.self="close(false)">
         <div ref="panel" class="gs-filter-panel-surface" role="dialog" aria-modal="true" :aria-label="label" :style="position" @keydown="onKey">
@@ -36,6 +39,7 @@
 </template>
 
 <script setup>
+import GsActiveToken from './GsActiveToken.vue'
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { SlidersHorizontal, X } from '@lucide/vue'
 import { useSheetDrag } from '../../composables/useSheetDrag.js'
@@ -103,13 +107,14 @@ useSheetDrag(panel, { handle: '.gs-filter-panel-head', onClose: () => close(true
 .gs-filter-panel-trigger.is-filtered { box-shadow: var(--gs-active-paper-shadow); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
 .gs-filter-panel-trigger[aria-expanded=true] { box-shadow: var(--gs-focus-paper-shadow); color: var(--gs-ink); }
 .gs-filter-panel-count { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 var(--gs-space-2); border-radius: var(--gs-radius-pill); background: var(--gs-action-bg); color: var(--gs-action-ink); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
-.gs-filter-panel-token { display: inline-flex; flex: none; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3) 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-pill); background: var(--gs-surface); box-shadow: var(--gs-current-shadow); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); white-space: nowrap; cursor: pointer; }
+.gs-filter-panel-tokens { grid-column: 1 / -1; display: flex; gap: var(--gs-space-2); overflow-x: auto; padding: var(--gs-space-1); }
+.gs-filter-panel-tokens > * { flex: none; }
 .gs-filter-panel-swatch { flex: none; width: 14px; height: 14px; background-position: center; background-repeat: no-repeat; background-size: contain; }
 @media (hover: hover) {
   .gs-filter-panel-trigger:not([aria-expanded=true]):not(.is-filtered):hover { box-shadow: var(--gs-current-shadow-hover); color: var(--gs-ink); }
   .gs-filter-panel-option:not([aria-pressed=true]):hover, .gs-filter-panel-clear:not(:disabled):hover { background: var(--gs-mint-wash); }
 }
-@media (pointer: coarse) { .gs-filter-panel-trigger, .gs-filter-panel-token { min-height: var(--gs-control-touch); } }
+@media (pointer: coarse) { .gs-filter-panel-trigger { min-height: var(--gs-control-touch); } }
 .gs-filter-panel-layer { position: fixed; inset: 0; z-index: 1200; }
 .gs-filter-panel-surface { position: fixed; display: flex; flex-direction: column; box-sizing: border-box; max-height: min(70vh, 560px); border-radius: var(--gs-radius-panel); background: var(--gs-surface); box-shadow: var(--gs-shadow-float); color: var(--gs-ink); font-family: var(--gs-font-body); }
 .gs-filter-panel-head { display: flex; align-items: center; justify-content: space-between; padding: var(--gs-space-2) var(--gs-space-2) 0 var(--gs-space-5); }

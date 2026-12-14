@@ -1,6 +1,6 @@
 <template>
   <section class="story-discovery" aria-label="查找剧情">
-    <div class="discovery-toolbar">
+    <div ref="toolbar" class="discovery-toolbar">
       <div class="discovery-primary-row">
         <GsSearchField
           class="search-input"
@@ -11,8 +11,18 @@
           @update:model-value="emit('update:query', $event)"
         />
 
+        <div v-if="!foldFilters" class="toolbar-filters" role="group" aria-label="筛选条件">
+          <slot name="toolbar-filters" />
+          <GsCastFilter
+            :model-value="state.idols"
+            :idols="idolDirectory"
+            :idol-name="idolName"
+            :idol-search="idolSearch"
+            @update:model-value="onIdolsChange"
+          />
+        </div>
         <button
-          v-if="compact"
+          v-if="foldFilters"
           type="button"
           class="sheet-trigger"
           :class="{ 'is-active': activeFilterCount > 0 }"
@@ -25,30 +35,20 @@
           <small v-if="activeFilterCount" class="sheet-trigger-count" :aria-label="`${activeFilterCount} 项生效`">{{ activeFilterCount }}</small>
         </button>
 
-        <div v-else class="toolbar-display">
-          <slot name="toolbar-sort" />
+        <div v-if="!compact" class="toolbar-display">
+          <slot v-if="!foldFilters" name="toolbar-sort" />
           <GsSegmented v-model="state.view" :options="VIEW_OPTIONS" aria-label="结果视图">
             <template #default="{ option }">
               <component :is="option.icon" :size="15" aria-hidden="true" />
               <span>{{ option.label }}</span>
             </template>
           </GsSegmented>
+          <span class="result-count" role="status">共 {{ filtered.length }} 篇</span>
         </div>
       </div>
 
-      <div v-if="!compact" class="discovery-filter-row">
-        <div class="toolbar-filters" role="group" aria-label="筛选条件">
-          <slot name="toolbar-filters" />
-          <GsCastFilter
-            :model-value="state.idols"
-            :idols="idolDirectory"
-            :idol-name="idolName"
-            :idol-search="idolSearch"
-            @update:model-value="onIdolsChange"
-          />
-        </div>
-        <span v-if="activeTokens.length" class="filter-divider" aria-hidden="true"></span>
-        <div v-if="activeTokens.length" class="active-tokens" aria-label="已选筛选条件">
+      <div v-if="!compact && activeTokens.length" class="discovery-filter-row">
+        <div class="active-tokens" aria-label="已选筛选条件">
           <GsActiveToken
             v-for="token in activeTokens"
             :key="token.key"
@@ -59,10 +59,9 @@
           />
           <button type="button" class="clear-all-link" @click="clear">清除全部</button>
         </div>
-        <span class="result-count" role="status">共 {{ filtered.length }} 篇</span>
       </div>
 
-      <template v-else>
+      <template v-if="compact">
         <div v-if="activeTokens.length" class="mobile-active-rail" aria-label="已选筛选条件">
           <GsActiveToken
             v-for="token in activeTokens"
@@ -81,7 +80,7 @@
     </div>
 
     <ArchiveTerminalDialog
-      v-if="compact"
+      v-if="foldFilters"
       class="filter-sheet story-filter-sheet"
       swipe-dismiss
       :open="sheetOpen"
@@ -219,12 +218,22 @@ const emit = defineEmits(['select', 'series-change', 'update:query', 'reset-filt
 const viewport = typeof window === 'undefined' ? null : window.matchMedia('(max-width: 760px)')
 const compact = ref(viewport?.matches || false)
 const sheetOpen = ref(false)
-const updateViewport = event => {
-  compact.value = event.matches
-  if (!event.matches) sheetOpen.value = false
-}
-onMounted(() => viewport?.addEventListener('change', updateViewport))
-onBeforeUnmount(() => viewport?.removeEventListener('change', updateViewport))
+const toolbar = ref(null)
+const narrow = ref(false)
+const foldFilters = computed(() => compact.value || narrow.value)
+let observer
+const updateViewport = event => { compact.value = event.matches }
+watch(foldFilters, folded => { if (!folded) sheetOpen.value = false })
+onMounted(() => {
+  viewport?.addEventListener('change', updateViewport)
+  if (typeof ResizeObserver === 'undefined') return
+  observer = new ResizeObserver(([entry]) => { narrow.value = entry.contentRect.width < 880 })
+  observer.observe(toolbar.value)
+})
+onBeforeUnmount(() => {
+  viewport?.removeEventListener('change', updateViewport)
+  observer?.disconnect()
+})
 
 const page = computed({
   get: () => state.page,
@@ -368,7 +377,7 @@ function titleParts(title) {
 }
 .discovery-toolbar {
   position: sticky;
-  top: 45px;
+  top: 44px;
   z-index: 5;
   display: grid;
   gap: var(--gs-space-3);
@@ -383,7 +392,7 @@ function titleParts(title) {
   gap: var(--gs-space-3);
 }
 .search-input {
-  flex: 1 1 240px;
+  flex: 1 1 0;
   min-width: 0;
 }
 .toolbar-display {
@@ -406,12 +415,6 @@ function titleParts(title) {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--gs-space-2);
-}
-.filter-divider {
-  flex: none;
-  width: 1px;
-  height: 18px;
-  background: var(--gs-rule);
 }
 .active-tokens {
   display: flex;
