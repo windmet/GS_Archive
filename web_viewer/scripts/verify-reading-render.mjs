@@ -11,6 +11,16 @@ import { validateStoryTranslationOverlay } from '../src/localization/story/Trans
 import { projectReadingChoiceRows } from '../src/presentation/ReadingChoiceMetadata.js'
 import { renderProducerAddressing } from '../src/localization/story/ProducerAddressing.js'
 
+// Work template headings remain addressable, but never render as story content.
+for (const placeholder of ['【あらすじ】', 'ああああ']) {
+  const rows = [['title', 'お仕事中'], ['synopsis', placeholder], ['title', 'お仕事'], ['dialogue', '本文']]
+    .map(([kind, source_text], row_id) => ({ kind, source_text, anchor: { row_id } }))
+  assert.deepEqual([...projectReadingFrontMatter(rows, '作品', '1_5_001tom_1_5_001_01.json').mergedTitleIds], [0, 1, 2])
+  assert.equal(projectReadingFrontMatter(rows, '作品', 'other.json').mergedTitleIds.size, 0)
+  rows[1].source_text = '本当のあらすじ'
+  assert.equal(projectReadingFrontMatter(rows, '作品', '1_5_001tom_1_5_001_01.json').mergedTitleIds.size, 0)
+}
+
 // Exercise the actual Vue template's uncommon states without publishing fake stories.
 const server = await createServer({ configFile: false, plugins: [vue()], optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, watch: null }, appType: 'custom' })
 try {
@@ -143,10 +153,11 @@ try {
   const { default: Work } = await server.ssrLoadModule('/src/components/archive/ArchiveWorkStory.vue')
   for (const initialFile of ['', 'line.json']) {
     const workHtml = await renderToString(createSSRApp(Work, {
-      idol: { idol_code: '001tom', short_stories: [{ id: 'short', title: 'Short', compiled_file: 'short.json' }],
-        scene_lines: [{ id: 'line', background_name: 'Office', compiled_file: 'line.json' }] }, initialFile,
+      idol: { idol_code: '001tom', short_stories: [{ id: 'short', title: 'Short', dialogue_preview: '短剧情\n预览', compiled_file: 'short.json' }],
+        scene_lines: [{ id: 'line', background_name: 'Office', dialogue_preview: '场景\n台词', compiled_file: 'line.json' }] }, initialFile,
       readingEntries: ['short', 'line'].map(id => ({ document_id: id, source_file: `${id}.json`, status: 'ready' })),
     }))
+    assert.ok(workHtml.includes(initialFile ? '场景台词' : '短剧情预览'), 'work previews join textbox wraps in both tabs')
     assert.ok(workHtml.includes(`aria-label="阅读 ${initialFile ? 'Office' : 'Short'}"`), 'work return opens the matching content tab')
   }
   const workLinesHtml = await renderToString(createSSRApp(Work, {

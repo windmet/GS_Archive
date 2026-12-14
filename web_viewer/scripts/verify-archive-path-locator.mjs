@@ -120,6 +120,13 @@ for (const [route, location] of [
 }
 assert.equal(buildPublicArchiveUrl('http://x/', { view: 'story_catalog', storyType: 'main', storyMode: 'search', query: 'x' }).pathname, '/stories/', 'search mode stays a directory filter')
 assert.equal(read('http://x/stories/main/101/?view=song_detail&song=brndnf').view, 'song_detail', 'legacy query priority on three-segment paths')
+// Opening a segment from a nested collection must not carry its path or double-encode the episode.
+const collectionHref = 'http://x/stories/main/101/?story=1_4_001_00.json'
+const segmentHref = 'http://x/?view=player&play_mode=segment&story_type=main&story_section=101&story=1_4_001_00.json&scenario=episodes%2F1_4_001_00_a.json&start_step=2&end_step=27&return=story_collection'
+const segmentRoute = read(segmentHref)
+assert.equal(segmentRoute.scenario, 'episodes/1_4_001_00_a.json')
+assert.equal(buildPublicArchiveUrl(collectionHref, segmentRoute).href, segmentHref)
+assert.equal(buildPublicArchiveUrl(segmentHref, read(collectionHref)).href, collectionHref)
 for (const bad of ['/stories/main/01/', '/stories/unit_story/0/', '/stories/extra/101/', '/stories/birthday/029ASS/', '/stories/work/xyz/',
   '/stories/seasonal_campaign/valentine_22/', '/stories/main/101/extra/', '/stories//main/101/', '/stories/main%2F101/']) {
   assert.equal(isBareArchiveEntry(`http://x${bad}`), true, bad)

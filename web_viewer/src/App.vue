@@ -59,6 +59,7 @@
         :view-reference="portalViewReference"
         @select-scope="portalData.selectScope"
         :desktop-overview="portalData.overview.value"
+        :load-story-preview="portalData.loadStoryPreview"
         :global-search="portalData.search.value"
         @search="portalData.updateSearch"
         @open-search="openGlobalSearch"
@@ -610,6 +611,7 @@ import { tracePlayer, playerTraceSnapshot } from './core/PlayerTrace.js'
 import { EXTERNAL_STORY_RESOURCES_ENABLED } from '../shared/deploy/ExternalStoryResourcePolicy.js'
 import { PRODUCER_NAME_SAMPLE } from './components/archive/producerNameSample.js'
 import {loadArchiveNames,loadArchiveLines,archiveNamedText,archiveNamesSettled,archiveNamedSearchText,archiveNamedTranslation} from './components/archive/useArchiveNamedText.js'
+import { eventText } from './components/archive/useArchiveEventText.js'
 import { gashaText } from './components/archive/useArchiveGashaText.js'
 import { useStoryPlaybackController } from './core/useStoryPlaybackController.js'
 import { useEpisodeQueue } from './core/useEpisodeQueue.js'
@@ -1471,7 +1473,7 @@ const archiveTitle = computed(() => {
   if (view.value === 'gasha_detail') return gashaCatalogFunctions.value?.translatedGashaName(currentGasha.value?.display_name,uiLocale.value) || '卡池详情'
   if (view.value === 'song_catalog') return sectionLabel('songs')
   if (view.value === 'song_detail') return currentSong.value?.title || '歌曲详情'
-  if (view.value === 'event_detail') return currentEvent.value?.title || '活动详情'
+  if (view.value === 'event_detail') return eventText(currentEvent.value?.title) || '活动详情'
   if (view.value === 'unit_catalog') return sectionLabel('units')
   if (view.value === 'unit_detail') return currentArchiveUnit.value?.unit_name || '组合详情'
   if (view.value === 'idols') return categoryHeaderText.value
@@ -1496,8 +1498,7 @@ const archiveTabEntityName = computed(() => {
   if (view.value === 'song_detail') return currentSong.value?.title || ''
   if (view.value === 'chart_lab') return currentSongId.value ? archiveSongChartName(currentSong.value?.title) : '谱面预览'
   if (view.value === 'chibi_stage') return currentSongId.value ? archiveSongStageName(currentSong.value?.title) : '2D舞台'
-  // Event titles are shown in the source on the event page as well.
-  if (view.value === 'event_detail') return currentEventProjection.value?.identity?.title || ''
+  if (view.value === 'event_detail') return eventText(currentEventProjection.value?.identity?.title)
   if (view.value === 'collection_catalog') return archiveTabSectionTitle(view.value, currentCollectionState.value?.kind)
   // Same zh-CN pool name as the gasha's head shell; empty until the catalogue functions load.
   if (view.value === 'gasha_detail') return gashaCatalogFunctions.value?.translatedGashaName(currentGasha.value?.display_name, uiLocale.value) || ''
@@ -1534,7 +1535,7 @@ const archiveBreadcrumbs = computed(() => {
       id: currentGashaId.value,
     },
     event_detail: {
-      title: currentEvent.value?.title,
+      title: eventText(currentEvent.value?.title),
       id: currentEventId.value,
     },
     story_collection: {

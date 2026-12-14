@@ -79,7 +79,7 @@ export function readerEventEpisodeLabel(index, storyFile, source, locale = 'zh-C
 // null so the caller can fall back.
 const compact = value => String(value || '').replace(/[\s　]/gu, '')
 export function readerOpening(index, entry, source, locale = 'zh-CN') {
-  if (locale === 'ja-JP' || !source) return null
+  if (locale === 'ja-JP' || !entry?.sha256 || !source) return null
   const binding = index?.documents?.[entry?.document_id]
   const opening = binding?.revision === entry?.sha256 ? binding.opening : null
   return opening && compact(opening.source) === compact(source) ? opening : null
@@ -87,7 +87,7 @@ export function readerOpening(index, entry, source, locale = 'zh-CN') {
 // A document's full opening binding verified strictly by revision (for collections like birthday
 // where the catalog title is truncated to its first line and does not carry the full opening).
 export function readerDocumentOpening(index, entry, locale = 'zh-CN') {
-  if (locale === 'ja-JP' || !entry?.document_id) return null
+  if (locale === 'ja-JP' || !entry?.document_id || !entry.sha256) return null
   const binding = index?.documents?.[entry.document_id]
   return binding?.revision === entry?.sha256 ? (binding.opening || null) : null
 }
@@ -95,6 +95,11 @@ export function readerTitle(index, entry, source, locale = 'zh-CN') {
   if (locale === 'ja-JP') return source
   const binding = index?.documents?.[entry?.document_id]
   const title = binding && (binding.record || index.titles[binding.title])
+  // Work scene lines use their opening as the heading. The script's first title is a workflow label.
+  if (title?.source === 'お仕事開始' && entry?.document_id?.startsWith('1_5_') && source !== title.source) {
+    const opening = readerDocumentOpening(index, entry, locale)
+    return opening && opening.source.split('\n')[0] === source ? opening.text.split('\n')[0] : source
+  }
   if (title?.unit_id?.startsWith('metadata:v1:seasonal-title:title:')) {
     // Directory and chapter-picker projections carry only document_id + sha256.
     // Exact source + revision still bind them; full manifest callers also check title/domain.

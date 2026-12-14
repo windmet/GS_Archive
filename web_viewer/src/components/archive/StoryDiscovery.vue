@@ -138,7 +138,7 @@
             <strong :title="entry.title"><template v-for="(part,i) in titleParts(displayTitle(entry))" :key="i"><mark v-if="part.hit">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></strong>
           </span>
           <span v-if="compact" class="mobile-row-meta"><span :title="castNames(entry)">{{ mobileCast(entry) || entry.unitName || entry.sectionLabel || '' }}</span></span>
-          <span class="row-description" :class="{ 'is-synopsis-pending': Boolean(entry.preplaySynopsis?.text) && storyText.synopsisPending() }" :title="description(entry)">{{ description(entry) }}</span>
+          <span v-if="description(entry)" class="row-description" :class="{ 'is-synopsis-pending': Boolean(entry.preplaySynopsis?.text) && storyText.synopsisPending() }" :title="description(entry)">{{ description(entry) }}</span>
         </span>
         <span class="row-cast" :aria-label="castNames(entry)">
           <ArchiveIdolAvatar v-for="code in cast(entry).slice(0,4)" :key="code" :idol-code="code" ring="group" :size="26" :gap="0" :alt="idolName(code)" :title="idolName(code)" />
@@ -253,9 +253,9 @@ function mobileCast(entry) {
 
 const storyText = useLocalizedStoryText()
 const description = entry => {
-  if (entry.preplaySynopsis?.text) {
-    return storyText.synopsis(entry.file || entry.id, entry.preplaySynopsis.text)
-  }
+  const excerpt = storyText.synopsis(entry.file || entry.id, entry.preplaySynopsis?.text)
+  if (excerpt) return excerpt
+  if (entry.domain === 'work') return ''
   return presentProducerAddressingText([
     chapterLabel(entry.sectionLabel),
     entry.episodeLabel && presentIdolEpisodeLabel({ sourceName: entry.episodeLabel }),

@@ -66,7 +66,7 @@
               </span>
               <DomainMediaPreview v-else-if="result.image?.url" class="overview-result-image" :binding="result.image" :name="result.label" compact />
               <span v-else class="overview-result-kind" aria-hidden="true"><component :is="archiveNavigationIcons[result.domain] || Search" :size="21" /></span>
-              <button type="button" :disabled="!result.target" :data-archive-focus-id="`portal-search:${result.key}`" @click="setSearchCollapsed(false); emit('open-result', result)"><span class="overview-result-copy"><small>{{ domainLabel(result.domain) }}</small><strong>{{ result.domain === 'stories' ? storyTitle.title(result.storyFile || result.target?.file, result.label, result.storyDomain) : result.label }}</strong><span v-if="result.subtitle">{{ result.domain === 'stories' ? searchStorySubtitle(result) : result.subtitle }}</span></span><ArrowUpRight :size="18" aria-hidden="true" /></button>
+              <button type="button" :disabled="!result.target" :data-archive-focus-id="`portal-search:${result.key}`" @click="setSearchCollapsed(false); emit('open-result', result)"><span class="overview-result-copy"><small>{{ domainLabel(result.domain) }}</small><strong>{{ result.domain === 'stories' ? portalStoryTitle(result.storyFile || result.target?.file, result.label, result.storyDomain) : result.label }}</strong><span v-if="result.subtitle">{{ result.domain === 'stories' ? searchStorySubtitle(result) : result.subtitle }}</span></span><ArrowUpRight :size="18" aria-hidden="true" /></button>
             </li>
               </ul>
               <ArchiveContinuation :remaining="group.total - group.rows.length" unit="条" @click="openFullSearch(group.domain)" />
@@ -165,15 +165,14 @@
           <PortalBauhausMosaic
             mode="global"
             :active-panel="globalPanel"
-            :card-fan="globalCardFan"
             :global-summary="globalSummary"
-            :story-snippets="portalStorySnippets"
-            :shuffling="cardShuffling"
+            :preview-stories="collections.stories"
+            :load-story-preview="loadStoryPreview"
+            :present-story="presentStory"
             @select-panel="selectGlobalPanel"
             @open-directory="openDirectory($event)"
             @open-result="emit('open-result', $event)"
             @navigate="emit('navigate', $event)"
-            @shuffle-cards="shuffleCards"
           />
         </template>
       </section>
@@ -457,7 +456,7 @@
                 <button type="button" :disabled="!story.target" :data-archive-focus-id="`portal-story:${story.id}`" @click="emit('open-result', story)">
                   <span class="overview-story-copy">
                     <small v-if="story.subtitle">{{ overviewStorySubtitle(story) }}</small>
-                    <strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ storyTitle.title(story.id, story.title, story.domain) }}</strong>
+                    <strong :class="{ 'is-title-pending': storyTitle.pending() }">{{ portalStoryTitle(story.id, story.title, story.domain) }}</strong>
                   </span>
                   <span v-if="story.cast?.length" class="overview-story-cast" role="img" :aria-label="`登场偶像：${story.cast.map(idol => idol.name).join('、')}`">
                     <ArchiveIdolAvatar v-for="idol in story.cast.slice(0, 3)" :key="idol.id" :idol-code="idol.id" ring="group" :size="24" :gap="0" decorative />
@@ -523,10 +522,10 @@
           <template v-else-if="idolPanel === 'events'">
             <div v-if="visibleIdolEvents.length" class="overview-event-grid">
               <article v-for="event in visibleIdolEvents" :key="event.id" class="overview-event">
-                <DomainMediaPreview v-if="event.image?.url" class="overview-event-image" :binding="event.image" :name="event.title" deferred />
+                <DomainMediaPreview v-if="event.image?.url" class="overview-event-image" :binding="event.image" :name="eventText(event.title)" deferred />
                 <button type="button" :disabled="!event.target" :data-archive-focus-id="`portal-event:${event.id}`" @click="emit('open-result', event)">
                   <span>
-                    <strong>{{ event.title }}</strong>
+                    <strong>{{ portalEventTitle(event.title) }}</strong>
                     <small v-if="event.subtitle">{{ event.subtitle }}</small>
                     <small v-if="event.relationLabel" class="overview-relation">{{ event.relationLabel }}</small>
                   </span>
@@ -682,6 +681,7 @@
 </template>
 
 <script setup>
+import { eventText } from './useArchiveEventText.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
 import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
@@ -692,7 +692,6 @@ import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import ArchiveIdolPickerPanel from './terminal/ArchiveIdolPickerPanel.vue'
-import PortalBauhausMosaic from './PortalBauhausMosaic.vue'
 import { archiveNavigationIcons } from './archiveNavigationIcons.js'
 import { ARCHIVE_BRAND, sectionLabel } from '../../core/archiveSections.js'
 import GsSearchField from '../gs/GsSearchField.vue'
@@ -704,12 +703,14 @@ import { SONG_LINEUP_TAXONOMY, classifySongLineup } from '../../presentation/Son
 import { portalCardFilters, portalHubGroups, portalPreferredStatTiles } from '../../presentation/PortalOverviewPanels.js'
 import { getEmojiUrl, getUnitLogoUrl } from '../../utils/AssetResolver.js'
 import { archiveLineText, loadArchiveNames } from './useArchiveNamedText.js'
+import { storyGroup } from '../../presentation/PortalDraw.js'
 import { gashaText } from './useArchiveGashaText.js'
 import { projectCommunicationInlineContent } from '../../presentation/communicationInlineContent.js'
 import { resolveStoryRowVisual } from '../../presentation/storyRowVisual.js'
 import { idolStageLight } from '../../presentation/idolStageLight.js'
 import idolVisualFocus from '../../presentation/idolVisualFocus.json'
 
+const PortalBauhausMosaic = defineAsyncComponent(() => import('./PortalBauhausMosaic.vue'))
 const PortalAlmanacHero = defineAsyncComponent(() => import('./PortalAlmanacHero.vue'))
 
 const props = defineProps({
@@ -721,6 +722,7 @@ const props = defineProps({
   preferredReference: { type: Object, default: null },
   idolName: { type: Function, default: () => '' },
   preferredActions: { type: Array, default: () => [] },
+  loadStoryPreview: Function,
   desktopOverview: { type: Object, default: () => ({}) },
   globalSearch: { type: Object, default: () => ({}) },
 })
@@ -728,6 +730,16 @@ const readableMainCollections = computed(() => (props.desktopOverview.mainCollec
 // Story rows carry only their file: the title comes from the Reader title index when one is bound,
 // and "主线剧情 · 第5話" shows its chapter word in the reader's language.
 const storyTitle = useLocalizedStoryText()
+const phoneQuery = typeof window !== 'undefined' ? window.matchMedia?.('(max-width: 760px)') : null
+const compact = ref(Boolean(phoneQuery?.matches))
+function syncCompact() { compact.value = phoneQuery.matches }
+onMounted(() => phoneQuery?.addEventListener?.('change', syncCompact))
+onBeforeUnmount(() => phoneQuery?.removeEventListener?.('change', syncCompact))
+const portalEventTitle = source => eventText(source, compact.value)
+function portalStoryTitle(file, source, domain) {
+  const title = storyTitle.title(file, source, domain)
+  return domain === 'event' ? portalEventTitle(title) : title
+}
 const searchStorySubtitle = item => storyTitle.subtitle({
   file: item.storyFile,
   domain: item.storyDomain,
@@ -901,20 +913,16 @@ function mainChapterArt(chapter, index) {
   return index < 2 ? `/assets/stories/main/image_story_main_button_${String(index + 1).padStart(2, '0')}.png` : (chapter.image?.url || '')
 }
 
-function isCompactViewport() {
-  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 760px)').matches)
-}
-
 function selectIdolPanel(panelId) {
   idolPanel.value = panelId
-  if (isCompactViewport()) {
+  if (compact.value) {
     nextTick(() => idolWorkspaceRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 }
 
 function selectGlobalPanel(panelId) {
   globalPanel.value = panelId
-  if (isCompactViewport()) {
+  if (compact.value) {
     nextTick(() => globalShowcaseRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 }
@@ -928,7 +936,6 @@ function selectIdolStoryGroup(groupId) {
 
 const storyTabs = computed(() => [{id:'all',label:'全部',count:props.desktopOverview.storyCounts?.all ?? (collections.value.stories || []).length},
   ...[['main','主线'],['event','活动'],['personal','个人'],['other','其他']].map(([id,label]) => ({id,label,count:props.desktopOverview.storyCounts?.[id] ?? (collections.value.stories || []).filter(row => storyGroup(row) === id).length})).filter(row => row.count)])
-function storyGroup(row) { return ['main','event'].includes(row.domain) ? row.domain : ['idol_story','card_scenarios','work','birthday'].includes(row.domain) ? 'personal' : 'other' }
 watch(storyTabs, () => { nextTick(updateStoryChipsOverflow); });
 watch(() => props.desktopOverview.scopeId, () => {
   storyTab.value = 'all'
@@ -947,18 +954,6 @@ watch(() => props.desktopOverview.scopeId, () => {
   globalEventsVisible.value = 6
   portraitFailed.value = false
 })
-const cardOffset = ref(0)
-const cardShuffling = ref(false)
-let shuffleTimer = 0
-function shuffleCards() {
-  cardOffset.value += 1
-  cardShuffling.value = true
-  clearTimeout(shuffleTimer)
-  shuffleTimer = setTimeout(() => { cardShuffling.value = false }, 180)
-  emit('expand-cards')
-}
-onBeforeUnmount(() => clearTimeout(shuffleTimer))
-
 const idolCardFan = computed(() => {
   if (!props.preferredReference?.actionable) return []
   const pool = (collections.value.cards || []).filter(row => row.image?.url)
@@ -973,24 +968,6 @@ const idolCardFan = computed(() => {
     if (!used.has(row.id)) { chosen.push(row); used.add(row.id) }
   }
   return chosen.slice(0, 3)
-})
-
-const globalCardFan = computed(() => {
-  if (props.preferredReference?.actionable) return []
-  const pool = (collections.value.cards || []).filter(row => row.image?.url).slice().sort((a, b) => a.id.localeCompare(b.id))
-  if (!pool.length) return []
-  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date())
-  let seed = 0
-  for (const ch of date) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0
-  const picked = []
-  const used = new Set()
-  for (let i = 0; i < Math.min(3, pool.length); i++) {
-    let idx = (seed + (cardOffset.value + i) * 37) % pool.length
-    while (used.has(pool[idx].id) && used.size < pool.length) idx = (idx + 1) % pool.length
-    used.add(pool[idx].id)
-    picked.push(pool[idx])
-  }
-  return picked
 })
 
 const STORY_PART_DEFS = [['birthday', '生日'], ['unit_story', '前传'], ['idol_story', '个人'], ['work', '工作'], ['extra', '额外'], ['event', '活动']]
@@ -1027,17 +1004,18 @@ const globalSummary = computed(() => {
     ],
   }
 })
-const portalStorySnippets = computed(() => (collections.value.stories || []).map(story => ({
+const portalStorySnippets = computed(() => (collections.value.stories || []).map(presentStory))
+const presentStory = story => ({
   id: story.id,
   group: storyGroup(story),
-  title: storyTitle.title(story.id, story.title, story.domain),
+  title: portalStoryTitle(story.id, story.title, story.domain),
   titlePending: storyTitle.pending(),
   subtitle: overviewStorySubtitle(story),
   excerpt: story.summary ? storyTitle.synopsis(story.id, story.summary) : '',
   excerptPending: Boolean(story.summary) && storyTitle.synopsisPending(),
   castLabel: story.cast?.length ? story.cast.slice(0, 3).map(person => person.name).join('、') + (story.cast.length > 3 ? ` 等${story.cast.length}人` : '') : '',
   target: story.target,
-})))
+})
 
 const songs = computed(() => props.desktopOverview.songs || [])
 const idolById = computed(() => new Map((props.idols || []).map(row => [row.id, row])))
@@ -1054,7 +1032,7 @@ const globalAlmanacEvents = computed(() => {
       const id = String(item.id)
       if (seen.has(id)) continue
       seen.add(id)
-      rows.push({ ...item, kindType: 'event', sortAt: Number(item.releaseAt) || 0 })
+      rows.push({ ...item, title: portalEventTitle(item.title), kindType: 'event', sortAt: Number(item.releaseAt) || 0 })
     }
   }
   return rows.sort((a, b) => b.sortAt - a.sortAt || String(a.id).localeCompare(String(b.id)))
@@ -1299,7 +1277,7 @@ const visibleIdolCommRows = computed(() => {
       key: row.id,
       icon: 'phone',
       meta: overviewStorySubtitle(row),
-      parts: [{ type: 'text', text: storyTitle.title(row.id, row.title, row.domain) }],
+      parts: [{ type: 'text', text: portalStoryTitle(row.id, row.title, row.domain) }],
       lang: undefined,
       pending: storyTitle.pending(),
       disabled: !row.target,

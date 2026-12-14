@@ -10,9 +10,9 @@
     </ArchiveCatalogToolbar>
     <div class="event-grid">
       <button v-for="row in visible" :key="row.id" type="button" class="event-item" :data-archive-focus-id="`event:${row.id}`" @click="select(row)">
-        <EventResourceImage :binding="row.resources?.hero || row.image" :name="row.title" />
-        <span class="event-copy"><strong>{{ row.title }}</strong>
-          <span class="event-meta">{{ eventKindLabels[row.eventKind] }}<template v-if="row.isReprint"> · 复刻</template></span>
+        <EventResourceImage :binding="row.resources?.hero || row.image" :name="eventText(row.title)" />
+        <span class="event-copy"><strong>{{ eventText(row.title) }}</strong>
+          <span v-if="row.eventKind !== 'collection'" class="event-meta">{{ eventKindLabels[row.eventKind] }}<template v-if="row.isReprint"> · 复刻</template></span>
           <span class="event-meta">{{ historicalDate(row.release_at) }}<template v-if="row.resources?.endAt"> — {{ historicalDate(row.resources.endAt) }}</template></span>
           <span class="event-meta">{{ row.resources?.episodeCount ? `${row.resources.episodeCount} 章剧情` : row.eventKind==='collection' ? '道具收集兑换' : ['valentine','whiteday'].includes(row.eventKind) ? '季节企划' : '暂无剧情记录' }} · {{ row.resources?.exchangeRewards ? `${row.resources.exchangeRewards.cards.length} 张兑换卡（Wiki）` : row.resources?.rewardCardCount ? `${row.resources.rewardCardCount} 张报酬卡` : row.eventKind==='collection' ? '兑换报酬待补录' : '暂无报酬卡记录' }}</span>
         </span><ChevronRight :size="16" />
@@ -23,6 +23,7 @@
   </article>
 </template>
 <script setup>
+import { eventText } from './useArchiveEventText.js'
 import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import {computed,onBeforeUnmount,ref,shallowRef,unref,watch} from 'vue'
 import ArchiveCatalogToolbar from './ArchiveCatalogToolbar.vue'
@@ -43,7 +44,7 @@ const relatedEventIds=computed(()=>idolEventIds(scopeDetail.value))
 const sourceRows=shallowRef([]),busy=ref(false),error=ref('')
 function filterModel(key){return computed({get:()=>props.browseState[key] ?? (key==='page'?0:key==='sort'?'newest':''),set:value=>emit('browse',{...props.browseState,[key]:value,...(key==='page'?{}:{page:0})})})}
 const page=filterModel('page'),eventKind=filterModel('kind'),sort=filterModel('sort')
-const kindOptions=[{value:'',label:'全部'},...Object.entries(eventKindLabels).map(([value,label])=>({value,label}))]
+const kindOptions=computed(()=>[{value:'',label:'全部'},...Object.entries(eventKindLabels).map(([value,label])=>({value,label:eventText(label)}))])
 const sortOptions=[{value:'newest',label:'最新优先'},{value:'oldest',label:'最早优先'}]
 const kindTokens = computed(() => eventKind.value ? [{
   key: 'kind', label: unref(kindOptions).find(option => option.value === eventKind.value)?.label || eventKind.value,
@@ -53,7 +54,7 @@ const rows=computed(()=>sourceRows.value.filter(row=>eventMatchesIdol(row,props.
 const ready=computed(()=>!busy.value&&!error.value)
 const filtered=computed(()=>{
   const q=props.query.trim().toLocaleLowerCase()
-  return rows.value.filter(row=>(!q||`${row.title} ${row.id} ${row.event_code}`.toLocaleLowerCase().includes(q))&&(!eventKind.value||row.eventKind===eventKind.value))
+  return rows.value.filter(row=>(!q||`${row.title} ${eventText(row.title)} ${eventKindLabels[row.eventKind]} ${row.id} ${row.event_code}`.toLocaleLowerCase().includes(q))&&(!eventKind.value||row.eventKind===eventKind.value))
     .sort((a,b)=>(sort.value==='newest'?-1:1)*(a.release_at-b.release_at)||String(a.id).localeCompare(String(b.id)))
 })
 const pages=computed(()=>Math.ceil(filtered.value.length/24)),visible=computed(()=>filtered.value.slice(page.value*24,(page.value+1)*24))

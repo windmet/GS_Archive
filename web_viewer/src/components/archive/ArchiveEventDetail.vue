@@ -6,10 +6,10 @@
       <div class="event-visual-column">
         <div class="event-visual">
           <button v-if="bannerBinding?.url && !bannerFailed" type="button" class="event-banner-open" :aria-label="`放大查看活动图片（共 ${gallery.length} 张）`" @click="openGallery(0)">
-            <img class="event-banner" :src="bannerBinding.url" :alt="view.identity.title" @error="bannerFailed=true" />
+            <img class="event-banner" :src="bannerBinding.url" :alt="eventText(view.identity.title)" @error="bannerFailed=true" />
             <span class="event-gallery-count" aria-hidden="true"><Maximize2 :size="13" />{{ gallery.length }}</span>
           </button>
-          <p v-else class="event-banner-unavailable">{{ event.title }}<small>活动图片暂不可用</small></p>
+          <p v-else class="event-banner-unavailable">{{ eventText(view.identity.title) }}<small>活动图片暂不可用</small></p>
         </div>
         <small v-if="bannerBinding?.url && !bannerFailed && resources?.heroRole==='original-announcement'" class="event-media-note">原活动宣传图：图上的日期是原活动的</small>
         <ul v-if="galleryStrip.length" class="event-media-strip is-wide" aria-label="活动图片">
@@ -18,7 +18,7 @@
       </div>
       <div class="event-summary">
         <p class="event-kicker">{{ eventTypeLabel }} · {{ scopeLabel }}</p>
-        <h2>{{ view.identity.title }}</h2>
+        <h2>{{ eventText(view.identity.title) }}</h2>
         <div class="event-time">
           <p class="event-time-caption">活动时间 · {{ timeBlock.year }} · 日本时间</p>
           <p class="event-time-range">{{ timeBlock.range }}</p>
@@ -181,6 +181,7 @@
 </template>
 
 <script setup>
+import { eventText } from './useArchiveEventText.js'
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
 import { computed,ref,watch,defineAsyncComponent } from 'vue'
 import { BookOpen, ChevronDown, ChevronRight, ExternalLink, Flag, Gauge, Maximize2, Play } from '@lucide/vue'
@@ -281,7 +282,7 @@ const castGroups=computed(()=>{
   }
   return people.length ? [{key:'cast',unit:null,single:false,members:people}] : []
 })
-const eventTypeLabel=computed(()=>({theater:'THEATER 累计 PT',tour:'TOUR 累计 PT',collection:'315 CARNIVAL',valentine:'VALENTINE',whiteday:'WHITEDAY'}[props.view?.identity.kind] || '活动剧情'))
+const eventTypeLabel=computed(()=>({theater:'THEATER 累计 PT',tour:'TOUR 累计 PT',collection:'道具收集兑换',valentine:'VALENTINE',whiteday:'WHITEDAY'}[props.view?.identity.kind] || '活动剧情'))
 const scopeLabel=computed(()=>({fixed_unit_event:'固定组合团活',attribute_event:`${props.view?.identity.attribute || ''} 属性团曲`.trim(),mixed_unit_event:'跨组合团活'}[props.view?.identity.scope] || (props.view?.identity.isReprint?'复刻活动':'历史活动')))
 const rewardCards=computed(()=>props.view?.rewards.cards || [])
 const rewardRowsByKey=computed(()=>{

@@ -40,11 +40,24 @@ const frames = new Map()
 globalThis.requestAnimationFrame = fn => { frames.set(++frame, fn); return frame }
 globalThis.cancelAnimationFrame = id => frames.delete(id)
 globalThis.window = {}
-const functions = ['setTitleAnimationPending','onTitleAnimationStart','retryTitleAdvance','onTitleAnimationSettled','goNext','holdNativeCut','leaveStep'].map(name=>{
+function viewerHandler(name) {
   const match = viewer.match(new RegExp(`function ${name}\\([^]*?\\n\\}`))
   assert.ok(match, name)
   return match[0]
-}).join('\n')
+}
+// Mount invokes this handler before loading the scenario. Exercise both initial states and tab switches.
+for (const hidden of [false, true]) {
+  const document = { hidden }
+  const pauses = []
+  const handle = runInNewContext(viewerHandler('handleVisibilityChange') + '\nhandleVisibilityChange', {
+    document, applyVisibilityPause: value => pauses.push(value),
+  })
+  handle()
+  document.hidden = !hidden
+  handle()
+  assert.deepEqual(pauses, [hidden, !hidden])
+}
+const functions = ['setTitleAnimationPending','onTitleAnimationStart','retryTitleAdvance','onTitleAnimationSettled','goNext','holdNativeCut','leaveStep'].map(viewerHandler).join('\n')
 const navigation = viewer.match(/watch\(currentStep, \(newStep, oldStep\) => \{([\s\S]*?)\n\}\)/)[1]
 
 async function setup({withCue=false}={}) {
