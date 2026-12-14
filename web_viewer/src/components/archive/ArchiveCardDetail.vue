@@ -343,6 +343,7 @@
 </template>
 
 <script setup>
+import { eventText } from './useArchiveEventText.js'
 import animatedCardResources from '../../content/animated-card-resources.json'
 import { reflowArchiveText } from '../../presentation/ArchiveText.js'
 import { ANY_CARD_LINE, archiveLineText } from './useArchiveNamedText.js'
@@ -697,7 +698,7 @@ const relationItems = computed(() => {
       id: `event-${entry.event_id}`,
       kind: 'event',
       label: ACQUISITION_LABELS[entry.methods[0]?.kind] || '活动报酬',
-      title: entry.title,
+      title: eventText(entry.title),
       meta: entry.methods.map(method => method.label).join(' · '),
       evidenceLabel: 'Confirmed',
       evidenceTone: 'confirmed',
@@ -705,7 +706,7 @@ const relationItems = computed(() => {
       statusLabel: '已建档',
       statusTone: 'available',
       imageUrl: eventBannerUrl(entry),
-      imageAlt: entry.title,
+      imageAlt: eventText(entry.title),
       payload: { event_id: entry.event_id, event_code: entry.event_code, title: entry.title },
     })
   }
@@ -731,7 +732,7 @@ const relationItems = computed(() => {
       id: `event-${props.eventRelation.event_id}`,
       kind: 'event',
       label: eventScopeLabel(props.eventRelation),
-      title: props.eventRelation.title,
+      title: eventText(props.eventRelation.title),
       meta: '同期发布且角色参演；获得方式待确认',
       evidenceLabel: 'Derived',
       evidenceTone: 'derived',
@@ -740,7 +741,7 @@ const relationItems = computed(() => {
       statusTone: props.eventRelation.exists ? 'available' : 'missing',
       resource: props.eventRelation.file,
       imageUrl: eventBannerUrl(props.eventRelation),
-      imageAlt: props.eventRelation.title,
+      imageAlt: eventText(props.eventRelation.title),
       payload: props.eventRelation,
     })
   }

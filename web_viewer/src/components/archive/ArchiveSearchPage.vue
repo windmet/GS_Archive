@@ -147,6 +147,7 @@
 </template>
 
 <script setup>
+import { eventText } from './useArchiveEventText.js'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { ArrowUpRight, Box, ChevronRight, Search } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
@@ -341,6 +342,7 @@ const groupedResults = computed(() => buildExtendedDomainResults({
   cardSearch: props.cardSearch,
   songTitle: props.songTitle,
   storyTitle: (file, source, domain) => storyText.title(file, source, domain),
+  eventTitle: eventText,
   gashaTitle: props.gashaTitle,
   collectionText: translateCollectionItem,
 }))

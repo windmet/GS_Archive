@@ -117,6 +117,7 @@ export function buildExtendedDomainResults({
   cardSearch,
   songTitle,
   storyTitle,
+  eventTitle,
   gashaTitle,
   collectionText,
 } = {}) {
@@ -156,17 +157,18 @@ export function buildExtendedDomainResults({
   }
 
   for (const row of rowsByDomain.events || []) {
-    const title = text(row.title)
+    const sourceTitle = text(row.title)
+    const title = eventTitle?.(sourceTitle) || sourceTitle
     const kind = eventKindLabels[row.eventKind] || ''
     const date = historicalDate(row.release_at)
     const id = String(row.id ?? row.event_id ?? '')
     if (!id) continue
-    if (matchesTerms([title, kind, date, id, String(row.event_code || ''), row.isReprint ? '复刻' : ''], terms)) {
+    if (matchesTerms([sourceTitle, title, kind, date, id, String(row.event_code || ''), row.isReprint ? '复刻' : ''], terms)) {
       byDomain.events.push({
         key: `events:${id}`,
         domain: 'events',
         label: title || id,
-        subtitle: [kind, date, row.isReprint ? '复刻' : ''].filter(Boolean).join(' · '),
+        subtitle: [row.eventKind === 'collection' ? '道具收集兑换' : kind, date, row.isReprint ? '复刻' : ''].filter(Boolean).join(' · '),
         image: safeAssetUrl(row.image?.url) ? { url: row.image.url, kind: 'event_banner', status: 'catalogued' } : null,
         target: { domain: 'events', view: 'event_detail', eventId: id },
       })

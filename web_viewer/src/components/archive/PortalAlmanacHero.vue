@@ -259,6 +259,7 @@
 </template>
 
 <script setup>
+import { eventText } from './useArchiveEventText.js'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ArrowUpRight, ChevronLeft, ChevronRight } from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
@@ -378,7 +379,7 @@ function collectRuns(kindType) {
       const endAt = periods[`${kindType}:${item.id}@${sortAt}`]
       const onDay = isCurrentMonth.value && almanacRunOnDay(sortAt, endAt, props.monthNumber, todayJst.value.day)
       if (!onDay && Number(month) !== props.monthNumber) return []
-      return [{ ...item, title: isEvent ? item.title : gashaText(item.title), kindType, sortAt, endAt, onDay }]
+      return [{ ...item, title: isEvent ? eventText(item.title, isPhone.value) : gashaText(item.title), kindType, sortAt, endAt, onDay }]
     })
   }).sort(compareRuns)
 }
