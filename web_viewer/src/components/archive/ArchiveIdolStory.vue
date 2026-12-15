@@ -46,7 +46,7 @@
             <div class="chapter-lead">
             <img class="chapter-art" :src="backgroundUrl(section.background_resource_id)" alt="" loading="lazy" decoding="async" />
             <div class="chapter-lead-copy">
-            <StorySynopsisQuote v-if="section.synopsis?.text" class="chapter-synopsis-text" :entries="sectionEntries(section)" :load-document="loadReadingDocument" :fallback="section.synopsis" />
+            <StorySynopsisQuote v-if="section.synopsis?.text" class="chapter-synopsis-text archive-note" :entries="sectionEntries(section)" :load-document="loadReadingDocument" :fallback="section.synopsis" />
             <p v-if="section.sharedBirthdayEntries?.length" class="story-note">这一话也可以从生日档案进入。</p>
 
             <div class="chapter-actions" aria-label="本话观看方式">
@@ -215,12 +215,12 @@ function externalResourcesForSection(sectionId) {
 .chapter-lead-copy { grid-column: 1; grid-row: 1; min-width: 0; }
 .chapter-art { grid-column: 2; grid-row: 1; display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--gs-radius-media); background: var(--gs-rule); }
 /* The synopsis is a quotation on the paper: a 2px rule in the idol's colour, no tinted box. */
-.chapter-synopsis-text { max-width: 46em; margin: 0 0 var(--gs-space-4); padding-left: var(--gs-space-5); border-left: 2px solid var(--idol-accent, var(--gs-mint)); color: var(--gs-ink-2); font-size: var(--gs-text-body); line-height: 1.85; white-space: pre-line; }
+.chapter-synopsis-text { max-width: 46em; margin: 0 0 var(--gs-space-4); color: var(--gs-ink-2); font-size: var(--gs-text-body); line-height: 1.85; white-space: pre-line; }
 .episode-entry.focused .episode-copy strong { color: var(--gs-mint-ink); }
 button.episode-reading-main { border: 0; background: none; cursor: pointer; font: inherit; text-align: left; }
 @media (hover: hover) { .episode-entry:hover { background: var(--gs-hover); } }
 .follow-up-call { --thumb: 40px; margin-top: var(--gs-space-4); border-top: 1px solid var(--gs-line); }
-.follow-up-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gs-mint-wash); color: var(--gs-mint-ink); }
+.follow-up-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gs-current-bg); box-shadow: var(--gs-current-shadow); color: var(--gs-mint-ink); }
 .story-section > .story-row { --thumb: 40px; border-top: 1px solid var(--gs-line); }
 @container story-page (max-width: 760px) {
   .idol-story-head { grid-template-columns: auto minmax(0, 1fr); gap: var(--gs-space-4); }

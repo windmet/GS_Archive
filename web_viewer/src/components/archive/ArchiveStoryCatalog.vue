@@ -1,8 +1,8 @@
 <template>
   <section class="story-catalog story-page" data-archive-scroll-container>
-    <GsTabs class="story-mode" :model-value="mode" aria-label="故事浏览方式"
+    <div class="story-mode"><GsSegmented :model-value="mode" aria-label="故事浏览方式"
       :options="[{ value: 'portal', label: '分类入口' }, { value: 'search', label: '全部检索' }]"
-      @update:model-value="emit('update:mode', $event)" />
+      @update:model-value="emit('update:mode', $event)" /></div>
     <div v-if="mode === 'portal' && domain === 'main'" class="main-domain-landing">
       <header class="story-head">
         <h2 class="shell-named">主线剧情</h2>
@@ -125,14 +125,8 @@
       </header>
 
       <section class="story-section" aria-label="生日剧情分类">
-        <nav class="story-chips" role="tablist" aria-label="生日剧情视角">
-          <button type="button" role="tab" :aria-selected="birthdayTab === 'idol'" :aria-pressed="birthdayTab === 'idol'" @click="birthdayTab = 'idol'">
-            偶像生日 <small>{{ count(idolBirthdayCards.length || null) }}</small>
-          </button>
-          <button type="button" role="tab" :aria-selected="birthdayTab === 'producer'" :aria-pressed="birthdayTab === 'producer'" @click="birthdayTab = 'producer'">
-            制作人生日 <small>{{ count((producerCommonCards.length + producerCharacterCards.length) || null) }}</small>
-          </button>
-        </nav>
+        <GsSegmented v-model="birthdayTab" compact aria-label="生日剧情视角"
+          :options="[{value:'idol',label:'偶像生日 ' + count(idolBirthdayCards.length || null)}, {value:'producer',label:'制作人生日 ' + count((producerCommonCards.length + producerCharacterCards.length) || null)}]" />
 
         <div v-if="birthdayTab === 'idol'" class="story-rows">
           <button
@@ -228,11 +222,9 @@
         </ul>
       </header>
       <section class="story-section" aria-label="活动剧情">
-        <div class="story-chips" role="group" aria-label="活动类型">
-          <button type="button" :aria-pressed="eventScope === 'all'" @click="emit('update:event-scope', 'all')">全部 <small>{{ eventEntries.length }}</small></button>
-          <button v-for="option in eventScopeOptions" :key="option.id" type="button" :aria-pressed="eventScope === option.id"
-            @click="emit('update:event-scope', option.id)">{{ option.label }} <small>{{ option.count }}</small></button>
-        </div>
+        <GsTabs aria-label="活动类型" :model-value="eventScope"
+          :options="[{value:'all', label:'全部', count:eventEntries.length}, ...eventScopeOptions.map(item => ({value:item.id, label:item.label, count:item.count}))]"
+          @update:model-value="emit('update:event-scope', $event)" />
         <section v-for="year in eventYears" :key="year.id" class="event-year" :aria-labelledby="`event-year-${year.id}`">
           <div class="story-section-head">
             <h3 :id="`event-year-${year.id}`">{{ year.label }}</h3>
@@ -283,10 +275,8 @@
           <h2 id="event-story-title">活动剧情 <small>{{ eventCount }} 部</small></h2>
           <button class="story-more" @click="openDomain('event')">查看全部 {{ eventCount }} 部 <ArrowRight :size="15" /></button>
         </div>
-        <div class="story-chips event-year-chips" role="group" aria-label="年份">
-          <button type="button" :aria-pressed="!eventYear" @click="eventYear = ''">全部</button>
-          <button v-for="year in recentEventYears" :key="year" type="button" :aria-pressed="eventYear === year" @click="eventYear = year">{{ year }}</button>
-        </div>
+        <GsTabs v-model="eventYear" class="event-year-chips" aria-label="年份"
+          :options="[{value:'',label:'全部'}, ...recentEventYears.map(year => ({value:year,label:year}))]" />
         <!-- The newest four, the same size: they read as "latest", not as one recommended event. -->
         <div v-if="featuredEvents.length" class="event-four">
           <button v-for="entry in featuredEvents" :key="entry.id" type="button" class="event-four-item"
@@ -427,6 +417,7 @@
 </template>
 
 <script setup>
+import GsSegmented from '../gs/GsSegmented.vue'
 import GsTabs from '../gs/GsTabs.vue'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useStoryTitles } from './useReaderTitles.js'
@@ -731,7 +722,7 @@ function formatExtraDate(timestamp) {
 </script>
 
 <style scoped>
-.story-mode { position: sticky; top: 0; z-index: 6; padding-inline: var(--gs-space-5); background: var(--gs-paper); }
+.story-mode { position: sticky; top: 0; z-index: 6; padding: var(--gs-space-3) var(--gs-space-5); background: var(--gs-paper); }
 
 .story-footprint .inline-count { margin-inline: var(--gs-space-2); }
 .story-tile.placeholder .story-tile-copy strong { color: var(--gs-ink-3); }

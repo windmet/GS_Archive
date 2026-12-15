@@ -206,7 +206,7 @@
               <p><strong>{{ chapterLabel(chapter.canonicalRelation.sectionName) }}「{{ presentProducerAddressingText(sourceTitle(null, chapter.canonicalRelation.sectionTitle)) }}」</strong>本篇就是 {{ chapter.canonicalRelation.episodeNames.map(sourceName => presentIdolEpisodeLabel({ sourceName })).join('、') }}，完整章节与连续播放在个人故事页。</p>
               <button class="story-action" @click="emit('open-idol-story', chapter.canonicalRelation)"><BookOpen :size="16" />去个人剧情阅读</button>
             </div>
-            <CollectionStorySynopsis class="chapter-synopsis" :key="chapter.id" :entry="chapter.episodes.map(readingEntry).find(Boolean)" :load-document="loadReadingDocument" :fallback="chapter.synopsis" :title="chapter.synopsis?.title || chapter.title" />
+            <CollectionStorySynopsis class="chapter-synopsis archive-note" :key="chapter.id" :entry="chapter.episodes.map(readingEntry).find(Boolean)" :load-document="loadReadingDocument" :fallback="chapter.synopsis" :title="chapter.synopsis?.title || chapter.title" />
             <p v-if="!chapter.exists && !chapter.synopsis" class="story-note">这一{{ chapterUnit }}暂未收录。</p>
 
             <div v-if="chapterCast(chapter).idols.length || chapterCast(chapter).staff.length" class="chapter-cast-block" aria-label="本话出场人物">
@@ -572,7 +572,7 @@ function externalResourcesForChapter(chapterId) {
 .canonical-note p { flex: 1 1 320px; margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.7; }
 .canonical-note strong { display: block; color: var(--gs-ink); }
 /* The synopsis is a quotation on the paper: a 2px stage-light rule, no tinted box. */
-.chapter-row .chapter-synopsis { --reader-bg-card: transparent; --reader-accent: var(--gs-mint); --reader-text-main: var(--gs-ink-2); margin: var(--gs-space-2) 0 var(--gs-space-4); padding: var(--gs-space-1) 0 var(--gs-space-1) var(--gs-space-5); border-left-width: 2px; border-radius: 0; }
+.chapter-row .chapter-synopsis { --reader-accent: var(--gs-mint); --reader-text-main: var(--gs-ink-2); margin: var(--gs-space-2) 0 var(--gs-space-4); }
 .chapter-row .chapter-synopsis :deep(.synopsis-heading), .chapter-row .chapter-synopsis :deep(strong) { display: none; }
 .chapter-row .chapter-synopsis :deep(p) { font-size: var(--gs-text-body); }
 

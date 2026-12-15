@@ -55,24 +55,24 @@
         </div>
       </div>
       <div class="song-record-column">
-        <section v-if="eventRelationItems.length" class="song-block song-events">
+        <section v-if="eventRelationItems.length" class="archive-detail-section song-block song-events">
           <div class="song-block-heading"><h3>关联活动</h3></div>
           <ArchiveRelationList :items="eventRelationItems" @select="emit('open-event', $event.payload)" />
         </section>
-        <section class="song-block">
+        <section class="archive-detail-section song-block">
           <div class="song-block-heading"><h3>演唱者</h3></div>
           <div v-if="song.unit" class="song-subsection">
             <h4>演唱组合</h4>
             <ul class="chip-list"><li><button :disabled="!song.unit.actionable" :data-archive-focus-id="`song-unit:${song.unit.id}`" @click="emit('open-unit', song.unit.id)">{{ song.unit.displayName }}</button></li></ul>
           </div>
-          <div v-else class="performance-scope-card"><strong>{{ song.scopeLabel }}</strong><p>{{ song.scopeDescription }}</p></div>
+          <div v-else class="performance-scope-card archive-note"><strong>{{ song.scopeLabel }}</strong><p>{{ song.scopeDescription }}</p></div>
           <details v-if="song.performers.length > 5" class="song-subsection" :open="performersOpen" @toggle="performersOpen = $event.target.open"><summary>演唱成员（{{ song.performers.length }}）</summary><ul v-if="performersOpen" class="performer-list"><li v-for="entry in song.performers" :key="entry.id"><ArchiveIdolReference :reference="performerReference(entry.reference)" density="portrait" :data-archive-focus-id="performerFocusId(entry)" @open="emit('open-idol', $event)" /></li></ul></details>
           <div v-else-if="song.performers.length" class="song-subsection">
             <h4>演唱成员</h4><p v-if="song.performerNote && song.performerNote !== '按已确认的演唱组合列出成员。'" class="song-block-note">{{ song.performerNote }}</p>
             <ul class="performer-list"><li v-for="entry in song.performers" :key="entry.id"><ArchiveIdolReference :reference="performerReference(entry.reference)" density="portrait" :data-archive-focus-id="performerFocusId(entry)" @open="emit('open-idol', $event)" /></li></ul>
           </div>
         </section>
-        <section v-if="song.playback.experiment" class="song-block song-sources">
+        <section v-if="song.playback.experiment" class="archive-detail-section song-block song-sources">
           <div class="song-block-heading"><h3>音源收录</h3></div>
           <dl class="source-summary">
             <div><dt>完整混音</dt><dd>{{ song.fullMixCollected ? '已收录' : '未收录' }}</dd></div>
@@ -95,7 +95,7 @@
             </div>
           </details>
         </section>
-        <section v-else-if="song.audioGroups.length" class="song-block song-sources">
+        <section v-else-if="song.audioGroups.length" class="archive-detail-section song-block song-sources">
           <div class="song-block-heading"><h3>音源收录</h3></div>
           <details class="song-subsection" :open="audioArchiveOpen" @toggle="audioArchiveOpen = $event.target.open">
             <summary>{{ song.audioGroups.map(group => `${group.title}（${group.entries.length}）`).join(' · ') }}</summary>
@@ -108,7 +108,7 @@
             </div>
           </details>
         </section>
-        <section v-if="song.gameplay" class="song-block song-gameplay">
+        <section v-if="song.gameplay" class="archive-detail-section song-block song-gameplay">
           <div class="song-block-heading"><h3>难度与谱面</h3><small>点一列打开该难度谱面</small></div>
           <!-- One column per difficulty; the whole column opens that difficulty's chart. -->
           <ul class="song-difficulty-grid" role="list" aria-label="谱面难度与最大 Combo">
@@ -131,15 +131,15 @@
             <p v-else-if="song.gameplay.wikiLevelStatus === 'conflict_pending'" class="song-block-note">Wiki 与主数据难度不一致，暂按主数据展示；差异待核实。</p>
           </details>
         </section>
-      <section v-if="song.variants.length" class="song-block">
+      <section v-if="song.variants.length" class="archive-detail-section song-block">
         <div class="song-block-heading"><h3>关联演出版本</h3></div>
         <div class="variant-list"><button v-for="variant in song.variants" :key="variant.id" :data-archive-focus-id="`song-variant:${variant.id}`" @click="emit('open-song', variant.id)"><strong>{{ variant.title }}</strong><ChevronRight :size="16" /></button></div>
       </section>
-      <section v-if="song.related.length" class="song-block">
+      <section v-if="song.related.length" class="archive-detail-section song-block">
         <div class="song-block-heading"><h3>关联档案</h3></div>
         <div class="variant-list"><button v-for="(entry, index) in song.related" :key="index" :data-archive-focus-id="`song-related:${song.id}:${index}`" @click="emit('open-related-story', entry.payload)"><strong>{{ entry.title }}</strong><ChevronRight :size="16" /></button></div>
       </section>
-      <section v-if="officialVideos.length || song.movies.length" class="song-block song-videos">
+      <section v-if="officialVideos.length || song.movies.length" class="archive-detail-section song-block song-videos">
         <div class="song-block-heading"><h3>影像资料</h3></div>
         <figure v-for="video in officialVideos" :key="video.youtubeId" class="official-video">
           <div class="video-frame">
@@ -157,7 +157,7 @@
         </figure>
         <ul v-if="unlistedMovies.length" class="movie-list"><li v-for="movie in unlistedMovies" :key="movie.id"><strong>{{ movie.title }}</strong><span>游戏内收录，暂无官方公开视频</span></li></ul>
       </section>
-      <section v-if="albums.length" class="song-block song-albums">
+      <section v-if="albums.length" class="archive-detail-section song-block song-albums">
         <div class="song-block-heading"><h3>收录专辑</h3></div>
         <ul class="album-list"><li v-for="album in albums" :key="album.url"><a :href="album.url" target="_blank" rel="noopener noreferrer external">
           <span class="album-copy"><strong>{{ album.displayTitle }}</strong><small>{{ album.catalogNumber ? `${album.catalogNumber} · Lantis` : 'Lantis 专辑页面' }}</small></span>
@@ -403,11 +403,11 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 .song-history a { display: inline-flex; align-items: center; min-height: var(--gs-control-compact); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 /* The console's foot: 2D 舞台 and 谱面 as two plain buttons on one line (the player ends on its own hairline). */
 .song-console-links { display: flex; gap: var(--gs-space-3); margin-top: var(--gs-space-4); }
-.song-console-links button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-control); box-shadow: inset 0 0 0 1px var(--gs-rule); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); cursor: pointer; white-space: nowrap; }
+.song-console-links button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-control); box-shadow:var(--gs-current-shadow); background:var(--gs-current-bg); color:var(--gs-ink); font:inherit; font-size:var(--gs-text-ui); font-weight:var(--gs-weight-medium); cursor:pointer; }
 .song-console-links svg { color: var(--gs-ink-2); }
 @media (hover: hover) { .song-console-links button:hover { background: var(--gs-hover); } }
 .song-console-links button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: 2px; }
-.performance-scope-card { margin-top: var(--gs-space-4); padding-left: var(--gs-space-5); border-left: 2px solid var(--gs-mint); }
+.performance-scope-card { margin-top: var(--gs-space-4); }
 .performance-scope-card strong { font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); }
 .performance-scope-card p { margin: var(--gs-space-2) 0 0; color: var(--gs-ink-2); line-height: 1.7; }
 .chip-list { display: flex; flex-wrap: wrap; gap: var(--gs-space-2); margin: 0; padding: 0; list-style: none; }

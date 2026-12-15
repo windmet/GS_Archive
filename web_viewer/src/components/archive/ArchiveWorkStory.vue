@@ -17,10 +17,9 @@
     </header>
 
     <div v-if="idol" class="work-body story-section">
-      <nav class="story-chips" aria-label="工作内容">
-        <button :aria-pressed="activeMode === 'stories'" @click="emit('update:mode', 'stories')">工作短剧情 <small>{{ idol.short_stories.length }}</small></button>
-        <button :aria-pressed="activeMode === 'lines'" @click="emit('update:mode', 'lines')">场景台词 <small>{{ idol.scene_lines.length }}</small></button>
-      </nav>
+      <GsSegmented aria-label="工作内容" compact :model-value="activeMode"
+        :options="[{value:'stories',label:'工作短剧情 ' + idol.short_stories.length}, {value:'lines',label:'场景台词 ' + idol.scene_lines.length}]"
+        @update:model-value="emit('update:mode', $event)" />
 
       <ul v-if="activeMode === 'stories'" class="story-rows work-rows">
         <!-- The row reads the story when a text version exists; the icon plays it. -->
@@ -64,6 +63,7 @@
 </template>
 
 <script setup>
+import GsSegmented from '../gs/GsSegmented.vue'
 import StoryLineText from './StoryLineText.vue'
 import { computed } from 'vue'
 import { reflowReadingText } from '../../../shared/reading/ReadingTypography.js'

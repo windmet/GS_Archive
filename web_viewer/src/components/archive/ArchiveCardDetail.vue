@@ -1,6 +1,8 @@
 <template>
   <section ref="detailRoot" class="screen list-screen" data-archive-scroll-container>
-    <ArchiveListHeader v-if="!embedded" :title="displayCardTitle || '卡片详情'" @back="emit('back')" />
+    <ArchivePageChrome v-if="!embedded" class="list-header" back-class="back-btn" @back="emit('back')">
+      <template #title><h2>{{ displayCardTitle || '卡片详情' }}</h2></template>
+    </ArchivePageChrome>
     <div v-if="card" class="card-detail">
       <section class="card-hero" :class="`is-${stage.layout}`">
         <figure class="card-stage">
@@ -18,16 +20,12 @@
             <span v-else key="missing" class="card-stage-missing"><ImageOff :size="24" aria-hidden="true" /><span>暂无卡面图像</span></span>
           </Transition>
           <figcaption v-if="heroFrames.length > 1 || landscapeStates.length > 1 || stage.layout !== 'landscape' || hasAnimatedCard" class="card-stage-controls">
-            <div v-if="heroFrames.length > 1" class="card-tabs" role="group" aria-label="画幅">
-              <button v-for="frame in heroFrames" :key="frame.id" type="button" :aria-pressed="requestedHeroFrame === frame.id" @click="switchHeroFrame(frame.id)">{{ frame.label }}</button>
-            </div>
-            <div v-if="stage.layout === 'landscape' && landscapeStates.length > 1" class="card-tabs" role="group" aria-label="卡面状态">
-              <button v-for="state in landscapeStates" :key="state.id" type="button" :aria-pressed="activeLandscapeState === state.id" @click="heroState = state.id">{{ state.label }}</button>
-            </div>
-            <div v-if="stage.layout !== 'landscape' && !stage.items[0]?.thumbnail" class="card-tabs art-mode-control" role="group" aria-label="卡面边框模式">
-              <button type="button" :aria-pressed="artMode === 'clean'" @click="emit('update:art-mode', 'clean')">无框</button>
-              <button type="button" :aria-pressed="artMode === 'framed'" @click="emit('update:art-mode', 'framed')">带框</button>
-            </div>
+            <GsSegmented :options="heroFrames" v-if="heroFrames.length > 1" compact aria-label="画幅"
+              :model-value="requestedHeroFrame" @update:model-value="switchHeroFrame" />
+            <GsSegmented :options="landscapeStates" v-if="stage.layout === 'landscape' && landscapeStates.length > 1" compact aria-label="卡面状态"
+              :model-value="activeLandscapeState" @update:model-value="heroState = $event" />
+            <GsSegmented v-if="stage.layout !== 'landscape' && !stage.items[0]?.thumbnail" compact aria-label="卡面边框模式" :model-value="artMode"
+              :options="[{value:'clean',label:'无框'}, {value:'framed',label:'带框'}]" @update:model-value="emit('update:art-mode', $event)" />
             <a v-if="hasAnimatedCard" class="card-stage-external" :href="`https://ssr.gs-archive.com/?card=${encodeURIComponent(card.resource_id)}`">查看动态卡面</a>
           </figcaption>
         </figure>
@@ -52,7 +50,7 @@
         </div>
       </section>
 
-      <section v-if="relationItems.length || card.release_series" class="card-detail-section card-relations">
+      <section v-if="relationItems.length || card.release_series" class="archive-detail-section card-detail-section card-relations">
         <h4>关联资料</h4>
         <ArchiveRelationList v-if="relationItems.length" :items="relationItems" @select="openRelation" />
         <p v-if="acquisitionSources.length" class="relation-sources">获得方式核对：<ArchiveSourceLink v-for="source in acquisitionSources" :key="source.url" :url="source.url" :label="source.title" /></p>
@@ -73,7 +71,7 @@
         </div>
       </section>
 
-      <section v-if="card.gameplay" class="card-detail-section">
+      <section v-if="card.gameplay" class="archive-detail-section card-detail-section">
         <h4>能力与技能</h4>
         <div class="gameplay-layout">
           <div class="parameter-panel">
@@ -112,7 +110,7 @@
                     v-if="skillCategory"
                     class="skill-category"
                     :class="{ 'has-icon': Boolean(skillIconUrl) }"
-                    :style="{ '--skill-category-color': card.gameplay.skill.category.color || '#168b83' }"
+                    :style="{ '--skill-category-color': card.gameplay.skill.category.color || 'var(--gs-mint-ink)' }"
                   >
                     {{ skillCategory }}
                   </span>
@@ -158,7 +156,7 @@
         </div>
       </section>
 
-      <section v-if="skillMovie" class="card-detail-section card-skill-movie">
+      <section v-if="skillMovie" class="archive-detail-section card-detail-section card-skill-movie">
         <h4>技能演出</h4>
         <div class="skill-movie-layout">
           <ArchiveVideoPlayer class="skill-movie-player" :src="skillMovie.url" :poster="skillMovie.poster" :width="skillMovie.width" :height="skillMovie.height" label="技能演出" :size-label="`约 ${skillMovieMegabytes} MB`" />
@@ -173,7 +171,7 @@
         </div>
       </section>
 
-      <section v-if="visibleCostumes.length" class="card-detail-section">
+      <section v-if="visibleCostumes.length" class="archive-detail-section card-detail-section">
         <h4>关联衣装</h4>
         <div class="costume-list">
           <div v-for="group in visibleCostumes" :key="group.key" class="costume-group">
@@ -181,7 +179,7 @@
               <Shirt :size="20" aria-hidden="true" />
               <h5 class="costume-group-title" :title="group.name">{{ archiveText('costume', group.name) || '衣装名称待确认' }}</h5>
             </div>
-            <blockquote v-if="group.description" class="costume-flavor">
+            <blockquote v-if="group.description" class="costume-flavor archive-note">
               <small v-if="group.flavor.heading" class="costume-setting-heading">{{ group.flavor.heading }}</small>
               <span class="authored-text">{{ group.flavor.authoredBody }}</span><span class="reflowed-text">{{ group.flavor.reflowedBody }}</span>
             </blockquote>
@@ -206,7 +204,7 @@
         </div>
       </section>
 
-      <section class="card-detail-section">
+      <section class="archive-detail-section card-detail-section">
         <h4>卡面文本</h4>
         <div class="voice-list">
           <div v-if="card.texts?.normal?.trim() && !card.single_state" class="voice-row card-text-row">
@@ -215,7 +213,7 @@
                 <strong>普通</strong>
                 <button v-if="card.card_text_voices?.normal && cardVoicePreviewStep(card, card.card_text_voices.normal)" type="button" class="voice-preview-inline" @click="emit('preview-voice', card.card_text_voices.normal)"><MonitorPlay :size="14" aria-hidden="true" /><span>动态演出</span></button>
               </div>
-              <p class="card-line-quote" v-bind="cardLine('card-line', 'normal', card.texts.normal).attrs"><span class="authored-text">{{ cardLine('card-line', 'normal', card.texts.normal).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'normal', card.texts.normal).text) }}</span></p>
+              <p class="card-line-quote archive-note" v-bind="cardLine('card-line', 'normal', card.texts.normal).attrs"><span class="authored-text">{{ cardLine('card-line', 'normal', card.texts.normal).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'normal', card.texts.normal).text) }}</span></p>
             </div>
             <ArchiveVoiceRow v-if="card.card_text_voices?.normal" compact :src="voiceUrl(card.card_text_voices.normal)" />
           </div>
@@ -225,7 +223,7 @@
                 <strong>{{ card.single_state ? '卡面台词' : '特训后' }}</strong>
                 <button v-if="card.card_text_voices?.awakened && cardVoicePreviewStep(card, card.card_text_voices.awakened)" type="button" class="voice-preview-inline" @click="emit('preview-voice', card.card_text_voices.awakened)"><MonitorPlay :size="14" aria-hidden="true" /><span>动态演出</span></button>
               </div>
-              <p class="card-line-quote" v-bind="cardLine('card-line', 'awakened', card.texts.awakened).attrs"><span class="authored-text">{{ cardLine('card-line', 'awakened', card.texts.awakened).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'awakened', card.texts.awakened).text) }}</span></p>
+              <p class="card-line-quote archive-note" v-bind="cardLine('card-line', 'awakened', card.texts.awakened).attrs"><span class="authored-text">{{ cardLine('card-line', 'awakened', card.texts.awakened).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'awakened', card.texts.awakened).text) }}</span></p>
             </div>
             <ArchiveVoiceRow v-if="card.card_text_voices?.awakened" compact :src="voiceUrl(card.card_text_voices.awakened)" />
           </div>
@@ -235,14 +233,14 @@
                 <strong>{{ extraVoiceCue ? '招募 / 特训' : '短台词' }}</strong>
                 <button v-if="extraVoiceCue && cardVoicePreviewStep(card, extraVoiceCue)" type="button" class="voice-preview-inline" @click="emit('preview-voice', extraVoiceCue)"><MonitorPlay :size="14" aria-hidden="true" /><span>动态演出</span></button>
               </div>
-              <p class="card-line-quote" v-bind="cardLine('card-line', 'extra', card.texts.extra).attrs"><span class="authored-text">{{ cardLine('card-line', 'extra', card.texts.extra).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'extra', card.texts.extra).text) }}</span></p>
+              <p class="card-line-quote archive-note" v-bind="cardLine('card-line', 'extra', card.texts.extra).attrs"><span class="authored-text">{{ cardLine('card-line', 'extra', card.texts.extra).text }}</span><span class="reflowed-text">{{ reflowArchiveText(cardLine('card-line', 'extra', card.texts.extra).text) }}</span></p>
             </div>
             <ArchiveVoiceRow v-if="extraVoiceCue" compact :src="voiceUrl(extraVoiceCue.cue)" />
           </div>
         </div>
       </section>
 
-      <section v-if="card.home_voice_cues?.length" class="card-detail-section">
+      <section v-if="card.home_voice_cues?.length" class="archive-detail-section card-detail-section">
         <h4>首页触摸语音</h4>
         <div class="voice-list">
           <div v-for="(cue, index) in card.home_voice_cues" :key="cue.cue" class="voice-row" :data-voice-cue="cue.cue" :class="{ 'is-focused': cue.cue === arrivedVoice }">
@@ -258,7 +256,7 @@
         </div>
       </section>
 
-      <section v-if="displayOperationalVoiceCues.length" class="card-detail-section">
+      <section v-if="displayOperationalVoiceCues.length" class="archive-detail-section card-detail-section">
         <h4>演出语音</h4>
         <div v-if="textOperationalVoiceCues.length" class="voice-list">
           <div v-for="cue in textOperationalVoiceCues" :key="cue.cue" class="voice-row">
@@ -280,7 +278,7 @@
         </div>
       </section>
 
-      <section v-if="communicationRows.length" class="card-detail-section">
+      <section v-if="communicationRows.length" class="archive-detail-section card-detail-section">
         <h4>通信</h4>
         <div class="scenario-link-list">
           <button
@@ -322,7 +320,7 @@
             <dd>{{ item.available ? '已收录' : '未收录' }}</dd>
           </div>
         </dl>
-        <section v-if="card.voice_candidates?.unmapped_card_only?.length" class="card-detail-section">
+        <section v-if="card.voice_candidates?.unmapped_card_only?.length" class="archive-detail-section card-detail-section">
           <h4>未归类卡面语音候选</h4>
           <div class="voice-list">
             <div v-for="cue in card.voice_candidates.unmapped_card_only" :key="cue" class="voice-row">
@@ -364,7 +362,8 @@ import ArchiveImageLightbox from './ArchiveImageLightbox.vue'
 import ArchiveSmoothImage from './ArchiveSmoothImage.vue'
 import ArchiveVideoPlayer from './ArchiveVideoPlayer.vue'
 import { preloadImage, scheduleImagePrefetch } from '../../composables/useSmoothImage.js'
-import ArchiveListHeader from './ArchiveListHeader.vue'
+import ArchivePageChrome from './ArchivePageChrome.vue'
+import GsSegmented from '../gs/GsSegmented.vue'
 import ArchiveIdolReference from './ArchiveIdolReference.vue'
 import { presentCardSkillDescription as formatCardSkillDescription } from '../../presentation/CardSkillDescriptionPresenter.js'
 import {archiveText} from './useArchiveCardText.js'
@@ -483,20 +482,17 @@ const awakenedLandscapeUrl = computed(() => getCardLandscapeUrl(props.card?.reso
 // single-state portrait beside the title, or — for SSR — the landscape of the chosen state.
 const heroState = ref('normal'), heroFrame = ref('landscape'), requestedFrame = ref('landscape'), frameReady = ref(false)
 let frameSwitchSeq = 0
-const landscapeStates = computed(() => {
-  const status = props.assetStatus || {}
-  return [status.normal_landscape && { id: 'normal', label: '普通' }, status.awakened_landscape && { id: 'awakened', label: '特训后' }].filter(Boolean)
-})
-const activeLandscapeState = computed(() => landscapeStates.value.find(state => state.id === heroState.value)?.id || landscapeStates.value[0]?.id || '')
-const heroFrames = computed(() => {
-  const status = props.assetStatus || {}
-  return [
-    (status.normal_landscape || status.awakened_landscape) && { id: 'landscape', label: '横图' },
-    (status.normal_portrait || status.awakened_portrait) && { id: 'portrait', label: '卡面' },
-  ].filter(Boolean)
-})
-const activeHeroFrame = computed(() => heroFrames.value.some(frame => frame.id === heroFrame.value) ? heroFrame.value : heroFrames.value[0]?.id || 'portrait')
-const requestedHeroFrame = computed(() => heroFrames.value.some(frame => frame.id === requestedFrame.value) ? requestedFrame.value : activeHeroFrame.value)
+const landscapeStates = computed(() => [
+  props.assetStatus?.normal_landscape && { value: 'normal', label: '普通' },
+  props.assetStatus?.awakened_landscape && { value: 'awakened', label: '特训后' },
+].filter(Boolean))
+const activeLandscapeState = computed(() => landscapeStates.value.find(state => state.value === heroState.value)?.value || landscapeStates.value[0]?.value || '')
+const heroFrames = computed(() => [
+  (props.assetStatus?.normal_landscape || props.assetStatus?.awakened_landscape) && { value: 'landscape', label: '横图' },
+  (props.assetStatus?.normal_portrait || props.assetStatus?.awakened_portrait) && { value: 'portrait', label: '卡面' },
+].filter(Boolean))
+const activeHeroFrame = computed(() => heroFrames.value.some(frame => frame.value === heroFrame.value) ? heroFrame.value : heroFrames.value[0]?.value || 'portrait')
+const requestedHeroFrame = computed(() => heroFrames.value.some(frame => frame.value === requestedFrame.value) ? requestedFrame.value : activeHeroFrame.value)
 async function switchHeroFrame(frameId) {
   if (frameId === requestedHeroFrame.value && frameId === activeHeroFrame.value) return
   const token = ++frameSwitchSeq
@@ -812,7 +808,7 @@ function openRelation(item) {
 .card-stage-frame :deep(img) { display: block; width: 100%; height: 100%; object-fit: contain; }
 .card-stage-art.is-landscape .card-stage-frame { aspect-ratio: 16 / 9; }
 .card-stage-art.is-landscape .card-stage-frame :deep(img) { object-fit: cover; }
-.card-stage-frame > svg { position: absolute; right: var(--gs-space-3); bottom: var(--gs-space-3); padding: 6px; width: 30px; height: 30px; border-radius: var(--gs-radius-control); background: rgb(19 33 58 / 64%); color: #fff; opacity: 0; transition: opacity var(--gs-motion-feedback) var(--gs-motion-ease); }
+.card-stage-frame > svg { position: absolute; right: var(--gs-space-3); bottom: var(--gs-space-3); padding: 6px; width: 30px; height: 30px; border-radius: var(--gs-radius-control); background: rgb(19 33 58 / 64%); color: var(--gs-chrome-ink-active); opacity: 0; transition: opacity var(--gs-motion-feedback) var(--gs-motion-ease); }
 .card-stage-art:hover .card-stage-frame > svg, .card-stage-art:focus-visible .card-stage-frame > svg { opacity: 1; }
 .card-stage-caption { font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); letter-spacing: .04em; }
 .card-stage-swap-enter-active { transition: opacity var(--gs-motion-feedback) var(--gs-ease-out); }
@@ -822,9 +818,6 @@ function openRelation(item) {
 .card-stage-missing { display: grid; place-items: center; gap: var(--gs-space-3); aspect-ratio: 16 / 9; border-radius: var(--gs-radius-media); background: var(--gs-line); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .card-stage-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--gs-space-3) var(--gs-space-7); }
 .is-single .card-stage-controls { justify-content: start; }
-.card-tabs { display: flex; gap: var(--gs-space-5); border-bottom: 1px solid var(--gs-line); }
-.card-tabs button { min-height: var(--gs-control-normal); margin-bottom: -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--gs-ink-3); font-size: var(--gs-text-ui); cursor: pointer; }
-.card-tabs button[aria-pressed="true"] { border-bottom-color: var(--gs-mint); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
 /* External animated-card link (ssr.gs-archive.com): quiet inline link in the stage control bar. */
 .card-stage-external { display: inline-flex; align-items: center; gap: var(--gs-space-1); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-mint-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); text-decoration: none; }
 .card-stage-external::after { content: "↗"; font-size: var(--gs-text-meta); }
@@ -873,7 +866,7 @@ function openRelation(item) {
 .card-detail-section h4 { margin: 0; padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); font-size: var(--gs-text-section); font-weight: var(--gs-weight-bold); }
 .release-series-cards { display: flex; flex-wrap: wrap; gap: var(--gs-space-3); padding-bottom: var(--gs-space-2); }
 .release-series-cards button { flex: 0 0 74px; min-width: 0; padding: var(--gs-space-2); border: 0; border-radius: var(--gs-radius-control); background: none; color: var(--gs-ink-2); cursor: pointer; }
-.release-series-cards button.current { background: var(--gs-mint-wash); color: var(--gs-ink); }
+.release-series-cards button.current { background: var(--gs-current-bg); box-shadow: var(--gs-current-shadow); color: var(--gs-ink); }
 .release-series-cards button:disabled { cursor: default; }
 /* Preserve the archived series-icon crop and its established 74px entry width. */
 .release-series-cards img { display: block; width: 62px; height: 62px; margin-inline: auto; border-radius: var(--gs-radius-media); background: var(--gs-line); object-fit: cover; }
@@ -929,7 +922,7 @@ function openRelation(item) {
 .costume-group-header { display: flex; align-items: center; gap: var(--gs-space-3); min-width: 0; }
 .costume-group-header > svg { flex: 0 0 20px; }
 .costume-group-title { min-width: 0; margin: 0; color: var(--gs-ink); font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
-.costume-flavor { margin: var(--gs-space-4) 0; padding: var(--gs-space-1) 0 var(--gs-space-1) var(--gs-space-5); border-left: 2px solid var(--gs-mint); white-space: pre-wrap; color: var(--gs-ink-2); font-size: var(--gs-text-body); line-height: 1.8; overflow-wrap: anywhere; }
+.costume-flavor { margin: var(--gs-space-4) 0; white-space: pre-wrap; color: var(--gs-ink-2); font-size: var(--gs-text-body); line-height: 1.8; overflow-wrap: anywhere; }
 .costume-setting-heading { display: block; margin-bottom: var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .costume-variants { display: grid; gap: var(--gs-space-2); margin-top: var(--gs-space-3); }
 .costume-variants { grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -967,7 +960,7 @@ button.costume-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-
 .voice-row-head strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
 .card-text-row .voice-row-head strong { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .voice-copy p { max-width: 44em; letter-spacing: .02em; text-wrap: pretty; line-break: strict; margin: var(--gs-space-2) 0 0; white-space: pre-wrap; color: var(--gs-ink-2); line-height: 1.8; }
-.voice-copy p.card-line-quote { padding-left: var(--gs-space-5); border-left: 2px solid var(--gs-mint); color: var(--gs-ink); line-height: 1.85; }
+.voice-copy p.card-line-quote { color: var(--gs-ink); line-height: 1.85; }
 .voice-preview-inline, .scenario-link-btn { cursor: pointer; }
 /* Inline Spine preview trigger beside the line title keeps the right-hand play column straight down the page. */
 .voice-preview-inline { display: inline-flex; align-items: center; gap: var(--gs-space-1); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-btn-surface-bg); color: var(--gs-ink-2); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); }
@@ -1028,7 +1021,7 @@ button.costume-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-
   .card-identity h3 { font-size: var(--gs-text-section); }
   .authored-text { display: none; }
   .reflowed-text { display: inline; }
-  .card-tabs button, .card-stage-external { min-height: var(--gs-control-touch); }
+  .card-stage-external { min-height: var(--gs-control-touch); }
   .asset-status-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .card-stage-frame > svg { transition: none; } }

@@ -1,0 +1,77 @@
+/* Shared paper surfaces and navigation across archive domains. */
+.archive-note {
+  position: relative;
+  box-sizing: border-box;
+  padding: var(--gs-space-4) var(--gs-space-5) var(--gs-space-4) var(--gs-space-7);
+  border: 0;
+  border-radius: var(--gs-radius-panel);
+  background: var(--gs-current-bg);
+  box-shadow: var(--gs-current-shadow);
+  overflow-wrap: anywhere;
+}
+.archive-note::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--gs-space-4) + .7em);
+  left: var(--gs-space-4);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gs-mint);
+}
+.archive-step-pair {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-current-bg);
+  box-shadow: var(--gs-current-shadow);
+}
+.archive-step-pair > button {
+  width: var(--gs-control-normal);
+  height: var(--gs-control-normal);
+  border-radius: var(--gs-radius-control);
+}
+@media (max-width: 760px) {
+  .archive-step-pair > button { width: var(--gs-control-touch); height: var(--gs-control-touch); }
+}
+
+/* Each section has one leading label. Content may span any number of rows. */
+@media (min-width: 1101px) {
+  section.archive-detail-section {
+    display: grid;
+    grid-template-columns: var(--gs-rail-width) minmax(0, 1fr);
+    column-gap: var(--gs-gap-group);
+    align-items: start;
+  }
+  [data-archive-scroll-container] .archive-detail-section > :is(.section-heading, .song-block-heading, h4) {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--gs-space-2);
+    margin: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+  .archive-detail-section > .section-heading > div { flex: none; }
+  .archive-detail-section > :not(.section-heading, .song-block-heading, h4) { grid-column: 2; min-width: 0; }
+}
+
+section.archive-detail-section :is(.archive-entries, .relation-list, .ticket-list) { row-gap: var(--gs-space-3); }
+.archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+  padding: var(--gs-space-3);
+  border: 0;
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-current-bg);
+  box-shadow: var(--gs-current-shadow);
+}
+@media (hover: hover) {
+  .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry):hover { background: var(--gs-hover); }
+}

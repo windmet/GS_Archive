@@ -19,13 +19,10 @@
         <small>情人节由制作人赠出巧克力，白色情人节由偶像与事务所成员回礼</small>
       </div>
 
-      <!-- Narrow pages pick one campaign here; wide pages use the column heads. -->
-      <div class="story-chips campaign-chips" role="group" aria-label="企划">
-        <button type="button" :aria-pressed="!focusId" @click="emit('select', '')">全部 <small>{{ campaigns.length }} 期</small></button>
-        <button v-for="campaign in campaigns" :key="campaign.id" type="button" :aria-pressed="focusId === campaign.id" @click="emit('select', campaign.id)">
-          <component :is="seasonIcon(campaign)" :size="14" aria-hidden="true" />{{ campaign.year }} {{ seasonLabel(campaign) }}
-        </button>
-      </div>
+      <!-- One period selector for both the ledger and the compact list. -->
+      <GsTabs class="campaign-chips" aria-label="企划" :model-value="focusId || ''"
+        :options="[{value:'',label:'全部',count:campaigns.length}, ...campaigns.map(item => ({value:item.id,label:item.year + ' ' + seasonLabel(item)}))]"
+        @update:model-value="emit('select', $event)" />
 
       <table class="seasonal-ledger">
         <colgroup><col class="who-column"><col v-for="campaign in campaigns" :key="campaign.id"></colgroup>
@@ -33,11 +30,11 @@
           <tr>
             <th scope="col" class="who-head">参与者</th>
             <th v-for="campaign in campaigns" :key="campaign.id" scope="col" :class="{ focused: focusId === campaign.id }">
-              <button type="button" class="campaign-head" :aria-pressed="focusId === campaign.id" :title="focusId === campaign.id ? '显示全部四期' : `突出 ${campaign.year} ${seasonLabel(campaign)}`" @click="emit('select', focusId === campaign.id ? '' : campaign.id)">
+              <div class="campaign-head">
                 <span class="campaign-year">{{ campaign.year }}</span>
                 <span class="campaign-name"><component :is="seasonIcon(campaign)" :size="14" aria-hidden="true" />{{ seasonLabel(campaign) }}</span>
                 <small>{{ termText(campaign) }}</small>
-              </button>
+              </div>
             </th>
           </tr>
         </thead>
@@ -154,6 +151,7 @@
 </template>
 
 <script setup>
+import GsTabs from '../gs/GsTabs.vue'
 import { computed, nextTick, ref, watch, onBeforeUnmount } from 'vue'
 import { BookOpen, ChevronRight, Gift, Heart, Play, Users, X } from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
@@ -296,14 +294,12 @@ function cycleFocus(event) {
 .story-section-head > small { white-space: normal; text-align: right; }
 
 /* Wide pages: a table on the paper. Rows are hairlines, the head sits on a rule. */
-.campaign-chips { display: none; }
+.campaign-chips { margin-bottom:var(--gs-space-4); }
 .seasonal-ledger { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--gs-text-ui); }
 .who-column { width: 176px; }
 .seasonal-ledger thead th { padding: 0; border-bottom: 1px solid var(--gs-rule); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); text-align: left; vertical-align: bottom; }
 .seasonal-ledger .who-head { padding: var(--gs-space-3) 0; }
-.campaign-head { display: grid; gap: var(--gs-space-1); width: 100%; padding: var(--gs-space-3) var(--gs-space-4); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--gs-ink-2); cursor: pointer; font: inherit; text-align: left; transition: color var(--gs-motion-feedback) var(--gs-motion-ease); }
-@media (hover: hover) and (pointer: fine) { .campaign-head:hover { color: var(--gs-mint-ink); } }
-.campaign-head[aria-pressed=true] { border-bottom-color: var(--gs-selected-line); }
+.campaign-head { display:grid; gap:var(--gs-space-1); padding:var(--gs-space-3) var(--gs-space-4); color:var(--gs-ink-2); }
 .campaign-year { color: var(--gs-ink); font-family: var(--gs-font-stage); font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); font-variant-numeric: tabular-nums; line-height: 1.2; }
 .campaign-name { display: inline-flex; align-items: center; gap: var(--gs-space-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 .campaign-head small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
@@ -344,7 +340,6 @@ function cycleFocus(event) {
 .list-count { color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-style: normal; white-space: nowrap; }
 
 @container story-page (max-width: 720px) {
-  .campaign-chips { display: flex; }
   .seasonal-ledger { display: none; }
   .ledger-list { display: block; }
   .story-section-head > small { display: none; }
@@ -369,7 +364,7 @@ function cycleFocus(event) {
 .drawer-play { position: relative; display: grid; flex: none; place-items: center; box-sizing: border-box; width: var(--gs-control-normal); height: var(--gs-control-normal); margin-left: auto; padding: 0; border: 1px solid var(--gs-rule); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-mint-ink); cursor: pointer; transition: background var(--gs-motion-feedback), border-color var(--gs-motion-feedback); }
 .drawer-play::after { content: ""; position: absolute; top: 50%; left: 50%; width: var(--gs-control-touch); height: var(--gs-control-touch); transform: translate(-50%, -50%); }
 .drawer-play svg { margin-left: 1.5px; }
-@media (hover: hover) and (pointer: fine) { .drawer-play:hover:not(:disabled) { border-color: var(--gs-mint); background: var(--gs-mint-wash); } }
+@media (hover: hover) and (pointer: fine) { .drawer-play:hover:not(:disabled) { border-color: var(--gs-line); background: var(--gs-hover); } }
 .drawer-episodes li { display: flex; align-items: center; gap: var(--gs-space-3); }
 .drawer-episodes .drawer-play { flex: none; }
 .gift-reaction { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-3); width: 100%; min-height: var(--gs-control-touch); padding: var(--gs-space-2) 0; border: 0; border-top: 1px dashed var(--gs-line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -378,7 +373,7 @@ function cycleFocus(event) {
 .gift-reaction-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 @media (hover: hover) and (pointer: fine) {
   .gift-reaction:hover strong { color: var(--gs-mint-ink); }
-  .gift-reaction:hover .drawer-play { border-color: var(--gs-mint); background: var(--gs-mint-wash); }
+  .gift-reaction:hover .drawer-play { border-color: var(--gs-line); background: var(--gs-hover); }
 }
 .drawer-episodes { margin: 0; padding: 0; list-style: none; }
 .drawer-episode { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-3); width: 100%; min-height: var(--gs-control-touch); padding: var(--gs-space-2) 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-align: left; }
@@ -403,5 +398,4 @@ function cycleFocus(event) {
   .seasonal-drawer-backdrop { align-items: flex-end; }
   .seasonal-drawer { width: 100%; height: 85dvh; padding-top: 0; padding-right: 0; border-top-left-radius: var(--gs-radius-panel); border-top-right-radius: var(--gs-radius-panel); --gs-enter-travel: translateY(100%); --gs-enter-duration: var(--gs-motion-sheet); }
 }
-@media (prefers-reduced-motion: reduce) { .campaign-head { transition: none; } }
 </style>

@@ -95,7 +95,7 @@
     </article>
 
     <!-- Why the section is short: the service is closed and its server-sent rules were never cached. -->
-    <p class="rule-callout">
+    <p class="rule-callout archive-note">
       <Info :size="16" aria-hidden="true" />
       <span>以上据 Wikiwiki 卡池页整理。游戏内的卡池说明由服务器下发，没有保存在客户端中。</span>
     </p>
@@ -210,7 +210,7 @@ function formatDate(timestamp) {
 .rule-row dt small { display: block; color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
 .rule-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gs-space-1) var(--gs-space-3); }
 .rule-item > span:last-child { flex: 1 1 16em; min-width: 0; }
-.rule-tag { flex: 0 0 auto; padding: 1px var(--gs-space-2); border-radius: var(--gs-radius-control); background: var(--gs-mint-wash); color: var(--gs-mint-ink); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-semibold); line-height: 1.5; white-space: nowrap; }
+.rule-tag { flex: 0 0 auto; padding: 1px var(--gs-space-2); border-radius: var(--gs-radius-control); background: var(--gs-paper-2); color: var(--gs-mint-ink); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-semibold); line-height: 1.5; white-space: nowrap; }
 .rule-tag[title] { cursor: help; }
 .rule-topic { flex: 0 0 auto; min-width: 4em; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 .rule-aside { margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.6; }
@@ -237,7 +237,7 @@ function formatDate(timestamp) {
 .rule-source > div { padding: var(--gs-space-2) 0 var(--gs-space-4); color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.7; }
 .rule-source h6 { margin: var(--gs-space-4) 0 var(--gs-space-1); color: var(--gs-ink); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
 .rule-source p { margin: 0; overflow-wrap: anywhere; }
-.rule-callout { display: flex; align-items: flex-start; gap: var(--gs-space-2); margin: var(--gs-space-4) 0 0; padding: var(--gs-space-1) 0 var(--gs-space-1) var(--gs-space-4); border-left: 2px solid var(--gs-mint); color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.7; }
+.rule-callout { display: flex; align-items: flex-start; gap: var(--gs-space-2); margin: var(--gs-space-4) 0 0; color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.7; }
 .rule-callout svg { flex: 0 0 15px; margin-top: 3px; color: var(--gs-mint-ink); }
 @container (max-width: 560px) {
   .rule-row { grid-template-columns: minmax(0, 1fr); padding: var(--gs-space-3) 0; }

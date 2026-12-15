@@ -6,7 +6,7 @@
     :data-focused-scenario-id="String(focusedScenarioId || '')"
     :style="{ '--mobile-accent': accentColor }"
   >
-    <div class="mobile-layout">
+    <div class="mobile-layout" :class="{ 'is-short': contentCount < 4 }">
     <!-- The room's call card, composed as the game's call screen: the room picture (a keepsake
          for an idol, the unit's own pattern for a unit), the owner at its centre, the picker
          on the pale lower band the picture leaves for text. -->
@@ -23,37 +23,37 @@
           <span class="call-card-note-text"><template v-for="(part, index) in roomSubtitleParts" :key="`${part.type}:${index}`"><span v-if="part.type === 'text'">{{ part.text }}</span><img v-else :src="getEmojiUrl(part.id)" :alt="part.alt" /></template></span>
         </p>
         <div class="mobile-selector">
-          <button title="上一项" @click="moveSelection(-1)"><ChevronLeft :size="18" /></button>
-          <GsFilterMenu class="mobile-selector-menu" variant="row" :label="mode === 'unit' ? '组合' : '偶像'" :model-value="mode === 'unit' ? selectedUnit : selectedIdol" :options="selectionOptions" @update:model-value="changeSelection" />
-          <button title="下一项" @click="moveSelection(1)"><ChevronRight :size="18" /></button>
+          <GsFilterMenu class="mobile-selector-menu" variant="row" :disabled="selectionOptions.length < 2" :label="mode === 'unit' ? '组合' : '偶像'" :model-value="mode === 'unit' ? selectedUnit : selectedIdol" :options="selectionOptions" @update:model-value="changeSelection" />
+          <div class="mobile-steps archive-step-pair" role="group" :aria-label="mode === 'unit' ? '切换组合' : '切换偶像'">
+            <button type="button" aria-label="上一项" :disabled="selectionOptions.length < 2" @click="moveSelection(-1)"><ChevronLeft :size="18" /></button>
+            <button type="button" aria-label="下一项" :disabled="selectionOptions.length < 2" @click="moveSelection(1)"><ChevronRight :size="18" /></button>
+          </div>
         </div>
       </div>
     </header>
 
     <div class="mobile-main">
-    <nav class="mobile-tabs" aria-label="通信分类">
-      <button v-for="tab in visibleTabs" :key="tab.id" :class="{ active: mode === tab.id }" :aria-pressed="mode === tab.id" @click="emit('update:mode', tab.id)">
-        <component :is="tab.icon" :size="16" />
-        <span>{{ tab.label }}</span>
-        <small>{{ tabCount(tab.id) }}</small>
-      </button>
-    </nav>
+    <GsTabs class="mobile-tabs" aria-label="通信分类" :model-value="mode"
+      :options="visibleTabs.map(tab => ({ value:tab.id, label:tab.label, icon:tab.icon, count:tabCount(tab.id) }))"
+      @update:model-value="emit('update:mode', $event)">
+      <template #default="{ option }"><component :is="option.icon" :size="16" aria-hidden="true" />{{ option.label }}<small>{{ option.count }}</small></template>
+    </GsTabs>
 
     <main class="mobile-content">
       <div class="content-heading">
         <h3 class="visually-hidden">{{ activeTab.label }}</h3>
         <strong>{{ contentSummary }}</strong>
         <label
-          v-if="mode !== 'random'"
+          v-if="contentCount && mode !== 'random'"
           class="unlock-toggle"
         >
           <span>显示开放条件</span>
           <GsSwitch v-model="showUnlockConditions" aria-label="显示开放条件" />
         </label>
       </div>
-      <p v-if="mode !== 'random' && showUnlockConditions" class="unlock-helper">原游戏开放条件仅作资料记录，不影响资料馆内已收录内容的浏览与播放。</p>
+      <p v-if="contentCount && mode !== 'random' && showUnlockConditions" class="unlock-helper">原游戏开放条件仅作资料记录，不影响资料馆内已收录内容的浏览与播放。</p>
 
-      <aside v-if="mode === 'random'" class="random-explainer">
+      <aside v-if="contentCount && mode === 'random'" class="random-explainer archive-note">
         <strong>随机话题：按官方「开场语 → 话题」结构收录</strong>
         <p>共收录 {{ randomIntroCount }} 句开场语与 {{ randomTopicCount }} 个话题。点「随机组合播放」或下方任一话题都会先播 1 句按时段匹配的开场语再进入正文；底部可展开单独查看全部开场语。</p>
       </aside>
@@ -175,6 +175,7 @@
 </template>
 
 <script setup>
+import GsTabs from '../gs/GsTabs.vue'
 import { archiveLineText, archiveNamedText, loadArchiveNames } from './useArchiveNamedText.js'
 import { presentMissionText } from '../../presentation/missionText.js'
 import { uiLocale } from '../../localization/ui/UiLocaleStore.js'
@@ -496,7 +497,7 @@ function timeWindow(topic) {
 .call-card-art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .mobile-identity { position: absolute; top: var(--gs-space-6); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: var(--gs-space-3); padding: 0 var(--gs-space-5); }
 .mobile-identity > img.unit-logo { width: 132px; height: 88px; border-radius: var(--gs-radius-media); background: var(--gs-surface); object-fit: contain; }
-.mobile-identity h2 { max-width: 100%; margin: 0; padding: var(--gs-space-1) var(--gs-space-5); border-radius: var(--gs-radius-pill); background: var(--gs-action-bg); color: var(--gs-action-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); line-height: 1.6; overflow-wrap: anywhere; text-align: center; }
+.mobile-identity h2 { max-width: 100%; margin: 0; padding: var(--gs-space-1) var(--gs-space-5); border-radius: var(--gs-radius-control); background: var(--gs-action-bg); color: var(--gs-action-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); line-height: 1.6; overflow-wrap: anywhere; text-align: center; }
 .call-card-lower { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: var(--gs-space-3); padding: var(--gs-space-7) var(--gs-space-5) var(--gs-space-4); background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--gs-paper) 82%, transparent) 55%); }
 .is-unit .call-card-lower { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--gs-chrome) 82%, transparent) 55%); }
 /* The room's status line: ordinary text with the game's emoji inline, at most three authored lines.
@@ -506,10 +507,13 @@ function timeWindow(topic) {
 .call-card-note-text { display: block; white-space: pre-line; overflow-wrap: anywhere; }
 .call-card-note-text img { display: inline-block; width: 1.35em; height: 1.35em; margin-inline: .1em; vertical-align: -.32em; object-fit: contain; }
 .is-unit .call-card-note { color: var(--gs-chrome-ink); }
-.mobile-selector { display: grid; grid-template-columns: var(--gs-control-touch) minmax(0, 1fr) var(--gs-control-touch); align-items: center; gap: var(--gs-space-2); min-width: 0; }
-.mobile-selector > button { display: grid; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: color-mix(in srgb, var(--gs-surface) 72%, transparent); color: var(--gs-ink-2); cursor: pointer; }
+.mobile-selector { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--gs-space-3); align-items:center; }
+.mobile-steps button { display:grid; place-items:center;  padding:0; background:none; color:var(--gs-ink-2); border:0; border-radius:var(--gs-radius-control); cursor:pointer; }
+.mobile-steps button + button { border-inline-start:1px solid var(--gs-line); }
+@media (hover:hover) { .mobile-steps button:hover { background:var(--gs-hover); } }
 /* The person is picked from the shared list layer (a bottom sheet on a phone), not an inline native select. */
 .mobile-selector-menu { min-width: 0; }
+.mobile-selector-menu :deep(.gs-filter-caret) { transform:rotate(90deg); }
 .mobile-selector-menu :deep(.gs-filter-trigger) { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0 var(--gs-space-3) 0 var(--gs-space-4); border-radius: var(--gs-radius-field); background: color-mix(in srgb, var(--gs-surface) 90%, transparent); }
 /* Wide: the card sits beside the content and stays in view while the rows scroll. */
 @container mobile-archive (min-width: 900px) {
@@ -521,12 +525,12 @@ function timeWindow(topic) {
   .mobile-main .mobile-tabs { padding-inline: 0; }
   .mobile-main .mobile-content { padding-inline: 0; }
 }
-.mobile-tabs { position: sticky; top: 0; z-index: 3; display: flex; gap: var(--gs-space-1); overflow-x: auto; box-sizing: border-box; max-width: var(--gs-content-width); margin: 0 auto; padding: 0 var(--gs-space-7); border-bottom: 1px solid var(--gs-line); background: var(--gs-paper); overscroll-behavior-x: contain; scrollbar-width: none; }
-.mobile-tabs::-webkit-scrollbar { display: none; }
-@media (min-width: 761px) { .mobile-tabs { flex-wrap: wrap; overflow-x: visible; } }
-.mobile-tabs button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-touch); padding: 0 var(--gs-space-4); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; white-space: nowrap; }
-.mobile-tabs button.active { border-color: var(--gs-mint); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
-.mobile-tabs small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-regular); }
+.mobile-tabs { position:sticky; top:0; z-index:3; background:var(--gs-paper); }
+.mobile-main { min-width:0; }
+@container mobile-archive (min-width: 900px) {
+  .is-short .mobile-hero { position:relative; top:0; aspect-ratio:auto; height:320px; }
+  .is-short .call-card-lower { top:46%; }
+}
 .mobile-content { box-sizing: border-box; max-width: var(--gs-content-width); margin: 0 auto; padding: var(--gs-space-6) var(--gs-space-7) calc(var(--gs-space-8) + var(--gs-safe-bottom)); }
 .content-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--gs-space-3); margin-bottom: var(--gs-space-2); }
 .content-heading .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
@@ -566,7 +570,7 @@ function timeWindow(topic) {
 .conversation-play:not(:disabled) svg { margin-left: 1.5px; }
 @media (pointer: coarse) { .conversation-play { width: var(--gs-control-touch); height: var(--gs-control-touch); } }
 .conversation-play:disabled, .random-combo-action:disabled { opacity: .38; cursor: default; }
-.random-explainer { margin: 0 0 var(--gs-space-5); padding-left: var(--gs-space-4); border-left: 2px solid var(--gs-mint); }
+.random-explainer { margin: var(--gs-space-3) 0 var(--gs-space-5); }
 .random-explainer strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
 .random-explainer p { margin: var(--gs-space-2) 0 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.7; }
 .random-bundle { border-bottom: 1px solid var(--gs-line); }
@@ -589,7 +593,7 @@ function timeWindow(topic) {
 .intro-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
 .intro-item > svg { color: var(--gs-ink-3); }
 @media (hover: hover) {
-  .conversation-play:hover:not(:disabled) { border-color: var(--gs-mint); background: var(--gs-mint-wash); }
+  .conversation-play:hover:not(:disabled) { border-color: var(--gs-line); background: var(--gs-hover); }
   .random-combo-action:hover:not(:disabled), .intro-item:hover:not(:disabled) { background: var(--gs-hover); color: var(--gs-ink); }
   .topic-grid > button:hover:not(:disabled) { background: var(--gs-hover); }
   .unlock-list button:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -600,9 +604,8 @@ function timeWindow(topic) {
 .topic-grid strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.5; overflow-wrap: anywhere; }
 .topic-grid small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
 .topic-grid > button > svg { color: var(--gs-ink-3); }
-.empty-state { padding: var(--gs-space-8) 0; color: var(--gs-ink-3); text-align: center; }
+.empty-state { margin:var(--gs-space-3) 0 0; padding:var(--gs-space-5); color:var(--gs-ink-2); background:var(--gs-current-bg); border-radius:var(--gs-radius-panel); box-shadow:var(--gs-current-shadow); }
 .mobile-archive :is(button, select, summary):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-.mobile-tabs button:focus-visible { outline-offset: calc(-1 * var(--gs-focus-ring)); }
 @container mobile-archive (max-width: 640px) {
   .topic-grid, .intro-list { grid-template-columns: 1fr; }
   .conversation-row { grid-template-columns: 20px minmax(0, 1fr) var(--gs-control-touch); }

@@ -18,8 +18,10 @@
       <template v-if="COLLECTION_SECTIONS.includes(archiveSection)" #subnav>
         <ArchiveCollectionTabs :current="archiveSection" :counts="portalData.overview.value?.collectionCounts || null" @select="navigateArchiveSection" />
       </template>
-      <template v-if="view === 'card_detail'" #header-actions>
-        <ArchiveHeaderStepper label="同偶像卡片" :previous="previousCard" :next="nextCard" :title-of="cardStepTitle" @step="openCard" />
+      <template v-if="view === 'card_detail' || view === 'gasha_detail'" #header-actions>
+        <ArchiveHeaderStepper v-if="view === 'card_detail'" label="同偶像卡片" :previous="previousCard" :next="nextCard" :title-of="cardStepTitle" @step="openCard" />
+        <ArchiveHeaderStepper v-else-if="gashaSteps" label="切换卡池" unit="个卡池"
+          :previous="gashaSteps.previous" :next="gashaSteps.next" :title-of="gashaStepTitle" @step="openGasha" />
       </template>
       <template #sidebar-identity>
         <ArchiveStageIdolSwitch
@@ -374,6 +376,7 @@
         v-if="view === 'external_story_resources'"
         :entries="externalStoryNavigationEntries"
         @open-internal="openExternalStoryInternal"
+        @open-catalog="openStoryCatalog()"
       />
 
       <ArchiveStoryCollection
@@ -1345,10 +1348,13 @@ watch(view,nextView=>{
   }
 },{immediate:true});
 
+function gashaStepTitle(row) {
+  return gashaCatalogFunctions.value?.translatedGashaName(row.display_name, uiLocale.value) || row.display_name || String(row.id)
+}
 const {
   openGashaCatalog, openGasha, goBackFromGasha, openGashaCard,
   loadGashaCatalog, loadGashaDetail, gashaCatalog, gashaCategoryOptions,
-  filteredGashas, currentGasha, prepareGashaRoute, invalidateGashaNavigation,
+  filteredGashas, currentGasha, gashaSteps, prepareGashaRoute, invalidateGashaNavigation,
 } = useGashaNavigation({
   gashaReadModelCatalog, gashaReadModelDetail, gashaReadModelStatus, gashaCatalogFunctions,
   currentGashaId, currentGashaCategory, gashaParentView, currentStoryDomain,

@@ -43,12 +43,12 @@
     </section>
     <!-- Story block in the story-family idiom: heading with count, synopsis as a quotation,
          one row of actions (reading is the page's primary action), then hairline episode rows. -->
-    <section v-if="episodes.length || event.exists || view.seasonalCampaign || view.identity.kind!=='collection'" class="detail-section event-story" aria-labelledby="event-story-title">
+    <section v-if="episodes.length || event.exists || view.seasonalCampaign || view.identity.kind!=='collection'" class="archive-detail-section detail-section event-story" aria-labelledby="event-story-title">
       <div class="section-heading">
         <h3 id="event-story-title">活动剧情</h3>
         <small v-if="episodes.length" class="section-count">{{ episodes.length }} 话</small>
       </div>
-      <blockquote class="event-synopsis" :aria-busy="synopsisView.pending.value || undefined">
+      <blockquote class="event-synopsis archive-note" :aria-busy="synopsisView.pending.value || undefined">
         <strong v-if="synopsisTitle" :class="{ 'is-pending': synopsisView.titlePending.value }">{{ presentProducerAddressingText(synopsisTitle) }}</strong>
         <p v-if="synopsisView.view.value.primary.text" class="gs-flow" :lang="synopsisView.view.value.primary.locale" :class="{ 'is-pending': synopsisView.pending.value }">{{ flowForLocale(presentProducerAddressingText(synopsisView.view.value.primary.text), synopsisView.view.value.primary.locale) }}</p>
         <p v-else>{{ view.seasonalCampaign ? '引子及角色篇章已收录于关联季节企划。' : event.exists ? '剧情已收录，可选择章节观看。' : '剧情暂未收录。' }}</p>
@@ -94,19 +94,19 @@
     </section>
 
     <!-- Phones: the event's pictures come after its story, as an ordinary section (wide screens keep them under the KV). -->
-    <section v-if="galleryStrip.length" class="detail-section event-gallery-section" aria-labelledby="event-gallery-title">
+    <section v-if="galleryStrip.length" class="archive-detail-section detail-section event-gallery-section" aria-labelledby="event-gallery-title">
       <div class="section-heading"><h3 id="event-gallery-title">活动图片</h3><small class="section-count">{{ gallery.length }} 张</small></div>
       <ul class="event-media-strip" aria-label="活动图片">
         <li v-for="item in galleryStrip" :key="item.role"><button type="button" :aria-label="`放大查看${item.label}`" @click="openGallery(item.index)"><img :src="item.src" alt="" loading="lazy" /></button><small>{{ item.label }}</small></li>
       </ul>
     </section>
 
-    <section v-if="songRelationItems.length" class="detail-section event-songs" aria-labelledby="event-songs-title">
+    <section v-if="songRelationItems.length" class="archive-detail-section detail-section event-songs" aria-labelledby="event-songs-title">
       <div class="section-heading"><h3 id="event-songs-title">活动曲</h3></div>
       <ArchiveRelationList :items="songRelationItems" @select="emit('open-song',$event.payload)" />
     </section>
 
-    <section class="detail-section reward-section" aria-labelledby="event-rewards-title">
+    <section class="archive-detail-section detail-section reward-section" aria-labelledby="event-rewards-title">
       <div class="section-heading">
         <div>
           <h3 id="event-rewards-title">活动报酬卡</h3>
@@ -147,7 +147,7 @@
       <p v-if="!rewardCards.length&&!exchangeRewards" class="empty-copy">{{ view.identity.kind==='collection' ? '尚未收录兑换商店的卡片明细。' : '尚未收录此活动的卡片报酬信息。' }}</p>
     </section>
 
-    <section v-if="view.rewards" class="detail-section general-reward-section" aria-labelledby="event-general-rewards">
+    <section v-if="view.rewards" class="archive-detail-section detail-section general-reward-section" aria-labelledby="event-general-rewards">
       <div class="section-heading"><div><h3 id="event-general-rewards">{{ view.identity.kind==='collection' ? '活动兑换道具' : '奖励明细与藏品' }}</h3><p v-if="exchangeRewards">通过演唱会与工作收集道具，用于兑换活动报酬。完整兑换清单见上方 Wikiwiki 补录。</p></div></div>
       <nav v-if="view.rewards.materials?.length" class="event-materials" aria-label="活动材料">
         <button v-for="item in view.rewards.materials" :key="`${item.role}:${item.itemId}`" type="button" class="event-material-card" :data-archive-focus-id="`event-material:${view.identity.id}:${item.itemId}`" @click="openQuick(`item:${item.itemId}`)">
@@ -160,12 +160,12 @@
     </section>
 
     <!-- Related events (the same series, the original of a reprint) as banner rows. -->
-    <section v-if="relatedEventItems.length" class="detail-section event-related" aria-labelledby="event-related-events-title">
+    <section v-if="relatedEventItems.length" class="archive-detail-section detail-section event-related" aria-labelledby="event-related-events-title">
       <div class="section-heading"><h3 id="event-related-events-title">关联活动</h3><small class="section-count">{{ relatedEventItems.length }} 场</small></div>
       <ArchiveRelationList :items="relatedEventItems" @select="emit('open-event', $event.payload)" />
     </section>
 
-    <section v-if="derivedOnlyCards.length" class="detail-section" aria-labelledby="event-related-title">
+    <section v-if="derivedOnlyCards.length" class="archive-detail-section detail-section" aria-labelledby="event-related-title">
       <div class="section-heading">
         <div><h3 id="event-related-title">其他同期关联</h3><p>仅由开放时间与出演阵容推导，尚未在报酬表中确认获得方式。</p></div>
         <small class="section-count">{{ derivedOnlyCards.length }} 张</small>
@@ -477,7 +477,7 @@ function formatNumber(value) {
 .section-count { flex: 0 0 auto; color: var(--gs-ink-3); font-size: var(--gs-text-meta); white-space: nowrap; }
 
 /* Story: synopsis quotation, one row of actions, hairline episode rows. */
-.event-synopsis { max-width: 46em; margin: var(--gs-space-5) 0 0; padding-left: var(--gs-space-5); border-left: 2px solid var(--gs-mint); }
+.event-synopsis { max-width: 46em; margin: var(--gs-space-5) 0 0; }
 .event-synopsis strong { display: block; margin-bottom: var(--gs-space-2); font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
 .event-synopsis .is-pending { visibility: hidden; }
 .event-synopsis-notice { display: block; margin-top: var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
@@ -561,7 +561,7 @@ button.episode-main { cursor: pointer; }
   outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset);
 }
 @media (hover: hover) and (pointer: fine) {
-  .episode-play:hover:not(:disabled) { border-color: var(--gs-mint); background: var(--gs-mint-wash); }
+  .episode-play:hover:not(:disabled) { border-color: var(--gs-mint); background: var(--gs-current-bg); box-shadow: var(--gs-current-shadow); }
   button.episode-main:hover,
   .event-reward-card:hover, .episode-more:hover,
   .story-action:hover:not(:disabled):not(.primary) { background: var(--gs-hover); color: var(--gs-ink); }
@@ -603,12 +603,5 @@ button.episode-main { cursor: pointer; }
   .reward-grid { grid-template-columns: minmax(0, 1fr); }
   .episode-list.is-collapsed > :nth-child(n+6) { display: none; }
   .episode-more { display: flex; align-items: center; justify-content: center; gap: var(--gs-space-2); width: 100%; min-height: var(--gs-control-touch); margin-top: var(--gs-space-3); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); cursor: pointer; font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
-}
-/* Wide screens: the section name sits in a 168px rail on the left, the content to its right; phones keep it above. */
-@media (min-width: 1101px) {
-  .detail-section { display: grid; grid-template-columns: var(--gs-rail-width) minmax(0, 1fr); column-gap: var(--gs-gap-group); align-items: start; }
-  .detail-section > .section-heading { grid-column: 1; grid-row: 1 / span 24; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--gs-space-2); margin-bottom: 0; }
-  .detail-section > .section-heading > div { flex: none; }
-  .detail-section > :not(.section-heading) { grid-column: 2; min-width: 0; }
 }
 </style>
