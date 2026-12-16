@@ -828,17 +828,18 @@ function openRelation(item) {
 .card-detail button:focus-visible, .card-detail select:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 
 /* Hero: a stage that shows the artwork at once, then the identity beneath it.
-   Portraits are 4:5 and SSR landscapes 16:9; the stage follows the reading column. */
+   Use the native 4:5 portrait and 15:8 landscape proportions without cropping. */
 .card-hero { display: grid; gap: var(--gs-space-5); min-width: 0; }
-.card-stage { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 14px; background: var(--gs-paper-2); border-radius: var(--gs-radius-panel); }
+.card-stage { display: grid; gap: 12px; min-width: 0; margin: 0; }
 .card-stage-rail { display: grid; grid-template-columns: repeat(var(--stage-count, 1), minmax(0, 1fr)); gap: 12px; min-width: 0; }
-.is-single .card-stage-rail { grid-template-columns: minmax(0, 360px); justify-content: center; padding: 16px; background: radial-gradient(ellipse, var(--gs-ink-2), var(--gs-action-bg)); border-radius: var(--gs-radius-media); }
+/* Fit the mount to one portrait. Keep the controls outside the artwork. */
+.is-single .card-stage { width: min(100%, clamp(360px, 52svh, 512px)); justify-self: center; }
+.is-single .card-stage-controls { justify-content: center; }
 .card-stage-art { position: relative; display: grid; gap: var(--gs-space-3); justify-items: center; min-width: 0; padding: 0; border: 0; background: none; color: var(--gs-ink-3); font: inherit; cursor: zoom-in; }
 .card-stage-art:disabled { cursor: default; }
-.card-stage-frame { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; border-radius: var(--gs-radius-media); background: var(--gs-line); overflow: hidden; }
+.card-stage-frame { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; border-radius: var(--gs-radius-media); background: var(--gs-line); overflow: hidden; box-shadow: var(--gs-shadow-1); }
 .card-stage-frame :deep(img) { display: block; width: 100%; height: 100%; object-fit: contain; }
-.card-stage-art.is-landscape .card-stage-frame { aspect-ratio: 16 / 9; }
-.card-stage-art.is-landscape .card-stage-frame :deep(img) { object-fit: cover; }
+.card-stage-art.is-landscape .card-stage-frame { aspect-ratio: 15 / 8; }
 .card-stage-frame > svg { position: absolute; right: var(--gs-space-3); bottom: var(--gs-space-3); padding: 6px; width: 30px; height: 30px; border-radius: var(--gs-radius-control); background: rgb(19 33 58 / 64%); color: var(--gs-chrome-ink-active); opacity: 0; transition: opacity var(--gs-motion-feedback) var(--gs-motion-ease); }
 .card-stage-art:hover .card-stage-frame > svg, .card-stage-art:focus-visible .card-stage-frame > svg { opacity: 1; }
 .card-stage-caption { position: absolute; top: 10px; left: 10px; background: rgb(19 33 58 / 76%); padding: 4px 8px; color: var(--gs-chrome-ink-active); border-radius: var(--gs-radius-control); font-size: var(--gs-text-meta); }
@@ -1069,7 +1070,7 @@ button.costume-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-
   .voice-archive { padding: 0 12px; }
   .voice-archive :deep(.gs-tabs) { gap: 12px; }
   .card-stage-controls :deep(.gs-segmented-option) { padding-inline: 7px; }
-  .card-stage { padding: 10px; }
+  .is-single .card-stage { width: 100%; }
 }
 @media (max-width: 760px) {
   .card-detail { gap: var(--gs-space-8); padding: var(--gs-space-5) var(--gs-space-5) var(--gs-space-9); }
