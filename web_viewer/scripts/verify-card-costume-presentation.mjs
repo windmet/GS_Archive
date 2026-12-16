@@ -244,9 +244,10 @@ const imports = {
     archiveLineText: (_domain, _keys, source) => ({ text: presentProducerAddressingText(source || ''), lang: 'ja', pending: false }) },
   '../../localization/ui/UiLocaleStore.js': { uiLocale },
   '../../presentation/AttributeLabel.js': { ...AttributeLabel },
+  '../gs/GsTabs.vue': { default: emptyComponent },
   '../gs/GsSegmented.vue': { default: emptyComponent },
   ...Object.fromEntries(['ArchiveVoiceRow', 'ArchiveImageLightbox', 'ArchivePageChrome', 'ArchiveIdolReference',
-    'ArchiveTechnicalDetails', 'ArchiveRelationList', 'ArchiveSourceLink', 'ArchiveVideoPlayer', 'ArchiveSmoothImage'].map(name => [`./${name}.vue`, { default: emptyComponent }])),
+    'ArchiveTechnicalDetails', 'ArchiveSourceLink', 'ArchiveVideoPlayer', 'ArchiveSmoothImage'].map(name => [`./${name}.vue`, { default: emptyComponent }])),
 }
 const { descriptor } = parse(read('src/components/archive/ArchiveCardDetail.vue'))
 const source = compileScript(descriptor, { id: 'card-costume-contract', inlineTemplate: true }).content
@@ -270,7 +271,7 @@ app.config.warnHandler = message => assert.fail(message)
 app.mount(root)
 const flush = async () => { await Vue.nextTick(); await Vue.nextTick() }
 const costumeSection = () => all(root).find(item => item.type === 'section' &&
-  item.children.some(child => child.type === 'h4' && text(child) === '关联衣装'))
+  item.children.some(child => child.type === 'h4' && text(child).startsWith('关联衣装')))
 for (const locale of ['zh-CN', 'ja-JP']) {
   uiLocale.value = locale
   for (const project of [card, compactCard]) {
@@ -415,6 +416,11 @@ for (const real of emptyMaterials) {
 state.card = compactCard('040ren_ssr03'); state.limitbreakMaterial = null; await flush()
 const voiceSections = all(root).filter(item => item.type === 'section' && item.children.some(child =>
   child.type === 'h4' && ['卡面文本', '首页触摸语音', '演出语音'].includes(text(child))))
+const drawer = all(root).find(item => item.type === 'details' && hasClass(item, 'game-archive'))
+assert.ok(drawer && !drawer.props.open, 'game data starts collapsed')
+assert.ok(all(root).indexOf(voiceSections[0]) < all(root).indexOf(costumeSection()), 'voices precede costume notes')
+assert.ok(all(root).indexOf(costumeSection()) < all(root).indexOf(drawer), 'game data follows the costume')
+assert.ok(voiceSections.every(section => !all(section).some(item => hasClass(item, 'archive-note'))), 'voice lines share a single surface')
 const extraTrimmed = state.card.texts?.extra?.trim()
 const dedupedCue = extraTrimmed && extraTrimmed !== '0'
   ? state.card.operational_voice_cues.find(cue => cue.category === 'gasha_change' && (!cue.text?.trim() || cue.text.trim() === extraTrimmed))?.cue

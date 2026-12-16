@@ -105,6 +105,9 @@ export async function restoreArchiveViewState(context, {
       ? [...root.querySelectorAll('[data-archive-focus-id]')]
           .find(element => element.dataset.archiveFocusId === saved.focusId)
       : null
+    // A link inside a collapsed archive must be visible before focus and scroll are restored.
+    const disclosure = focusTarget?.closest?.('details[data-restore-disclosure]')
+    if (disclosure) disclosure.open = true
     focusTarget?.focus?.({ preventScroll: true })
     if (!isCurrent()) return false
     const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight)
