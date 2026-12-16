@@ -113,13 +113,16 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
 <style scoped>
 .score-page { display: grid; align-content: start; gap: var(--gs-space-5); height: 100%; padding: var(--gs-space-8); overflow-y: auto; box-sizing: border-box; background: var(--gs-paper); color: var(--gs-ink-2); }
 .score-note { margin: 0; max-width: 72ch; color: var(--gs-ink-3); font-size: var(--gs-text-ui); line-height: 1.7; }
-.score-shelf { display: grid; gap: var(--gs-space-4); padding: var(--gs-space-6); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-surface); background: var(--gs-surface); }
+.score-shelf { display: grid; gap: var(--gs-space-4); }
+.score-page :deep(.catalog-controls .gs-search-field) { max-width: 480px; }
 .score-cues { display: grid; margin: 0; padding: 0; list-style: none; }
 .score-cues > li + li { border-top: 1px solid var(--gs-line); }
 .score-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px; }
-.score-play { flex: none; display: grid; place-items: center; width: var(--gs-control-normal); height: var(--gs-control-normal); border: 0; border-radius: 50%; background: var(--gs-paper); color: var(--gs-ink); cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .score-play:hover:not(:disabled) { background: var(--gs-hover); } }
-.score-play[aria-pressed='true'] { background: var(--gs-action-bg); color: var(--gs-action-ink); }
+.score-play { flex: none; display: grid; place-items: center; width: var(--gs-control-normal); height: var(--gs-control-normal); border: 0; border-radius: 50%; background: var(--gs-surface); box-shadow: var(--gs-current-shadow); color: var(--gs-ink); cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .score-play:hover:not(:disabled, [aria-pressed='true']) { background: var(--gs-hover); } }
+.score-play[aria-pressed='true'] { background: var(--gs-mint); color: var(--gs-ink); }
+.score-play[aria-pressed='true'] svg { fill: currentColor; }
+.score-row:has(.score-play[aria-pressed='true']) { background: color-mix(in srgb, var(--gs-mint) 7%, transparent); border-radius: var(--gs-radius-control); }
 .score-play:disabled { color: var(--gs-ink-4, var(--gs-ink-3)); opacity: .45; cursor: default; }
 .score-name { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; font-size: var(--gs-text-ui); }
 .score-name strong { color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
@@ -132,7 +135,7 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
 @media (hover: hover) and (pointer: fine) { .score-count:hover { color: var(--gs-mint-ink); } }
 .score-count svg { transition: transform .15s; }
 .is-open .score-count svg { transform: rotate(180deg); }
-.score-stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px; margin: 0 0 var(--gs-space-3); padding: 8px; border-radius: var(--gs-radius-control); background: var(--gs-paper); list-style: none; }
+.score-stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px; margin: 0 0 var(--gs-space-3); padding: 8px; border-radius: var(--gs-radius-control); background: var(--gs-paper-2); list-style: none; }
 .score-stories button { display: grid; width: 100%; min-height: 36px; padding: 4px 8px; border: 0; border-radius: var(--gs-radius-control); background: none; color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); text-align: left; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .score-stories button:hover { background: var(--gs-hover); color: var(--gs-ink); } }
 .score-stories small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
@@ -141,7 +144,6 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
 .score-status { min-height: 1em; margin: 0; color: var(--gs-critical); font-size: var(--gs-text-ui); }
 @media (max-width: 760px) {
   .score-page { gap: var(--gs-space-4); padding: var(--gs-space-5) var(--gs-space-4); }
-  .score-shelf { padding: var(--gs-space-4); }
   .score-count { min-height:var(--gs-control-touch); }
   .score-play { width:var(--gs-control-touch); height:var(--gs-control-touch); }
   .score-row { gap: 8px; padding: 4px 0; }

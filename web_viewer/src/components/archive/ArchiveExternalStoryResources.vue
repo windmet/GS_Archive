@@ -51,7 +51,8 @@
       <span>链接指向原投稿并显示 uploader；本站不镜像视频、字幕、封面或头像。</span>
     </footer>
     </template>
-    <div v-else class="closed-resources">
+    <div v-else class="closed-resources archive-note archive-notice">
+      <small>ARCHIVE · CLOSED</small>
       <p role="status">站外视频导航已暂时关闭。站内剧情仍可阅读和播放。</p>
       <button type="button" @click="emit('open-catalog')">前往站内剧情总览</button>
     </div>
@@ -100,7 +101,7 @@ function coverageLabel(coverage) {
 footer { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 20px 30px; color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
 @container external-resources (max-width: 840px) { .resource-grid { grid-template-columns: 1fr; }.resource-card { grid-template-columns: 130px minmax(0, 1fr); } }
 @container external-resources (max-width: 520px) { .resource-hero { align-items: start; flex-direction: column; padding: 24px 14px; }.resource-grid { padding: 14px 10px; }.resource-card { grid-template-columns: 105px minmax(0, 1fr); }.resource-copy { padding: var(--gs-space-1) 0; }.resource-copy h3 { font-size: var(--gs-text-ui); }.resource-copy dl div { grid-template-columns: 52px minmax(0, 1fr); } }
-.closed-resources { margin:var(--gs-space-6) auto; max-width:42em; padding:var(--gs-space-6); background:var(--gs-current-bg); box-shadow:var(--gs-current-shadow); border-radius:var(--gs-radius-panel); }
+.closed-resources { margin:var(--gs-space-6) auto; }
 .closed-resources p { margin:0 0 var(--gs-space-4); color:var(--gs-ink-2); line-height:1.7; }
 .closed-resources button { min-height:var(--gs-control-touch); padding:0 var(--gs-space-4); background:var(--gs-action-bg); color:var(--gs-action-ink); border:0; border-radius:var(--gs-radius-control); font:inherit; cursor:pointer; }
 .closed-resources button:focus-visible { outline:var(--gs-focus-ring) solid var(--gs-mint); outline-offset:var(--gs-focus-offset); }

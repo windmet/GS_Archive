@@ -88,7 +88,7 @@
               </li>
             </ol>
 
-            <button v-if="section.communications.length" type="button" class="story-row follow-up-call" @click="emit('open-communication', section.communications[0])">
+            <button v-if="section.communications.length" type="button" class="story-row follow-up-call archive-ticket" @click="emit('open-communication', section.communications[0])">
               <span class="follow-up-icon"><PhoneCall :size="18" /></span>
               <span class="story-row-copy">
                 <strong>后日谈 · {{ section.communications[0].title }}</strong>
@@ -219,7 +219,7 @@ function externalResourcesForSection(sectionId) {
 .episode-entry.focused .episode-copy strong { color: var(--gs-mint-ink); }
 button.episode-reading-main { border: 0; background: none; cursor: pointer; font: inherit; text-align: left; }
 @media (hover: hover) { .episode-entry:hover { background: var(--gs-hover); } }
-.follow-up-call { --thumb: 40px; margin-top: var(--gs-space-4); border-top: 1px solid var(--gs-line); }
+.story-page .follow-up-call.archive-ticket { --thumb: 40px; width: 100%; margin: var(--gs-space-4) 0 0; border: 0; padding-inline: 12px; column-gap: 20px; }
 .follow-up-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gs-current-bg); box-shadow: var(--gs-current-shadow); color: var(--gs-mint-ink); }
 .story-section > .story-row { --thumb: 40px; border-top: 1px solid var(--gs-line); }
 @container story-page (max-width: 760px) {

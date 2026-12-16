@@ -1,23 +1,53 @@
 /* Shared paper surfaces and navigation across archive domains. */
-.archive-note {
+/* Cut the paper layer only, so text, focus rings and touch targets stay intact. */
+.archive-note,
+:is(.archive-ticket, .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry)) {
   position: relative;
+  isolation: isolate;
   box-sizing: border-box;
-  padding: var(--gs-space-4) var(--gs-space-5) var(--gs-space-4) var(--gs-space-7);
   border: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 3px rgb(19 33 58 / 8%));
+}
+.archive-note {
+  min-height: 60px;
+  padding: 14px 16px 14px 44px;
   border-radius: var(--gs-radius-panel);
-  background: var(--gs-current-bg);
-  box-shadow: var(--gs-current-shadow);
   overflow-wrap: anywhere;
+  --binding: var(--reader-border, var(--gs-line));
 }
 .archive-note::before {
   content: '';
   position: absolute;
-  top: calc(var(--gs-space-4) + .7em);
-  left: var(--gs-space-4);
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--gs-mint);
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 14px calc(50% - 14px), var(--binding) 4.5px, transparent 5px),
+    radial-gradient(circle at 14px calc(50% + 14px), var(--binding) 4.5px, transparent 5px),
+    linear-gradient(to right, transparent 28px, var(--binding) 28px 29px, transparent 29px),
+    var(--reader-sheet, var(--reader-bg-card, var(--gs-current-bg)));
+  mask-image:
+    radial-gradient(circle at 14px calc(50% - 14px), transparent 3.7px, black 4.2px),
+    radial-gradient(circle at 14px calc(50% + 14px), transparent 3.7px, black 4.2px);
+  mask-composite: intersect;
+}
+.archive-notice {
+  width: 100%;
+  max-width: 460px;
+  padding-block: var(--gs-space-5);
+  color: var(--gs-ink-2);
+  line-height: 1.7;
+}
+.archive-notice > small {
+  display: block;
+  margin-bottom: var(--gs-space-2);
+  color: var(--gs-ink-3);
+  font-size: var(--gs-text-meta);
+  font-weight: var(--gs-weight-semibold);
+  letter-spacing: .08em;
 }
 .archive-step-pair {
   display: inline-flex;
@@ -69,9 +99,36 @@ section.archive-detail-section :is(.archive-entries, .relation-list, .ticket-lis
   padding: var(--gs-space-3);
   border: 0;
   border-radius: var(--gs-radius-control);
-  background: var(--gs-current-bg);
-  box-shadow: var(--gs-current-shadow);
+  column-gap: 20px;
 }
-@media (hover: hover) {
-  .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry):hover { background: var(--gs-hover); }
+
+/* Keep the seam between the main column and the existing navigation icon. */
+:is(.archive-ticket, .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--ticket-paper, var(--gs-current-bg));
+  mask-image:
+    radial-gradient(circle at calc(100% - var(--stub, 39px)) top, transparent 4.6px, black 5.2px),
+    radial-gradient(circle at calc(100% - var(--stub, 39px)) bottom, transparent 4.6px, black 5.2px);
+  mask-composite: intersect;
+}
+:is(.archive-ticket, .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry))::after {
+  content: '';
+  position: absolute;
+  inset-block: 7px;
+  right: var(--stub, 39px);
+  border-left: 1px dashed var(--reader-border, var(--gs-line));
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.archive-ticket, .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry)):hover {
+    background: transparent;
+  }
+  :is(.archive-ticket, .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry)):hover::before {
+    background: color-mix(in srgb, var(--reader-border, var(--gs-rule)) 30%, var(--ticket-paper, var(--gs-current-bg)));
+  }
 }

@@ -244,7 +244,8 @@ const imports = {
     archiveLineText: (_domain, _keys, source) => ({ text: presentProducerAddressingText(source || ''), lang: 'ja', pending: false }) },
   '../../localization/ui/UiLocaleStore.js': { uiLocale },
   '../../presentation/AttributeLabel.js': { ...AttributeLabel },
-  ...Object.fromEntries(['ArchiveVoiceRow', 'ArchiveImageLightbox', 'ArchiveListHeader', 'ArchiveIdolReference',
+  '../gs/GsSegmented.vue': { default: emptyComponent },
+  ...Object.fromEntries(['ArchiveVoiceRow', 'ArchiveImageLightbox', 'ArchivePageChrome', 'ArchiveIdolReference',
     'ArchiveTechnicalDetails', 'ArchiveRelationList', 'ArchiveSourceLink', 'ArchiveVideoPlayer', 'ArchiveSmoothImage'].map(name => [`./${name}.vue`, { default: emptyComponent }])),
 }
 const { descriptor } = parse(read('src/components/archive/ArchiveCardDetail.vue'))

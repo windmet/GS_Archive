@@ -48,10 +48,11 @@
         <div v-if="song.stageCandidate || song.gameplay" class="song-console-links">
           <button
             v-if="song.stageCandidate || lineupStageTarget"
+            class="archive-ticket"
             type="button"
             @click="openStage(lineupStageTarget || { songCode: song.id, choreographyId: song.stageCandidate.id })"
-          ><Clapperboard :size="16" aria-hidden="true" />{{ stageLabel }}</button>
-          <button v-if="song.gameplay" type="button" :data-archive-focus-id="`song-chart:${song.id}`" @click="openChart()"><Music :size="16" aria-hidden="true" />谱面</button>
+          ><Clapperboard :size="16" aria-hidden="true" />{{ stageLabel }}<span aria-hidden="true">↗</span></button>
+          <button v-if="song.gameplay" class="archive-ticket" type="button" :data-archive-focus-id="`song-chart:${song.id}`" @click="openChart()"><Music :size="16" aria-hidden="true" />谱面<span aria-hidden="true">↗</span></button>
         </div>
       </div>
       <div class="song-record-column">
@@ -403,9 +404,9 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 .song-history a { display: inline-flex; align-items: center; min-height: var(--gs-control-compact); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 /* The console's foot: 2D 舞台 and 谱面 as two plain buttons on one line (the player ends on its own hairline). */
 .song-console-links { display: flex; gap: var(--gs-space-3); margin-top: var(--gs-space-4); }
-.song-console-links button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-control); box-shadow:var(--gs-current-shadow); background:var(--gs-current-bg); color:var(--gs-ink); font:inherit; font-size:var(--gs-text-ui); font-weight:var(--gs-weight-medium); cursor:pointer; }
+.song-console-links button { --stub: 28px; --ticket-paper: var(--gs-paper); display: inline-flex; flex: 1; min-width: 0; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 4px 32px 4px 4px; border-radius: var(--gs-radius-control); color:var(--gs-ink); font:inherit; font-size:var(--gs-text-ui); font-weight:var(--gs-weight-medium); cursor:pointer; }
+.song-console-links span { position: absolute; right: 0; width: var(--stub); text-align: center; }
 .song-console-links svg { color: var(--gs-ink-2); }
-@media (hover: hover) { .song-console-links button:hover { background: var(--gs-hover); } }
 .song-console-links button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: 2px; }
 .performance-scope-card { margin-top: var(--gs-space-4); }
 .performance-scope-card strong { font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); }

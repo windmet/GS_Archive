@@ -126,7 +126,7 @@
             <div v-if="resolvedLimitbreakMaterial || card.limitbreak_item?.name" class="limitbreak-item-row" :class="{ 'limitbreak-item-resolved': resolvedLimitbreakMaterial }">
               <template v-if="resolvedLimitbreakMaterial">
                 <button
-                  class="limitbreak-item-open"
+                  class="limitbreak-item-open archive-ticket"
                   type="button"
                   :data-archive-focus-id="`card-material:${card.resource_id}:${resolvedLimitbreakMaterial.key}`"
                   @click="emit('open-entity', resolvedLimitbreakMaterial.key)"
@@ -819,7 +819,7 @@ function openRelation(item) {
 .card-stage-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--gs-space-3) var(--gs-space-7); }
 .is-single .card-stage-controls { justify-content: start; }
 /* External animated-card link (ssr.gs-archive.com): quiet inline link in the stage control bar. */
-.card-stage-external { display: inline-flex; align-items: center; gap: var(--gs-space-1); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-mint-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); text-decoration: none; }
+.card-stage-external { display: inline-flex; align-items: center; gap: var(--gs-space-1); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-paper-2); box-shadow: var(--gs-shadow-1); color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); text-decoration: none; }
 .card-stage-external::after { content: "↗"; font-size: var(--gs-text-meta); }
 .card-stage-external:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @media (hover: hover) and (pointer: fine) {
@@ -907,7 +907,7 @@ function openRelation(item) {
 .limitbreak-item-row p { margin: var(--gs-space-2) 0 0; white-space: pre-wrap; color: var(--gs-ink-3); font-size: var(--gs-text-ui); line-height: 1.7; }
 .limitbreak-item-resolved { grid-template-columns: minmax(0, 1fr); padding-bottom: 0; border-bottom: 0; }
 /* Unified floating white item reference card on paper (matches event/gasha item cards). */
-.limitbreak-item-open { display: grid; grid-template-columns: 56px minmax(0, 1fr) 16px; align-items: center; gap: var(--gs-space-4); width: 100%; min-height: var(--gs-control-touch); margin: 0; padding: var(--gs-space-3) var(--gs-space-4); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-shadow-1); color: var(--gs-ink-3); text-align: left; cursor: pointer; transition: box-shadow var(--gs-motion-feedback) var(--gs-ease-out); }
+.limitbreak-item-open { display: grid; grid-template-columns: 56px minmax(0, 1fr) 16px; align-items: center; gap: var(--gs-space-4); width: 100%; min-height: var(--gs-control-touch); margin: 0; padding: var(--gs-space-3) var(--gs-space-4); border: 0; border-radius: var(--gs-radius-control); column-gap: 24px; --stub: 43px; color: var(--gs-ink-3); text-align: left; cursor: pointer; }
 .limitbreak-item-image { display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: var(--gs-radius-media); background: var(--gs-paper); color: var(--gs-mint-ink); }
 .limitbreak-item-image img { display: block; width: 44px; height: 44px; object-fit: contain; }
 .limitbreak-item-copy { display: grid; gap: 2px; min-width: 0; }
@@ -976,7 +976,6 @@ button.costume-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-
 .scenario-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .scenario-go { display: inline-flex; align-items: center; gap: var(--gs-space-1); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) {
-  .limitbreak-item-open:hover { background: var(--gs-btn-primary-hover-bg); box-shadow: 0 2px 8px rgb(19 33 58 / 10%); }
   .limitbreak-item-open:hover > svg { color: var(--gs-ink); }
   .voice-preview-inline:hover { background: var(--gs-hover); color: var(--gs-ink); }
   .scenario-link-btn:hover:not(:disabled) { background: var(--gs-hover); }
@@ -1021,7 +1020,8 @@ button.costume-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-
   .card-identity h3 { font-size: var(--gs-text-section); }
   .authored-text { display: none; }
   .reflowed-text { display: inline; }
-  .card-stage-external { min-height: var(--gs-control-touch); }
+  .card-stage-external { position: relative; }
+  .card-stage-external::before { content: ""; position: absolute; inset: -4px 0; }
   .asset-status-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .card-stage-frame > svg { transition: none; } }

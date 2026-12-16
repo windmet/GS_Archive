@@ -167,7 +167,10 @@
         </article>
       </div>
 
-      <p v-if="!contentCount" class="empty-state">当前分类没有可展示记录。</p>
+      <aside v-if="!contentCount" class="empty-state archive-note archive-notice" role="status">
+        <small>COMMUNICATION · EMPTY</small>
+        当前分类没有可展示记录。<template v-if="visibleTabs.length > 1">可切换上方分类查看其他通信。</template><template v-else-if="selectionOptions.length > 1">可切换{{ mode === 'unit' ? '组合' : '偶像' }}查看其他通信。</template>
+      </aside>
     </main>
     </div>
     </div>
@@ -604,7 +607,7 @@ function timeWindow(topic) {
 .topic-grid strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.5; overflow-wrap: anywhere; }
 .topic-grid small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
 .topic-grid > button > svg { color: var(--gs-ink-3); }
-.empty-state { margin:var(--gs-space-3) 0 0; padding:var(--gs-space-5); color:var(--gs-ink-2); background:var(--gs-current-bg); border-radius:var(--gs-radius-panel); box-shadow:var(--gs-current-shadow); }
+.empty-state { margin:var(--gs-space-3) 0 0; }
 .mobile-archive :is(button, select, summary):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @container mobile-archive (max-width: 640px) {
   .topic-grid, .intro-list { grid-template-columns: 1fr; }

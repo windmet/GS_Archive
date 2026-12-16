@@ -1,7 +1,7 @@
 <template>
   <div class="reader-workspace reader-container" :data-theme="readerTheme">
     <ReaderWorkspaceControls :return-label="readerContext?.returnLabel" ref="controls" :title="title" :title-pending="titlePending" :segments="chapter.segments" :document-id="documentId" :active-document-id="visibleDocumentId || documentId" :chapter-navigation="chapterNavigation" :mode="mode" allow-unlinked @back="emit('back')" @chapter="emit('chapter', $event)" @select="select" @mode="emit('mode', $event)">
-      <template v-if="relatedEvent" #context><button class="reader-event-link" @click="emit('open-event')">本期活动档案 ↗</button></template>
+      <template v-if="relatedEvent" #context><button class="reader-event-link archive-ticket" @click="emit('open-event')">本期活动档案 <span aria-hidden="true">↗</span></button></template>
       <template #search>
         <form role="search" aria-label="篇内查找" @submit.prevent="moveMatch(1)">
           <GsSearchField inset aria-label="篇内查找" v-model="query" placeholder="查找已载入正文、全部分支或说话人" />

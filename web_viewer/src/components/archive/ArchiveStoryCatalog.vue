@@ -261,11 +261,11 @@
               <small>{{ chapter.entries.length }} 篇</small>
             </span>
           </button>
-          <div v-if="mainStart" class="main-start">
+          <button v-if="mainStart" type="button" class="main-start archive-ticket" @click="emit('browse', { domain: 'main', section: mainSections[0].id, startFile: mainStart.file })">
             <small>从头读起</small>
             <strong>{{ chapterLabel(mainSections[0].label) }} · {{ presentProducerAddressingText(storyTitle(mainStart.file, mainStart.title)) }}</strong>
-            <button type="button" class="main-start-action" @click="emit('select', mainStart)">开始阅读 <ChevronRight :size="15" aria-hidden="true" /></button>
-          </div>
+            <span>开始阅读 <ChevronRight :size="15" aria-hidden="true" /></span>
+          </button>
         </div>
       </section>
 
@@ -286,10 +286,6 @@
             <small>{{ eventDate(entry) }}</small>
           </button>
         </div>
-        <button type="button" class="story-row no-thumb event-browse-row" @click="openDomain('event')">
-          <span class="story-row-copy"><strong>按年份浏览全部 {{ eventCount }} 部</strong></span>
-          <ChevronRight :size="18" aria-hidden="true" />
-        </button>
       </section>
 
       <section class="story-section unit-section" aria-labelledby="unit-story-title">
@@ -752,10 +748,12 @@ function formatExtraDate(timestamp) {
 .main-band { display: grid; grid-template-columns: 250px 250px minmax(0, 1fr); align-items: start; gap: var(--gs-space-5); }
 .main-cover .story-tile-media { aspect-ratio: 250 / 95; }
 .main-cover .story-tile-copy { flex-direction: row; align-items: baseline; gap: var(--gs-space-3); }
-.main-start { display: flex; flex-direction: column; align-self: stretch; justify-content: center; gap: var(--gs-space-1); min-width: 0; padding-left: var(--gs-space-5); border-left: 1px solid var(--gs-line); }
+
+.main-start { --stub: 52px; display: flex; flex-direction: column; align-self: stretch; justify-content: center; gap: var(--gs-space-2); min-width: 0; padding: 18px 68px 18px 20px; border-radius: var(--gs-radius-panel); color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .main-start small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.main-start strong { overflow: hidden; font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
-.main-start-action { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--gs-space-1); min-height: var(--gs-control-normal); margin-top: var(--gs-space-2); padding: 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-control); box-shadow: inset 0 0 0 1px var(--gs-rule); background: var(--gs-surface); color: var(--gs-ink); cursor: pointer; font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); }
+.main-start strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
+.main-start span { font-size: var(--gs-text-ui); color: var(--gs-ink-2); }
+.main-start svg { position: absolute; top: 50%; right: 26px; transform: translate(50%, -50%); }
 
 /* Events: year tabs under the heading; the newest four share one row at the same size. */
 .event-section .story-section-head { justify-content: flex-start; }
@@ -767,8 +765,6 @@ function formatExtraDate(timestamp) {
 .event-four-item :deep(img) { object-fit: cover; }
 .event-four-item strong { display: -webkit-box; overflow: hidden; margin-top: var(--gs-space-3); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .event-four-item small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
-.event-browse-row { margin-top: var(--gs-space-4); border-top: 1px solid var(--gs-line); }
-.event-browse-row .story-row-copy strong { font-weight: var(--gs-weight-regular); color: var(--gs-ink-2); }
 
 /* Unit prequels: sixteen logos, eight to a row, in hairline cells. */
 .unit-logos { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-top: 1px solid var(--gs-line); }
@@ -780,7 +776,7 @@ function formatExtraDate(timestamp) {
 .story-rows.gateway-rows-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .story-rows.gateway-rows-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (hover: hover) {
-  .event-four-item:hover strong, .main-start-action:hover { color: var(--gs-ink-2); }
+  .event-four-item:hover strong, .main-start:hover span { color: var(--gs-ink-2); }
   .unit-logos button:hover { background: var(--gs-paper-2); }
 }
 
@@ -791,14 +787,14 @@ function formatExtraDate(timestamp) {
 @container story-page (max-width: 900px) {
   /* The start column drops below; the two covers share the width. Events and logos go 2 × 2 and 4 to a row. */
   .main-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .main-start { grid-column: 1 / -1; padding: var(--gs-space-3) 0 0; border-top: 1px solid var(--gs-line); border-left: 0; }
+  .main-start { grid-column: 1 / -1; }
   .unit-grid { gap: var(--gs-space-5) var(--gs-space-4); }
   .event-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-5) var(--gs-space-4); }
   .story-rows.gateway-rows, .story-rows.gateway-rows-3, .story-rows.gateway-rows-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container story-page (max-width: 560px) {
-  /* Phones: chapters half-width each, no start column; the year chips leave the heading; the logos become one sideways row. */
-  .main-start, .event-year-chips { display: none; }
+  /* Phones: chapters half-width each, full-width reading ticket; the year chips leave the heading; the logos become one sideways row. */
+  .event-year-chips { display: none; }
   .story-section-head { flex-wrap: wrap; row-gap: var(--gs-space-1); }
   .story-section-head > small { white-space: normal; }
   .story-section-head.has-tabs { margin-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); }
