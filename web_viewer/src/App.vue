@@ -18,9 +18,8 @@
       <template v-if="COLLECTION_SECTIONS.includes(archiveSection)" #subnav>
         <ArchiveCollectionTabs :current="archiveSection" :counts="portalData.overview.value?.collectionCounts || null" @select="navigateArchiveSection" />
       </template>
-      <template v-if="view === 'card_detail' || view === 'gasha_detail'" #header-actions>
-        <ArchiveHeaderStepper v-if="view === 'card_detail'" label="同偶像卡片" :previous="previousCard" :next="nextCard" :title-of="cardStepTitle" @step="openCard" />
-        <ArchiveHeaderStepper v-else-if="gashaSteps" label="切换卡池" unit="个卡池"
+      <template v-if="view === 'gasha_detail' && gashaSteps" #header-actions>
+        <ArchiveHeaderStepper label="切换卡池" unit="个卡池"
           :previous="gashaSteps.previous" :next="gashaSteps.next" :title-of="gashaStepTitle" @step="openGasha" />
       </template>
       <template #sidebar-identity>
@@ -1326,7 +1325,7 @@ const {
   openCardScenario, openCardEvent, openCardGasha, currentCards,
   cardRarityTabs, filteredCards, filteredCardRows, currentCard,
   currentCardOwnerReference, currentCardAssetStatus, currentCardEventRelation, currentCardGashaRelation,
-  currentCardLimitbreakMaterial, currentCardSkillMovie, currentCardAcquisition, currentCardIndex, previousCard, nextCard,
+  currentCardLimitbreakMaterial, currentCardSkillMovie, currentCardAcquisition,
   currentSeriesCards, currentCardCharacterName, prepareCardRoute, invalidateCardNavigation,
 } = useCardNavigation({
   cardReadModelCatalog, cardReadModelDetail, cardReadModelStatus, currentCharacterId,
@@ -1442,8 +1441,6 @@ const archiveSection = computed(() => archiveSectionForRoute({
 const COLLECTION_SECTIONS = ['collections', 'honors', 'currencies', 'costumes', 'photos', 'unused']
 const COLLECTION_PAGE_TITLE = ARCHIVE_SECTION_GROUPS.find(group => group.id === 'collection').label
 
-// The title-row stepper names the neighbouring card the way the title row names this one.
-const cardStepTitle = card => archiveNamedText('card', card?.title, 'title') || '卡片'
 const archiveTitle = computed(() => {
   if (view.value === 'reader') return '剧情阅读'
   // Section pages carry their navigation name, without a suffix (core/archiveSections.js).

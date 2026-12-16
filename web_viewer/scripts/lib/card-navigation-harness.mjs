@@ -15,8 +15,8 @@ export const cardFunctions = ['loadCardFacets', 'loadCardCatalog', 'loadCardDeta
   'openCardScenario', 'openCardEvent', 'openCardGasha']
 export const cardComputeds = ['currentCards', 'cardRarityTabs', 'filteredCards', 'filteredCardRows',
   'currentCard', 'currentCardOwnerReference', 'currentCardAssetStatus', 'currentCardEventRelation',
-  'currentCardGashaRelation', 'currentCardLimitbreakMaterial', 'currentCardIndex', 'previousCard',
-  'nextCard', 'currentSeriesCards', 'currentCardCharacterName']
+  'currentCardGashaRelation', 'currentCardLimitbreakMaterial',
+  'currentSeriesCards', 'currentCardCharacterName']
 
 export function bindCardNavigation(app, context = {}) {
   const script = parseSfc(app).descriptor.scriptSetup.content
