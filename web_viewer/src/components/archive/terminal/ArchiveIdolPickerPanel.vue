@@ -1,13 +1,14 @@
 <template>
-  <section class="idol-picker">
-    <label class="idol-picker-search"><span>查找偶像或组合</span><input v-model="query" type="search" placeholder="输入姓名或组合名" autocomplete="off" /></label>
+  <section class="idol-picker" :class="{ compact }">
+    <GsSearchField v-if="compact" v-model="query" inset aria-label="查找偶像或组合" placeholder="输入姓名或组合名" />
+    <label v-else class="idol-picker-search"><span>查找偶像或组合</span><input v-model="query" type="search" placeholder="输入姓名或组合名" autocomplete="off" /></label>
     <p class="idol-picker-status" role="status">{{ matches.length }} 位偶像<span v-if="selectedName"> · 已选：{{ selectedName }}</span></p>
     <div class="idol-picker-groups">
-      <section v-for="group in groups" :key="group.id">
-        <h3>{{ group.name }}</h3>
+      <section v-for="group in compact ? [{ id: 'all', idols: matches }] : groups" :key="group.id">
+        <h3 v-if="!compact">{{ group.name }}</h3>
         <div class="idol-picker-grid">
           <button v-for="idol in group.idols" :key="idol.id" type="button" :aria-label="`${displayName(idol)} · ${group.name}${counts[idol.id] ? ` · 画面中 ${counts[idol.id]}` : ''}`" :aria-pressed="modelValue===idol.id" :disabled="disabled" :data-idol-code="idol.id" @click="emit('update:modelValue',idol.id)">
-            <ArchiveIdolAvatar :idol-code="idol.id" :accent-color="idol.color" :ring="modelValue === idol.id ? 'selected' : (groupRing ? 'group' : 'identity')" :size="48" decorative :fallback-text="displayName(idol).slice(0, 1) || '?'" />
+            <ArchiveIdolAvatar :idol-code="idol.id" :accent-color="idol.color" :ring="modelValue === idol.id ? 'selected' : (groupRing ? 'group' : 'identity')" :size="compact ? 34 : 48" decorative :fallback-text="displayName(idol).slice(0, 1) || '?'" />
             <strong>{{ displayName(idol) }}</strong>
             <small v-if="counts[idol.id]" class="idol-picker-count" aria-hidden="true">×{{ counts[idol.id] }}</small>
           </button>
@@ -18,10 +19,12 @@
   </section>
 </template>
 <script setup>
+import GsSearchField from '../../gs/GsSearchField.vue'
 import { computed, ref } from 'vue'
 import ArchiveIdolAvatar from '../ArchiveIdolAvatar.vue'
 // The one idol picker: search by idol or unit name, then avatars grouped cleanly by unit.
 const props = defineProps({
+  compact: Boolean,
   idols: { type: Array, default: () => [] }, modelValue: { type: String, default: '' },
   idolName: { type: Function, default: () => '' }, idolSearch: { type: Function, default: () => '' },
   // Pickers that add rather than choose (the studio) show how many of each idol are already placed.
@@ -60,4 +63,7 @@ const selectedName = computed(() => {
 .idol-picker-grid button[aria-pressed=true] strong { font-weight: var(--gs-weight-semibold); }
 .idol-picker button:focus-visible, .idol-picker input:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @media (hover: hover) { .idol-picker-grid button:not([aria-pressed=true]):hover { background: var(--gs-hover); } }
+.compact .idol-picker-groups { grid-template-columns: minmax(0, 1fr); }
+.compact .idol-picker-grid { grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); }
+.compact .idol-picker-grid button { padding: var(--gs-space-2) 0; }
 </style>

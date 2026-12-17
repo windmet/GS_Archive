@@ -27,6 +27,7 @@ const node = (type, text = '') => {
   const item = { type, text, props: {}, children: [], parent: null, scrollTop: 0, clientHeight: 400 }
   item.dataset = { get archiveFocusId() { return item.props['data-archive-focus-id'] } }
   item.closest = selector => {
+    if (selector === 'details[data-restore-disclosure]') return null
     assert.equal(selector, '[data-archive-focus-id]')
     let cursor = item
     while (cursor && !cursor.props['data-archive-focus-id']) cursor = cursor.parent
@@ -72,7 +73,6 @@ const renderer = Vue.createRenderer({
   nextSibling: item => item.parent?.children[item.parent.children.indexOf(item) + 1] || null,
 })
 const context = vm.createContext({ console })
-const relationLists = []
 const emptyComponent = { render: () => null }
 async function compileComponent(path, imports) {
   const { descriptor } = parse(read(path))
@@ -102,8 +102,7 @@ const SongDetail = await compileComponent('src/components/archive/ArchiveSongDet
   './ArchiveSongAuditionConsole.vue': { default: emptyComponent },
   '../../composables/useSongAudition.js': { useSongAudition: () => Vue.reactive({ stageTarget: null, pause() {} }) },
   './ArchiveSongSinglePlayer.vue': { default: emptyComponent },
-  './ArchiveRelationList.vue': { default: { props: { items: Array }, emits: ['select'],
-    setup(props, { emit }) { relationLists.push({ props, emit }); return () => null } } },
+  './ArchiveSongLyrics.vue': { default: emptyComponent },
   '../../presentation/DomainPresentation.mjs': DomainPresentation,
 })
 const flush = async () => { await Vue.nextTick(); await Vue.nextTick() }
@@ -141,7 +140,8 @@ function fixture(code, { transform = song => song, keyed = true, presentation = 
       return all(root).find(item => Object.hasOwn(item.props, 'data-archive-scroll-container')) || null
     },
     querySelectorAll(selector) {
-      assert.equal(selector, '[data-archive-focus-id]')
+      if (selector === 'details[data-restore-disclosure]') return null
+    assert.equal(selector, '[data-archive-focus-id]')
       return all(root).filter(item => item.props['data-archive-focus-id'])
     },
   }
@@ -167,7 +167,7 @@ function hero(t) {
   assert.ok(header)
   assert.equal(all(header).filter(item => item.type === 'dl').length, 0,
     'the redundant availability/form/date parameter grid is removed')
-  assert.equal(all(header).filter(item => item.type === 'h2').map(text).join(''), t.song.title)
+  assert.equal(all(header).filter(item => item.type === 'h1').map(text).join(''), t.song.title)
   assert.equal(text(header).includes(t.song.playbackLabel.replace(' · 实验混音', '')), false,
     'playback availability is not repeated in the song hero')
   const forms = all(header).filter(item => hasClass(item, 'badge') && text(item) === t.song.formLabel)
@@ -377,69 +377,14 @@ for (const [code, attribute] of [['drvalv', 'ALL'], ['flslgt', 'Physical'], ['an
   assert.equal(await prepare({ focusId: audioFocusId, songId: 'flslgt' }), false)
 }
 {
-  // Reproduce the measured failure dimensions in the real mounted SFC. The
-  // style values are lifecycle fixtures, not assertions about emitted CSS.
-  const observers = []
-  let styleReads = 0
-  class FitObserver {
-    targets = new Set()
-    disconnected = false
-    constructor(callback) { this.callback = callback; observers.push(this) }
-    observe(target) { this.targets.add(target) }
-    disconnect() { this.disconnected = true; this.targets.clear() }
-  }
-  context.ResizeObserver = FitObserver
-  context.getComputedStyle = item => {
-    styleReads++
-    return hasClass(item, 'song-detail') ? { paddingBottom: '24px' } : { top: '12px' }
-  }
-  const t = fixture('drvalv'); await flush()
-  try {
-    assert.equal(observers.length, 1, 'one observer owns this mounted detail')
-    const observer = observers[0]
-    const scroll = all(t.root).find(item => hasClass(item, 'song-detail'))
-    const column = all(t.root).find(item => hasClass(item, 'song-listen-column'))
-    assert.equal(observer.targets.size, 2)
-    const observedNodes = [...observer.targets].map(Vue.toRaw)
-    assert.ok(observedNodes.includes(scroll) && observedNodes.includes(column),
-      'viewport and listening-content sizes are both observed')
-    scroll.clientHeight = 824
-    column.clientHeight = 1595
-    Object.defineProperty(scroll, 'scrollHeight', { configurable: true, value: 40441 })
-    observer.callback(); await flush()
-    assert.equal(hasClass(column, 'is-sticky-fit'), false,
-      'tall full lyrics stay in flow even with 40441px of left archive content')
-    column.clientHeight = 788
-    observer.callback(); await flush()
-    assert.equal(hasClass(column, 'is-sticky-fit'), true,
-      'a column that exactly fits the viewport including top and bottom space can stick')
-    column.clientHeight = 789
-    observer.callback(); await flush()
-    assert.equal(hasClass(column, 'is-sticky-fit'), false,
-      'content growth beyond available space disables sticky')
-    column.clientHeight = 700
-    observer.callback(); await flush()
-    assert.equal(hasClass(column, 'is-sticky-fit'), true)
-    scroll.clientHeight = 700
-    observer.callback(); await flush()
-    assert.equal(hasClass(column, 'is-sticky-fit'), false,
-      'a shorter viewport invalidates a previously fitting column')
-    scroll.clientHeight = 824
-    observer.callback(); await flush()
-    assert.equal(hasClass(column, 'is-sticky-fit'), true,
-      'viewport growth restores sticky eligibility')
-    const readsBeforeUnmount = styleReads
-    t.app.unmount()
-    assert.equal(observer.disconnected, true)
-    assert.equal(observer.targets.size, 0)
-    observer.callback(); await flush()
-    assert.equal(styleReads, readsBeforeUnmount,
-      'late delivery after unmount never reads released DOM refs')
-  } finally {
-    if (!observers[0]?.disconnected) t.app.unmount()
-    delete context.ResizeObserver
-    delete context.getComputedStyle
-  }
+  const t = fixture('drvalv', { presentation: { audioExperiment: experiments.songs.drvalv } })
+  await flush()
+  const stage = all(t.root).find(item => hasClass(item, 'sound-stage'))
+  assert.ok(stage)
+  assert.equal(all(stage).filter(item => hasClass(item, 'stage-action-row')).length, 1)
+  assert.equal(all(t.root).some(item => hasClass(item, 'song-listen-column')), false)
+  assert.equal(all(t.root).find(item => hasClass(item, 'archive-drawer')).props.open, undefined)
+  t.app.unmount()
 }
 // Relations from the read model: the main-story unlock opens its chapter; the premiere event is named
 // beside the unlock condition and the events list leads with it.
@@ -451,11 +396,10 @@ for (const [code, attribute] of [['drvalv', 'ALL'], ['flslgt', 'Physical'], ['an
   assert.equal(text(link.parent), `解锁条件：${unlockStory.label}`)
   link.props.onClick()
   assert.equal(JSON.stringify(t.related), JSON.stringify([{ entity_type: 'story_collection', story_type: 'main', story_section: '101' }]))
-  assert.equal(all(t.root).filter(item => hasClass(item, 'song-events')).length, 0, 'no events list without related events')
+  assert.equal(all(t.root).filter(item => item.dataset.archiveFocusId?.startsWith('relation:event:')).length, 0, 'no events list without related events')
   t.app.unmount()
 }
 {
-  relationLists.length = 0
   const banner = url => ({ url, status: 'verified-local-file' })
   const relatedEvents = [
     { event_id: '410001', event_code: '10001', title: 'GROWING SIGN@L -Not Alone-', kind: 'theater', isReprint: false, startAt: 1633845600, banner: banner('/a.png') },
@@ -465,12 +409,12 @@ for (const [code, attribute] of [['drvalv', 'ALL'], ['flslgt', 'Physical'], ['an
   assert.equal(all(t.root).filter(item => hasClass(item, 'song-unlock-link')).length, 0)
   const note = all(t.root).find(item => hasClass(item, 'song-block-note') && text(item).startsWith('首发：'))
   assert.match(text(note), /^首发：活动「GROWING SIGN@L -Not Alone-」先行(，\d{4}-\d{2}-\d{2} 加入普通歌曲)?。$/)
-  const list = relationLists.at(-1)
-  assert.equal(JSON.stringify(list.props.items.map(item => [item.label, item.title, item.meta, item.imageUrl])), JSON.stringify([
-    ['首发活动', 'GROWING SIGN@L -Not Alone-', 'THEATER · 2021年10月10日 开始', '/a.png'],
-    ['复刻活动', '復刻 GROWING SIGN@L -Not Alone-', 'THEATER · 2023年4月5日 开始', '/b.png'],
-  ]))
-  list.emit('select', list.props.items[1])
+  const tickets = all(t.root).filter(item => item.dataset.archiveFocusId?.startsWith('relation:event:'))
+  assert.deepEqual(tickets.map(item => [text(item), all(item).find(child => child.type === 'img').props.src]), [
+    ['首发活动 · THEATER · 2021年10月10日 开始GROWING SIGN@L -Not Alone-EVENT', '/a.png'],
+    ['复刻活动 · THEATER · 2023年4月5日 开始復刻 GROWING SIGN@L -Not Alone-EVENT', '/b.png'],
+  ])
+  tickets[1].props.onClick()
   assert.equal(JSON.stringify(t.events), JSON.stringify([{ event_id: 'event:10019' }]))
   t.app.unmount()
 }
@@ -492,4 +436,4 @@ for (const [code, attribute] of [['drvalv', 'ALL'], ['flslgt', 'Physical'], ['an
   plain.app.unmount()
 }
 console.log('Song relations: main-story unlock link and chapter payload, premiere note, premiere-first event rows with dates and event payload passed.')
-console.log('Song detail: actual SFC compact hero metadata/form uniqueness, four source attributes, real full-mix/experiment/unavailable projections, source dates and special-version parent passed. Labeled unknown-attribute/date omissions passed. Existing language/identity parity, 4-versus-49 scope, immutable evidence, lazy initial mount, unique performer/idol/unit audio targets, native-open and mount-before-shared-restore, preserved scroll, main-list isolation, wrong/stale/cancelled targets and song-change/unmount guards passed. ResizeObserver lifecycle, viewport-versus-content height, fit/growth/resize and unmount guards passed in the real template; the measured tall-lyrics/40441px archive dimensions are labeled host fixtures. Labeled synthetic multi-group IDs also passed. Memory-renderer evidence; decoded audio, native events, Browser/layout/focus visibility and App routing acceptance are separate.')
+console.log('Song detail: actual SFC compact hero metadata/form uniqueness, four source attributes, real full-mix/experiment/unavailable projections, source dates and special-version parent passed. Labeled unknown-attribute/date omissions passed. Existing language/identity parity, 4-versus-49 scope, immutable evidence, lazy initial mount, unique performer/idol/unit audio targets, native-open and mount-before-shared-restore, preserved scroll, main-list isolation, wrong/stale/cancelled targets and song-change/unmount guards passed. Integrated stage, archive drawer and event tickets passed. Labeled synthetic multi-group IDs also passed. Memory-renderer evidence; decoded audio, native events, Browser/layout/focus visibility and App routing acceptance are separate.')

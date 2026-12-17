@@ -25,7 +25,7 @@ for (const file of songFiles) {
   else check(emits.length === 0, `${file}: only the console foot opens the stage; found ${emits.length} open-stage emit(s)`)
   check(!/进入 Chibi 舞台|openStageWithLineup|lineup-stage-handoff/.test(source), `${file}: the retired lineup stage button is back`)
 }
-const footer = detail.match(/<div[^>]*class="song-console-links"[^]*?<\/div>/)?.[0] || ''
+const footer = detail.match(/<div[^>]*class="stage-action-row"[^]*?<\/div>/)?.[0] || ''
 check((footer.match(/openStage\(/g) || []).length === 1, 'the console foot holds the one stage button')
 check((detail.match(/openStage\(/g) || []).length === 2, 'openStage() is defined once and called only from the console foot')
 check(/openStage\(lineupStageTarget \|\|/.test(footer), 'the stage button carries a loaded lineup (audition.stageTarget)')
@@ -36,7 +36,7 @@ check(!/version-pill|song-version-bar|playUnit|playSolo|addToLineup|playAllStars
 check(!/chooseMode|selectSolo|assignStagePosition|unitKey|trackKey/.test(consoleView), 'the console plays; it does not choose versions')
 
 // 3. The tab row is always there: it is not conditional, and no mode swaps it for an indicator.
-const tabs = panel.match(/<div[^>]*class="version-tabs"[^>]*>/)?.[0]
+const tabs = panel.match(/<GsTabs[^>]*class="version-tabs"[^>]*>/)?.[0]
 check(Boolean(tabs), 'the version panel has a tab row')
 check(tabs && !/\sv-(if|else|else-if|show)\b/.test(tabs), 'the tab row is never hidden')
 check(!/unitSelectorOpen|unit-preset-indicator/.test(panel + audition), 'no mode replaces the tab row with an indicator')
@@ -56,12 +56,12 @@ check(owners.length === 1 && owners[0].endsWith('ArchiveSongDetail.vue'), `useSo
 for (const [name, source] of [['ArchiveSongVersionPanel', panel], ['ArchiveSongAuditionConsole', consoleView]]) {
   check(!/useSongPerformanceSession|new Audio|createElement\('audio'\)/.test(source), `${name}: a view must not hold its own audio engine`)
 }
-check((audition.match(/useSongPerformanceSession\(\)/g) || []).length === 2, 'the audition owns exactly the Solo and lineup sessions')
+check((audition.match(/useSongPerformanceSession\([^)]*\)/g) || []).length === 2, 'the audition owns exactly the Solo and lineup sessions')
 
-// 6. Playback never reflows the page: the console's status is one line, who sings is shown on the slots
-//    (the spelled-out list is for screen readers only), and on wide screens a growing console adds space
-//    under the panel instead of pushing the head row and the five slots down (measured 400 → 771px without it).
-check(/\.song-detail-layout\.has-version-panel \{ grid-template-rows: auto 1fr auto; \}/.test(detail), 'row 2 absorbs console growth (grid-template-rows: auto 1fr auto)')
+// 6. Keep the version panel above the player and the lyrics outside the stage.
+check(detail.indexOf('<ArchiveSongVersionPanel') < detail.indexOf('<ArchiveSongAuditionConsole') &&
+  detail.indexOf('<ArchiveSongLyrics') > detail.indexOf('stage-action-row'), 'stable single-column stage order')
+check(!detail.includes('song-listen-column'), 'no narrow playback column')
 check(/\.audition-now \{[^}]*flex-wrap: nowrap/.test(consoleView) && /\.audition-now strong \{[^}]*white-space: nowrap/.test(consoleView), 'the now-playing line never wraps')
 check(/\.audition-singers \{[^}]*position: absolute;[^}]*clip: rect\(0 0 0 0\)/.test(consoleView), 'the current-singers list is announced, not laid out')
 

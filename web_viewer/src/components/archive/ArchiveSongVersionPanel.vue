@@ -5,9 +5,9 @@
       <small>分轨试听与原游戏混音可能不同</small>
     </div>
     <!-- Every mode is a tab and the tab row never goes away; the mode's own choice sits under it. -->
-    <div class="version-tabs" role="radiogroup" aria-labelledby="song-version-title" data-vocal-setting-selector>
-      <button v-for="item in audition.modes" :key="item.id" type="button" role="radio" :aria-checked="audition.mode === item.id" @click="audition.chooseMode(item.id)">{{ item.label }}</button>
-    </div>
+    <GsTabs class="version-tabs" aria-label="演唱版本" data-vocal-setting-selector
+      :options="audition.modes.map(item => ({ value: item.id, label: item.label }))"
+      :model-value="audition.mode" @update:model-value="audition.chooseMode" />
 
     <div v-if="audition.mode === 'unit'" class="version-pills" role="radiogroup" aria-label="组合">
       <button v-for="option in audition.unitOptions" :key="option.key" type="button" role="radio" :aria-checked="currentUnitKey === option.key" @click="audition.unitKey = option.key">{{ option.label }}</button>
@@ -62,9 +62,9 @@
     </div>
 
     <!-- One idol picker for Solo and for every lineup position: a side drawer wide, a bottom sheet on phones. -->
-    <ArchiveTerminalDialog class="idol-drawer" :open="pickerOpen" :title="pickerTarget ? `选择位置 ${pickerTarget}${pickerTarget === 3 ? '（中心）' : ''} 的偶像` : 'Solo 声部试听'" :title-id="pickerTitleId" @close="closePicker">
+    <ArchiveTerminalDialog class="song-idol-drawer" :open="pickerOpen" :title="pickerTarget ? `选择位置 ${pickerTarget}${pickerTarget === 3 ? '（中心）' : ''} 的偶像` : 'Solo 声部试听'" :title-id="pickerTitleId" @close="closePicker">
       <p class="idol-hint">{{ pickerTarget ? '选择后自动跳到下一个空位；×N 是这位偶像已占的位置数' : '选择后立即切换' }}</p>
-      <ArchiveIdolPickerPanel :idols="pickerIdols" :idol-name="idolName" :idol-search="idolSearch" group-ring
+      <ArchiveIdolPickerPanel compact :idols="pickerIdols" :idol-name="idolName" :idol-search="idolSearch" group-ring
         :model-value="pickedCode" :counts="pickerCounts" @update:model-value="pick" />
     </ArchiveTerminalDialog>
   </section>
@@ -73,6 +73,7 @@
 <script setup>
 import { ChevronRight, CircleHelp, Plus, X } from '@lucide/vue'
 import { computed, ref, useId } from 'vue'
+import GsTabs from '../gs/GsTabs.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import ArchiveIdolPickerPanel from './terminal/ArchiveIdolPickerPanel.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
@@ -131,14 +132,10 @@ async function pick(code) {
 /* The version panel: on the paper under the head; tabs, then the mode's own choice. */
 .song-version-panel { container: song-version / inline-size; min-width: 0; }
 .song-version-panel .song-block-heading small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.version-tabs { display: flex; flex-wrap: wrap; gap: var(--gs-space-1) var(--gs-space-5); min-height: 44px; margin-top: var(--gs-space-2); border-bottom: 1px solid var(--gs-line); }
-.version-tabs button { flex: none; min-height: 44px; padding: 0 var(--gs-space-1); border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); white-space: nowrap; cursor: pointer; }
-.version-tabs button[aria-checked="true"] { border-bottom-color: var(--gs-selected-line); color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
-@media (hover: hover) { .version-tabs button:hover { color: var(--gs-ink); } }
 
 /* Up to sixteen choices sit in place as pills. */
 .version-pills { display: flex; flex-wrap: wrap; gap: var(--gs-space-2); margin-top: var(--gs-space-4); }
-.version-pills button { display: inline-flex; align-items: center; min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); white-space: nowrap; cursor: pointer; transition: color .15s, background-color .15s, border-color .15s; }
+.version-pills button { display: inline-flex; align-items: center; min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); white-space: nowrap; cursor: pointer; transition: color var(--gs-motion-feedback), background-color var(--gs-motion-feedback), border-color var(--gs-motion-feedback); }
 .version-pills button[aria-checked="true"] { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
 @media (hover: hover) { .version-pills button:hover { border-color: var(--gs-ink-3); color: var(--gs-ink); } }
 
@@ -149,7 +146,7 @@ async function pick(code) {
 .version-value svg { flex: none; color: var(--gs-ink-3); }
 
 /* Five-slot lineup: a slot is the place on stage — number, face, name, what it is doing. */
-.performer-lineup { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gs-space-3); margin: var(--gs-space-4) 0 0; padding: 0; border: 0; }
+.performer-lineup { min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gs-space-3); margin: var(--gs-space-4) 0 0; padding: 0; border: 0; }
 .performer-lineup legend { display: flex; align-items: center; gap: var(--gs-space-2); margin-bottom: var(--gs-space-3); padding: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 .lineup-rule { position: relative; }
 .lineup-rule summary { display: grid; place-items: center; width: 28px; height: 28px; color: var(--gs-ink-3); list-style: none; cursor: pointer; }
@@ -175,8 +172,8 @@ async function pick(code) {
 
 /* Narrow: pills scroll sideways in two rows; slots keep the face and the number. */
 @container song-version (max-width: 519px) {
-  .version-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .version-pills { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); justify-content: start; overflow-x: auto; scrollbar-width: none; }
+  .song-block-heading h3 { white-space: nowrap; }
+  .version-pills[aria-label="组合"] { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); justify-content: start; overflow-x: auto; scrollbar-width: none; }
   .version-pills::-webkit-scrollbar { display: none; }
   .version-pills button { min-height: var(--gs-control-touch); }
   .performer-lineup { gap: var(--gs-space-1); }
@@ -188,25 +185,6 @@ async function pick(code) {
   .slot-clear { position: static; }
 }
 
-/* Idol picker: a side drawer on wide screens, an 85dvh bottom sheet on phones. */
-.idol-drawer {
-  --drawer-safe-top: var(--gs-safe-top);
-  --drawer-header-safe-top: var(--drawer-safe-top);
-  --drawer-inline-left: max(var(--gs-space-5), var(--gs-safe-left));
-  --drawer-inline-right: max(var(--gs-space-5), var(--gs-safe-right));
-  position: fixed; inset: 0 0 0 auto; margin: 0; box-sizing: border-box;
-  width: min(var(--gs-surface-drawer-width), 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh;
-  padding: 0; border: 0; border-radius: 0;
-  background: var(--gs-surface); color: var(--gs-ink); font-family: var(--gs-font-body); font-size: var(--gs-text-body);
-}
-.idol-drawer :deep(.terminal-dialog-header) { min-width: 0; padding: calc(var(--gs-space-4) + var(--drawer-header-safe-top)) var(--drawer-inline-right) var(--gs-space-4) var(--drawer-inline-left); }
-.idol-drawer :deep(.terminal-dialog-header h2) { min-width: 0; font-size: var(--gs-text-section); overflow-wrap: anywhere; }
-.idol-drawer :deep(.terminal-dialog-body) { min-width: 0; padding: var(--gs-space-4) var(--drawer-inline-right) calc(var(--gs-space-5) + var(--gs-safe-bottom)) var(--drawer-inline-left); }
-.idol-hint { margin: 0 0 var(--gs-space-4); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-@media (max-width: 760px) {
-  /* Only protect the top inset left uncovered by this 85dvh sheet's 15dvh gap. */
-  .idol-drawer { --drawer-header-safe-top: max(0px, calc(var(--drawer-safe-top) - 15dvh)); inset: auto 0 0; width: 100vw; height: 85dvh; border-top-left-radius: var(--gs-radius-panel); border-top-right-radius: var(--gs-radius-panel); }
-}
 .song-version-panel :is(button, summary):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-.version-tabs button:focus-visible { outline-offset: -2px; }
+.version-pills[aria-label="收录音轨"] button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 </style>
