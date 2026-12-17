@@ -17,7 +17,6 @@
       </ArchiveTerminalDialog>
     </div>
     <div class="player-bar">
-      <p class="single-song-now"><span>{{ playing ? '正在播放' : '当前版本' }}</span><strong>完整混音</strong></p>
       <audio
         ref="audioElement"
         :loop="loop" preload="metadata"
@@ -26,7 +25,10 @@
         @error="audioError = '暂时无法播放，请稍后重试。'"
       />
       <ArchiveMediaTransport music :playing="playing" v-model:loop="loop" :marker="cue?.time / 1000" :duration="clockSnapshot.duration" :current-time="clockSnapshot.currentTime" @toggle="togglePlayback" @restart="clock.seek(0)" @seek="clock.seek">
-        <ArchiveSongBalance><label>音量<input type="range" min="0" max="1" step="0.01" :value="volume" @input="volume = Number($event.target.value); audioElement.volume = volume * masterVolume; centerLine.setVolume(volume * masterVolume)" /></label></ArchiveSongBalance>
+        <template #status><p class="single-song-now"><span>{{ playing ? '正在播放' : '当前版本' }}</span><strong>完整混音</strong></p></template>
+        <template #default>
+          <ArchiveSongBalance><label>音量<input type="range" min="0" max="1" step="0.01" :value="volume" @input="volume = Number($event.target.value); audioElement.volume = volume * masterVolume; centerLine.setVolume(volume * masterVolume)" /></label></ArchiveSongBalance>
+        </template>
       </ArchiveMediaTransport>
       <p v-if="clockSnapshot.phase === 'waiting'" class="song-block-note" role="status">正在缓冲音频…</p>
       <ArchiveErrorNote v-if="audioError" class="single-song-error">{{ audioError }}</ArchiveErrorNote>
@@ -148,7 +150,7 @@ watch(() => props.track, () => { audioError.value = '' })
 <style scoped>
 .single-song-player audio { display: none; }
 .single-song-now, .center-line-slot, .center-line-slot strong, .cue-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3); }
-.single-song-now { margin: 0 0 var(--gs-space-2); }
+.single-song-now { margin: 0; font-size: var(--gs-text-ui); }
 .single-song-now span { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .center-line-slot strong { margin-right: auto; }
 .center-line-slot button, .cue-options button { min-height: var(--gs-control-normal); background: var(--gs-surface); border: 0; border-radius: var(--gs-radius-control); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); padding: 0 var(--gs-space-3); box-shadow: var(--gs-current-shadow); cursor: pointer; }

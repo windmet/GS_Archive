@@ -66,4 +66,8 @@ const selectedName = computed(() => {
 .compact .idol-picker-groups { grid-template-columns: minmax(0, 1fr); }
 .compact .idol-picker-grid { grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); }
 .compact .idol-picker-grid button { padding: var(--gs-space-2) 0; }
+@media (width < 480px) {
+  .compact .idol-picker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gs-space-2); }
+  .compact .idol-picker-grid button strong { word-break: keep-all; }
+}
 </style>

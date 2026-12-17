@@ -11,14 +11,12 @@
                 <span v-if="song.special" class="badge badge-special">特殊版本</span>
                 <span class="badge badge-form">{{ song.formLabel }}</span>
               </div>
-              <span class="song-detail-date">{{ implementationDateLabel }}</span>
             </div>
             <div class="song-detail-heading">
               <h1>{{ song.title }}</h1>
               <p v-if="song.kana" class="song-detail-kana" lang="ja">{{ song.kana }}</p>
             </div>
-            <p class="song-detail-scope">演唱 · {{ song.unit?.displayName || song.scopeLabel }}</p>
-            <ul v-if="song.credits.length" class="song-detail-credits" aria-label="歌曲制作信息"><li v-for="line in song.credits" :key="line">{{ line }}</li></ul>
+            <ul class="song-detail-credits" aria-label="歌曲制作信息"><li v-for="line in song.credits" :key="line">{{ line }}</li><li class="song-detail-date">{{ implementationDateLabel }}</li></ul>
           </div>
           <button v-if="song.parentId" class="song-parent-link" :data-archive-focus-id="`song-parent:${song.parentId}`" @click="emit('open-song', song.parentId)">返回歌曲作品</button>
         </header>
@@ -44,31 +42,35 @@
         <div v-if="song.stageCandidate || lineupStageTarget || song.gameplay" class="stage-action-row">
           <button
             v-if="song.stageCandidate || lineupStageTarget"
-            class="archive-ticket"
+            class="stage-action-cell"
             type="button"
             @click="openStage(lineupStageTarget || { songCode: song.id, choreographyId: song.stageCandidate.id })"
-          ><Clapperboard :size="16" aria-hidden="true" />{{ stageLabel }}<span aria-hidden="true">↗</span></button>
-          <button v-if="song.gameplay" class="archive-ticket" type="button" :data-archive-focus-id="`song-chart:${song.id}`" @click="openChart()"><Music :size="16" aria-hidden="true" />谱面预览<span aria-hidden="true">↗</span></button>
+          ><Clapperboard :size="20" aria-hidden="true" />
+            <span><strong>{{ stageLabel }}</strong><small>{{ lineupStageTarget ? '已同步当前 5 人自由编成阵容' : '观看 2D 迷你舞台演出动画' }}</small></span>
+            <b aria-hidden="true">↗</b></button>
+          <button v-if="song.gameplay" class="stage-action-cell" type="button" :data-archive-focus-id="`song-chart:${song.id}`" @click="openChart()"><Music :size="20" aria-hidden="true" />
+            <span><strong>谱面预览</strong><small>{{ song.gameplay.difficulties.length === 4 ? '四难度交互谱面与 Combo 考据' : '交互谱面与 Combo 考据' }}</small></span>
+            <b aria-hidden="true">↗</b></button>
         </div>
       </section>
       <ArchiveSongLyrics v-if="song.playback.experiment || songPlayer" :key="song.id" :song-code="song.id"
         :player="song.playback.experiment ? audition : songPlayer" :idol-directory="idolDirectory" />
       <div class="song-record-column">
-        <section class="song-block">
-          <div class="song-block-heading"><h3>演唱者</h3></div>
+        <section v-if="song.unit || song.performers.length" class="song-block song-performers">
+          <div class="song-block-heading"><h3>演唱阵容</h3><small class="sec-code">{{ song.unit?.displayName || 'SPECIAL UNIT' }}</small></div>
           <div v-if="song.unit" class="song-subsection">
-            <h4>演唱组合</h4>
-            <ul class="chip-list"><li><button :disabled="!song.unit.actionable" :data-archive-focus-id="`song-unit:${song.unit.id}`" @click="emit('open-unit', song.unit.id)">{{ song.unit.displayName }}</button></li></ul>
+            <ul class="unit-links"><li><button :disabled="!song.unit.actionable" :data-archive-focus-id="`song-unit:${song.unit.id}`" @click="emit('open-unit', song.unit.id)">{{ song.unit.displayName }} <ChevronRight v-if="song.unit.actionable" :size="16" aria-hidden="true" /></button></li></ul>
           </div>
           <p v-else-if="song.scopeDescription" class="song-block-note">{{ song.scopeDescription }}</p>
           <details v-if="song.performers.length > 5" class="song-subsection" :open="performersOpen" @toggle="performersOpen = $event.target.open"><summary>演唱成员（{{ song.performers.length }}）</summary><ul v-if="performersOpen" class="performer-list"><li v-for="entry in song.performers" :key="entry.id"><ArchiveIdolReference :reference="performerReference(entry.reference)" class="member-link" :data-archive-focus-id="performerFocusId(entry)" @open="emit('open-idol', $event)" /></li></ul></details>
           <div v-else-if="song.performers.length" class="song-subsection">
-            <h4>演唱成员</h4><p v-if="song.performerNote && song.performerNote !== '按已确认的演唱组合列出成员。'" class="song-block-note">{{ song.performerNote }}</p>
+            <p v-if="song.performerNote && song.performerNote !== '按已确认的演唱组合列出成员。'" class="song-block-note">{{ song.performerNote }}</p>
             <ul class="performer-list"><li v-for="entry in song.performers" :key="entry.id"><ArchiveIdolReference :reference="performerReference(entry.reference)" class="member-link" :data-archive-focus-id="performerFocusId(entry)" @open="emit('open-idol', $event)" /></li></ul>
           </div>
         </section>
         <section v-if="song.playback.experiment" class="song-block song-sources">
-          <div class="song-block-heading"><h3>音源收录</h3></div>
+          <div class="song-block-heading"><h3>音源收录</h3><small class="sec-code">RECORDINGS · {{ experimentSoloCount }} IDOLS</small></div>
+          <p v-if="!song.unit && !song.performers.length && song.scopeDescription" class="song-block-note">{{ song.scopeDescription }}</p>
           <dl class="source-summary">
             <div><dt>完整混音</dt><dd>{{ song.fullMixCollected ? '已收录' : '未收录' }}</dd></div>
             <div v-if="experimentUnitCount"><dt>组合版</dt><dd>{{ experimentUnitCount }} 组</dd></div>
@@ -91,20 +93,20 @@
           </details>
         </section>
         <section v-else-if="song.audioGroups.length" class="song-block song-sources">
-          <div class="song-block-heading"><h3>音源收录</h3></div>
+          <div class="song-block-heading"><h3>音源收录</h3><small class="sec-code">RECORDINGS</small></div>
           <details class="song-subsection" :open="audioArchiveOpen" @toggle="audioArchiveOpen = $event.target.open">
             <summary>{{ song.audioGroups.map(group => `${group.title}（${group.entries.length}）`).join(' · ') }}</summary>
             <div v-if="audioArchiveOpen">
             <div v-for="group in song.audioGroups" :key="group.title" class="song-subsection">
               <h4 v-if="song.audioGroups.length > 1">{{ group.title }}（{{ group.entries.length }}）</h4><p v-if="group.note" class="song-block-note">{{ group.note }}</p>
-              <ul v-if="group.kind === 'unit'" class="chip-list"><li v-for="entry in group.entries" :key="entry.id"><button :disabled="!entry.actionable" :data-archive-focus-id="audioFocusId(group, entry)" @click="emit('open-unit', entry.id)">查看组合 · {{ entry.displayName }} <ChevronRight :size="14" aria-hidden="true" /></button></li></ul>
+              <ul v-if="group.kind === 'unit'" class="unit-links"><li v-for="entry in group.entries" :key="entry.id"><button :disabled="!entry.actionable" :data-archive-focus-id="audioFocusId(group, entry)" @click="emit('open-unit', entry.id)">查看组合 · {{ entry.displayName }} <ChevronRight :size="14" aria-hidden="true" /></button></li></ul>
               <ul v-else class="audio-idol-list"><li v-for="entry in group.entries" :key="entry.id"><ArchiveIdolReference :reference="performerReference(entry.reference)" :show-image="false" :data-archive-focus-id="audioFocusId(group, entry)" @open="emit('open-idol', $event)" /></li></ul>
             </div>
             </div>
           </details>
         </section>
         <section v-if="eventRelationItems.length || song.variants.length || albums.length" class="song-block">
-          <div class="song-block-heading"><h3>关联脉络与收录专辑</h3></div>
+          <div class="song-block-heading"><h3>关联脉络与收录专辑</h3><small class="sec-code">DISCOGRAPHY & LINKS</small></div>
           <div class="ticket-grid">
             <button v-for="item in eventRelationItems" :key="item.id" class="archive-ticket gs-ticket-card"
               :data-archive-focus-id="'relation:' + item.id" @click="emit('open-event', item.payload)">
@@ -118,11 +120,11 @@
           </div>
         </section>
         <section v-if="song.related.length" class="song-block">
-          <div class="song-block-heading"><h3>关联档案</h3></div>
+          <div class="song-block-heading"><h3>关联档案</h3><small class="sec-code">RELATED</small></div>
           <div class="variant-list"><button v-for="(entry, index) in song.related" :key="index" :data-archive-focus-id="`song-related:${song.id}:${index}`" @click="emit('open-related-story', entry.payload)"><strong>{{ entry.title }}</strong><ChevronRight :size="16" /></button></div>
         </section>
         <section v-if="officialVideos.length || song.movies.length" class="song-block song-videos">
-          <div class="song-block-heading"><h3>影像资料</h3></div>
+          <div class="song-block-heading"><h3>影像资料</h3><small class="sec-code">VIDEOS</small></div>
           <figure v-for="video in officialVideos" :key="video.youtubeId" class="official-video">
             <div class="video-frame">
               <iframe v-if="playingVideo === video.youtubeId" :src="`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1&rel=0`" :title="video.title" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -140,7 +142,7 @@
           <ul v-if="unlistedMovies.length" class="movie-list"><li v-for="movie in unlistedMovies" :key="movie.id"><strong>{{ movie.title }}</strong><span>游戏内收录，暂无官方公开视频</span></li></ul>
         </section>
         <section v-if="song.gameplay" class="song-block song-gameplay">
-          <div class="song-block-heading"><h3>难度与谱面</h3><small>选择难度打开谱面</small></div>
+          <div class="song-block-heading"><h3>难度与谱面</h3><small class="sec-code">CHARTS</small></div>
           <!-- One column per difficulty; the whole column opens that difficulty's chart. -->
           <ul class="song-difficulty-grid" role="list" aria-label="谱面难度与最大 Combo">
             <li v-for="d in song.gameplay.difficulties" :key="d.id" class="difficulty-card" :data-difficulty="d.label.toLowerCase()">
@@ -304,20 +306,26 @@ function openChart(difficulty = null) { songPlayer.value?.pause(); audition.paus
 .sound-stage { background: var(--gs-surface); border-radius: var(--gs-radius-surface); box-shadow: var(--gs-current-shadow); --inset: clamp(12px, 3cqi, 28px); }
 .stage-hero { display: grid; gap: var(--gs-space-6); align-items: center; padding: var(--inset); }
 .stage-hero.has-jacket { grid-template-columns: 156px minmax(0, 1fr); }
+.sound-stage .stage-console :deep(.song-block-heading) { padding-bottom: 0; border: 0; }
 .stage-console, .sound-stage :deep(.center-line-slot) { padding: var(--gs-space-5) var(--inset); border-top: 1px solid var(--gs-line); background: color-mix(in srgb, var(--gs-paper) 52%, transparent); }
 .sound-stage :deep(.player-bar), .song-playback-unavailable-card { border-top: 1px solid var(--gs-line); padding: var(--gs-space-5) var(--inset); }
-.stage-action-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-4); padding: var(--gs-space-5) 0; margin: 0 var(--inset); border-top: 1px dashed var(--gs-rule); white-space: nowrap; }
-.stage-action-row button:only-child { grid-column: 1 / -1; }
-
-.stage-action-row button { --stub: 28px; --ticket-paper: var(--gs-paper); display: inline-flex; flex: 1; min-width: 0; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 4px 32px 4px 4px; border-radius: var(--gs-radius-control); color:var(--gs-ink); font:inherit; font-size:var(--gs-text-ui); font-weight:var(--gs-weight-medium); cursor:pointer; }
-.stage-action-row span { position: absolute; right: 0; width: var(--stub); text-align: center; }
-.stage-action-row svg { color: var(--gs-ink-2); }
+.stage-action-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px dashed var(--gs-rule); }
+.stage-action-cell { display: flex; align-items: center; gap: var(--gs-space-4); padding: var(--gs-space-5) var(--inset); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.stage-action-cell:only-child { grid-column: 1 / -1; }
+.stage-action-cell + .stage-action-cell { border-left: 1px solid var(--gs-line); }
+.stage-action-cell strong { font-size: var(--gs-text-ui); white-space: nowrap; }
+.stage-action-cell small { display: block; font-size: var(--gs-text-meta); color: var(--gs-ink-3); }
+.stage-action-cell svg, .stage-action-cell b { flex: none; }
+.stage-action-cell b { margin-left: auto; padding-left: var(--gs-space-4); border-left: 1px dashed var(--gs-rule); color: var(--gs-ink-3); }
+.sec-code { margin-left: auto; font-family: var(--gs-font-stage); letter-spacing: .06em; text-transform: uppercase; }
+@media (hover: hover) {
+  .stage-action-cell:hover, .unit-links button:enabled:hover { background: var(--gs-hover); }
+}
 .stage-action-row button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: 2px; }
 .song-detail-jacket { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--gs-radius-media); object-fit: cover; }
 .song-detail-title { display: flex; flex-direction: column; gap: var(--gs-space-4); min-width: 0; }
 .song-detail-title h1 { margin: 0; font-size: var(--gs-text-title); font-weight: var(--gs-weight-bold); line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
 .song-detail-kana { margin: var(--gs-space-2) 0 0; color: var(--gs-ink-3); font-size: var(--gs-text-ui); overflow-wrap: anywhere; }
-.song-detail-scope { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-body); }
 .song-detail-credits { display: flex; flex-wrap: wrap; gap: var(--gs-space-1) var(--gs-space-6); margin: 0; padding: 0; list-style: none; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 
 .song-detail-meta, .song-detail-badges { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gs-space-2); }
@@ -330,7 +338,7 @@ function openChart(difficulty = null) { songPlayer.value?.pause(); audition.paus
 .badge-attribute[data-song-attribute="Mental"] { --attr-icon: var(--gs-attr-icon-mental); color: var(--gs-attr-mental); }
 .badge-attribute[data-song-attribute="ALL"] { --attr-icon: var(--gs-attr-icon-all); }
 .badge-attribute[data-song-attribute="Physical"]::before, .badge-attribute[data-song-attribute="Intelli"]::before, .badge-attribute[data-song-attribute="Mental"]::before, .badge-attribute[data-song-attribute="ALL"]::before { content: ""; }
-.song-detail-date { color: var(--gs-ink-3); font-size: var(--gs-text-ui); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.song-detail-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .song-parent-link { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; min-height: var(--gs-control-compact); padding: 0; border: 0; background: none; color: var(--gs-mint-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
 .song-parent-link:hover { text-decoration: underline; }
 .song-record-column { display: grid; gap: var(--gs-space-section); min-width: 0; }
@@ -363,10 +371,10 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 .song-unlock-link { display: inline; padding: 0; border: 0; background: none; color: var(--gs-mint-ink); font: inherit; font-weight: var(--gs-weight-semibold); text-align: left; cursor: pointer; }
 @media (hover: hover) { .song-unlock-link:hover { text-decoration: underline; } }
 .archive-drawer a { display: inline-flex; align-items: center; min-height: var(--gs-control-compact); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
-.chip-list { display: flex; flex-wrap: wrap; gap: var(--gs-space-2); margin: 0; padding: 0; list-style: none; }
-.chip-list li { display: inline-flex; min-width: 0; }
-.chip-list button { display: inline-flex; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
-.chip-list button:disabled { color: var(--gs-ink-3); cursor: default; }
+.unit-links { display: flex; flex-wrap: wrap; gap: var(--gs-space-2); margin: 0; padding: 0; list-style: none; }
+.unit-links li { display: inline-flex; min-width: 0; }
+.unit-links button { display: inline-flex; align-items: center; gap: var(--gs-space-3); min-height: var(--gs-control-normal); padding: 0; border: 0; background: none; color: var(--gs-ink); font: inherit; font-weight: var(--gs-weight-semibold); cursor: pointer; }
+.unit-links button:disabled { color: var(--gs-ink-3); cursor: default; }
 .performer-list, .audio-idol-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--gs-space-2) var(--gs-space-5); margin: var(--gs-space-3) 0 0; padding: 0; list-style: none; }
 .song-record-column :deep(.archive-idol-reference) { border-color: transparent; background: none; }
 .song-record-column :deep(.idol-reference-copy strong) { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); white-space: normal; overflow-wrap: anywhere; }
@@ -374,7 +382,7 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 .variant-list { display: grid; margin-top: var(--gs-space-2); }
 .variant-list button { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-4); width: 100%; min-width: 0; min-height: var(--gs-control-touch); padding: var(--gs-space-3) 0; border: 0; border-bottom: 1px solid var(--gs-line); background: none; color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; }
 .variant-list strong { min-width: 0; font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.6; overflow-wrap: anywhere; }
-.variant-list svg, .chip-list svg, .link-list svg { flex: none; color: var(--gs-ink-3); }
+.variant-list svg, .unit-links svg, .link-list svg { flex: none; color: var(--gs-ink-3); }
 .source-summary { display: flex; flex-wrap: wrap; gap: var(--gs-space-3) var(--gs-space-6); margin: var(--gs-space-4) 0 0; }
 .source-summary div { display: grid; gap: var(--gs-space-1); }
 .source-summary dt { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
@@ -415,10 +423,15 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 .song-detail :is(button, a, summary):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @container song-detail (max-width: 679px) {
   .stage-hero.has-jacket { grid-template-columns: 88px minmax(0, 1fr); align-items: start; gap: var(--gs-space-3); }
-  .song-detail-date { font-size: var(--gs-text-meta); }
+  .stage-action-cell + .stage-action-cell { border-left: 0; border-top: 1px solid var(--gs-line); }
+  .stage-action-cell { gap: var(--gs-space-3); padding-block: var(--gs-space-4); }
+  .stage-action-cell b { padding-left: var(--gs-space-2); }
+  .sound-stage .stage-console, .sound-stage :deep(.player-bar) { padding-block: var(--gs-space-3); }
+  .song-detail-layout { gap: var(--gs-space-7); }
+  .stage-hero .song-detail-credits { row-gap: 0; }
   .has-jacket .song-detail-title { display: contents; }
   .has-jacket .song-detail-jacket { grid-row: span 2; }
-  .song-detail-credits, .song-detail-scope { grid-column: 1 / -1; }
+  .song-detail-credits { grid-column: 1 / -1; }
   .song-detail-title h1 { font-size: var(--gs-text-section); }
   .song-block :deep(.song-block-heading) { flex-wrap: wrap; }
   .stage-action-row, .ticket-grid { grid-template-columns: minmax(0, 1fr); }

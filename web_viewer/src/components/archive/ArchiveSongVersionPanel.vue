@@ -2,26 +2,29 @@
   <section class="song-block song-version-panel" aria-labelledby="song-version-title" :data-vocal-setting="audition.mode">
     <div class="song-block-heading">
       <h3 id="song-version-title">演唱版本</h3>
-      <small>分轨试听与原游戏混音可能不同</small>
+      <details class="lineup-rule mix-help">
+        <summary aria-label="分轨试听说明"><CircleHelp :size="16" aria-hidden="true" /></summary>
+        <p>分轨试听与原游戏混音可能不同。</p>
+      </details>
     </div>
     <!-- Every mode is a tab and the tab row never goes away; the mode's own choice sits under it. -->
     <GsTabs class="version-tabs" aria-label="演唱版本" data-vocal-setting-selector
       :options="audition.modes.map(item => ({ value: item.id, label: item.label }))"
       :model-value="audition.mode" @update:model-value="audition.chooseMode" />
 
-    <div v-if="audition.mode === 'unit'" class="version-pills" role="radiogroup" aria-label="组合">
-      <button v-for="option in audition.unitOptions" :key="option.key" type="button" role="radio" :aria-checked="currentUnitKey === option.key" @click="audition.unitKey = option.key">{{ option.label }}</button>
-    </div>
-    <div v-else-if="audition.mode === 'single'" class="version-pills" role="radiogroup" aria-label="收录音轨">
-      <button v-for="option in audition.trackOptions" :key="option.key" type="button" role="radio" :aria-checked="currentTrackKey === option.key" @click="audition.trackKey = option.key">{{ option.label }}</button>
-    </div>
+    <GsFilterMenu v-if="audition.mode === 'unit'" class="version-units" variant="row" label="演唱组合"
+      :options="audition.unitOptions.map(item => ({ value: item.key, label: item.label }))"
+      :model-value="currentUnitKey" @update:model-value="audition.unitKey = $event" />
+    <GsChoice v-else-if="audition.mode === 'single'" class="version-choices" aria-label="收录音轨"
+      :options="audition.trackOptions.map(item => ({ value: item.key, label: item.label }))"
+      :model-value="currentTrackKey" @update:model-value="audition.trackKey = $event" />
     <button v-else-if="audition.mode === 'solo'" type="button" class="version-value" @click="openPicker(null)">
       <span>Solo 声部</span><strong>{{ soloDisplayName(audition.currentSoloTrack) || '选择偶像' }}</strong><ChevronRight :size="18" aria-hidden="true" />
     </button>
     <div v-else-if="audition.mode === 'lineup'" class="version-lineup">
-      <div v-if="audition.arrangements.length > 1" class="version-pills" role="radiogroup" aria-label="演唱切换表">
-        <button v-for="entry in audition.arrangements" :key="entry.id" type="button" role="radio" :aria-checked="audition.arrangementId === entry.id" @click="audition.selectArrangement(entry.id)">{{ entry.title }}</button>
-      </div>
+      <GsChoice v-if="audition.arrangements.length > 1" class="version-choices" aria-label="演唱切换表"
+        :options="audition.arrangements.map(item => ({ value: item.id, label: item.title }))"
+        :model-value="audition.arrangementId" @update:model-value="audition.selectArrangement" />
       <fieldset class="performer-lineup">
         <legend>
           <span>五个位置 · 已选 {{ audition.filledCount }}/5</span>
@@ -33,7 +36,7 @@
         <div
           v-for="stagePosition in audition.stagePositions"
           :key="stagePosition"
-          class="performer-slot"
+          class="performer-slot" :data-position="stagePosition"
           :class="{ active: audition.activeStagePositions.includes(stagePosition), filled: Boolean(audition.idolForStagePosition(stagePosition)) }"
           :data-slot-state="audition.slotState(stagePosition)"
         >
@@ -43,7 +46,7 @@
             :aria-label="`舞台位置 ${stagePosition}${stagePosition === 3 ? '，中心' : ''}：${audition.idolForStagePosition(stagePosition) ? audition.slotName(stagePosition) : '未选择'}`"
             @click="openPicker(stagePosition)"
           >
-            <span class="slot-position">{{ stagePosition }}<span v-if="stagePosition === 3" class="slot-center"> · 中心</span></span>
+            <span class="slot-position">{{ stagePosition }}<span v-if="stagePosition === 3" class="slot-center"> · 中心</span><span v-if="stagePosition === 3" class="center-badge" aria-hidden="true">C</span></span>
             <ArchiveIdolAvatar v-if="audition.idolForStagePosition(stagePosition)" class="slot-avatar" :idol-code="audition.idolForStagePosition(stagePosition)" :accent-color="idolColor(audition.idolForStagePosition(stagePosition))" :ring="audition.activeStagePositions.includes(stagePosition) ? 'selected' : 'identity'" :size="64" decorative />
             <span v-else class="slot-avatar slot-empty" aria-hidden="true"><Plus :size="22" /></span>
             <strong>{{ audition.idolForStagePosition(stagePosition) ? audition.slotName(stagePosition) : '选择' }}</strong>
@@ -52,9 +55,12 @@
           <button v-if="audition.idolForStagePosition(stagePosition)" type="button" class="slot-clear" :aria-label="`清空位置 ${stagePosition}`" @click="audition.assignStagePosition(stagePosition, '')"><X :size="16" aria-hidden="true" /></button>
         </div>
       </fieldset>
-      <p class="lineup-progress" role="status">
+      <p v-if="audition.filledCount" class="lineup-summary" aria-label="当前阵容">
+        <span v-for="(pos, index) in audition.stagePositions" :key="pos"><i v-if="index" aria-hidden="true"></i>{{ audition.idolForStagePosition(pos) ? audition.slotName(pos) : '—' }}{{ pos === 3 ? '(C)' : '' }}</span>
+      </p>
+      <p class="lineup-progress" :class="{ ready: audition.lineupSession.ready && audition.armed && audition.filledCount === 5 }" role="status">
         <template v-if="audition.loadingTimeline">正在读取演唱切换表…</template>
-        <template v-else-if="audition.filledCount < 5">还差 {{ 5 - audition.filledCount }} 位。点空位选择，选满五位后即可试听。</template>
+        <template v-else-if="audition.filledCount < 5">还差 {{ 5 - audition.filledCount }} 位，选满五位后才能试听。</template>
         <template v-else-if="!audition.armed">这是你上次的编成。<button type="button" class="lineup-load" @click="audition.arm()">载入并试听 · 约 {{ audition.estimatedMegabytes }} MB</button></template>
         <template v-else-if="!audition.lineupSession.ready">正在载入 {{ audition.readyCount }}/{{ audition.trackUrls.length }} 条音轨…</template>
         <template v-else>五人已就绪，可以播放。</template>
@@ -62,8 +68,8 @@
     </div>
 
     <!-- One idol picker for Solo and for every lineup position: a side drawer wide, a bottom sheet on phones. -->
-    <ArchiveTerminalDialog class="song-idol-drawer" :open="pickerOpen" :title="pickerTarget ? `选择位置 ${pickerTarget}${pickerTarget === 3 ? '（中心）' : ''} 的偶像` : 'Solo 声部试听'" :title-id="pickerTitleId" @close="closePicker">
-      <p class="idol-hint">{{ pickerTarget ? '选择后自动跳到下一个空位；×N 是这位偶像已占的位置数' : '选择后立即切换' }}</p>
+    <ArchiveTerminalDialog class="song-idol-drawer" :open="pickerOpen" :title="pickerTarget ? `位置 ${pickerTarget}${pickerTarget === 3 ? '（中心）' : ''}选人` : 'Solo 声部试听'" :title-id="pickerTitleId" @close="closePicker">
+      <p class="idol-hint">{{ pickerTarget ? '自动跳至下一空位，×N 表示已占位数。' : '选择后立即切换' }}</p>
       <ArchiveIdolPickerPanel compact :idols="pickerIdols" :idol-name="idolName" :idol-search="idolSearch" group-ring
         :model-value="pickedCode" :counts="pickerCounts" @update:model-value="pick" />
     </ArchiveTerminalDialog>
@@ -73,6 +79,8 @@
 <script setup>
 import { ChevronRight, CircleHelp, Plus, X } from '@lucide/vue'
 import { computed, ref, useId } from 'vue'
+import GsChoice from '../gs/GsChoice.vue'
+import GsFilterMenu from '../gs/GsFilterMenu.vue'
 import GsTabs from '../gs/GsTabs.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import ArchiveIdolPickerPanel from './terminal/ArchiveIdolPickerPanel.vue'
@@ -131,13 +139,12 @@ async function pick(code) {
 <style scoped>
 /* The version panel: on the paper under the head; tabs, then the mode's own choice. */
 .song-version-panel { container: song-version / inline-size; min-width: 0; }
-.song-version-panel .song-block-heading small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-
-/* Up to sixteen choices sit in place as pills. */
-.version-pills { display: flex; flex-wrap: wrap; gap: var(--gs-space-2); margin-top: var(--gs-space-4); }
-.version-pills button { display: inline-flex; align-items: center; min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); white-space: nowrap; cursor: pointer; transition: color var(--gs-motion-feedback), background-color var(--gs-motion-feedback), border-color var(--gs-motion-feedback); }
-.version-pills button[aria-checked="true"] { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
-@media (hover: hover) { .version-pills button:hover { border-color: var(--gs-ink-3); color: var(--gs-ink); } }
+.version-units { margin-top: var(--gs-space-3); }
+.version-choices { display: flex; justify-content: flex-start; }
+.version-choices :deep(button) { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.version-tabs:is([data-fade="left"], [data-fade="both"]) { --fade-left: 28px; }
+.version-tabs:is([data-fade="right"], [data-fade="both"]) { --fade-right: 28px; }
+.lineup-summary, .center-badge { display: none; }
 
 /* A value row: what is chosen, and the way to change it. */
 .version-value { display: flex; align-items: center; gap: var(--gs-space-4); width: 100%; min-height: var(--gs-control-touch); margin-top: var(--gs-space-4); padding: var(--gs-space-2) 0; border: 0; border-bottom: 1px solid var(--gs-line); background: none; color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; }
@@ -148,10 +155,12 @@ async function pick(code) {
 /* Five-slot lineup: a slot is the place on stage — number, face, name, what it is doing. */
 .performer-lineup { min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gs-space-3); margin: var(--gs-space-4) 0 0; padding: 0; border: 0; }
 .performer-lineup legend { display: flex; align-items: center; gap: var(--gs-space-2); margin-bottom: var(--gs-space-3); padding: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
-.lineup-rule { position: relative; }
+.song-block-heading, .performer-lineup { position: relative; }
+.mix-help { margin-left: auto; }
 .lineup-rule summary { display: grid; place-items: center; width: 28px; height: 28px; color: var(--gs-ink-3); list-style: none; cursor: pointer; }
 .lineup-rule summary::-webkit-details-marker { display: none; }
-.lineup-rule p { position: absolute; top: 100%; left: 0; z-index: 3; width: min(320px, 70vw); margin: var(--gs-space-1) 0 0; padding: var(--gs-space-3) var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-shadow-float); color: var(--gs-ink-2); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); line-height: 1.6; }
+.lineup-rule p { position: absolute; top: 0; left: 0; z-index: 3; width: min(320px, 100%); box-sizing: border-box; margin: var(--gs-space-1) 0 0; padding: var(--gs-space-3) var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-shadow-float); color: var(--gs-ink-2); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); line-height: 1.6; }
+.mix-help p { top: 100%; left: auto; right: 0; }
 .performer-slot { position: relative; min-width: 0; border-top: 2px solid var(--gs-line); }
 .performer-slot.active { border-top-color: var(--gs-mint); }
 .slot-pick { display: grid; justify-items: center; gap: var(--gs-space-1); width: 100%; min-width: 0; padding: var(--gs-space-3) var(--gs-space-1) var(--gs-space-2); border: 0; background: none; color: var(--gs-ink); font: inherit; text-align: center; cursor: pointer; }
@@ -170,21 +179,26 @@ async function pick(code) {
 @media (hover: hover) { .lineup-load:not(:disabled):hover { background: var(--gs-btn-primary-hover-bg); } }
 @media (hover: hover) { .slot-pick:hover strong { color: var(--gs-mint-ink); } .slot-clear:hover { color: var(--gs-ink); } }
 
-/* Narrow: pills scroll sideways in two rows; slots keep the face and the number. */
-@container song-version (max-width: 519px) {
-  .song-block-heading h3 { white-space: nowrap; }
-  .version-pills[aria-label="组合"] { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); justify-content: start; overflow-x: auto; scrollbar-width: none; }
-  .version-pills::-webkit-scrollbar { display: none; }
-  .version-pills button { min-height: var(--gs-control-touch); }
-  .performer-lineup { gap: var(--gs-space-1); }
-  .slot-empty { width: 44px; height: 44px; }
-  .slot-avatar { --idol-avatar-override-size: 44px; }
-  .slot-pick small, .slot-center { display: none; }
-  .slot-pick strong { font-size: var(--gs-text-meta); }
-  .performer-slot { display: grid; justify-items: center; }
-  .slot-clear { position: static; }
+@media (width < 520px) {
+  .version-choices { display: grid; justify-content: stretch; }
+  .version-choices :deep(.gs-choice-divider) { display: none; }
+  .version-choices :deep(button) { min-height: var(--gs-control-normal); padding: var(--gs-space-2) 0; }
+  .version-choices :deep(button[aria-pressed="true"]) { color: var(--gs-mint-ink); }
+  .performer-lineup { gap: var(--gs-space-1); margin-top: var(--gs-space-2); }
+  .performer-lineup legend { margin: 0; }
+  .slot-pick { gap: 4px; padding: 4px 0; }
+  .slot-avatar { --idol-avatar-override-size: min(40px, 16cqi); }
+  .slot-empty { width: min(40px, 16cqi); height: min(40px, 16cqi); }
+  .slot-position { display: flex; align-items: center; gap: 2px; height: 16px; }
+  .slot-center, .slot-pick small, .slot-pick strong, .lineup-progress.ready { display: none; }
+  .center-badge { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--gs-mint); color: var(--gs-play-ink); font-weight: var(--gs-weight-bold); }
+  [data-position="3"] .slot-avatar { outline: 2px solid var(--gs-mint); outline-offset: 1px; border-radius: 50%; }
+  .slot-clear { top: 6px; right: 0; width: 24px; height: 24px; place-items: end; padding-right: 2px; }
+  .slot-clear svg { background: var(--gs-surface); color: var(--gs-ink-2); border-radius: 50%; box-shadow: var(--gs-current-shadow); }
+  .lineup-summary { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: center; margin: var(--gs-space-2) 0 0; font-size: var(--gs-text-meta); line-height: 1.6; }
+  .lineup-summary span { max-width: 100%; letter-spacing: -.025em; }
+  .lineup-summary i { display: inline-block; width: 2px; height: 2px; margin-inline: clamp(2px, 4cqi - 8px, 6px); vertical-align: middle; border-radius: 50%; background: var(--gs-ink-3); }
+  .lineup-progress { font-size: var(--gs-text-meta); }
 }
-
 .song-version-panel :is(button, summary):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-.version-pills[aria-label="收录音轨"] button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <section class="song-lyrics" :class="{ expanded, playing: player.playing }" aria-label="歌词">
     <header>
-      <h3>歌词</h3>
+      <h3>歌词 <small v-if="lines.length" class="sec-code">LYRICS · {{ lines.length }} LINES</small></h3>
       <template v-if="synchronized">
         <small>{{ ready ? '点击任意句跳播' : '等待音轨就绪' }}</small>
         <label>自动跟随 <GsSwitch v-model="follow" aria-label="自动跟随" /></label>
@@ -121,6 +121,7 @@ onBeforeUnmount(() => { ++generation })
 header, label, blockquote { display: flex; align-items: center; gap: var(--gs-space-3); flex-wrap: wrap; }
 header { padding: var(--gs-space-5) 0; border-bottom: 1px solid var(--gs-line); }
 h3 { font-size: var(--gs-text-section); margin: 0 auto 0 0; }
+.sec-code { margin-left: var(--gs-space-3); font-family: var(--gs-font-stage); letter-spacing: .06em; font-weight: var(--gs-weight-regular); }
 small, label { font-size: var(--gs-text-meta); color: var(--gs-ink-3); }
 progress { display: block; position: sticky; top: 0; z-index: 1; width: 100%; height: 5px; border: none; appearance: none; background: var(--gs-rule); }
 progress::-webkit-progress-bar { background: var(--gs-rule); }
@@ -142,6 +143,7 @@ li > :is(button, span) { display: block; width: 100%; text-align: left; white-sp
 button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
 @media (hover: hover) { button:not(.gs-switch):enabled:hover { color: var(--gs-mint-ink); } }
 @container song-detail (max-width: 679px) {
+  .sec-code { display: none; }
   .song-lyrics:not(.expanded) .lyric-viewport { height: 286px; }
   .song-lyrics:not(.expanded):not(.playing) .lyric-viewport { overflow-y: hidden; }
 }

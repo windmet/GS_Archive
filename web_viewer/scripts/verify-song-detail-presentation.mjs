@@ -170,6 +170,9 @@ function hero(t) {
   assert.equal(all(header).filter(item => item.type === 'h1').map(text).join(''), t.song.title)
   assert.equal(text(header).includes(t.song.playbackLabel.replace(' · 实验混音', '')), false,
     'playback availability is not repeated in the song hero')
+  const credits = all(header).find(item => hasClass(item, 'song-detail-credits'))
+  assert.ok(hasClass(credits.children.filter(item => item.type === 'li').at(-1), 'song-detail-date'))
+  assert.ok(!all(header).some(item => hasClass(item, 'song-detail-scope')))
   const forms = all(header).filter(item => hasClass(item, 'badge') && text(item) === t.song.formLabel)
   assert.equal(forms.length, 1, 'the hero renders the audio form once')
   assert.equal(JSON.stringify(t.song), t.original, 'hero adaptation preserves projected source evidence')
@@ -241,6 +244,7 @@ for (const [code, attribute] of [['drvalv', 'ALL'], ['flslgt', 'Physical'], ['an
   const t = fixture('flslgt'); await flush()
   assert.equal(all(t.root).some(item => hasClass(item, 'is-sticky-fit')), false,
     'without ResizeObserver, the real template safely keeps its default flow')
+  assert.ok(all(t.root).some(item => hasClass(item, 'song-performers')))
   const main = all(t.root).find(item => hasClass(item, 'performer-list'))
   assert.equal(referenceCards(main).length, 4, 'the fixed lineup stays distinct from the audio archive')
   assert.equal(Boolean(audioArchive(t.root).props.open), false)
@@ -269,6 +273,7 @@ for (const [code, attribute] of [['drvalv', 'ALL'], ['flslgt', 'Physical'], ['an
 }
 {
   const t = fixture('drvalv'); await flush()
+  assert.ok(!all(t.root).some(item => hasClass(item, 'song-performers')))
   assert.equal(t.song.performers.length, 0, 'configurable formation is not relabeled as 49 fixed performers')
   const audio = await openAudioArchive(t)
   const cards = referenceCards(audio)
@@ -381,6 +386,10 @@ for (const [code, attribute] of [['drvalv', 'ALL'], ['flslgt', 'Physical'], ['an
   await flush()
   const stage = all(t.root).find(item => hasClass(item, 'sound-stage'))
   assert.ok(stage)
+  assert.ok(!all(t.root).some(item => hasClass(item, 'song-performers')))
+  assert.ok(text(all(t.root).find(item => hasClass(item, 'song-sources'))).includes(t.song.scopeDescription))
+  assert.ok(all(stage).filter(item => hasClass(item, 'stage-action-cell')).every(item =>
+    all(item).some(child => child.type === 'small' && text(child).length)))
   assert.equal(all(stage).filter(item => hasClass(item, 'stage-action-row')).length, 1)
   assert.equal(all(t.root).some(item => hasClass(item, 'song-listen-column')), false)
   assert.equal(all(t.root).find(item => hasClass(item, 'archive-drawer')).props.open, undefined)

@@ -10,20 +10,22 @@
     :data-active-stage-positions="audition.mode === 'lineup' ? audition.activeStagePositions.join(',') : undefined"
     :data-clock-mode="audition.mode === 'lineup' || audition.mode === 'solo' ? 'audio-context-scheduled' : 'media-element'"
   >
-    <p class="audition-now"><span>{{ audition.playing ? '正在播放' : '当前版本' }}</span><strong>{{ audition.nowPlaying }}</strong></p>
     <!-- Who sings is shown on the five slots (lit border, 正在演唱). Spelled out here it grew with every
          added singer and wrapped, moving the transport and lyrics mid-song; screen readers still hear it. -->
     <p v-if="audition.mode === 'lineup' && audition.lineupSession.ready" class="audition-singers" aria-live="polite">
       当前演唱：{{ audition.activeSingers.length ? audition.activeSingers.map(entry => `${entry.name}（位置 ${entry.stagePositions.join('/')}）`).join('、') : '间奏 / 无人演唱' }}
     </p>
     <ArchiveMediaTransport v-model:loop="audition.loop" music :ready="audition.ready" :playing="audition.playing" :duration="audition.duration" :current-time="audition.currentTime" @toggle="audition.toggle()" @restart="audition.restart()" @seek="audition.seek($event)">
-      <ArchiveSongBalance :layered="audition.mode === 'solo' || audition.mode === 'lineup'">
-        <template v-if="audition.mode === 'solo' || audition.mode === 'lineup'">
-          <label>{{ audition.mode === 'solo' ? 'Solo 音量' : '演唱音量' }}<input v-model.number="audition.vocalGain" type="range" min="0" max="1" step="0.01" /></label>
-          <label>伴奏音量<input v-model.number="audition.backingGain" type="range" min="0" max="1" step="0.01" /></label>
-        </template>
-        <label v-else>音量<input v-model.number="audition.singleVolume" type="range" min="0" max="1" step="0.01" /></label>
-      </ArchiveSongBalance>
+      <template #status><p class="audition-now"><span>{{ audition.playing ? '正在播放' : '当前版本' }}</span><strong>{{ audition.nowPlaying }}</strong></p></template>
+      <template #default>
+        <ArchiveSongBalance :layered="audition.mode === 'solo' || audition.mode === 'lineup'">
+          <template v-if="audition.mode === 'solo' || audition.mode === 'lineup'">
+            <label>{{ audition.mode === 'solo' ? 'Solo 音量' : '演唱音量' }}<input v-model.number="audition.vocalGain" type="range" min="0" max="1" step="0.01" /></label>
+            <label>伴奏音量<input v-model.number="audition.backingGain" type="range" min="0" max="1" step="0.01" /></label>
+          </template>
+          <label v-else>音量<input v-model.number="audition.singleVolume" type="range" min="0" max="1" step="0.01" /></label>
+        </ArchiveSongBalance>
+      </template>
     </ArchiveMediaTransport>
     <div v-if="audition.mode === 'lineup' || audition.mode === 'solo'" class="audition-export">
       <button
@@ -132,9 +134,9 @@ async function handleExport() {
 
 <style scoped>
 /* One line whatever is playing, so the transport below never moves. */
-.audition-now { display: flex; flex-wrap: nowrap; align-items: baseline; gap: var(--gs-space-1) var(--gs-space-3); margin: 0 0 var(--gs-space-2); }
+.audition-now { display: flex; flex-wrap: nowrap; align-items: baseline; gap: var(--gs-space-1) var(--gs-space-3); margin: 0; }
 .audition-now span { flex: none; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.audition-now strong { min-width: 0; color: var(--gs-ink); font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.audition-now strong { min-width: 0; color: var(--gs-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .audition-singers { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .audition-export { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2) var(--gs-space-3); margin-top: var(--gs-space-3); }
 .audition-export-btn { display: inline-flex; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
@@ -146,9 +148,13 @@ async function handleExport() {
 .audition-error { margin: var(--gs-space-2) 0 0; color: var(--gs-critical); font-size: var(--gs-text-ui); }
 .audition-evidence { margin: var(--gs-space-3) 0 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.6; }
 .song-block-heading small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+@container song-detail (max-width: 519px) {
+  .audition-now span { display: none; }
+  .audition-now strong { font-size: var(--gs-text-meta); white-space: normal; overflow-wrap: anywhere; }
+}
 @container song-detail (min-width: 680px) {
   .audition-console { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--gs-space-4); align-items: center; }
-  .audition-now, .audition-error { grid-column: 1 / -1; }
+  .audition-error { grid-column: 1 / -1; }
   .audition-export { margin: 0; max-width: 260px; }
   .audition-export-note { flex-basis: 100%; }
 }
