@@ -26,7 +26,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOutside))
 .song-balance { position: relative; }
 .song-balance summary { display: grid; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); border-radius: var(--gs-radius-pill); color: var(--gs-ink-2); list-style: none; cursor: pointer; }
 .song-balance summary::-webkit-details-marker { display: none; }
-@media (hover: hover) { .song-balance summary:hover { background: var(--gs-mint-wash); color: var(--gs-ink); } }
+@media (hover: hover) { .song-balance summary:hover { background: var(--gs-hover); color: var(--gs-ink); } }
 .song-balance[open] summary { color: var(--gs-mint-ink); }
 .song-balance summary:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 .song-balance-panel { position: absolute; top: 100%; right: 0; z-index: 4; display: grid; gap: var(--gs-space-4); width: 220px; margin-top: var(--gs-space-1); padding: var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-shadow-float); }

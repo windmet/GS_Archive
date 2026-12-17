@@ -148,9 +148,9 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
     }
   }
 
-  function browseStoryCollection({ domain, section = '', mode = '' }) {
+  function browseStoryCollection({ domain, section = '', mode = '', startFile = '' }) {
     if (section && ['main', 'unit_story', 'extra', 'birthday'].includes(domain)) {
-      return openProjectedCollection({ domain, section })
+      return openProjectedCollection({ domain, section, storyFile: startFile, readFirst: domain === 'main' && !!startFile })
     }
     const opensFormalDomain = (mode === 'portal' && ['main', 'unit_story', 'event'].includes(domain)) ||
       ['extra', 'birthday'].includes(domain)
@@ -199,7 +199,7 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
       storyFile: target.storyFile, parent: 'external_story_resources' })
   }
 
-  function openProjectedCollection({ domain, section, storyFile = '', parent = '' }) {
+  function openProjectedCollection({ domain, section, storyFile = '', parent = '', readFirst = false }) {
     const request = ++pendingCollectionNavigation
     navigation.invalidate()
     const revision = navigation.getRevision()
@@ -207,8 +207,19 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
     loading.value = true
     return prepareArchivePage('story_collection', loadCollectionDetail(domain, section)).then(detail => {
       if (request !== pendingCollectionNavigation || revision !== navigation.getRevision() || navigation.isDisposed()) return
-      collectionReadModelDetail.value = detail
       collectionReadModelStatus.value = ''
+      // Only the reading ticket skips the chapter page. Ambiguous or missing text keeps the normal landing.
+      if (readFirst) {
+        const chapter = detail.view.collection.chapters.find(item => (item.story?.file || item.file) === storyFile)
+        const first = chapter?.episodes[0]?.file
+        const matches = first ? detail.view.readingEntries.filter(item => item.source_file === first) : []
+        if (matches.length === 1 && matches[0].document_id) {
+          return openStoryReader(matches[0].document_id, {
+            storyType: domain, storySection: String(section), story: storyFile, readingScope: 'chapter',
+          })
+        }
+      }
+      collectionReadModelDetail.value = detail
       captureDetailSource()
       currentStoryDomain.value = domain
       currentStorySection.value = String(section)

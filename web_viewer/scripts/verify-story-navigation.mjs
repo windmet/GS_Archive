@@ -104,6 +104,21 @@ try {
     assert.deepEqual(t.calls, [], 'invalidated request cannot capture a source or publish a view')
     t.scope.stop()
   }
+  for (const count of [0, 1, 2]) {
+    const t = fixture()
+    const detail = t.data.get('main:101')
+    detail.view.collection.chapters.push({ story: { file: 'alpha.json' }, episodes: [{ file: 'opening.json' }] })
+    detail.view.readingEntries = Array.from({ length: count }, (_, i) => ({ source_file: 'opening.json', document_id: 'doc' + i }))
+    await t.browseStoryCollection({ domain: 'main', section: '101', startFile: 'alpha.json' })
+    if (count === 1) {
+      assert.deepEqual(t.calls.at(-1), ['openStoryReader', 'doc0',
+        { storyType: 'main', storySection: '101', story: 'alpha.json', readingScope: 'chapter' }])
+    } else {
+      assert.equal(t.state.view.value, 'story_collection')
+      assert.equal(t.state.currentStoryFile.value, 'alpha.json')
+    }
+    t.scope.stop()
+  }
   for (const rejectOld of [false, true]) {
     const t = fixture(), old = deferred(), newest = deferred()
     t.requests.set('alpha.json', old); t.requests.set('extra:601', newest)

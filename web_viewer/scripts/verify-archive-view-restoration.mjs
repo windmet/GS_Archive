@@ -32,7 +32,9 @@ assert.equal(readArchiveViewRestoration(routeOnly, storage).scrollTop, 620,
 
 const scrollContainer = { scrollTop: 0, scrollHeight: 900, clientHeight: 400 }
 let focused = false
+const disclosure = { open: false }
 const focusTarget = {
+  closest: selector => selector === 'details[data-restore-disclosure]' ? disclosure : null,
   dataset: { archiveFocusId: 'card:001tom_ssr03' },
   focus(options) { focused = options?.preventScroll === true },
 }
@@ -42,6 +44,7 @@ const restoreRoot = {
 }
 assert.equal(await restoreArchiveViewState(entryB, { root: restoreRoot, storage }), true)
 assert.equal(scrollContainer.scrollTop, 500, 'restored scroll is clamped to the rendered list extent')
+assert.equal(disclosure.open, true, 'returning to an archived material reopens its game details')
 assert.equal(focused, true, 'selected entity regains focus without moving the restored scroll')
 
 // A page returning from history that renders its data a few frames later still reaches the saved

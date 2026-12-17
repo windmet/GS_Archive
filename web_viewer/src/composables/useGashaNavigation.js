@@ -24,6 +24,15 @@ export function useGashaNavigation({
     nameSearchText: source => `${source} ${gashaCatalogFunctions.value?.translatedGashaName(source) || ''}`,
   }) || [])
 
+  // Stay in the visible catalogue order. A collection link has no neighbouring pool context.
+  const gashaSteps = computed(() => {
+    if (view.value !== 'gasha_detail' || gashaParentView.value === 'story_collection') return null
+    const rows = filteredGashas.value
+    const index = rows.findIndex(row => String(row.id) === currentGashaId.value)
+    if (index < 0 || rows.length < 2) return null
+    return { previous: rows[index - 1], next: rows[index + 1] }
+  })
+
   const currentGasha = computed(() => gashaReadModelDetail.value?.id === currentGashaId.value
     ? gashaReadModelDetail.value.gasha
     : null)
@@ -67,10 +76,13 @@ export function useGashaNavigation({
       if (request !== pendingGashaNavigation || revision !== navigation.getRevision() || navigation.isDisposed()) return
       gashaReadModelDetail.value = detail
       gashaReadModelStatus.value = ''
-      captureDetailSource()
-      gashaParentView.value = view.value === 'story_collection' && currentStoryDomain.value === 'extra'
-        ? 'story_collection' : ''
-      const preserveCatalogQuery = view.value === 'gashas'
+      const stepping = view.value === 'gasha_detail'
+      if (!stepping) {
+        captureDetailSource()
+        gashaParentView.value = view.value === 'story_collection' && currentStoryDomain.value === 'extra'
+          ? 'story_collection' : ''
+      }
+      const preserveCatalogQuery = stepping || view.value === 'gashas'
       currentCategoryId.value = ''
       currentCharacterId.value = ''
       currentCardId.value = ''
@@ -159,7 +171,7 @@ export function useGashaNavigation({
   function invalidateGashaNavigation() { ++pendingGashaNavigation }
 
   return {
-    openGashaCatalog, openGasha, goBackFromGasha, openGashaCard,
+    gashaSteps, openGashaCatalog, openGasha, goBackFromGasha, openGashaCard,
     loadGashaCatalog, loadGashaDetail, gashaCatalog, gashaCategoryOptions,
     filteredGashas, currentGasha, prepareGashaRoute, invalidateGashaNavigation,
   }

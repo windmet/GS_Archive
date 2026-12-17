@@ -48,18 +48,6 @@
 .story-page .story-row > svg { color:var(--gs-ink-3); }
 .story-page .event-year + .event-year { margin-top:var(--gs-space-7); }
 
-/* Filter chips: one scrolling row, selected fills with ink, counts in small grey. */
-/* Category choices are underline tabs (线框减法册 rule 2, the GsTabs idiom): the row's own rule is the line,
-   the current choice is ink with the mint underline; no pills. */
-.story-page .story-chips { display:flex;align-items:stretch;gap:var(--gs-space-6);box-sizing:border-box;height:44px;overflow-x:auto;margin:0 0 var(--gs-space-4);padding:0;border-bottom:1px solid var(--gs-line);scrollbar-width:none; }
-@media (min-width: 761px) {
-  .story-page .story-chips { flex-wrap:wrap;height:auto;min-height:44px;overflow-x:visible; }
-  .story-page .story-chips button { min-height:44px; }
-}
-.story-page .story-chips button { display:inline-flex;flex-shrink:0;align-items:center;gap:6px;margin-bottom:-1px;padding:0 var(--gs-space-1);border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--gs-ink-3);cursor:pointer;font:inherit;font-size:var(--gs-text-ui);font-weight:var(--gs-weight-medium);white-space:nowrap; }
-.story-page .story-chips button small { color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-regular); }
-.story-page .story-chips button[aria-pressed=true] { border-bottom-color:var(--gs-mint);color:var(--gs-ink);font-weight:var(--gs-weight-semibold); }
-
 /* Actions inside a row: a quiet text button and a bare icon button. */
 .story-page .story-action { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--gs-control-normal);padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-control);background:transparent;color:var(--gs-ink-2);cursor:pointer;font:inherit;font-size:var(--gs-text-ui);text-decoration:none;white-space:nowrap; }
 .story-page .story-action.primary { border-color:var(--gs-btn-primary-border);background:var(--gs-btn-primary-bg);color:var(--gs-btn-primary-ink);box-shadow:var(--gs-btn-primary-shadow);font-weight:var(--gs-weight-semibold); }
@@ -70,7 +58,7 @@
 @media (hover: hover) {
   .story-page .story-tile:hover:not(:disabled) img { transform:scale(1.02); }
   .story-page .story-row:hover:not(:disabled) { background:var(--gs-hover); }
-  .story-page .story-icon-action:hover:not(:disabled) { border-color:var(--gs-mint);background:var(--gs-mint-wash); }
+  .story-page .story-icon-action:hover:not(:disabled) { border-color:var(--gs-rule);background:var(--gs-hover); }
   .story-page .story-action:hover:not(:disabled):not(.primary) { background:var(--gs-hover); color:var(--gs-ink); }
   .story-page .story-action.primary:hover:not(:disabled) { background:var(--gs-btn-primary-hover-bg); }
 }

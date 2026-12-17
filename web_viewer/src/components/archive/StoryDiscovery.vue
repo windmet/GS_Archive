@@ -698,7 +698,7 @@ function titleParts(title) {
 }
 .row-copy mark {
   color: var(--gs-mint-ink);
-  background: var(--gs-mint-wash);
+  background: var(--gs-hover);
 }
 .table-wrap {
   overflow-x: auto;

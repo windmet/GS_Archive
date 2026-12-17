@@ -51,7 +51,11 @@
       <span>链接指向原投稿并显示 uploader；本站不镜像视频、字幕、封面或头像。</span>
     </footer>
     </template>
-    <p v-else class="empty-state" role="status">站外视频导航已暂时关闭。站内剧情阅读与播放不受此调整影响。</p>
+    <div v-else class="closed-resources archive-note archive-notice">
+      <small>ARCHIVE · CLOSED</small>
+      <p role="status">站外视频导航已暂时关闭。站内剧情仍可阅读和播放。</p>
+      <button type="button" @click="emit('open-catalog')">前往站内剧情总览</button>
+    </div>
   </section>
 </template>
 
@@ -60,7 +64,7 @@ import { EXTERNAL_STORY_RESOURCES_ENABLED } from '../../../shared/deploy/Externa
 import { BookOpen, ExternalLink, ShieldCheck } from '@lucide/vue'
 
 defineProps({ entries: { type: Array, default: () => [] } })
-const emit = defineEmits(['open-internal'])
+const emit = defineEmits(['open-internal', 'open-catalog'])
 
 function coverageLabel(coverage) {
   return ({
@@ -75,7 +79,7 @@ function coverageLabel(coverage) {
 
 <style scoped>
 .external-story-navigation { container: external-resources / inline-size; height: 100%; overflow-x: hidden; overflow-y: auto; background: var(--gs-paper); color: var(--gs-ink); }
-.resource-hero { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding: 34px max(24px, calc((100% - 1120px) / 2)); border-bottom: 1px solid var(--gs-line); background: linear-gradient(135deg, var(--gs-mint-wash) 0%, var(--gs-surface) 62%); }
+.resource-hero { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding: 34px max(24px, calc((100% - 1120px) / 2)); border-bottom: 1px solid var(--gs-line); background: linear-gradient(135deg, var(--gs-hover) 0%, var(--gs-surface) 62%); }
 .resource-hero h2 { margin: 5px 0 8px; font-size: 1.5rem; }
 .resource-hero p { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.7; }
 .resource-hero > strong { flex: none; color: var(--gs-mint-ink); font-size: var(--gs-text-ui); }
@@ -92,9 +96,13 @@ function coverageLabel(coverage) {
 .resource-copy dt { color: var(--gs-ink-3); }.resource-copy dd { overflow-wrap: anywhere; margin: 0; color: var(--gs-ink-2); }
 .resource-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--gs-space-5); }
 .resource-actions button, .resource-actions a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: var(--gs-control-touch); padding: 0; border: 0; background: none; color: var(--gs-mint-ink); cursor: pointer; font: inherit; font-size: var(--gs-text-caption); font-weight: 700; text-decoration: none; }
-.resource-actions button:hover, .resource-actions a:hover { background: var(--gs-mint-wash); color: var(--gs-mint-ink); }
+.resource-actions button:hover, .resource-actions a:hover { background: var(--gs-hover); color: var(--gs-mint-ink); }
 .empty-state { margin: 40px auto; color: var(--gs-ink-3); text-align: center; }
 footer { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 20px 30px; color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
 @container external-resources (max-width: 840px) { .resource-grid { grid-template-columns: 1fr; }.resource-card { grid-template-columns: 130px minmax(0, 1fr); } }
 @container external-resources (max-width: 520px) { .resource-hero { align-items: start; flex-direction: column; padding: 24px 14px; }.resource-grid { padding: 14px 10px; }.resource-card { grid-template-columns: 105px minmax(0, 1fr); }.resource-copy { padding: var(--gs-space-1) 0; }.resource-copy h3 { font-size: var(--gs-text-ui); }.resource-copy dl div { grid-template-columns: 52px minmax(0, 1fr); } }
+.closed-resources { margin:var(--gs-space-6) auto; }
+.closed-resources p { margin:0 0 var(--gs-space-4); color:var(--gs-ink-2); line-height:1.7; }
+.closed-resources button { min-height:var(--gs-control-touch); padding:0 var(--gs-space-4); background:var(--gs-action-bg); color:var(--gs-action-ink); border:0; border-radius:var(--gs-radius-control); font:inherit; cursor:pointer; }
+.closed-resources button:focus-visible { outline:var(--gs-focus-ring) solid var(--gs-mint); outline-offset:var(--gs-focus-offset); }
 </style>

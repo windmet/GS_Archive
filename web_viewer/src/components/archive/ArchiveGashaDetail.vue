@@ -23,13 +23,13 @@
       </div>
     </div>
 
-    <section v-if="gasha.tickets?.length" class="detail-section">
+    <section v-if="gasha.tickets?.length" class="archive-detail-section detail-section">
       <div class="section-heading"><h3>对应抽取道具</h3><span>{{ gasha.tickets.length }} 种</span></div>
       <p v-if="gasha.ticket_link_ambiguous" class="gasha-note">这些券对应同名卡池，现有道具记录无法区分两次 STAGE 公告。</p>
       <p v-if="gasha.source_type==='item-masterdata'" class="gasha-note">{{ wikiRuns.length ? '道具名称证明了此招募记录；开放时间与新卡据 Wikiwiki 过往公告补录。' : '道具名称证明了此招募记录；开放时间和卡片范围尚未收录。' }}</p>
       <ul class="ticket-list">
         <li v-for="ticket in gasha.tickets" :key="ticket.id">
-          <button type="button" class="ticket-open" :data-archive-focus-id="`gasha-ticket:${ticket.key}`" @click="openTicket(ticket.key)">
+          <button type="button" class="ticket-open archive-entry" :data-archive-focus-id="`gasha-ticket:${ticket.key}`" @click="openTicket(ticket.key)">
             <span class="ticket-art" aria-hidden="true">
               <img v-if="ticket.image?.url && !failedTickets.has(ticket.id)" :src="ticket.image.url" :width="ticket.image.width" :height="ticket.image.height" alt="" loading="lazy" decoding="async" @error="failedTickets=new Set([...failedTickets,ticket.id])" />
               <Ticket v-else :size="24" />
@@ -44,7 +44,7 @@
       </ul>
     </section>
 
-    <section v-if="wikiRuns.length" class="detail-section">
+    <section v-if="wikiRuns.length" class="archive-detail-section detail-section">
       <div class="section-heading"><h3>开放记录</h3><span>{{ wikiRuns.length }} 次</span></div>
       <ul class="run-list">
         <li v-for="run in wikiRuns" :key="run.start_at">
@@ -55,7 +55,7 @@
       </ul>
     </section>
 
-    <section v-if="gasha.source_type!=='item-masterdata' || pickupCards.length" class="detail-section">
+    <section v-if="gasha.source_type!=='item-masterdata' || pickupCards.length" class="archive-detail-section detail-section">
       <div class="section-heading">
         <div>
           <h3>关联卡片</h3>
@@ -73,7 +73,7 @@
 
     <ArchiveGashaRules v-if="detail?.pages.length" :pages="detail.pages" :idol-name="idolName" :pickup-ids="pickupCards.map(card => card.card_resource_id)" @open-card="emit('open-card',$event)" />
 
-    <section v-if="artRecord && (artRecord.variants.length || artRecord.unresolved)" class="detail-section">
+    <section v-if="artRecord && (artRecord.variants.length || artRecord.unresolved)" class="archive-detail-section detail-section">
       <div class="section-heading">
         <div>
           <h3>游戏内横幅</h3>
@@ -338,12 +338,5 @@ function formatDateTime(timestamp) {
   .ticket-open { grid-template-columns: 72px minmax(0, 1fr) 16px; gap: var(--gs-space-3); }
   .ticket-art { width: 72px; height: 54px; }
   .ticket-art img { width: 64px; height: 44px; }
-}
-/* Wide screens: the section name sits in a 168px rail on the left, the content to its right; phones keep it above. */
-@media (min-width: 1101px) {
-  .detail-section { display: grid; grid-template-columns: var(--gs-rail-width) minmax(0, 1fr); column-gap: var(--gs-gap-group); align-items: start; }
-  .detail-section > .section-heading { grid-column: 1; grid-row: 1 / span 24; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--gs-space-2); margin-bottom: 0; }
-  .detail-section > .section-heading > div { flex: none; }
-  .detail-section > :not(.section-heading) { grid-column: 2; min-width: 0; }
 }
 </style>

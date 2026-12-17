@@ -134,6 +134,23 @@ for (const preserveBrowse of [false, true]) for (const sourceView of ['portal', 
   assert.equal(t.c.detailSourceRoute.value, preserveBrowse || sourceView === 'portal' ? '?view=portal' : '')
   for (const name of ['currentCategoryId', 'currentCharacterId', 'currentCardId', 'currentGashaId', 'gashaParentView']) assert.equal(t.c[name].value, '')
 }
+// Stepping is still inside the same catalogue browse. Do not replace its return source.
+{
+  const t = setup()
+  t.c.currentGashaCategory.value = 'all'
+  t.c.filterQuery.value = ''
+  await t.c.loadGashaCatalog()
+  const rows = t.c.filteredGashas.value
+  assert.ok(rows.length > 1)
+  await t.c.openGasha(rows[0])
+  assert.equal(t.c.gashaSteps.value.previous, undefined)
+  assert.equal(t.c.gashaSteps.value.next.id, rows[1].id)
+  await t.c.openGasha(t.c.gashaSteps.value.next)
+  equal(t.captures, ['gashas'])
+  assert.equal(t.c.gashaSteps.value.previous.id, rows[0].id)
+  t.c.gashaParentView.value = 'story_collection'
+  assert.equal(t.c.gashaSteps.value, null)
+}
 for (const sourceView of ['gashas', 'story_collection', 'card_detail']) {
   const t = setup(); t.c.view.value = sourceView; t.c.currentStoryDomain.value = 'extra'
   await t.c.openGasha({ id: Number(t.ids[0]) })

@@ -66,16 +66,6 @@ export function useCardNavigation({
   const currentCardSkillMovie = computed(() => cardReadModelDetail.value?.id === currentCardId.value
     ? cardReadModelDetail.value.skillMovie || null : null)
 
-  const currentCardIndex = computed(() => currentCards.value.findIndex(card => card.resource_id === currentCardId.value))
-
-  const previousCard = computed(() => currentCardIndex.value > 0
-    ? currentCards.value[currentCardIndex.value - 1]
-    : null)
-
-  const nextCard = computed(() => currentCardIndex.value >= 0 && currentCardIndex.value < currentCards.value.length - 1
-    ? currentCards.value[currentCardIndex.value + 1]
-    : null)
-
   const currentSeriesCards = computed(() => {
     const seriesId = currentCard.value?.release_series?.series_id
     if (!seriesId) return []
@@ -311,7 +301,7 @@ export function useCardNavigation({
     openCardScenario, openCardEvent, openCardGasha, currentCards,
     cardRarityTabs, filteredCards, filteredCardRows, currentCard,
     currentCardOwnerReference, currentCardAssetStatus, currentCardEventRelation, currentCardGashaRelation,
-    currentCardLimitbreakMaterial, currentCardSkillMovie, currentCardAcquisition, currentCardIndex, previousCard, nextCard,
+    currentCardLimitbreakMaterial, currentCardSkillMovie, currentCardAcquisition,
     currentSeriesCards, currentCardCharacterName, prepareCardRoute, invalidateCardNavigation,
   }
 }

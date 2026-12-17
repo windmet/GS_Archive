@@ -17,7 +17,9 @@ import { isDirectScenarioEntry } from '../src/core/PlayerEntryRequest.js'
 import { bindCardNavigation, createCardFixtureTransport, deferredCard } from './lib/card-navigation-harness.mjs'
 
 const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
-const script = parseSfc(app).descriptor.scriptSetup.content
+const { template, scriptSetup } = parseSfc(app).descriptor
+assert.doesNotMatch(template.content, /@step="openCard"|同偶像卡片/, 'card detail has no implicit previous or next card')
+const script = scriptSetup.content
 const body = parse(script, { sourceType: 'module' }).program.body
 const binding = body.flatMap(node => node.declarations || []).find(node => node.init?.callee?.name === 'useCardNavigation')
 const names = node => node.type === 'Identifier' ? [node.name] : node.type === 'ObjectPattern' ? node.properties.flatMap(property => names(property.value)) : []
@@ -233,13 +235,11 @@ for (const kind of ['detail', 'unit', 'list']) {
   const t = setup(), c = t.context
   await c.openPrimaryCards('001tom'); await c.openCard({ resource_id: 'first' })
   equal(c.currentCards.value.map(row => row.id), ['first', 'second'])
-  assert.equal(c.previousCard.value, null); assert.equal(c.nextCard.value.id, 'second')
   equal(c.currentSeriesCards.value.map(row => row.character_name), ['source:001tom', 'source:001tom', 'source:002sht'])
   assert.equal(c.currentCardOwnerReference.value.displayName, 'display:001tom')
   assert.equal(c.currentCardCharacterName.value, 'display:001tom')
   c.currentCardRarity.value = 'SR'; equal(c.filteredCards.value.map(row => row.id), ['second'])
   c.currentCardId.value = 'second'
-  assert.equal(c.previousCard.value.id, 'first'); assert.equal(c.nextCard.value, null)
   for (const name of ['currentCard', 'currentCardOwnerReference', 'currentCardAssetStatus', 'currentCardEventRelation', 'currentCardGashaRelation', 'currentCardLimitbreakMaterial']) assert.equal(c[name].value, null, `${name} isolates stale detail`)
   equal(c.currentSeriesCards.value, [])
   c.selectCardIdol('unknown'); assert.equal(c.currentCharacterId.value, '001tom')
