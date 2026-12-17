@@ -16,7 +16,11 @@
               <h1>{{ song.title }}</h1>
               <p v-if="song.kana" class="song-detail-kana" lang="ja">{{ song.kana }}</p>
             </div>
-            <ul class="song-detail-credits" aria-label="歌曲制作信息"><li v-for="line in song.credits" :key="line">{{ line }}</li><li class="song-detail-date">{{ implementationDateLabel }}</li></ul>
+            <ul class="song-detail-credits" aria-label="歌曲制作信息">
+              <li v-for="line in song.credits" :key="line" class="credit-original">{{ line }}</li>
+              <li v-if="song.credits.length" class="credit-compact">{{ compactCredits }}</li>
+              <li class="song-detail-date">{{ implementationDateLabel }}</li>
+            </ul>
           </div>
           <button v-if="song.parentId" class="song-parent-link" :data-archive-focus-id="`song-parent:${song.parentId}`" @click="emit('open-song', song.parentId)">返回歌曲作品</button>
         </header>
@@ -182,6 +186,10 @@ import ArchiveSongSinglePlayer from './ArchiveSongSinglePlayer.vue'
 const props = defineProps({ song: { type: Object, required: true }, idolDirectory: { type: Array, default: () => [] },
   idolName: { type: Function, default: () => '' }, idolSearch: { type: Function, default: () => '' } })
 const emit = defineEmits(['open-song', 'open-unit', 'open-idol', 'open-related-story', 'open-event', 'open-stage', 'open-chart', 'ready'])
+// Keep all credited names and affiliations when compacting the mobile metadata.
+const compactCredits = computed(() => props.song.credits.map(line => line.trim()
+  .replace(/^作詞・作曲：/, '词曲 ').replace(/^作曲・編曲：/, '作编曲 ')
+  .replace(/^作詞：/, '作词 ').replace(/^作曲：/, '作曲 ').replace(/^編曲：/, '编曲 ')).join(' · '))
 const implementationDateLabel = computed(() => {
   const implementedOn = props.song.gameplay?.history?.firstImplementedOn
   if (implementedOn) return `${implementedOn} 实装`
@@ -326,6 +334,7 @@ function openChart(difficulty = null) { songPlayer.value?.pause(); audition.paus
 .song-detail-title { display: flex; flex-direction: column; gap: var(--gs-space-4); min-width: 0; }
 .song-detail-title h1 { margin: 0; font-size: var(--gs-text-title); font-weight: var(--gs-weight-bold); line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
 .song-detail-kana { margin: var(--gs-space-2) 0 0; color: var(--gs-ink-3); font-size: var(--gs-text-ui); overflow-wrap: anywhere; }
+.credit-compact { display: none; }
 .song-detail-credits { display: flex; flex-wrap: wrap; gap: var(--gs-space-1) var(--gs-space-6); margin: 0; padding: 0; list-style: none; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 
 .song-detail-meta, .song-detail-badges { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gs-space-2); }
@@ -423,9 +432,6 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 .song-detail :is(button, a, summary):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @container song-detail (max-width: 679px) {
   .stage-hero.has-jacket { grid-template-columns: 88px minmax(0, 1fr); align-items: start; gap: var(--gs-space-3); }
-  .stage-action-cell + .stage-action-cell { border-left: 0; border-top: 1px solid var(--gs-line); }
-  .stage-action-cell { gap: var(--gs-space-3); padding-block: var(--gs-space-4); }
-  .stage-action-cell b { padding-left: var(--gs-space-2); }
   .sound-stage .stage-console, .sound-stage :deep(.player-bar) { padding-block: var(--gs-space-3); }
   .song-detail-layout { gap: var(--gs-space-7); }
   .stage-hero .song-detail-credits { row-gap: 0; }
@@ -434,9 +440,34 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
   .song-detail-credits { grid-column: 1 / -1; }
   .song-detail-title h1 { font-size: var(--gs-text-section); }
   .song-block :deep(.song-block-heading) { flex-wrap: wrap; }
-  .stage-action-row, .ticket-grid { grid-template-columns: minmax(0, 1fr); }
+  .ticket-grid { grid-template-columns: minmax(0, 1fr); }
   .unit-matrix, .song-difficulty-grid, .audio-idol-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .performer-list { grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-1); }
+}
+@media (width < 768px) {
+  .song-detail { padding-inline: 0; scrollbar-gutter: auto; scrollbar-width: none; }
+  .song-detail-layout { padding-top: 0; gap: var(--gs-space-5); }
+  .song-record-column, .song-detail-layout :deep(.song-lyrics) { margin-inline: 14px; }
+  .sound-stage { --inset: 14px; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--gs-line); }
+  .stage-hero { padding-block: 14px 10px; }
+  .stage-hero.has-jacket { grid-template-columns: 78px minmax(0, 1fr); gap: 6px 12px; align-items: center; }
+  .has-jacket .song-detail-title { display: contents; }
+  .has-jacket .song-detail-jacket { grid-row: span 2; }
+  .song-detail-title h1 { font-size: var(--gs-text-section); }
+  .stage-hero .song-detail-credits { grid-column: 1 / -1; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--gs-paper-2); }
+  .credit-original, .song-detail-date { display: none; }
+  .credit-compact { display: block; width: 100%; color: var(--gs-ink-2); text-wrap: pretty; }
+  .sound-stage .stage-console { padding-block: 4px 10px; }
+  .sound-stage :deep(.player-bar) { padding-block: 10px; }
+  .sound-stage :deep(.media-transport-music) { padding: 0; }
+  .song-detail-layout :deep(.song-lyrics header) { padding-block: var(--gs-space-3); }
+  .song-detail-layout :deep(.song-lyrics ol) { padding-top: var(--gs-space-2); }
+  .stage-action-row { background: color-mix(in srgb, var(--gs-paper) 45%, transparent); }
+  .stage-action-cell { min-width: 0; min-height: var(--gs-control-touch); gap: 6px; padding: 10px 12px; }
+  .stage-action-cell strong { font-size: var(--gs-text-meta); }
+  .stage-action-cell small { display: none; }
+  .stage-action-cell svg { width: 16px; }
+  .stage-action-cell b { padding: 0; border: 0; font-size: var(--gs-text-meta); }
 }
 </style>
 

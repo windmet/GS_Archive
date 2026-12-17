@@ -4,7 +4,10 @@
       <h3 id="song-version-title">演唱版本</h3>
       <details class="lineup-rule mix-help">
         <summary aria-label="分轨试听说明"><CircleHelp :size="16" aria-hidden="true" /></summary>
-        <p>分轨试听与原游戏混音可能不同。</p>
+        <p>
+          分轨试听与原游戏混音可能不同。
+          <template v-if="audition.mode === 'lineup'">五个位置对应舞台位置，选满五位后才能试听。每位偶像的声部约 3 MB，选中后才下载。重复偶像共用声部与演唱区间。点头像可换人或移除此位置。</template>
+        </p>
       </details>
     </div>
     <!-- Every mode is a tab and the tab row never goes away; the mode's own choice sits under it. -->
@@ -26,13 +29,7 @@
         :options="audition.arrangements.map(item => ({ value: item.id, label: item.title }))"
         :model-value="audition.arrangementId" @update:model-value="audition.selectArrangement" />
       <fieldset class="performer-lineup">
-        <legend>
-          <span>五个位置 · 已选 {{ audition.filledCount }}/5</span>
-          <details class="lineup-rule">
-            <summary aria-label="编成规则"><CircleHelp :size="16" aria-hidden="true" /></summary>
-            <p>五个位置对应舞台位置，选满五位后才能试听。每位偶像的声部约 3 MB，选中后才下载；重复偶像共用声部与演唱区间。</p>
-          </details>
-        </legend>
+        <legend>五个舞台位置，已选 {{ audition.filledCount }}/5</legend>
         <div
           v-for="stagePosition in audition.stagePositions"
           :key="stagePosition"
@@ -46,17 +43,16 @@
             :aria-label="`舞台位置 ${stagePosition}${stagePosition === 3 ? '，中心' : ''}：${audition.idolForStagePosition(stagePosition) ? audition.slotName(stagePosition) : '未选择'}`"
             @click="openPicker(stagePosition)"
           >
-            <span class="slot-position">{{ stagePosition }}<span v-if="stagePosition === 3" class="slot-center"> · 中心</span><span v-if="stagePosition === 3" class="center-badge" aria-hidden="true">C</span></span>
+            <span class="slot-position">{{ stagePosition === 3 ? '中心' : stagePosition }}</span>
             <ArchiveIdolAvatar v-if="audition.idolForStagePosition(stagePosition)" class="slot-avatar" :idol-code="audition.idolForStagePosition(stagePosition)" :accent-color="idolColor(audition.idolForStagePosition(stagePosition))" :ring="audition.activeStagePositions.includes(stagePosition) ? 'selected' : 'identity'" :size="64" decorative />
             <span v-else class="slot-avatar slot-empty" aria-hidden="true"><Plus :size="22" /></span>
             <strong>{{ audition.idolForStagePosition(stagePosition) ? audition.slotName(stagePosition) : '选择' }}</strong>
             <small>{{ audition.slotStatusLabel(stagePosition) }}</small>
           </button>
-          <button v-if="audition.idolForStagePosition(stagePosition)" type="button" class="slot-clear" :aria-label="`清空位置 ${stagePosition}`" @click="audition.assignStagePosition(stagePosition, '')"><X :size="16" aria-hidden="true" /></button>
         </div>
       </fieldset>
       <p v-if="audition.filledCount" class="lineup-summary" aria-label="当前阵容">
-        <span v-for="(pos, index) in audition.stagePositions" :key="pos"><i v-if="index" aria-hidden="true"></i>{{ audition.idolForStagePosition(pos) ? audition.slotName(pos) : '—' }}{{ pos === 3 ? '(C)' : '' }}</span>
+        <span v-for="(pos, index) in audition.stagePositions" :key="pos"><i v-if="index" aria-hidden="true"></i>{{ audition.idolForStagePosition(pos) ? audition.slotName(pos) : '—' }}{{ pos === 3 ? '(中心)' : '' }}</span>
       </p>
       <p class="lineup-progress" :class="{ ready: audition.lineupSession.ready && audition.armed && audition.filledCount === 5 }" role="status">
         <template v-if="audition.loadingTimeline">正在读取演唱切换表…</template>
@@ -69,6 +65,10 @@
 
     <!-- One idol picker for Solo and for every lineup position: a side drawer wide, a bottom sheet on phones. -->
     <ArchiveTerminalDialog class="song-idol-drawer" :open="pickerOpen" :title="pickerTarget ? `位置 ${pickerTarget}${pickerTarget === 3 ? '（中心）' : ''}选人` : 'Solo 声部试听'" :title-id="pickerTitleId" @close="closePicker">
+      <div v-if="pickerTarget && pickedCode" class="picker-current">
+        <span>当前 · {{ audition.slotName(pickerTarget) }}</span>
+        <button type="button" class="remove-position" @click="removePosition">移除此位置</button>
+      </div>
       <p class="idol-hint">{{ pickerTarget ? '自动跳至下一空位，×N 表示已占位数。' : '选择后立即切换' }}</p>
       <ArchiveIdolPickerPanel compact :idols="pickerIdols" :idol-name="idolName" :idol-search="idolSearch" group-ring
         :model-value="pickedCode" :counts="pickerCounts" @update:model-value="pick" />
@@ -77,7 +77,7 @@
 </template>
 
 <script setup>
-import { ChevronRight, CircleHelp, Plus, X } from '@lucide/vue'
+import { ChevronRight, CircleHelp, Plus } from '@lucide/vue'
 import { computed, ref, useId } from 'vue'
 import GsChoice from '../gs/GsChoice.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
@@ -121,6 +121,12 @@ const pickerCounts = computed(() => {
   for (const code of props.audition.stageLineup) if (code) counts[code] = (counts[code] || 0) + 1
   return counts
 })
+function removePosition() {
+  const position = pickerTarget.value
+  if (!position || !pickedCode.value) return
+  closePicker()
+  return props.audition.assignStagePosition(position, '')
+}
 async function pick(code) {
   const position = pickerTarget.value
   if (!position) {
@@ -144,7 +150,10 @@ async function pick(code) {
 .version-choices :deep(button) { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 .version-tabs:is([data-fade="left"], [data-fade="both"]) { --fade-left: 28px; }
 .version-tabs:is([data-fade="right"], [data-fade="both"]) { --fade-right: 28px; }
-.lineup-summary, .center-badge { display: none; }
+.lineup-summary { display: none; }
+.picker-current { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-3); margin-bottom: var(--gs-space-3); color: var(--gs-ink); font-size: var(--gs-text-ui); overflow-wrap: anywhere; }
+.remove-position { flex: none; min-height: var(--gs-control-touch); padding-inline: var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-paper); color: var(--gs-critical); font: inherit; cursor: pointer; }
+@media (hover: hover) { .remove-position:hover { background: var(--gs-hover); } }
 
 /* A value row: what is chosen, and the way to change it. */
 .version-value { display: flex; align-items: center; gap: var(--gs-space-4); width: 100%; min-height: var(--gs-control-touch); margin-top: var(--gs-space-4); padding: var(--gs-space-2) 0; border: 0; border-bottom: 1px solid var(--gs-line); background: none; color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; }
@@ -154,15 +163,17 @@ async function pick(code) {
 
 /* Five-slot lineup: a slot is the place on stage — number, face, name, what it is doing. */
 .performer-lineup { min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gs-space-3); margin: var(--gs-space-4) 0 0; padding: 0; border: 0; }
-.performer-lineup legend { display: flex; align-items: center; gap: var(--gs-space-2); margin-bottom: var(--gs-space-3); padding: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
+.performer-lineup legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .song-block-heading, .performer-lineup { position: relative; }
 .mix-help { margin-left: auto; }
 .lineup-rule summary { display: grid; place-items: center; width: 28px; height: 28px; color: var(--gs-ink-3); list-style: none; cursor: pointer; }
 .lineup-rule summary::-webkit-details-marker { display: none; }
 .lineup-rule p { position: absolute; top: 0; left: 0; z-index: 3; width: min(320px, 100%); box-sizing: border-box; margin: var(--gs-space-1) 0 0; padding: var(--gs-space-3) var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-shadow-float); color: var(--gs-ink-2); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); line-height: 1.6; }
 .mix-help p { top: 100%; left: auto; right: 0; }
-.performer-slot { position: relative; min-width: 0; border-top: 2px solid var(--gs-line); }
-.performer-slot.active { border-top-color: var(--gs-mint); }
+.performer-slot { min-width: 0; align-self: end; }
+[data-position="3"] .slot-position { color: var(--gs-mint-ink); font-weight: var(--gs-weight-bold); }
+[data-position="3"] .slot-avatar { --idol-avatar-override-size: 68px; }
+[data-position="3"] .slot-empty { width: 68px; height: 68px; }
 .slot-pick { display: grid; justify-items: center; gap: var(--gs-space-1); width: 100%; min-width: 0; padding: var(--gs-space-3) var(--gs-space-1) var(--gs-space-2); border: 0; background: none; color: var(--gs-ink); font: inherit; text-align: center; cursor: pointer; }
 .slot-position { color: var(--gs-ink-3); font-size: var(--gs-text-caption); font-variant-numeric: tabular-nums; }
 .slot-empty { width: 64px; height: 64px; border-radius: 50%; }
@@ -173,28 +184,31 @@ async function pick(code) {
 .performer-slot.active .slot-pick small, .performer-slot[data-slot-state=ready] .slot-pick small { color: var(--gs-mint-ink); }
 .performer-slot[data-slot-state=error] .slot-pick small { color: var(--gs-critical); }
 .performer-slot[data-slot-state=loading] .slot-avatar { opacity: .55; }
-.slot-clear { position: absolute; top: var(--gs-space-1); right: 0; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--gs-ink-3); cursor: pointer; }
 .lineup-progress { margin: var(--gs-space-3) 0 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
 .lineup-load { margin-left: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-btn-primary-border); border-radius: var(--gs-radius-control); background: var(--gs-btn-primary-bg); color: var(--gs-btn-primary-ink); box-shadow: var(--gs-btn-primary-shadow); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
 @media (hover: hover) { .lineup-load:not(:disabled):hover { background: var(--gs-btn-primary-hover-bg); } }
-@media (hover: hover) { .slot-pick:hover strong { color: var(--gs-mint-ink); } .slot-clear:hover { color: var(--gs-ink); } }
+@media (hover: hover) { .slot-pick:hover strong { color: var(--gs-mint-ink); } }
 
-@media (width < 520px) {
+@media (width < 768px) {
+  .song-version-panel { position: relative; }
+  .song-version-panel .song-block-heading { position: absolute; top: 12px; right: var(--inset); z-index: 3; }
+  .song-block-heading h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .version-tabs { margin-right: 32px; }
+  .mix-help p { width: min(320px, 90cqi); }
+  .version-units { margin-top: var(--gs-space-1); }
   .version-choices { display: grid; justify-content: stretch; }
   .version-choices :deep(.gs-choice-divider) { display: none; }
   .version-choices :deep(button) { min-height: var(--gs-control-normal); padding: var(--gs-space-2) 0; }
   .version-choices :deep(button[aria-pressed="true"]) { color: var(--gs-mint-ink); }
   .performer-lineup { gap: var(--gs-space-1); margin-top: var(--gs-space-2); }
-  .performer-lineup legend { margin: 0; }
+  [data-position="3"] .slot-avatar { --idol-avatar-override-size: 44px; }
+  [data-position="3"] .slot-empty { width: 44px; height: 44px; }
+  .lineup-summary span:nth-child(3) { font-weight: var(--gs-weight-semibold); color: var(--gs-ink); }
   .slot-pick { gap: 4px; padding: 4px 0; }
-  .slot-avatar { --idol-avatar-override-size: min(40px, 16cqi); }
-  .slot-empty { width: min(40px, 16cqi); height: min(40px, 16cqi); }
+  .slot-avatar { --idol-avatar-override-size: 40px; }
+  .slot-empty { width: 40px; height: 40px; }
   .slot-position { display: flex; align-items: center; gap: 2px; height: 16px; }
-  .slot-center, .slot-pick small, .slot-pick strong, .lineup-progress.ready { display: none; }
-  .center-badge { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--gs-mint); color: var(--gs-play-ink); font-weight: var(--gs-weight-bold); }
-  [data-position="3"] .slot-avatar { outline: 2px solid var(--gs-mint); outline-offset: 1px; border-radius: 50%; }
-  .slot-clear { top: 6px; right: 0; width: 24px; height: 24px; place-items: end; padding-right: 2px; }
-  .slot-clear svg { background: var(--gs-surface); color: var(--gs-ink-2); border-radius: 50%; box-shadow: var(--gs-current-shadow); }
+  .slot-pick small, .slot-pick strong, .lineup-progress.ready { display: none; }
   .lineup-summary { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: center; margin: var(--gs-space-2) 0 0; font-size: var(--gs-text-meta); line-height: 1.6; }
   .lineup-summary span { max-width: 100%; letter-spacing: -.025em; }
   .lineup-summary i { display: inline-block; width: 2px; height: 2px; margin-inline: clamp(2px, 4cqi - 8px, 6px); vertical-align: middle; border-radius: 50%; background: var(--gs-ink-3); }
