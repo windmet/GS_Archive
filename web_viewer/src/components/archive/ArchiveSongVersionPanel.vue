@@ -3,7 +3,7 @@
     <div class="song-block-heading">
       <h3 id="song-version-title">演唱版本</h3>
       <details class="lineup-rule mix-help">
-        <summary aria-label="分轨试听说明"><CircleHelp :size="16" aria-hidden="true" /></summary>
+        <summary aria-label="分轨试听说明">分轨说明</summary>
         <p>
           分轨试听与原游戏混音可能不同。
           <template v-if="audition.mode === 'lineup'">五个位置对应舞台位置，选满五位后才能试听。每位偶像的声部约 3 MB，选中后才下载。重复偶像共用声部与演唱区间。点头像可换人或移除此位置。</template>
@@ -12,7 +12,7 @@
     </div>
     <!-- Every mode is a tab and the tab row never goes away; the mode's own choice sits under it. -->
     <GsTabs class="version-tabs" aria-label="演唱版本" data-vocal-setting-selector
-      :options="audition.modes.map(item => ({ value: item.id, label: item.label }))"
+      :options="audition.modes.map(item => ({ value: item.id, label: tabNames[item.id] || item.label }))"
       :model-value="audition.mode" @update:model-value="audition.chooseMode" />
 
     <GsFilterMenu v-if="audition.mode === 'unit'" class="version-units" variant="row" label="演唱组合"
@@ -34,7 +34,7 @@
           v-for="stagePosition in audition.stagePositions"
           :key="stagePosition"
           class="performer-slot" :data-position="stagePosition"
-          :class="{ active: audition.activeStagePositions.includes(stagePosition), filled: Boolean(audition.idolForStagePosition(stagePosition)) }"
+          :class="{ active: audition.playing && audition.activeStagePositions.includes(stagePosition), filled: Boolean(audition.idolForStagePosition(stagePosition)) }"
           :data-slot-state="audition.slotState(stagePosition)"
         >
           <button
@@ -77,7 +77,7 @@
 </template>
 
 <script setup>
-import { ChevronRight, CircleHelp, Plus } from '@lucide/vue'
+import { ChevronRight, Plus } from '@lucide/vue'
 import { computed, ref, useId } from 'vue'
 import GsChoice from '../gs/GsChoice.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
@@ -86,6 +86,7 @@ import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import ArchiveIdolPickerPanel from './terminal/ArchiveIdolPickerPanel.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 
+const tabNames = { all_stars: '全员', unit: '组合', lineup: '自由编成', solo: 'Solo', single: '音轨' }
 const props = defineProps({
   audition: { type: Object, required: true },
   idolDirectory: { type: Array, default: () => [] },
@@ -166,7 +167,7 @@ async function pick(code) {
 .performer-lineup legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .song-block-heading, .performer-lineup { position: relative; }
 .mix-help { margin-left: auto; }
-.lineup-rule summary { display: grid; place-items: center; width: 28px; height: 28px; color: var(--gs-ink-3); list-style: none; cursor: pointer; }
+.lineup-rule summary { display: grid; place-items: center; min-height: var(--gs-control-normal); font-size: var(--gs-text-meta); white-space: nowrap; color: var(--gs-ink-3); list-style: none; cursor: pointer; }
 .lineup-rule summary::-webkit-details-marker { display: none; }
 .lineup-rule p { position: absolute; top: 0; left: 0; z-index: 3; width: min(320px, 100%); box-sizing: border-box; margin: var(--gs-space-1) 0 0; padding: var(--gs-space-3) var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-shadow-float); color: var(--gs-ink-2); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); line-height: 1.6; }
 .mix-help p { top: 100%; left: auto; right: 0; }
@@ -181,7 +182,10 @@ async function pick(code) {
 .slot-pick strong { max-width: 100%; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .performer-slot:not(.filled) .slot-pick strong { color: var(--gs-mint-ink); }
 .slot-pick small { max-width: 100%; overflow: hidden; color: var(--gs-ink-3); font-size: var(--gs-text-caption); text-overflow: ellipsis; white-space: nowrap; }
-.performer-slot.active .slot-pick small, .performer-slot[data-slot-state=ready] .slot-pick small { color: var(--gs-mint-ink); }
+/* Reserve the live singing label so changes of singer never move the transport. */
+.performer-slot[data-slot-state=ready] .slot-pick small { visibility: hidden; }
+.performer-slot.active[data-slot-state=ready] .slot-pick small { visibility: visible; color: var(--gs-mint-ink); }
+.lineup-progress.ready { display: none; }
 .performer-slot[data-slot-state=error] .slot-pick small { color: var(--gs-critical); }
 .performer-slot[data-slot-state=loading] .slot-avatar { opacity: .55; }
 .lineup-progress { margin: var(--gs-space-3) 0 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
@@ -191,9 +195,10 @@ async function pick(code) {
 
 @media (width < 768px) {
   .song-version-panel { position: relative; }
-  .song-version-panel .song-block-heading { position: absolute; top: 12px; right: var(--inset); z-index: 3; }
+  .song-version-panel .song-block-heading { position: absolute; top: 4px; right: var(--inset); height: 44px; z-index: 3; }
   .song-block-heading h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .version-tabs { margin-right: 32px; }
+  .version-tabs { margin-right: 64px; gap: clamp(10px, 5cqi, 24px); }
+  .version-tabs :deep(.gs-tab) { padding-inline: 0; font-size: var(--gs-text-meta); }
   .mix-help p { width: min(320px, 90cqi); }
   .version-units { margin-top: var(--gs-space-1); }
   .version-choices { display: grid; justify-content: stretch; }
@@ -208,7 +213,7 @@ async function pick(code) {
   .slot-avatar { --idol-avatar-override-size: 40px; }
   .slot-empty { width: 40px; height: 40px; }
   .slot-position { display: flex; align-items: center; gap: 2px; height: 16px; }
-  .slot-pick small, .slot-pick strong, .lineup-progress.ready { display: none; }
+  .slot-pick small, .slot-pick strong { display: none; }
   .lineup-summary { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: center; margin: var(--gs-space-2) 0 0; font-size: var(--gs-text-meta); line-height: 1.6; }
   .lineup-summary span { max-width: 100%; letter-spacing: -.025em; }
   .lineup-summary i { display: inline-block; width: 2px; height: 2px; margin-inline: clamp(2px, 4cqi - 8px, 6px); vertical-align: middle; border-radius: 50%; background: var(--gs-ink-3); }

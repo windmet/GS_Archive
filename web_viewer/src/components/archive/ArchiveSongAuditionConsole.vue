@@ -25,22 +25,20 @@
           </template>
           <label v-else>音量<input v-model.number="audition.singleVolume" type="range" min="0" max="1" step="0.01" /></label>
         </ArchiveSongBalance>
+        <ArchiveSongBalance v-if="audition.mode === 'lineup' || audition.mode === 'solo'"
+          :key="audition.mode" class="audition-export" tool-label="导出混音">
+          <template #icon><Download :size="18" aria-hidden="true" /></template>
+          <strong>{{ audition.mode === 'solo' ? 'Solo 混音' : '五人编组混音' }}</strong>
+          <GsSegmented v-if="aacSupported" v-model="exportFormat" compact aria-label="导出格式"
+            :options="[{ value: 'aac', label: 'AAC', disabled: exporting }, { value: 'wav', label: 'WAV', disabled: exporting }]" />
+          <span v-else>WAV 无损音频</span>
+          <button type="button" class="audition-export-btn" :disabled="!audition.canExportMixdown" :aria-disabled="exporting" @click="handleExport">
+            {{ exportButtonLabel }}
+          </button>
+        </ArchiveSongBalance>
       </template>
     </ArchiveMediaTransport>
-    <div v-if="audition.mode === 'lineup' || audition.mode === 'solo'" class="audition-export">
-      <button
-        type="button"
-        class="audition-export-btn"
-        :disabled="!audition.canExportMixdown || exporting"
-        @click="handleExport"
-      >
-        <Download :size="15" aria-hidden="true" />
-        <span>{{ exportButtonLabel }}</span>
-      </button>
-      <GsSegmented v-if="aacSupported" v-model="exportFormat" compact aria-label="导出格式"
-        :options="[{ value: 'aac', label: 'AAC', disabled: exporting }, { value: 'wav', label: 'WAV', disabled: exporting }]" />
-      <span v-if="exportNote" class="audition-export-note" role="status">{{ exportNote }}</span>
-    </div>
+    <p v-if="exporting || exportNote" class="audition-export-note" role="status">{{ exporting ? exportButtonLabel : exportNote }}</p>
     <ArchiveErrorNote v-if="exportError" class="audition-error">{{ exportError }}</ArchiveErrorNote>
     <ArchiveErrorNote v-if="audition.error" class="audition-error">{{ audition.error }}</ArchiveErrorNote>
 
@@ -138,12 +136,14 @@ async function handleExport() {
 .audition-now span { flex: none; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .audition-now strong { min-width: 0; color: var(--gs-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .audition-singers { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.audition-export { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2) var(--gs-space-3); margin-top: var(--gs-space-3); }
-.audition-export-btn { display: inline-flex; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
-.audition-export-btn:disabled { opacity: .52; cursor: default; }
+.audition-console :deep(.media-music-extra) { display: flex; }
+.audition-export { font-size: var(--gs-text-ui); }
+.audition-export :deep(.song-balance-panel) { justify-items: stretch; }
+.audition-export-btn { display: inline-flex; justify-content: center; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
+.audition-export-btn:is(:disabled, [aria-disabled=true]) { opacity: .52; cursor: default; }
 .audition-export-note { color: var(--gs-mint-ink); font-size: var(--gs-text-meta); }
 @media (hover: hover) {
-  .audition-export-btn:not(:disabled):hover { border-color: var(--gs-selected-line); background: var(--gs-hover); color: var(--gs-mint-ink); }
+  .audition-export-btn:not(:disabled, [aria-disabled=true]):hover { border-color: var(--gs-selected-line); background: var(--gs-hover); color: var(--gs-mint-ink); }
 }
 .audition-error { margin: var(--gs-space-2) 0 0; color: var(--gs-critical); font-size: var(--gs-text-ui); }
 .audition-evidence { margin: var(--gs-space-3) 0 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.6; }
@@ -152,10 +152,7 @@ async function handleExport() {
   .audition-now span { display: none; }
   .audition-now strong { font-size: var(--gs-text-meta); white-space: normal; overflow-wrap: anywhere; }
 }
-@container song-detail (min-width: 680px) {
-  .audition-console { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--gs-space-4); align-items: center; }
-  .audition-error { grid-column: 1 / -1; }
-  .audition-export { margin: 0; max-width: 260px; }
-  .audition-export-note { flex-basis: 100%; }
+@container song-detail (max-width: 679px) {
+  .audition-console :deep(.song-balance summary) { width: 36px; }
 }
 </style>

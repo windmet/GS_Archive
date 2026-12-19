@@ -1,5 +1,5 @@
 <template>
-  <section class="song-detail" data-archive-scroll-container>
+  <section ref="scrollRoot" class="song-detail" :class="{ 'title-in-view': titleVisible }" data-archive-scroll-container>
     <div class="song-detail-layout">
       <section class="sound-stage">
         <header class="stage-hero" :class="{ 'has-jacket': song.jacketUrl }">
@@ -13,12 +13,12 @@
               </div>
             </div>
             <div class="song-detail-heading">
-              <h1>{{ song.title }}</h1>
+              <h1 ref="songTitle">{{ song.title }}</h1>
               <p v-if="song.kana" class="song-detail-kana" lang="ja">{{ song.kana }}</p>
             </div>
             <ul class="song-detail-credits" aria-label="歌曲制作信息">
               <li v-for="line in song.credits" :key="line" class="credit-original">{{ line }}</li>
-              <li v-if="song.credits.length" class="credit-compact">{{ compactCredits }}</li>
+              <li v-if="song.credits.length" class="credit-compact"><span v-for="(line, index) in compactCredits" :key="index">{{ line }}</span></li>
               <li class="song-detail-date">{{ implementationDateLabel }}</li>
             </ul>
           </div>
@@ -56,9 +56,9 @@
             <span><strong>谱面预览</strong><small>{{ song.gameplay.difficulties.length === 4 ? '四难度交互谱面与 Combo 考据' : '交互谱面与 Combo 考据' }}</small></span>
             <b aria-hidden="true">↗</b></button>
         </div>
+        <ArchiveSongLyrics v-if="song.playback.experiment || songPlayer" :key="song.id" :song-code="song.id"
+          :player="song.playback.experiment ? audition : songPlayer" :idol-directory="idolDirectory" />
       </section>
-      <ArchiveSongLyrics v-if="song.playback.experiment || songPlayer" :key="song.id" :song-code="song.id"
-        :player="song.playback.experiment ? audition : songPlayer" :idol-directory="idolDirectory" />
       <div class="song-record-column">
         <section v-if="song.unit || song.performers.length" class="song-block song-performers">
           <div class="song-block-heading"><h3>演唱阵容</h3><small class="sec-code">{{ song.unit?.displayName || 'SPECIAL UNIT' }}</small></div>
@@ -109,6 +109,20 @@
             </div>
           </details>
         </section>
+        <section v-if="song.gameplay" class="song-block song-gameplay">
+          <div class="song-block-heading"><h3>难度与谱面</h3><small class="sec-code">CHARTS</small></div>
+          <!-- One column per difficulty; the whole column opens that difficulty's chart. -->
+          <ul class="song-difficulty-grid" role="list" aria-label="谱面难度与最大 Combo">
+            <li v-for="d in song.gameplay.difficulties" :key="d.id" class="difficulty-card" :data-difficulty="d.label.toLowerCase()">
+              <button type="button" :aria-label="`打开 ${d.label} 谱面，Lv ${d.levelLabel}，${d.maxCombo} Combo`" @click="openChart(d.type)">
+                <span class="difficulty-name"><span class="difficulty-label">{{ d.label }}</span></span>
+                <strong class="difficulty-level">{{ d.levelLabel }}</strong>
+                <span class="difficulty-combo">{{ d.maxCombo }} Combo</span>
+              </button>
+            </li>
+          </ul>
+          <p class="song-block-note">解锁条件：<button v-if="song.unlockStory" type="button" class="song-unlock-link" :data-archive-focus-id="`song-unlock:${song.id}`" @click="openUnlockStory">{{ song.unlockStory.label }}</button><template v-else>{{ releaseConditionLabel }}</template></p>
+        </section>
         <section v-if="eventRelationItems.length || song.variants.length || albums.length" class="song-block">
           <div class="song-block-heading"><h3>关联脉络与收录专辑</h3><small class="sec-code">DISCOGRAPHY & LINKS</small></div>
           <div class="ticket-grid">
@@ -145,20 +159,8 @@
           </figure>
           <ul v-if="unlistedMovies.length" class="movie-list"><li v-for="movie in unlistedMovies" :key="movie.id"><strong>{{ movie.title }}</strong><span>游戏内收录，暂无官方公开视频</span></li></ul>
         </section>
-        <section v-if="song.gameplay" class="song-block song-gameplay">
-          <div class="song-block-heading"><h3>难度与谱面</h3><small class="sec-code">CHARTS</small></div>
-          <!-- One column per difficulty; the whole column opens that difficulty's chart. -->
-          <ul class="song-difficulty-grid" role="list" aria-label="谱面难度与最大 Combo">
-            <li v-for="d in song.gameplay.difficulties" :key="d.id" class="difficulty-card" :data-difficulty="d.label.toLowerCase()">
-              <button type="button" :aria-label="`打开 ${d.label} 谱面，Lv ${d.levelLabel}，${d.maxCombo} Combo`" @click="openChart(d.type)">
-                <span class="difficulty-name"><span class="difficulty-label">{{ d.label }}</span></span>
-                <strong class="difficulty-level">{{ d.levelLabel }}</strong>
-                <span class="difficulty-combo">{{ d.maxCombo }} Combo</span>
-              </button>
-            </li>
-          </ul>
-          <p class="song-block-note">解锁条件：<button v-if="song.unlockStory" type="button" class="song-unlock-link" :data-archive-focus-id="`song-unlock:${song.id}`" @click="openUnlockStory">{{ song.unlockStory.label }}</button><template v-else>{{ releaseConditionLabel }}</template></p>
-            <details class="archive-drawer"><summary>实装与解锁历史</summary>
+        <section v-if="song.gameplay" class="song-block song-history">
+          <details class="archive-drawer"><summary>实装与解锁历史</summary>
           <p v-if="premiereEvent" class="song-block-note">首发：活动「{{ premiereEvent.title }}」先行<template v-if="song.gameplay.history?.permanentOn">，{{ song.gameplay.history.permanentOn }} 加入普通歌曲</template>。</p>
             <p class="song-block-note">首次实装：{{ song.gameplay.history.firstImplementedOn }} · <a :href="song.gameplay.history.sourceUrl" target="_blank" rel="noopener noreferrer">历史来源</a></p>
             <p class="song-block-note">{{ song.gameplay.history.historicalUnlock }}</p>
@@ -189,7 +191,7 @@ const emit = defineEmits(['open-song', 'open-unit', 'open-idol', 'open-related-s
 // Keep all credited names and affiliations when compacting the mobile metadata.
 const compactCredits = computed(() => props.song.credits.map(line => line.trim()
   .replace(/^作詞・作曲：/, '词曲 ').replace(/^作曲・編曲：/, '作编曲 ')
-  .replace(/^作詞：/, '作词 ').replace(/^作曲：/, '作曲 ').replace(/^編曲：/, '编曲 ')).join(' · '))
+  .replace(/^作詞：/, '作词 ').replace(/^作曲：/, '作曲 ').replace(/^編曲：/, '编曲 ')))
 const implementationDateLabel = computed(() => {
   const implementedOn = props.song.gameplay?.history?.firstImplementedOn
   if (implementedOn) return `${implementedOn} 实装`
@@ -278,7 +280,22 @@ function announceReady() {
   const songId = props.song.id
   nextTick(() => { if (!disposed && props.song.id === songId) emit('ready', { songId }) })
 }
-onMounted(announceReady)
+const scrollRoot = ref(null)
+const songTitle = ref(null)
+const titleVisible = ref(true)
+let titleObserver
+onMounted(() => {
+  announceReady()
+  if (typeof IntersectionObserver === 'undefined') {
+    titleVisible.value = false
+    return
+  }
+  titleObserver = new IntersectionObserver(([entry]) => {
+    titleVisible.value = entry.isIntersecting
+  }, { root: scrollRoot.value })
+  titleObserver.observe(songTitle.value)
+})
+onBeforeUnmount(() => titleObserver?.disconnect())
 watch(() => props.song.id, () => {
   prepareRevision += 1
   performersOpen.value = false
@@ -299,7 +316,7 @@ function performerReference(reference) {
 // The page's one stage entry: a loaded five-slot lineup goes along; otherwise the default choreography opens.
 const lineupStageTarget = computed(() => audition.stageTarget)
 const stageLabel = computed(() => {
-  if (lineupStageTarget.value) return '2D 舞台 · 带编成'
+  if (lineupStageTarget.value) return '2D 舞台 · 编成'
   return props.song.stageCandidate?.stageKind === 'special_single' ? '社长特别演出' : '2D 舞台'
 })
 function openStage(target) { songPlayer.value?.pause(); audition.pause(); emit('open-stage', target) }
@@ -315,9 +332,9 @@ function openChart(difficulty = null) { songPlayer.value?.pause(); audition.paus
 .stage-hero { display: grid; gap: var(--gs-space-6); align-items: center; padding: var(--inset); }
 .stage-hero.has-jacket { grid-template-columns: 156px minmax(0, 1fr); }
 .sound-stage .stage-console :deep(.song-block-heading) { padding-bottom: 0; border: 0; }
-.stage-console, .sound-stage :deep(.center-line-slot) { padding: var(--gs-space-5) var(--inset); border-top: 1px solid var(--gs-line); background: color-mix(in srgb, var(--gs-paper) 52%, transparent); }
+.stage-console, .sound-stage :deep(.center-line-slot) { padding: var(--gs-space-5) var(--inset); border-top: 1px solid var(--gs-line); background: transparent; }
 .sound-stage :deep(.player-bar), .song-playback-unavailable-card { border-top: 1px solid var(--gs-line); padding: var(--gs-space-5) var(--inset); }
-.stage-action-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px dashed var(--gs-rule); }
+.stage-action-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--gs-line); }
 .stage-action-cell { display: flex; align-items: center; gap: var(--gs-space-4); padding: var(--gs-space-5) var(--inset); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .stage-action-cell:only-child { grid-column: 1 / -1; }
 .stage-action-cell + .stage-action-cell { border-left: 1px solid var(--gs-line); }
@@ -362,10 +379,11 @@ summary { display: flex; align-items: center; min-height: var(--gs-control-touch
 summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } details[open] > summary::after { content: '⌃'; }
 
 .song-block :deep(.song-block-heading small) { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.song-difficulty-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: var(--gs-space-4) 0 var(--gs-space-2); padding: 0; gap: var(--gs-space-3); list-style: none; }
+.song-difficulty-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: var(--gs-space-4) 0 var(--gs-space-2); padding: 0; background: var(--gs-surface); border-radius: var(--gs-radius-control); overflow: clip; list-style: none; }
 
-.difficulty-card { border-top: 3px solid var(--diff-color); background: var(--gs-surface); border-radius: var(--gs-radius-control); }
-.difficulty-card button { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gs-space-1); width: 100%; padding: var(--gs-space-4); border: 0; background: none; color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; }
+.difficulty-card { border-top: 3px solid var(--diff-color); min-width: 0; }
+.difficulty-card + .difficulty-card { border-left: 1px solid var(--gs-line); }
+.difficulty-card button { display: flex; flex-direction: column; align-items: center; gap: var(--gs-space-1); width: 100%; padding: var(--gs-space-4); border: 0; background: none; color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; }
 @media (hover: hover) { .difficulty-card button:hover { background: var(--gs-hover); } }
 .difficulty-name { display: flex; align-items: center; gap: 6px; }
 .difficulty-label { font-family: var(--gs-font-stage); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); letter-spacing: .04em; color: var(--gs-ink-2); }
@@ -393,9 +411,9 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 .variant-list strong { min-width: 0; font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.6; overflow-wrap: anywhere; }
 .variant-list svg, .unit-links svg, .link-list svg { flex: none; color: var(--gs-ink-3); }
 .source-summary { display: flex; flex-wrap: wrap; gap: var(--gs-space-3) var(--gs-space-6); margin: var(--gs-space-4) 0 0; }
-.source-summary div { display: grid; gap: var(--gs-space-1); }
+.source-summary div { display: flex; align-items: baseline; gap: var(--gs-space-3); }
 .source-summary dt { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.source-summary dd { margin: 0; font-family: var(--gs-font-stage); font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); font-variant-numeric: tabular-nums; }
+.source-summary dd { margin: 0; font-family: var(--gs-font-stage); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); font-variant-numeric: tabular-nums; }
 .source-unit-link { padding: 0; border: 0; background: none; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-meta); cursor: pointer; }
 .source-unit-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2) var(--gs-space-3); padding-bottom: var(--gs-space-2); border-bottom: 1px solid var(--gs-rule); }
 .source-unit-heading h4 { margin: 0 auto 0 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
@@ -424,11 +442,11 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 .member-link { width: 100%; border-radius: var(--gs-radius-control); }
 .member-link :deep(.idol-reference-arrow) { margin-left: auto; }
 .ticket-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.gs-ticket-card { --stub: 58px; display: flex; align-items: center; gap: var(--gs-space-3); padding: 14px 70px 14px 14px; border-radius: var(--gs-radius-panel); color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
+.gs-ticket-card { --stub: 58px; display: flex; align-items: center; gap: var(--gs-space-3); padding: 10px 70px 10px 12px; box-shadow: var(--gs-shadow-1); border-radius: var(--gs-radius-panel); color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
 .gs-ticket-card img { width: 25%; border-radius: var(--gs-radius-control); }
 .gs-ticket-card small, .gs-ticket-card b { display: block; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .gs-ticket-card b { position: absolute; right: 0; width: var(--stub); font-family: var(--gs-font-stage); text-align: center; }
-.archive-drawer { margin-top: var(--gs-space-6); border-top: 1px solid var(--gs-line); }
+.archive-drawer { border-top: 1px solid var(--gs-line); }
 .song-detail :is(button, a, summary):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @container song-detail (max-width: 679px) {
   .stage-hero.has-jacket { grid-template-columns: 88px minmax(0, 1fr); align-items: start; gap: var(--gs-space-3); }
@@ -441,13 +459,17 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
   .song-detail-title h1 { font-size: var(--gs-text-section); }
   .song-block :deep(.song-block-heading) { flex-wrap: wrap; }
   .ticket-grid { grid-template-columns: minmax(0, 1fr); }
-  .unit-matrix, .song-difficulty-grid, .audio-idol-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .source-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .difficulty-card button { padding: var(--gs-space-4) 0; }
+  .difficulty-label { font-size: var(--gs-text-meta); letter-spacing: 0; }
+  .difficulty-combo { letter-spacing: -.025em; }
+  .unit-matrix, .audio-idol-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .performer-list { grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-1); }
 }
 @media (width < 768px) {
   .song-detail { padding-inline: 0; scrollbar-gutter: auto; scrollbar-width: none; }
   .song-detail-layout { padding-top: 0; gap: var(--gs-space-5); }
-  .song-record-column, .song-detail-layout :deep(.song-lyrics) { margin-inline: 14px; }
+  .song-record-column { margin-inline: 14px; }
   .sound-stage { --inset: 14px; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--gs-line); }
   .stage-hero { padding-block: 14px 10px; }
   .stage-hero.has-jacket { grid-template-columns: 78px minmax(0, 1fr); gap: 6px 12px; align-items: center; }
@@ -456,18 +478,20 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
   .song-detail-title h1 { font-size: var(--gs-text-section); }
   .stage-hero .song-detail-credits { grid-column: 1 / -1; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--gs-paper-2); }
   .credit-original, .song-detail-date { display: none; }
-  .credit-compact { display: block; width: 100%; color: var(--gs-ink-2); text-wrap: pretty; }
+  .credit-compact { display: flex; flex-wrap: wrap; column-gap: var(--gs-space-4); width: 100%; color: var(--gs-ink-2); }
+  .credit-compact span { min-width: 0; overflow-wrap: anywhere; }
+  .song-record-column .sec-code { display: none; }
   .sound-stage .stage-console { padding-block: 4px 10px; }
   .sound-stage :deep(.player-bar) { padding-block: 10px; }
   .sound-stage :deep(.media-transport-music) { padding: 0; }
   .song-detail-layout :deep(.song-lyrics header) { padding-block: var(--gs-space-3); }
   .song-detail-layout :deep(.song-lyrics ol) { padding-top: var(--gs-space-2); }
-  .stage-action-row { background: color-mix(in srgb, var(--gs-paper) 45%, transparent); }
-  .stage-action-cell { min-width: 0; min-height: var(--gs-control-touch); gap: 6px; padding: 10px 12px; }
+  .stage-action-row { padding: 0 var(--inset) var(--gs-space-4); border: 0; gap: var(--gs-space-3); }
+  .stage-action-cell, .stage-action-cell + .stage-action-cell { border: 0; background: var(--gs-paper); border-radius: var(--gs-radius-control); justify-content: center; min-width: 0; min-height: var(--gs-control-touch); gap: 6px; padding: 8px 4px; }
   .stage-action-cell strong { font-size: var(--gs-text-meta); }
   .stage-action-cell small { display: none; }
   .stage-action-cell svg { width: 16px; }
-  .stage-action-cell b { padding: 0; border: 0; font-size: var(--gs-text-meta); }
+  .stage-action-cell b { display: none; }
 }
 </style>
 

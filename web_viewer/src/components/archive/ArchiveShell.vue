@@ -691,4 +691,10 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
   .archive-shell.has-subnav .archive-mobile-nav { grid-row: 4; }
   .archive-shell.has-subnav .archive-pending-layer { grid-column: 1; }
 }
+@media (width < 768px) {
+  .is-tool:has(.song-detail.title-in-view) .archive-heading h1 { opacity: 0; }
+}
+@media (width < 768px) and (prefers-reduced-motion: no-preference) {
+  .is-tool .archive-heading h1 { transition: opacity var(--gs-motion-feedback); }
+}
 </style>

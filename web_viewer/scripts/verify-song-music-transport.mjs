@@ -59,7 +59,7 @@ const flush = async () => { await Vue.nextTick(); await Vue.nextTick() }
 function fixture(props, component = Transport) {
   const root = node('root'), events = [], state = Vue.shallowReactive({ ...props })
   const app = renderer.createApp({ render: () => Vue.h(component, {
-    ...state, onToggle: () => events.push(['toggle']),
+    ...state, 'onUpdate:loop': value => { state.loop = value }, onToggle: () => events.push(['toggle']),
     onRestart: () => events.push(['restart']), onSeek: value => events.push(['seek', value]),
   }, { default: () => Vue.h('span', { role: 'note' }, '收录音轨状态') }) })
   app.config.warnHandler = message => assert.fail(message)
@@ -70,12 +70,14 @@ function controls(t) {
   const group = all(t.root).find(item => item.props.role === 'group')
   assert.ok(group, 'audio controls retain an accessible group')
   const buttons = all(group).filter(item => item.type === 'button')
-  assert.equal(buttons.length, 2, 'transport exposes only supported play/pause and restart controls')
+  const loop = buttons.find(item => item.props['aria-label'] === '单曲循环')
+  assert.equal(Boolean(loop), Boolean(t.state.music), 'only music exposes loop')
+  assert.equal(buttons.length, t.state.music ? 3 : 2, 'play, restart and the music-only loop control')
   const range = all(group).find(item => item.type === 'input' && item.props.type === 'range')
   assert.ok(range)
   const restart = buttons.find(item => item.props['aria-label'] === '回到开头')
   assert.ok(restart)
-  return { group, toggle: buttons.find(item => item !== restart), restart, range }
+  return { group, toggle: buttons.find(item => item !== restart && item !== loop), restart, range, loop }
 }
 for (const music of [false, true]) {
   const t = fixture({ music, label: '演唱试听', ready: true, playing: false,
@@ -96,6 +98,13 @@ for (const music of [false, true]) {
   assert.match(text(c.group), /2:10/)
   assert.equal(all(c.group).filter(item => item.props.role === 'note').length, 1,
     'both variants render consumer slot content once')
+  if (music) {
+    assert.equal(c.loop.props['aria-pressed'], false)
+    c.loop.props.onClick()
+    await flush()
+    c = controls(t)
+    assert.equal(c.loop.props['aria-pressed'], true)
+  }
   c.toggle.props.onClick(); c.restart.props.onClick(); c.range.props.onInput({ target: { value: '42.5' } })
   assert.deepEqual(t.events, [['toggle'], ['restart'], ['seek', 42.5]],
     'both variants forward one unchanged event with a numeric seek payload')

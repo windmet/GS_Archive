@@ -1,15 +1,15 @@
 <template>
-  <section class="song-lyrics" :class="{ expanded, playing: player.playing }" aria-label="歌词">
+  <section v-if="loading || error || lines.length" class="song-lyrics" :class="{ expanded, playing: player.playing }" aria-label="歌词">
     <header>
       <h3>歌词 <small v-if="lines.length" class="sec-code">LYRICS · {{ lines.length }} LINES</small></h3>
       <template v-if="synchronized">
-        <small>{{ ready ? '点击任意句跳播' : '等待音轨就绪' }}</small>
-        <label>自动跟随 <GsSwitch v-model="follow" aria-label="自动跟随" /></label>
+        <button v-if="pausedFollow && !expanded" type="button" @click="pausedFollow = false">回到当前句</button>
+        <small v-else>{{ ready ? '点击任意句跳播' : '等待音轨就绪' }}</small>
+        <label>自动跟随 <GsSwitch v-model="follow" @update:model-value="pausedFollow = false" aria-label="自动跟随" /></label>
       </template>
     </header>
     <GsLoadingIndicator v-if="loading" variant="text" message="正在读取歌词…" />
     <ArchiveErrorNote v-else-if="error" class="song-lyrics-error">{{ error }} <button type="button" @click="load">重试</button></ArchiveErrorNote>
-    <p v-else-if="!lines.length">暂无歌词。</p>
     <template v-else>
       <progress v-if="expanded && player.playing && ready" aria-label="播放进度" :max="player.duration" :value="player.currentTime" />
       <div ref="viewport" class="lyric-viewport" @wheel.passive="manual" @touchmove.passive="manual"
@@ -82,20 +82,24 @@ function jump(line) {
   props.player.seek(seconds)
   if (!playing) props.player.toggle()
 }
+const pausedFollow = ref(false)
 function manual() {
-  if (!expanded.value && viewport.value.scrollHeight > viewport.value.clientHeight &&
-      getComputedStyle(viewport.value).overflowY === 'auto') follow.value = false
+  if (follow.value && !expanded.value && viewport.value.scrollHeight > viewport.value.clientHeight &&
+      getComputedStyle(viewport.value).overflowY === 'auto') pausedFollow.value = true
 }
 function centerLine() {
   const el = viewport.value
-  if (!el || expanded.value || !follow.value) return
+  if (!el || expanded.value || !follow.value || pausedFollow.value) return
   const current = el.querySelector('.active')
   if (!current) return
   el.scrollTo({ top: current.offsetTop + (current.offsetHeight - el.clientHeight) / 2,
     behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
 }
-watch([activeIndex, follow, expanded], centerLine, { flush: 'post' })
-watch(() => source.value.audioUrl || source.value.key, () => { if (viewport.value) viewport.value.scrollTop = 0 })
+watch([activeIndex, follow, expanded, pausedFollow], centerLine, { flush: 'post' })
+watch(() => source.value.audioUrl || source.value.key, () => {
+  pausedFollow.value = false
+  if (viewport.value) viewport.value.scrollTop = 0
+})
 let generation = 0
 async function load() {
   const current = ++generation
@@ -117,9 +121,11 @@ onBeforeUnmount(() => { ++generation })
 </script>
 
 <style scoped>
-.song-lyrics { overflow: clip; background: var(--gs-surface); border-radius: var(--gs-radius-surface); box-shadow: var(--gs-current-shadow); padding: 0 clamp(12px, 3cqi, 28px); }
+.song-lyrics { overflow: clip; border-top: 1px solid var(--gs-line); padding: 0 var(--inset); }
+.song-lyrics header { --gs-switch-on: var(--gs-ink-2); }
+.song-lyrics header button { margin-block: -10px; font-size: var(--gs-text-meta); color: var(--gs-mint-ink); }
 header, label, blockquote { display: flex; align-items: center; gap: var(--gs-space-3); flex-wrap: wrap; }
-header { padding: var(--gs-space-5) 0; border-bottom: 1px solid var(--gs-line); }
+header { min-height: var(--gs-control-touch); box-sizing: border-box; padding: var(--gs-space-5) 0; border-bottom: 1px solid var(--gs-line); }
 h3 { font-size: var(--gs-text-section); margin: 0 auto 0 0; }
 .sec-code { margin-left: var(--gs-space-3); font-family: var(--gs-font-stage); letter-spacing: .06em; font-weight: var(--gs-weight-regular); }
 small, label { font-size: var(--gs-text-meta); color: var(--gs-ink-3); }
