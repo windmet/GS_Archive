@@ -100,7 +100,12 @@ const SongDetail = await compileComponent('src/components/archive/ArchiveSongDet
   './ArchiveIdolReference.vue': { default: IdolReference },
   './ArchiveSongVersionPanel.vue': { default: emptyComponent },
   './ArchiveSongAuditionConsole.vue': { default: emptyComponent },
-  '../../composables/useSongAudition.js': { useSongAudition: () => Vue.reactive({ stageTarget: null, pause() {} }) },
+  '../../composables/useSongAudition.js': { useSongAudition: source => Vue.reactive({
+    stageTarget: null, pause() {},
+    get modes() {
+      return (source()?.vocal_settings?.modes || []).map(({ id }) => ({ id: id === 'center' ? 'solo' : id }))
+    },
+  }) },
   './ArchiveSongSinglePlayer.vue': { default: emptyComponent },
   './ArchiveSongLyrics.vue': { default: emptyComponent },
   '../../presentation/DomainPresentation.mjs': DomainPresentation,
@@ -116,7 +121,7 @@ class MemoryStorage {
   setItem(key, value) { this.values.set(key, String(value)) }
 }
 const audioArchive = root => all(root).find(item => item.type === 'details' &&
-  item.children.some(child => child.type === 'summary' && /^(Center 台词|个人声部|收录组合|按组合查看)/.test(text(child))))
+  item.children.some(child => child.type === 'summary' && /^(Center 台词|个人声部|收录组合|查看台词名单|查看组合录音与成员|查看可编成成员)/.test(text(child))))
 const keiCard = root => referenceCards(root).find(card => cardLabel(card) === '都筑圭')
 function fixture(code, { transform = song => song, keyed = true, presentation = {} } = {}) {
   const song = transform(buildSongPresentation(catalog.songs[code], dictionary, { manifest, ...presentation }))
@@ -382,14 +387,16 @@ for (const [code, attribute] of [['drvalv', 'ALL'], ['flslgt', 'Physical'], ['an
   assert.equal(await prepare({ focusId: audioFocusId, songId: 'flslgt' }), false)
 }
 {
-  const t = fixture('drvalv', { presentation: { audioExperiment: experiments.songs.drvalv } })
+  const t = fixture('drvalv', {
+    presentation: { audioExperiment: experiments.songs.drvalv },
+    transform: song => ({ ...song, stageCandidate: { id: 'test-stage' } }),
+  })
   await flush()
   const stage = all(t.root).find(item => hasClass(item, 'sound-stage'))
   assert.ok(stage)
   assert.ok(!all(t.root).some(item => hasClass(item, 'song-performers')))
-  assert.ok(text(all(t.root).find(item => hasClass(item, 'song-sources'))).includes(t.song.scopeDescription))
-  assert.ok(all(stage).filter(item => hasClass(item, 'stage-action-cell')).every(item =>
-    all(item).some(child => child.type === 'small' && text(child).length)))
+  assert.match(text(all(t.root).find(item => hasClass(item, 'song-sources'))), /Solo 试听和五人自由编成/)
+  assert.deepEqual(all(stage).filter(item => hasClass(item, 'stage-action-cell')).map(text), ['2D 舞台', '谱面预览'])
   assert.equal(all(stage).filter(item => hasClass(item, 'stage-action-row')).length, 1)
   assert.equal(all(t.root).some(item => hasClass(item, 'song-listen-column')), false)
   assert.equal(all(t.root).find(item => hasClass(item, 'archive-drawer')).props.open, undefined)
@@ -433,13 +440,31 @@ for (const [code, attribute] of [['drvalv', 'ALL'], ['flslgt', 'Physical'], ['an
   const t = fixture('drvalv', { presentation: { audioExperiment: experiments.songs.drvalv } }); await flush()
   const sources = all(t.root).find(item => hasClass(item, 'song-sources'))
   assert.ok(sources)
-  assert.deepEqual(all(sources).filter(item => item.type === 'dt').map(text), ['完整混音', '组合版', '个人声部', '伴奏'])
-  assert.deepEqual(all(sources).filter(item => item.type === 'dd').map(text), ['已收录', '16 组', '49 位', '已收录'])
+  assert.deepEqual(all(sources).filter(item => item.type === 'dt').map(text), ['成品音轨', '特别版', '组合录音', '个人声部'])
+  const values = all(sources).filter(item => item.type === 'dd').map(text)
+  assert.equal(values[0], '全员合唱 · 伴奏')
+  assert.match(values[1], /パッションMAX/)
+  assert.equal(values[2], '16 组')
+  assert.match(values[3], /49 人/)
   const archive = await openAudioArchive(t)
   assert.equal(referenceCards(archive).length, 49)
   assert.equal(all(archive).filter(item => item.type === 'button' && /Solo|编成|组合版/.test(text(item))).length, 0,
     '音源收录 has no second way to choose what plays')
   t.app.unmount()
+  const stems = fixture('tkstp1', { presentation: { audioExperiment: experiments.songs.tkstp1 } })
+  await flush()
+  const stamp = all(stems.root).find(item => hasClass(item, 'song-sources'))
+  assert.match(text(stamp), /用于五人自由编成/)
+  assert.doesNotMatch(text(stamp), /组合录音|Solo/)
+  assert.equal(referenceCards(await openAudioArchive(stems)).length, 49)
+  stems.app.unmount()
+  const center = fixture('flslgt'); await flush()
+  assert.match(text(all(center.root).find(item => hasClass(item, 'song-sources'))), /49 人可选/)
+  center.app.unmount()
+  const chartOnly = fixture('reason'); await flush()
+  assert.equal(all(chartOnly.root).some(item => hasClass(item, 'stage-action-row')), false)
+  assert.equal(all(chartOnly.root).filter(item => hasClass(item, 'difficulty-card')).length, 4)
+  chartOnly.app.unmount()
   const plain = fixture('anwhre'); await flush()
   assert.equal(all(plain.root).some(item => hasClass(item, 'song-sources')), false)
   plain.app.unmount()

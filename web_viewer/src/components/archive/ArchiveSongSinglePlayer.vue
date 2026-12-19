@@ -25,9 +25,9 @@
         @error="audioError = '暂时无法播放，请稍后重试。'"
       />
       <ArchiveMediaTransport music :playing="playing" v-model:loop="loop" :marker="cue?.time / 1000" :duration="clockSnapshot.duration" :current-time="clockSnapshot.currentTime" @toggle="togglePlayback" @restart="clock.seek(0)" @seek="clock.seek">
-        <template #status><p class="single-song-now"><span>{{ playing ? '正在播放' : '当前版本' }}</span><strong>完整混音</strong></p></template>
+        <template #status><p class="single-song-now"><span v-if="playing">正在播放</span><strong>完整混音</strong></p></template>
         <template #default>
-          <ArchiveSongBalance><label>音量<input type="range" min="0" max="1" step="0.01" :value="volume" @input="volume = Number($event.target.value); audioElement.volume = volume * masterVolume; centerLine.setVolume(volume * masterVolume)" /></label></ArchiveSongBalance>
+          <ArchiveSongBalance v-model:volume="volume" />
         </template>
       </ArchiveMediaTransport>
       <p v-if="clockSnapshot.phase === 'waiting'" class="song-block-note" role="status">正在缓冲音频…</p>
@@ -58,6 +58,10 @@ const props = defineProps({
 
 const loop = ref(false)
 const volume = ref(1)
+watch(volume, value => {
+  if (audioElement.value) audioElement.value.volume = value * masterVolume
+  centerLine.setVolume(value * masterVolume)
+})
 const songCenterLine = computed(() => resolveSongCenterLine(props.song))
 const centerLine = useStageOneshotVoice({
   songCode: computed(() => songCenterLine.value ? props.song.id : ''),
@@ -134,6 +138,7 @@ function playFrom(seconds) {
   if (audioElement.value?.paused) togglePlayback()
 }
 defineExpose({
+  centerLineTimes,
   pause: () => audioElement.value?.pause(), cue, playCue, playing, playFrom,
   currentTime: computed(() => clockSnapshot.value.currentTime),
   duration: computed(() => clockSnapshot.value.duration),

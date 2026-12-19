@@ -1,8 +1,10 @@
 <template>
-  <section class="song-block song-version-panel" aria-labelledby="song-version-title" :data-vocal-setting="audition.mode">
-    <div class="song-block-heading">
-      <h3 id="song-version-title">演唱版本</h3>
-      <details class="lineup-rule mix-help">
+  <section class="song-block song-version-panel" aria-label="演唱版本" :data-vocal-setting="audition.mode">
+    <div class="version-header">
+      <GsTabs class="version-tabs" aria-label="演唱版本" data-vocal-setting-selector
+        :options="audition.modes.map(item => ({ value: item.id, label: tabNames[item.id] || item.label }))"
+        :model-value="audition.mode" @update:model-value="audition.chooseMode" />
+      <details class="lineup-rule mix-help" @keydown.esc.stop="$event.currentTarget.open = false">
         <summary aria-label="分轨试听说明">分轨说明</summary>
         <p>
           分轨试听与原游戏混音可能不同。
@@ -10,10 +12,6 @@
         </p>
       </details>
     </div>
-    <!-- Every mode is a tab and the tab row never goes away; the mode's own choice sits under it. -->
-    <GsTabs class="version-tabs" aria-label="演唱版本" data-vocal-setting-selector
-      :options="audition.modes.map(item => ({ value: item.id, label: tabNames[item.id] || item.label }))"
-      :model-value="audition.mode" @update:model-value="audition.chooseMode" />
 
     <GsFilterMenu v-if="audition.mode === 'unit'" class="version-units" variant="row" label="演唱组合"
       :options="audition.unitOptions.map(item => ({ value: item.key, label: item.label }))"
@@ -46,14 +44,15 @@
             <span class="slot-position">{{ stagePosition === 3 ? '中心' : stagePosition }}</span>
             <ArchiveIdolAvatar v-if="audition.idolForStagePosition(stagePosition)" class="slot-avatar" :idol-code="audition.idolForStagePosition(stagePosition)" :accent-color="idolColor(audition.idolForStagePosition(stagePosition))" :ring="audition.activeStagePositions.includes(stagePosition) ? 'selected' : 'identity'" :size="64" decorative />
             <span v-else class="slot-avatar slot-empty" aria-hidden="true"><Plus :size="22" /></span>
-            <strong>{{ audition.idolForStagePosition(stagePosition) ? audition.slotName(stagePosition) : '选择' }}</strong>
+            <strong v-if="audition.idolForStagePosition(stagePosition)" :title="audition.slotName(stagePosition)">
+              <span class="slot-full">{{ audition.slotName(stagePosition) }}</span>
+              <span class="slot-short">{{ compactName(audition.slotName(stagePosition)) }}</span>
+            </strong>
+            <strong v-else>选择</strong>
             <small>{{ audition.slotStatusLabel(stagePosition) }}</small>
           </button>
         </div>
       </fieldset>
-      <p v-if="audition.filledCount" class="lineup-summary" aria-label="当前阵容">
-        <span v-for="(pos, index) in audition.stagePositions" :key="pos"><i v-if="index" aria-hidden="true"></i>{{ audition.idolForStagePosition(pos) ? audition.slotName(pos) : '—' }}{{ pos === 3 ? '(中心)' : '' }}</span>
-      </p>
       <p class="lineup-progress" :class="{ ready: audition.lineupSession.ready && audition.armed && audition.filledCount === 5 }" role="status">
         <template v-if="audition.loadingTimeline">正在读取演唱切换表…</template>
         <template v-else-if="audition.filledCount < 5">还差 {{ 5 - audition.filledCount }} 位，选满五位后才能试听。</template>
@@ -86,6 +85,17 @@ import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import ArchiveIdolPickerPanel from './terminal/ArchiveIdolPickerPanel.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 
+// Only shorten names that exceed one mobile slot. Never cut an unknown name by character count.
+const shortNames = new Map([
+  ['御手洗翔太', '翔太'], ['伊集院北斗', '北斗'], ['伊濑谷四季', '四季'], ['东云庄一郎', '庄一郎'],
+  ['圆城寺道流', '道流'], ['九十九一希', '一希'], ['葛之叶雨彦', '雨彦'], ['古论克里斯', '克里斯'],
+  ['花园百百人', '百百人'], ['阿斯兰·别西卜II世', '阿斯兰'],
+])
+function compactName(name) {
+  const compact = name.replace(/\s/g, '')
+  if (compact.length <= 4) return compact
+  return shortNames.get(compact) || name.split(/[=＝]/)[0].trim().split(/\s+/).at(-1)
+}
 const tabNames = { all_stars: '全员', unit: '组合', lineup: '自由编成', solo: 'Solo', single: '音轨' }
 const props = defineProps({
   audition: { type: Object, required: true },
@@ -151,7 +161,6 @@ async function pick(code) {
 .version-choices :deep(button) { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 .version-tabs:is([data-fade="left"], [data-fade="both"]) { --fade-left: 28px; }
 .version-tabs:is([data-fade="right"], [data-fade="both"]) { --fade-right: 28px; }
-.lineup-summary { display: none; }
 .picker-current { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-3); margin-bottom: var(--gs-space-3); color: var(--gs-ink); font-size: var(--gs-text-ui); overflow-wrap: anywhere; }
 .remove-position { flex: none; min-height: var(--gs-control-touch); padding-inline: var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-paper); color: var(--gs-critical); font: inherit; cursor: pointer; }
 @media (hover: hover) { .remove-position:hover { background: var(--gs-hover); } }
@@ -165,7 +174,10 @@ async function pick(code) {
 /* Five-slot lineup: a slot is the place on stage — number, face, name, what it is doing. */
 .performer-lineup { min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gs-space-3); margin: var(--gs-space-4) 0 0; padding: 0; border: 0; }
 .performer-lineup legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.song-block-heading, .performer-lineup { position: relative; }
+.version-header { position: relative; display: flex; align-items: center; gap: var(--gs-space-4); border-bottom: 1px solid var(--gs-line); }
+.version-tabs { flex: 1; border-bottom: 0; }
+.version-tabs :deep(.gs-tab) { margin-bottom: 0; }
+.slot-short { display: none; }
 .mix-help { margin-left: auto; }
 .lineup-rule summary { display: grid; place-items: center; min-height: var(--gs-control-normal); font-size: var(--gs-text-meta); white-space: nowrap; color: var(--gs-ink-3); list-style: none; cursor: pointer; }
 .lineup-rule summary::-webkit-details-marker { display: none; }
@@ -194,12 +206,9 @@ async function pick(code) {
 @media (hover: hover) { .slot-pick:hover strong { color: var(--gs-mint-ink); } }
 
 @media (width < 768px) {
-  .song-version-panel { position: relative; }
-  .song-version-panel .song-block-heading { position: absolute; top: 4px; right: var(--inset); height: 44px; z-index: 3; }
-  .song-block-heading h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .version-tabs { margin-right: 64px; gap: clamp(10px, 5cqi, 24px); }
+  .version-tabs { gap: clamp(10px, 5cqi, 24px); }
   .version-tabs :deep(.gs-tab) { padding-inline: 0; font-size: var(--gs-text-meta); }
-  .mix-help p { width: min(320px, 90cqi); }
+  .mix-help p { width: min(320px, 100%); }
   .version-units { margin-top: var(--gs-space-1); }
   .version-choices { display: grid; justify-content: stretch; }
   .version-choices :deep(.gs-choice-divider) { display: none; }
@@ -208,15 +217,13 @@ async function pick(code) {
   .performer-lineup { gap: var(--gs-space-1); margin-top: var(--gs-space-2); }
   [data-position="3"] .slot-avatar { --idol-avatar-override-size: 44px; }
   [data-position="3"] .slot-empty { width: 44px; height: 44px; }
-  .lineup-summary span:nth-child(3) { font-weight: var(--gs-weight-semibold); color: var(--gs-ink); }
   .slot-pick { gap: 4px; padding: 4px 0; }
   .slot-avatar { --idol-avatar-override-size: 40px; }
   .slot-empty { width: 40px; height: 40px; }
   .slot-position { display: flex; align-items: center; gap: 2px; height: 16px; }
-  .slot-pick small, .slot-pick strong { display: none; }
-  .lineup-summary { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: center; margin: var(--gs-space-2) 0 0; font-size: var(--gs-text-meta); line-height: 1.6; }
-  .lineup-summary span { max-width: 100%; letter-spacing: -.025em; }
-  .lineup-summary i { display: inline-block; width: 2px; height: 2px; margin-inline: clamp(2px, 4cqi - 8px, 6px); vertical-align: middle; border-radius: 50%; background: var(--gs-ink-3); }
+  .slot-pick small, .slot-full { display: none; }
+  .slot-short { display: block; }
+  .slot-pick strong { font-size: var(--gs-text-meta); white-space: normal; overflow-wrap: anywhere; }
   .lineup-progress { font-size: var(--gs-text-meta); }
 }
 .song-version-panel :is(button, summary):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }

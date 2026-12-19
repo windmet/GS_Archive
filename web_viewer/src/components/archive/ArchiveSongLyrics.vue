@@ -4,7 +4,7 @@
       <h3>歌词 <small v-if="lines.length" class="sec-code">LYRICS · {{ lines.length }} LINES</small></h3>
       <template v-if="synchronized">
         <button v-if="pausedFollow && !expanded" type="button" @click="pausedFollow = false">回到当前句</button>
-        <small v-else>{{ ready ? '点击任意句跳播' : '等待音轨就绪' }}</small>
+        <small v-else :class="{ 'jump-hint': ready }">{{ ready ? '点击任意句跳播' : '等待音轨就绪' }}</small>
         <label>自动跟随 <GsSwitch v-model="follow" @update:model-value="pausedFollow = false" aria-label="自动跟随" /></label>
       </template>
     </header>
@@ -18,7 +18,7 @@
           <li v-for="line in rows" :key="line.index" :class="{ active: activeIndex === line.index, 'has-part': line.part }"
             :style="line.part ? { '--part': line.part.color } : null">
             <blockquote v-if="line.cue" class="lyric-interlude">
-              <span>Center 台词 · {{ line.cue.name }}</span>
+              <span>Center 台词</span>
               <button v-if="line.cue.enabled" :disabled="!ready" @click="player.playCue()">试听此句</button>
             </blockquote>
             <template v-else>
@@ -143,7 +143,7 @@ button:disabled { cursor: default; }
 li > :is(button, span) { display: block; width: 100%; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--gs-space-3) 0; line-height: 1.7; }
 .has-part { border-left: 2.5px solid var(--part, var(--gs-rule)); margin-block: var(--gs-space-3); }
 .active { font-weight: var(--gs-weight-semibold); color: var(--gs-ink); background: var(--gs-hover); }
-.lyric-interlude { margin: var(--gs-space-3) 0; padding: var(--gs-space-3) var(--gs-space-4); background: var(--gs-paper); border-radius: var(--gs-radius-control); font-size: var(--gs-text-ui); }
+.lyric-interlude { margin: var(--gs-space-2) 0; color: var(--gs-ink-3); font-size: var(--gs-text-ui); }
 .lyric-interlude button { margin-left: auto; color: var(--gs-mint-ink); }
 .expand { width: 100%; border-top: 1px solid var(--gs-line); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
@@ -152,5 +152,8 @@ button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outli
   .sec-code { display: none; }
   .song-lyrics:not(.expanded) .lyric-viewport { height: 286px; }
   .song-lyrics:not(.expanded):not(.playing) .lyric-viewport { overflow-y: hidden; }
+}
+@container song-detail (max-width: 480px) {
+  .jump-hint { display: none; }
 }
 </style>

@@ -16,15 +16,11 @@
       当前演唱：{{ audition.activeSingers.length ? audition.activeSingers.map(entry => `${entry.name}（位置 ${entry.stagePositions.join('/')}）`).join('、') : '间奏 / 无人演唱' }}
     </p>
     <ArchiveMediaTransport v-model:loop="audition.loop" music :ready="audition.ready" :playing="audition.playing" :duration="audition.duration" :current-time="audition.currentTime" @toggle="audition.toggle()" @restart="audition.restart()" @seek="audition.seek($event)">
-      <template #status><p class="audition-now"><span>{{ audition.playing ? '正在播放' : '当前版本' }}</span><strong>{{ audition.nowPlaying }}</strong></p></template>
+      <template #status><p class="audition-now"><span v-if="audition.playing">正在播放</span><strong>{{ audition.nowPlaying }}</strong></p></template>
       <template #default>
-        <ArchiveSongBalance :layered="audition.mode === 'solo' || audition.mode === 'lineup'">
-          <template v-if="audition.mode === 'solo' || audition.mode === 'lineup'">
-            <label>{{ audition.mode === 'solo' ? 'Solo 音量' : '演唱音量' }}<input v-model.number="audition.vocalGain" type="range" min="0" max="1" step="0.01" /></label>
-            <label>伴奏音量<input v-model.number="audition.backingGain" type="range" min="0" max="1" step="0.01" /></label>
-          </template>
-          <label v-else>音量<input v-model.number="audition.singleVolume" type="range" min="0" max="1" step="0.01" /></label>
-        </ArchiveSongBalance>
+        <ArchiveSongBalance v-if="audition.mode === 'solo' || audition.mode === 'lineup'" layered :solo="audition.mode === 'solo'"
+          v-model:vocal="audition.vocalGain" v-model:backing="audition.backingGain" />
+        <ArchiveSongBalance v-else v-model:volume="audition.singleVolume" />
         <ArchiveSongBalance v-if="audition.mode === 'lineup' || audition.mode === 'solo'"
           :key="audition.mode" class="audition-export" tool-label="导出混音">
           <template #icon><Download :size="18" aria-hidden="true" /></template>
@@ -139,11 +135,11 @@ async function handleExport() {
 .audition-console :deep(.media-music-extra) { display: flex; }
 .audition-export { font-size: var(--gs-text-ui); }
 .audition-export :deep(.song-balance-panel) { justify-items: stretch; }
-.audition-export-btn { display: inline-flex; justify-content: center; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
+.audition-export-btn { display: inline-flex; justify-content: center; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-chrome); color: var(--gs-surface); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
 .audition-export-btn:is(:disabled, [aria-disabled=true]) { opacity: .52; cursor: default; }
 .audition-export-note { color: var(--gs-mint-ink); font-size: var(--gs-text-meta); }
 @media (hover: hover) {
-  .audition-export-btn:not(:disabled, [aria-disabled=true]):hover { border-color: var(--gs-selected-line); background: var(--gs-hover); color: var(--gs-mint-ink); }
+  .audition-export-btn:not(:disabled, [aria-disabled=true]):hover { background: var(--gs-action-bg); }
 }
 .audition-error { margin: var(--gs-space-2) 0 0; color: var(--gs-critical); font-size: var(--gs-text-ui); }
 .audition-evidence { margin: var(--gs-space-3) 0 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.6; }

@@ -43,18 +43,16 @@
           <div class="song-block-heading"><h3>歌曲播放</h3></div>
           <p class="song-block-note song-playback-unavailable" role="status">{{ song.playbackLabel || '暂未提供试听' }}</p>
         </div>
-        <div v-if="song.stageCandidate || lineupStageTarget || song.gameplay" class="stage-action-row">
+        <div v-if="song.stageCandidate || lineupStageTarget || (song.gameplay && !song.gameplay.difficulties.length)" class="stage-action-row">
           <button
             v-if="song.stageCandidate || lineupStageTarget"
             class="stage-action-cell"
             type="button"
             @click="openStage(lineupStageTarget || { songCode: song.id, choreographyId: song.stageCandidate.id })"
           ><Clapperboard :size="20" aria-hidden="true" />
-            <span><strong>{{ stageLabel }}</strong><small>{{ lineupStageTarget ? '已同步当前 5 人自由编成阵容' : '观看 2D 迷你舞台演出动画' }}</small></span>
-            <b aria-hidden="true">↗</b></button>
+            <strong>{{ stageLabel }}</strong></button>
           <button v-if="song.gameplay" class="stage-action-cell" type="button" :data-archive-focus-id="`song-chart:${song.id}`" @click="openChart()"><Music :size="20" aria-hidden="true" />
-            <span><strong>谱面预览</strong><small>{{ song.gameplay.difficulties.length === 4 ? '四难度交互谱面与 Combo 考据' : '交互谱面与 Combo 考据' }}</small></span>
-            <b aria-hidden="true">↗</b></button>
+            <strong>谱面预览</strong></button>
         </div>
         <ArchiveSongLyrics v-if="song.playback.experiment || songPlayer" :key="song.id" :song-code="song.id"
           :player="song.playback.experiment ? audition : songPlayer" :idol-directory="idolDirectory" />
@@ -72,26 +70,41 @@
             <ul class="performer-list"><li v-for="entry in song.performers" :key="entry.id"><ArchiveIdolReference :reference="performerReference(entry.reference)" class="member-link" :data-archive-focus-id="performerFocusId(entry)" @open="emit('open-idol', $event)" /></li></ul>
           </div>
         </section>
-        <section v-if="song.playback.experiment" class="song-block song-sources">
-          <div class="song-block-heading"><h3>音源收录</h3><small class="sec-code">RECORDINGS · {{ experimentSoloCount }} IDOLS</small></div>
-          <p v-if="!song.unit && !song.performers.length && song.scopeDescription" class="song-block-note">{{ song.scopeDescription }}</p>
+        <section v-if="experiment || centerGroup" class="song-block song-sources">
+          <div class="song-block-heading"><h3>音源收录</h3></div>
           <dl class="source-summary">
-            <div><dt>完整混音</dt><dd>{{ song.fullMixCollected ? '已收录' : '未收录' }}</dd></div>
-            <div v-if="experimentUnitCount"><dt>组合版</dt><dd>{{ experimentUnitCount }} 组</dd></div>
-            <div><dt>个人声部</dt><dd>{{ experimentSoloCount }} 位</dd></div>
-            <div><dt>伴奏</dt><dd>{{ song.playback.experiment.backing?.url ? '已收录' : '未收录' }}</dd></div>
+            <div v-if="recordings.length"><dt>{{ centerGroup ? '歌曲' : '成品音轨' }}</dt><dd>{{ recordings.join(' · ') }}</dd></div>
+            <div v-for="track in experiment?.special_tracks" :key="track.song_code"><dt>特别版</dt><dd>{{ track.label }}</dd></div>
+            <div v-if="experimentUnitCount"><dt>组合录音</dt><dd>{{ experimentUnitCount }} 组</dd></div>
+            <div v-if="experimentSoloCount">
+              <dt>个人声部</dt>
+              <dd>{{ experimentSoloCount }} 人
+                <small>{{ soloAvailable ? '用于 Solo 试听和五人自由编成。' : '用于五人自由编成，按舞台位置分配声部。' }}</small>
+              </dd>
+            </div>
+            <div v-if="centerGroup">
+              <dt>Center 台词</dt>
+              <dd>{{ centerGroup.entries.length }} 人可选
+                <small>{{ songPlayer?.centerLineTimes ? '在 ' + songPlayer.centerLineTimes : '在歌曲留白处' }} 插入所选偶像的台词，演唱阵容不变。</small>
+              </dd>
+            </div>
           </dl>
-          <details class="song-subsection source-units" :open="audioArchiveOpen" @toggle="audioArchiveOpen = $event.target.open">
-            <summary>按组合查看（{{ sourceUnits.length }} 组 · {{ experimentSoloCount }} 位）</summary>
+          <details v-if="centerGroup || experimentSoloCount" class="source-units" :open="audioArchiveOpen" @toggle="audioArchiveOpen = $event.target.open">
+            <summary>{{ centerGroup ? '查看台词名单' : experimentUnitCount ? '查看组合录音与成员' : '查看可编成成员' }}</summary>
             <div v-if="audioArchiveOpen" class="unit-matrix">
               <section v-for="unit in sourceUnits" :key="unit.key" class="source-unit">
-                <div class="source-unit-heading">
-                  <h4>{{ unit.name }}</h4>
-                  <button v-if="unit.entry?.actionable" type="button" class="source-unit-link" :data-archive-focus-id="audioFocusId(unitAudioGroup, unit.entry)" @click="emit('open-unit', unit.entry.id)">组合档案 <ChevronRight :size="14" aria-hidden="true" /></button>
-                </div>
-                <ul class="source-idols"><li v-for="entry in unit.idols" :key="entry.id">
-                  <ArchiveIdolReference :reference="performerReference(entry.reference)" :show-image="false" :data-archive-focus-id="audioFocusId(vocalAudioGroup, entry)" @open="emit('open-idol', $event)" />
-                </li></ul>
+                <h4>
+                  <button v-if="unit.entry?.actionable" type="button" class="source-unit-link"
+                    :aria-label="'查看组合档案 · ' + unit.name" :data-archive-focus-id="audioFocusId(unitAudioGroup, unit.entry)"
+                    @click="emit('open-unit', unit.entry.id)">{{ unit.name }}</button>
+                  <template v-else>{{ unit.name }}</template>
+                </h4>
+                <ul class="source-idols">
+                  <li v-for="entry in unit.idols" :key="entry.id">
+                    <ArchiveIdolReference :reference="performerReference(entry.reference)" :show-image="false"
+                      :data-archive-focus-id="audioFocusId(centerGroup || vocalAudioGroup, entry)" @open="emit('open-idol', $event)" />
+                  </li>
+                </ul>
               </section>
             </div>
           </details>
@@ -114,7 +127,7 @@
           <!-- One column per difficulty; the whole column opens that difficulty's chart. -->
           <ul class="song-difficulty-grid" role="list" aria-label="谱面难度与最大 Combo">
             <li v-for="d in song.gameplay.difficulties" :key="d.id" class="difficulty-card" :data-difficulty="d.label.toLowerCase()">
-              <button type="button" :aria-label="`打开 ${d.label} 谱面，Lv ${d.levelLabel}，${d.maxCombo} Combo`" @click="openChart(d.type)">
+              <button type="button" :data-archive-focus-id="`song-chart:${song.id}:${d.type}`" :aria-label="`打开 ${d.label} 谱面，Lv ${d.levelLabel}，${d.maxCombo} Combo`" @click="openChart(d.type)">
                 <span class="difficulty-name"><span class="difficulty-label">{{ d.label }}</span></span>
                 <strong class="difficulty-level">{{ d.levelLabel }}</strong>
                 <span class="difficulty-combo">{{ d.maxCombo }} Combo</span>
@@ -222,27 +235,39 @@ const audition = useSongAudition(() => props.song.playback.experiment, { idolNam
 const performersOpen = ref(false), audioArchiveOpen = ref(false)
 let disposed = false, prepareRevision = 0
 // 音源收录 for stem songs: the collected vocals grouped by unit; playing them is the version panel's job.
+const experiment = computed(() => props.song.playback.experiment)
+const centerGroup = computed(() => !experiment.value && props.song.audioGroups.length === 1 &&
+  props.song.audioGroups.find(group => group.title === 'Center 台词'))
+const soloAvailable = computed(() => audition.modes.some(mode => mode.id === 'solo'))
+const recordings = computed(() => {
+  const source = experiment.value
+  if (!source) return props.song.fullMixCollected ? ['完整混音'] : []
+  const tracks = []
+  if (source.single_tracks?.full_mix) {
+    tracks.push(audition.modes.some(mode => mode.id === 'all_stars') ? '全员合唱' : source.single_tracks.full_mix.label || '原版')
+  }
+  if (source.backing) tracks.push('伴奏')
+  return tracks
+})
 const experimentSoloCount = computed(() => Object.keys(props.song.playback.experiment?.solo_tracks || {}).length)
 const experimentUnitCount = computed(() => (props.song.playback.experiment?.unit_tracks || []).length)
 const unitAudioGroup = computed(() => props.song.audioGroups.find(group => group.kind === 'unit') || { title: '', kind: 'unit', entries: [] })
 const vocalAudioGroup = computed(() => props.song.audioGroups.find(group => group.title === '个人声部') || { title: '', kind: 'idol', entries: [] })
 const sourceUnits = computed(() => {
-  const experiment = props.song.playback.experiment
-  if (!experiment) return []
+  const tracks = experiment.value?.solo_tracks || {}
   const directory = new Map(props.idolDirectory.map(idol => [idol.id, idol]))
-  const unitTracks = new Set((experiment.unit_tracks || []).map(track => track.unit_code))
   const unitEntries = new Map(unitAudioGroup.value.entries.map(entry => [entry.id, entry]))
-  const vocalEntries = new Map(vocalAudioGroup.value.entries.map(entry => [entry.id, entry]))
+  const vocalEntries = new Map((centerGroup.value || vocalAudioGroup.value).entries.map(entry => [entry.id, entry]))
   const groups = new Map()
-  for (const code of Object.keys(experiment.solo_tracks || {})) {
+  for (const code of centerGroup.value ? vocalEntries.keys() : Object.keys(tracks)) {
     const idol = directory.get(code)
     const key = idol?.unitCode || 'other'
     if (!groups.has(key)) groups.set(key, {
       key, code: idol?.unitCode || '', name: idol?.unitName || unitEntries.get(key)?.displayName || '其他',
-      hasTrack: unitTracks.has(key), entry: unitEntries.get(key) || null, idols: [],
+      entry: unitEntries.get(key) || null, idols: [],
     })
     const entry = vocalEntries.get(code)
-    groups.get(key).idols.push(entry || { id: code, displayName: experiment.solo_tracks[code].displayName || code, reference: { displayName: experiment.solo_tracks[code].displayName || code, actionable: false } })
+    groups.get(key).idols.push(entry || { id: code, displayName: tracks[code].displayName || code, reference: { displayName: tracks[code].displayName || code, actionable: false } })
   }
   return [...groups.values()]
 })
@@ -331,17 +356,11 @@ function openChart(difficulty = null) { songPlayer.value?.pause(); audition.paus
 .sound-stage { background: var(--gs-surface); border-radius: var(--gs-radius-surface); box-shadow: var(--gs-current-shadow); --inset: clamp(12px, 3cqi, 28px); }
 .stage-hero { display: grid; gap: var(--gs-space-6); align-items: center; padding: var(--inset); }
 .stage-hero.has-jacket { grid-template-columns: 156px minmax(0, 1fr); }
-.sound-stage .stage-console :deep(.song-block-heading) { padding-bottom: 0; border: 0; }
 .stage-console, .sound-stage :deep(.center-line-slot) { padding: var(--gs-space-5) var(--inset); border-top: 1px solid var(--gs-line); background: transparent; }
 .sound-stage :deep(.player-bar), .song-playback-unavailable-card { border-top: 1px solid var(--gs-line); padding: var(--gs-space-5) var(--inset); }
-.stage-action-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--gs-line); }
-.stage-action-cell { display: flex; align-items: center; gap: var(--gs-space-4); padding: var(--gs-space-5) var(--inset); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.stage-action-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 var(--inset) var(--gs-space-4); gap: var(--gs-space-3); }
+.stage-action-cell { display: flex; justify-content: center; align-items: center; min-width: 0; min-height: var(--gs-control-touch); gap: 6px; padding: 8px 4px; border: 0; border-radius: var(--gs-radius-control); background: var(--gs-paper); color: inherit; font: inherit; font-size: var(--gs-text-ui); white-space: nowrap; cursor: pointer; }
 .stage-action-cell:only-child { grid-column: 1 / -1; }
-.stage-action-cell + .stage-action-cell { border-left: 1px solid var(--gs-line); }
-.stage-action-cell strong { font-size: var(--gs-text-ui); white-space: nowrap; }
-.stage-action-cell small { display: block; font-size: var(--gs-text-meta); color: var(--gs-ink-3); }
-.stage-action-cell svg, .stage-action-cell b { flex: none; }
-.stage-action-cell b { margin-left: auto; padding-left: var(--gs-space-4); border-left: 1px dashed var(--gs-rule); color: var(--gs-ink-3); }
 .sec-code { margin-left: auto; font-family: var(--gs-font-stage); letter-spacing: .06em; text-transform: uppercase; }
 @media (hover: hover) {
   .stage-action-cell:hover, .unit-links button:enabled:hover { background: var(--gs-hover); }
@@ -379,7 +398,7 @@ summary { display: flex; align-items: center; min-height: var(--gs-control-touch
 summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } details[open] > summary::after { content: '⌃'; }
 
 .song-block :deep(.song-block-heading small) { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.song-difficulty-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: var(--gs-space-4) 0 var(--gs-space-2); padding: 0; background: var(--gs-surface); border-radius: var(--gs-radius-control); overflow: clip; list-style: none; }
+.song-difficulty-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: var(--gs-space-4) 0 var(--gs-space-2); padding: 0; background: var(--gs-surface); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); overflow: clip; list-style: none; }
 
 .difficulty-card { border-top: 3px solid var(--diff-color); min-width: 0; }
 .difficulty-card + .difficulty-card { border-left: 1px solid var(--gs-line); }
@@ -410,15 +429,19 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 .variant-list button { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-4); width: 100%; min-width: 0; min-height: var(--gs-control-touch); padding: var(--gs-space-3) 0; border: 0; border-bottom: 1px solid var(--gs-line); background: none; color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; }
 .variant-list strong { min-width: 0; font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.6; overflow-wrap: anywhere; }
 .variant-list svg, .unit-links svg, .link-list svg { flex: none; color: var(--gs-ink-3); }
-.source-summary { display: flex; flex-wrap: wrap; gap: var(--gs-space-3) var(--gs-space-6); margin: var(--gs-space-4) 0 0; }
-.source-summary div { display: flex; align-items: baseline; gap: var(--gs-space-3); }
-.source-summary dt { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.source-summary dd { margin: 0; font-family: var(--gs-font-stage); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); font-variant-numeric: tabular-nums; }
-.source-unit-link { padding: 0; border: 0; background: none; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-meta); cursor: pointer; }
-.source-unit-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2) var(--gs-space-3); padding-bottom: var(--gs-space-2); border-bottom: 1px solid var(--gs-rule); }
-.source-unit-heading h4 { margin: 0 auto 0 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
-/* The unit heading already names the unit; the reference's unit subtitle would repeat it on every row. */
-.source-idols :deep(.idol-reference-copy small) { display: none; }
+.source-summary { margin: 0; font-size: var(--gs-text-ui); }
+.source-summary div { display: grid; grid-template-columns: 6em minmax(0, 1fr); padding-block: var(--gs-space-4); border-bottom: 1px solid var(--gs-line); }
+.source-summary dt, .source-summary small { color: var(--gs-ink-3); }
+.source-summary dd { margin: 0; font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
+.source-summary small { display: block; margin-top: var(--gs-space-1); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); line-height: 1.65; }
+.source-unit { min-width: 0; border-top: 1px solid var(--gs-line); padding-top: var(--gs-space-3); }
+.source-unit h4 { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
+.source-unit-link { color: inherit; padding: 0; min-height: var(--gs-control-compact); border: 0; background: none; font: inherit; cursor: pointer; }
+.source-idols :deep(.idol-reference-copy small), .source-idols :deep(.idol-reference-arrow) { display: none; }
+.song-record-column .source-idols :deep(.idol-reference-copy strong) { color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-regular); }
+@media (hover: hover) {
+  .source-unit-link:hover, .source-idols :deep(button:hover strong) { text-decoration: underline; text-underline-offset: 3px; }
+}
 .official-video { margin: var(--gs-space-4) 0 0; }
 .video-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--gs-radius-panel); background: var(--gs-media-bg); }
 .video-frame iframe, .video-poster { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -437,12 +460,13 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 .movie-list span { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 
 .unit-matrix, .ticket-grid, .audio-idol-list, .performer-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gs-space-4); margin-top: var(--gs-space-4); }
-.source-idols { display: flex; flex-wrap: wrap; padding: 0; list-style: none; gap: var(--gs-space-2); }
+.source-idols { margin: 0; display: flex; flex-wrap: wrap; padding: 0; list-style: none; gap: var(--gs-space-2); }
 .source-idols :deep(.without-image) { max-width: 100%; padding: 0; min-height: var(--gs-control-compact); }
 .member-link { width: 100%; border-radius: var(--gs-radius-control); }
 .member-link :deep(.idol-reference-arrow) { margin-left: auto; }
 .ticket-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.gs-ticket-card { --stub: 58px; display: flex; align-items: center; gap: var(--gs-space-3); padding: 10px 70px 10px 12px; box-shadow: var(--gs-shadow-1); border-radius: var(--gs-radius-panel); color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
+.song-record-column .ticket-grid .gs-ticket-card { --stub: 58px; display: flex; align-items: center; gap: var(--gs-space-3); padding: 10px 70px 10px 12px; filter: none; box-shadow: none; border-radius: var(--gs-radius-panel); color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
+.gs-ticket-card::before { border: 1px solid var(--gs-line); }
 .gs-ticket-card img { width: 25%; border-radius: var(--gs-radius-control); }
 .gs-ticket-card small, .gs-ticket-card b { display: block; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .gs-ticket-card b { position: absolute; right: 0; width: var(--stub); font-family: var(--gs-font-stage); text-align: center; }
@@ -459,7 +483,6 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
   .song-detail-title h1 { font-size: var(--gs-text-section); }
   .song-block :deep(.song-block-heading) { flex-wrap: wrap; }
   .ticket-grid { grid-template-columns: minmax(0, 1fr); }
-  .source-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .difficulty-card button { padding: var(--gs-space-4) 0; }
   .difficulty-label { font-size: var(--gs-text-meta); letter-spacing: 0; }
   .difficulty-combo { letter-spacing: -.025em; }
@@ -486,12 +509,8 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
   .sound-stage :deep(.media-transport-music) { padding: 0; }
   .song-detail-layout :deep(.song-lyrics header) { padding-block: var(--gs-space-3); }
   .song-detail-layout :deep(.song-lyrics ol) { padding-top: var(--gs-space-2); }
-  .stage-action-row { padding: 0 var(--inset) var(--gs-space-4); border: 0; gap: var(--gs-space-3); }
-  .stage-action-cell, .stage-action-cell + .stage-action-cell { border: 0; background: var(--gs-paper); border-radius: var(--gs-radius-control); justify-content: center; min-width: 0; min-height: var(--gs-control-touch); gap: 6px; padding: 8px 4px; }
   .stage-action-cell strong { font-size: var(--gs-text-meta); }
-  .stage-action-cell small { display: none; }
   .stage-action-cell svg { width: 16px; }
-  .stage-action-cell b { display: none; }
 }
 </style>
 
