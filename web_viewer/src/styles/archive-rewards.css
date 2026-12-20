@@ -2,11 +2,6 @@
    styled: pages do not reach in with :deep overrides. */
 .domain-rewards { container-type:inline-size; }
 .domain-rewards .domain-table-controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--gs-space-3) var(--gs-space-5); margin-bottom:var(--gs-space-5); color:var(--gs-ink-3); font-size:var(--gs-text-meta); }
-.domain-scope-tabs { display:flex; flex-wrap:wrap; flex:1 1 auto; gap:var(--gs-space-2); min-width:0; }
-.domain-scope-tabs button { display:inline-flex; align-items:center; gap:var(--gs-space-2); min-height:var(--gs-control-compact); padding:0 var(--gs-space-3); border:1px solid var(--gs-line); border-radius:var(--gs-radius-pill); background:transparent; color:var(--gs-ink-2); font-size:var(--gs-text-ui); font-weight:var(--gs-weight-medium); white-space:nowrap; cursor:pointer; }
-.domain-scope-tabs button small { color:var(--gs-ink-3); font-family:var(--gs-font-stage); font-size:var(--gs-text-meta); font-variant-numeric:tabular-nums; }
-.domain-scope-tabs button[aria-pressed=true] { border-color:var(--gs-selected-line); background:var(--gs-selected-bg); color:var(--gs-selected-ink); font-weight:var(--gs-weight-semibold); }
-.domain-scope-tabs button[aria-pressed=true] small { color:inherit; }
 .domain-reward-list { display:grid; gap:0; margin:0; padding:0; list-style:none; color:var(--gs-ink); font-size:var(--gs-text-body); }
 /* A run of rows from the same source (累计点数, 排名奖励…) is named once, above its first row. */
 .domain-reward-group { padding:var(--gs-space-5) 0 0; color:var(--gs-ink-3); font-size:var(--gs-text-meta); font-weight:var(--gs-weight-medium); }
@@ -58,14 +53,13 @@ button.domain-reward-name { width:100%; border-radius:var(--gs-radius-control); 
 .domain-rewards .domain-pagination button { min-height:var(--gs-control-normal); padding:var(--gs-space-3) var(--gs-space-4); border-radius:var(--gs-radius-control); font-size:var(--gs-text-ui); font-weight:var(--gs-weight-semibold); }
 /* Touch keeps :hover after a tap, which would read as a selected row; only a real pointer gets the wash. */
 @media (hover:hover) and (pointer:fine) {
-  .domain-scope-tabs button:not([aria-pressed=true]):hover { background:var(--gs-hover); color:var(--gs-ink); }
   button.domain-reward-product.is-actionable:hover, button.domain-reward-name:hover { background:var(--gs-hover); color:var(--gs-ink); }
   button.domain-reward-product.is-actionable:hover .domain-reward-name svg, button.domain-reward-name:hover svg { color:var(--gs-ink); }
   .domain-reward-accordion > summary:hover .domain-reward-toggle, .domain-reward-more:hover { background:var(--gs-hover); color:var(--gs-ink); }
 }
 @media (prefers-reduced-motion: reduce) { .domain-reward-toggle svg, button.domain-reward-product.is-actionable, button.domain-reward-name { transition:none; } }
 @media (max-width:760px), (pointer:coarse) {
-  .domain-scope-tabs button, .domain-rewards .domain-pagination button { min-height:var(--gs-control-touch); }
+  .domain-rewards .domain-pagination button { min-height:var(--gs-control-touch); }
 }
 @container (max-width:600px) {
   .domain-reward-entry { grid-template-columns:minmax(0,1fr); gap:var(--gs-space-3); }
@@ -73,4 +67,11 @@ button.domain-reward-name { width:100%; border-radius:var(--gs-radius-control); 
   .domain-reward-conditions { flex:1 1 170px; }
   .domain-reward-quantity { margin-left:auto; }
   .domain-reward-product,.domain-reward-source { grid-column:1; grid-row:2; }
+}
+.domain-table-controls .gs-tabs { width:100%; min-width:0 }
+.domain-rewards:not(.is-sources) .domain-pagination { gap:var(--gs-space-2); flex-wrap:wrap }
+.domain-rewards:not(.is-sources) .domain-pagination button { padding-inline:var(--gs-space-2) }
+@container(max-width: 560px){
+  .domain-rewards:not(.is-sources) .domain-reward-entry { gap:var(--gs-space-1); padding-block:var(--gs-space-2) }
+  .domain-rewards:not(.is-sources) .domain-reward-name { padding-block:0; min-height:var(--gs-control-normal) }
 }

@@ -1,0 +1,37 @@
+.dossier .dossier-stage, .dossier > .detail-section {
+  box-sizing:border-box;
+  width:min(100%,960px);
+  margin-inline:auto;
+  padding:var(--gs-space-6);
+  min-width:0;
+}
+.dossier .dossier-stage {
+  margin-block:var(--gs-space-5);
+  padding-block:0;
+  background:var(--gs-surface);
+  border-radius:var(--gs-radius-media);
+  box-shadow:var(--gs-current-shadow);
+}
+.dossier .dossier-stage > :is(.event-identity,.gasha-identity) {
+  display:grid; grid-template-columns:minmax(0, 42%) minmax(0,1fr);
+  align-items:start; gap:var(--gs-space-6);
+  padding:var(--gs-space-6) 0; border:0;
+}
+.dossier .dossier-stage h2 { text-wrap:balance; overflow-wrap:anywhere }
+.dossier .dossier-stage > .event-story { padding:var(--gs-space-5) 0; border-top:1px solid var(--gs-line) }
+.dossier-jumps { display:flex; flex-wrap:wrap; gap:var(--gs-space-2); padding-block:var(--gs-space-3); border-top:1px dashed var(--gs-rule) }
+.dossier-jumps:empty { display:none }
+.dossier-jumps button { flex:1 0 auto; min-height:var(--gs-control-normal); background:var(--gs-paper); color:var(--gs-ink); border:none; font:inherit; font-size:var(--gs-text-ui); font-weight:var(--gs-weight-semibold); border-radius:var(--gs-radius-control); cursor:pointer }
+@media(hover:hover){.dossier-jumps button:hover { background:var(--gs-hover) }}
+@media(max-width:760px) {
+  .dossier[data-archive-scroll-container] { scrollbar-gutter:auto; scrollbar-width:none }
+  .dossier .dossier-stage h2 { font-size:var(--gs-text-section); line-height:1.35 }
+  .dossier .dossier-stage .gasha-hero { margin-inline:calc(-1 * var(--gs-space-5)) }
+  .dossier .dossier-stage { margin:0 auto; border-radius:0; box-shadow:none }
+  .dossier .dossier-stage, .dossier > .detail-section { padding-inline:var(--gs-space-5) }
+  .dossier .dossier-stage > :is(.event-identity,.gasha-identity) { grid-template-columns:minmax(0,1fr); padding:0 0 var(--gs-space-4); gap:var(--gs-space-4) }
+  .dossier-stage :is(.gasha-hero,.event-visual-column) { margin-inline:calc(-1 * var(--gs-space-5)) }
+  .dossier-stage :is(.gasha-banner,.event-visual) { border-radius:0 }
+  .dossier-stage :is(.event-media-note,figcaption) { padding-inline:var(--gs-space-5) }
+  .dossier-jumps button { min-height:var(--gs-control-touch) }
+}

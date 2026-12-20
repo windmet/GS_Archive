@@ -63,7 +63,6 @@
       </template>
       <template #actions>
         <div class="archive-header-actions">
-        <div v-if="$slots['header-actions']" class="archive-page-actions"><slot name="header-actions" /></div>
         <ArchiveLanguageSwitch :compact-mobile="compactMobile" />
         </div>
       </template>
@@ -506,7 +505,6 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
   white-space: nowrap;
 }
 .archive-header-actions { display: flex; flex: 0 1 auto; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
-.archive-page-actions { display: flex; flex: none; align-items: center; }
 .archive-subnav { grid-column: 2; grid-row: 2; min-width: 0; }
 .archive-shell.has-subnav { grid-template-rows: var(--archive-topbar) 44px minmax(0, 1fr); }
 .archive-shell.has-subnav .archive-content, .archive-shell.has-subnav .archive-pending-layer { grid-row: 3; }
@@ -677,10 +675,6 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
  .is-compact-mobile .archive-topbar :deep(.archive-back) {width:44px;padding:0;}
  .is-compact-mobile .archive-topbar :deep(.archive-language-switch) {grid-column:3;}
  /* A detail page's own actions (previous / next, the unit's faces) take a column before the language switch. */
- .is-compact-mobile .archive-topbar:has(.archive-page-actions) {grid-template-columns:44px minmax(0,1fr) auto auto;column-gap:var(--gs-space-1);}
- .is-compact-mobile .archive-topbar .archive-page-actions {grid-column:3;grid-row:1;}
- .is-compact-mobile .archive-topbar :deep(.archive-page-actions > *) {margin-right:0;}
- .is-compact-mobile .archive-topbar:has(.archive-page-actions) :deep(.archive-language-switch) {grid-column:4;}
 }
 </style>
 

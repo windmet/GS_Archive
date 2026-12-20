@@ -1,5 +1,6 @@
 <template>
-  <article v-if="view" class="event-detail" data-archive-scroll-container>
+  <article v-if="view" class="event-detail dossier" data-archive-scroll-container>
+    <div class="dossier-stage">
     <!-- Head in reading order (线框减法册 L3): KV → type and name → time → cast; the story follows. Every picture
          of the event (KV, entry banner, backgrounds, logo) opens one gallery. The right column keeps one left edge. -->
     <section class="event-identity">
@@ -12,9 +13,6 @@
           <p v-else class="event-banner-unavailable">{{ eventText(view.identity.title) }}<small>活动图片暂不可用</small></p>
         </div>
         <small v-if="bannerBinding?.url && !bannerFailed && resources?.heroRole==='original-announcement'" class="event-media-note">原活动宣传图：图上的日期是原活动的</small>
-        <ul v-if="galleryStrip.length" class="event-media-strip is-wide" aria-label="活动图片">
-          <li v-for="item in galleryStrip" :key="item.role"><button type="button" :aria-label="`放大查看${item.label}`" @click="openGallery(item.index)"><img :src="item.src" alt="" loading="lazy" /></button><small>{{ item.label }}</small></li>
-        </ul>
       </div>
       <div class="event-summary">
         <p class="event-kicker">{{ eventTypeLabel }} · {{ scopeLabel }}</p>
@@ -48,7 +46,7 @@
         <h3 id="event-story-title">活动剧情</h3>
         <small v-if="episodes.length" class="section-count">{{ episodes.length }} 话</small>
       </div>
-      <blockquote class="event-synopsis archive-note" :aria-busy="synopsisView.pending.value || undefined">
+      <blockquote class="event-synopsis" :aria-busy="synopsisView.pending.value || undefined">
         <strong v-if="synopsisTitle" :class="{ 'is-pending': synopsisView.titlePending.value }">{{ presentProducerAddressingText(synopsisTitle) }}</strong>
         <p v-if="synopsisView.view.value.primary.text" class="gs-flow" :lang="synopsisView.view.value.primary.locale" :class="{ 'is-pending': synopsisView.pending.value }">{{ flowForLocale(presentProducerAddressingText(synopsisView.view.value.primary.text), synopsisView.view.value.primary.locale) }}</p>
         <p v-else>{{ view.seasonalCampaign ? '引子及角色篇章已收录于关联季节企划。' : event.exists ? '剧情已收录，可选择章节观看。' : '剧情暂未收录。' }}</p>
@@ -73,7 +71,7 @@
         </a>
       </div>
 
-      <ol v-if="episodes.length" class="episode-list" :class="{ 'is-collapsed': !episodesOpen && episodes.length > 5 }">
+      <ol v-if="episodes.length" class="episode-list" :class="{ 'is-collapsed': !episodesOpen && episodes.length > 4 }">
         <!-- As on the personal-story pages: the row reads the episode, the icon plays it. -->
         <li v-for="episode in episodes" :key="episode.id" class="episode-entry">
           <button v-if="readingByFile.has(episode.file)" class="episode-main" :aria-label="`阅读 ${presentIdolEpisodeLabel({ sourceName: episode.label })}`" :data-archive-focus-id="`event-read:${view.identity.id}:episode:${episode.id}`"
@@ -88,24 +86,19 @@
           </button>
         </li>
       </ol>
-      <!-- Phones list the first five episodes; the rest open in place. -->
-      <button v-if="episodes.length > 5 && !episodesOpen" type="button" class="episode-more" @click="episodesOpen = true"><ChevronDown :size="16" aria-hidden="true" />展开其余 {{ episodes.length - 5 }} 话（共 {{ episodes.length }} 话）</button>
+      <!-- Phones list the first four episodes; the rest open in place. -->
+      <button v-if="episodes.length > 4 && !episodesOpen" type="button" class="episode-more" @click="episodesOpen = true"><ChevronDown :size="16" aria-hidden="true" />展开其余 {{ episodes.length - 4 }} 话（共 {{ episodes.length }} 话）</button>
       <p v-if="readingError" role="status">{{ readingError }} <button @click="emit('retry-reading')">重试阅读目录</button></p>
     </section>
 
-    <!-- Phones: the event's pictures come after its story, as an ordinary section (wide screens keep them under the KV). -->
-    <section v-if="galleryStrip.length" class="archive-detail-section detail-section event-gallery-section" aria-labelledby="event-gallery-title">
-      <div class="section-heading"><h3 id="event-gallery-title">活动图片</h3><small class="section-count">{{ gallery.length }} 张</small></div>
-      <ul class="event-media-strip" aria-label="活动图片">
-        <li v-for="item in galleryStrip" :key="item.role"><button type="button" :aria-label="`放大查看${item.label}`" @click="openGallery(item.index)"><img :src="item.src" alt="" loading="lazy" /></button><small>{{ item.label }}</small></li>
-      </ul>
-    </section>
-
-    <section v-if="songRelationItems.length" class="archive-detail-section detail-section event-songs" aria-labelledby="event-songs-title">
-      <div class="section-heading"><h3 id="event-songs-title">活动曲</h3></div>
-      <ArchiveRelationList :items="songRelationItems" @select="emit('open-song',$event.payload)" />
-    </section>
-
+    <nav class="dossier-jumps" aria-label="活动章节">
+      <button v-if="rewardCards.length || exchangeRewards" @click="jump('event-rewards-title')">报酬卡</button>
+      <button v-if="songRelationItems.length" @click="jump('event-songs-title')">活动曲</button>
+      <button v-if="exchangeRewards?.exchangeRows?.length" @click="showExchange">兑换清单</button>
+      <button v-if="view.rewards?.general?.length" @click="jump('event-general-rewards')">奖励明细</button>
+      <button v-if="galleryStrip.length" @click="jump('event-gallery-title')">图片 {{ gallery.length }}</button>
+    </nav>
+    </div>
     <section class="archive-detail-section detail-section reward-section" aria-labelledby="event-rewards-title">
       <div class="section-heading">
         <div>
@@ -142,9 +135,31 @@
             </div>
           </button>
         </div>
-        <details v-if="exchangeRewards.exchangeRows?.length" class="wiki-exchange-table"><summary>完整兑换清单 · {{ exchangeRewards.exchangeRows.length }} 条（Wikiwiki）</summary><p><ArchiveSourceLink :url="exchangeRewards.source.url" label="核对本期兑换表" /></p><div class="exchange-table-scroll"><table><thead><tr><th>兑换报酬（原文）</th><th>所需道具</th><th>限兑次数</th></tr></thead><tbody><tr v-for="(row,index) in exchangeRewards.exchangeRows" :key="index"><td>{{ row.label }}</td><td>{{ row.cost }}</td><td>{{ row.limit }}</td></tr></tbody></table></div></details>
+        <details v-if="exchangeRewards.exchangeRows?.length" ref="exchangePanel" class="wiki-exchange-table" @toggle="refreshEdges">
+          <summary>完整兑换清单 · {{ exchangeRewards.exchangeRows.length }} 条（Wikiwiki）</summary>
+          <GsSegmented v-model="exchangeMode" aria-label="兑换清单视图" :options="[{value:'cards',label:'紧凑卡片'},{value:'table',label:'表格'}]" />
+          <ol v-if="exchangeMode==='cards'" class="exchange-cards">
+            <li v-for="(row,index) in exchangeRewards.exchangeRows" :key="index">
+              <strong lang="ja">{{ row.label }}</strong><span>限兑 {{ row.limit }}</span><small>{{ row.cost }}</small>
+            </li>
+          </ol>
+          <template v-else>
+            <p v-if="fadeLeft || fadeRight" class="exchange-source">可左右滑动查看兑换条件</p>
+            <div ref="table" class="exchange-table-scroll" :class="{'fade-left':fadeLeft,'fade-right':fadeRight}" tabindex="0" @scroll.passive="refreshEdges">
+              <table><thead><tr><th>兑换报酬（原文）</th><th>所需道具</th><th>限兑次数</th></tr></thead>
+                <tbody><tr v-for="(row,index) in exchangeRewards.exchangeRows" :key="index"><td>{{ row.label }}</td><td>{{ row.cost }}</td><td>{{ row.limit }}</td></tr></tbody>
+              </table>
+            </div>
+          </template>
+          <p><ArchiveSourceLink :url="exchangeRewards.source.url" label="核对本期兑换表" /></p>
+        </details>
       </div>
       <p v-if="!rewardCards.length&&!exchangeRewards" class="empty-copy">{{ view.identity.kind==='collection' ? '尚未收录兑换商店的卡片明细。' : '尚未收录此活动的卡片报酬信息。' }}</p>
+    </section>
+
+    <section v-if="songRelationItems.length" class="archive-detail-section detail-section event-songs" aria-labelledby="event-songs-title">
+      <div class="section-heading"><h3 id="event-songs-title">活动曲</h3></div>
+      <ArchiveRelationList :items="songRelationItems" @select="emit('open-song',$event.payload)" />
     </section>
 
     <section v-if="view.rewards" class="archive-detail-section detail-section general-reward-section" aria-labelledby="event-general-rewards">
@@ -157,6 +172,13 @@
         </button>
       </nav>
       <ArchiveRewardTable :rows="view.rewards.general || []" @open-entity="openQuick" @open-target="emit('open-target',$event)" />
+    </section>
+
+    <section v-if="galleryStrip.length" class="archive-detail-section detail-section event-gallery-section" aria-labelledby="event-gallery-title">
+      <div class="section-heading"><h3 id="event-gallery-title">活动图片</h3><small class="section-count">{{ gallery.length }} 张</small></div>
+      <ul class="event-media-strip" aria-label="活动图片">
+        <li v-for="item in galleryStrip" :key="item.role"><button type="button" :aria-label="`放大查看${item.label}`" @click="openGallery(item.index)"><img :src="item.src" alt="" loading="lazy" /></button><small>{{ item.label }}</small></li>
+      </ul>
     </section>
 
     <!-- Related events (the same series, the original of a reprint) as banner rows. -->
@@ -183,7 +205,9 @@
 <script setup>
 import { eventText } from './useArchiveEventText.js'
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
-import { computed,ref,watch,defineAsyncComponent } from 'vue'
+import '../../styles/archive-dossier.css'
+import GsSegmented from '../gs/GsSegmented.vue'
+import { computed,ref,watch,defineAsyncComponent,onUnmounted } from 'vue'
 import { BookOpen, ChevronDown, ChevronRight, ExternalLink, Flag, Gauge, Maximize2, Play } from '@lucide/vue'
 import ArchiveImageLightbox from './ArchiveImageLightbox.vue'
 import { getUnitLogoUrl } from '../../utils/AssetResolver.js'
@@ -219,6 +243,33 @@ const props = defineProps({
 const emit = defineEmits(['read', 'retry-reading', 'play', 'play-episode', 'open-card', 'open-collection-card', 'open-idol', 'open-unit','open-entity','open-event','open-song','open-target','open-seasonal'])
 const bannerFailed=ref(false),failedUnitLogos=ref(new Set()),episodesOpen=ref(false),galleryIndex=ref(-1)
 function markUnitLogoFailed(code){if(code&&!failedUnitLogos.value.has(code))failedUnitLogos.value=new Set([...failedUnitLogos.value,code])}
+const exchangePanel=ref(null),table=ref(null),fadeLeft=ref(false),fadeRight=ref(false)
+const desktop=window.matchMedia('(min-width: 761px)')
+const exchangeMode=ref(desktop.matches?'table':'cards')
+function resetMode(){exchangeMode.value=desktop.matches?'table':'cards'}
+desktop.addEventListener('change',resetMode)
+onUnmounted(()=>desktop.removeEventListener('change',resetMode))
+function jump(id){document.getElementById(id)?.scrollIntoView({block:'start'})}
+function showExchange(){
+  if(!exchangePanel.value)return
+  exchangePanel.value.open=true
+  exchangePanel.value.scrollIntoView({block:'start'})
+}
+function refreshEdges(){
+  const el=table.value
+  fadeLeft.value=!!el && el.scrollLeft>1
+  fadeRight.value=!!el && el.scrollWidth-el.scrollLeft>el.clientWidth+1
+}
+watch(table,(el,_,cleanup)=>{
+  if(!el)return
+  const observer=new ResizeObserver(refreshEdges)
+  observer.observe(el)
+  cleanup(()=>observer.disconnect())
+})
+watch(()=>props.view?.identity.eventCode,()=>{
+  resetMode()
+  if(exchangePanel.value)exchangePanel.value.open=false
+})
 watch(()=>props.view?.identity.eventCode,()=>{bannerFailed.value=false;failedUnitLogos.value=new Set();episodesOpen.value=false;galleryIndex.value=-1;quickEntity.value=''})
 // One gallery for every picture of the event: the KV first, then the entry banner, the two backgrounds and the
 // logo (which no longer repeats beside the name). The strip lists everything after the KV.
@@ -433,7 +484,7 @@ function formatNumber(value) {
 .event-media-strip button { display: block; width: 96px; height: 54px; padding: 0; border: 0; border-radius: var(--gs-radius-media); background: var(--gs-paper-2); overflow: hidden; cursor: zoom-in; }
 .event-media-strip img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .event-media-strip small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
-.event-gallery-section { display: none; }
+.event-gallery-section { display: block; }
 .event-banner-open { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .event-gallery-count { position: absolute; top: var(--gs-space-3); right: var(--gs-space-3); display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--gs-radius-control); background: rgb(16 28 44 / 58%); color: var(--gs-media-ink); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-semibold); font-variant-numeric: tabular-nums; }
 /* Time: a caption with the year and zone, the period, then what follows it; no rules. */
@@ -601,7 +652,19 @@ button.episode-main { cursor: pointer; }
   .story-actions > * { flex: 1 1 140px; }
   .story-actions > .primary { flex-basis: 100%; }
   .reward-grid { grid-template-columns: minmax(0, 1fr); }
-  .episode-list.is-collapsed > :nth-child(n+6) { display: none; }
+  .episode-list.is-collapsed > :nth-child(n+5) { display: none; }
   .episode-more { display: flex; align-items: center; justify-content: center; gap: var(--gs-space-2); width: 100%; min-height: var(--gs-control-touch); margin-top: var(--gs-space-3); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); cursor: pointer; font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
+}
+.event-synopsis { margin:var(--gs-space-3) 0; max-width:none; line-height:1.75; color:var(--gs-ink-2) }
+.event-story .episode-entry { margin-inline:0; width:100% }
+.dossier .event-cast { margin-top:var(--gs-space-3) }
+.exchange-cards { padding:0; list-style:none }
+.exchange-cards li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--gs-space-2); border-bottom:1px solid var(--gs-line); padding-block:var(--gs-space-3); font-size:var(--gs-text-ui); overflow-wrap:anywhere }
+.exchange-cards small { grid-column:1/-1; font-size:var(--gs-text-meta); color:var(--gs-ink-2) }
+.exchange-table-scroll.fade-right { mask-image:linear-gradient(to right,black calc(100% - 24px),transparent) }
+.exchange-table-scroll.fade-left { mask-image:linear-gradient(to right,transparent,black 24px) }
+.exchange-table-scroll.fade-left.fade-right { mask-image:linear-gradient(to right,transparent,black 24px,black calc(100% - 24px),transparent) }
+@container event-detail (min-width: 561px) {
+  .event-story .episode-list {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>

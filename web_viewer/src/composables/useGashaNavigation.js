@@ -1,3 +1,4 @@
+import { phaseFor, withPhase } from '../data/gashaPhases.js'
 import { computed } from 'vue'
 import { EntityNotFoundError, isEntityNotFound, notFoundRoute } from '../core/archiveNotFound.js'
 
@@ -23,15 +24,6 @@ export function useGashaNavigation({
     idolSearchText: idolEntitySearchText,
     nameSearchText: source => `${source} ${gashaCatalogFunctions.value?.translatedGashaName(source) || ''}`,
   }) || [])
-
-  // Stay in the visible catalogue order. A collection link has no neighbouring pool context.
-  const gashaSteps = computed(() => {
-    if (view.value !== 'gasha_detail' || gashaParentView.value === 'story_collection') return null
-    const rows = filteredGashas.value
-    const index = rows.findIndex(row => String(row.id) === currentGashaId.value)
-    if (index < 0 || rows.length < 2) return null
-    return { previous: rows[index - 1], next: rows[index + 1] }
-  })
 
   const currentGasha = computed(() => gashaReadModelDetail.value?.id === currentGashaId.value
     ? gashaReadModelDetail.value.gasha
@@ -135,14 +127,15 @@ export function useGashaNavigation({
   }
 
   async function loadGashaDetail(id, options = navigation.getLoadOptions?.() || {}) {
-    const row = (await loadGashaCatalog(options)).rows.find(entry => String(entry.id) === id)
+    const primary = phaseFor(id)?.[0] || id
+    const row = (await loadGashaCatalog(options)).rows.find(entry => String(entry.id) === primary)
     if (!row) throw new EntityNotFoundError(`Unavailable gasha: ${id}`)
     if(row.source_type==='item-masterdata')return {id,gasha:row}
-    const detail = await readModelClient.load({...row.detail,expectedId: id}, { ...options, expectedId: id, validate: data => {
-      if (String(data.gasha?.id) !== id || !Array.isArray(data.gasha?.derived_pickup_cards))
+    const detail = await readModelClient.load({...row.detail,expectedId: primary}, { ...options, expectedId: primary, validate: data => {
+      if (String(data.gasha?.id) !== primary || !Array.isArray(data.gasha?.derived_pickup_cards))
         throw new Error('Gasha detail identity or shape mismatch')
     } })
-    return {...detail,gasha:gashaCatalogFunctions.value.attachGashaTickets(detail.gasha)}
+    return {...detail,id,gasha:withPhase(gashaCatalogFunctions.value.attachGashaTickets(detail.gasha),id)}
   }
 
   async function prepareGashaRoute(route, { isCurrent }) {
@@ -171,7 +164,7 @@ export function useGashaNavigation({
   function invalidateGashaNavigation() { ++pendingGashaNavigation }
 
   return {
-    gashaSteps, openGashaCatalog, openGasha, goBackFromGasha, openGashaCard,
+    openGashaCatalog, openGasha, goBackFromGasha, openGashaCard,
     loadGashaCatalog, loadGashaDetail, gashaCatalog, gashaCategoryOptions,
     filteredGashas, currentGasha, prepareGashaRoute, invalidateGashaNavigation,
   }

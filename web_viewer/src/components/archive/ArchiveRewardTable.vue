@@ -1,13 +1,11 @@
 <template>
-  <div class="domain-rewards" :class="{ 'is-sources': sources }">
+  <div ref="root" class="domain-rewards" :class="{ 'is-sources': sources }">
     <div v-if="rows.length && (!useGroupedSources || scopes.length > 1)" class="domain-table-controls">
-      <div v-if="scopes.length>1" class="domain-scope-tabs" role="group" aria-label="奖励分类">
-        <button v-for="option in scopeOptions" :key="option.value || 'all'" type="button" :aria-pressed="scope === option.value" @click="scope = option.value">
-          <span>{{ option.label }}</span><small>{{ option.count }}</small>
-        </button>
-      </div>
-      <span>{{ filtered.length }} 条</span>
+      <GsTabs v-if="scopes.length>1" v-model="scope" aria-label="奖励分类" size="panel" :options="scopeOptions" />
+      <GsChoice v-if="hasCards" v-model="show" aria-label="奖励内容" :options="[{label:'所有奖励',value:'all'},{label:'卡片及碎片',value:'cards'}]" />
+      <span role="status">{{ filtered.length ? page*size+1 : 0 }}–{{ Math.min((page+1)*size,filtered.length) }} / {{ filtered.length }} 条</span>
     </div>
+    <p v-if="rows.length && !filtered.length">本分类没有卡片或碎片奖励</p>
     <div v-if="useGroupedSources" class="domain-reward-accordions" aria-label="获得来源分组">
       <details v-for="group in sourceGroups" :key="group.label" class="domain-reward-accordion" :open="sourceGroups.length === 1">
         <summary>
@@ -71,11 +69,13 @@
       </li>
       </template>
     </ol>
-    <nav v-if="!useGroupedSources && pages>1" class="domain-pagination" aria-label="奖励分页"><button type="button" :disabled="page===0" @click="page--">上一页</button><span>{{ page+1 }} / {{ pages }}</span><button type="button" :disabled="page+1>=pages" @click="page++">下一页</button></nav>
+    <nav v-if="!useGroupedSources && pages>1" class="domain-pagination" aria-label="奖励分页"><button type="button" :disabled="page===0" @click="changePage(page-1)">上一页</button><span>{{ page+1 }} / {{ pages }}</span><button type="button" :disabled="page+1>=pages" @click="changePage(page+1)">下一页</button><button v-if="!sources" type="button" :disabled="page===pages-1" @click="changePage(pages-1)">末页</button></nav>
   </div>
 </template>
 <script setup>
-import {computed,ref,watch} from 'vue'
+import GsTabs from '../gs/GsTabs.vue'
+import GsChoice from '../gs/GsChoice.vue'
+import {computed,ref,watch,nextTick} from 'vue'
 import {ChevronDown,ChevronRight,ImageOff} from '@lucide/vue'
 import {campaignPeriod,number,rewardConditions,rewardScopeLabels,rewardRelationLabel,rewardProductLabel,rewardCollectionKey} from './DomainPresentation.mjs'
 import {presentRewardProductName as rewardProductName} from './useArchiveRewardText.js'
@@ -83,7 +83,7 @@ import DomainMediaPreview from './DomainMediaPreview.vue'
 import '../../styles/archive-rewards.css'
 const props=defineProps({rows:{type:Array,default:()=>[]},sources:Boolean})
 const emit=defineEmits(['open-entity','open-event','open-target'])
-const scope=ref(''),page=ref(0),size=25,expandedGroups=ref({})
+const scope=ref(''),page=ref(0),size=props.sources?25:20,expandedGroups=ref({})
 const GROUP_INITIAL_LIMIT=12
 const SCOPE_ORDER=['point','ranking','idol-ranking','panel','repeated','story-in-event-term','story-archive','story-section','seasonal-story','valentine-level']
 const scopes=computed(()=>{
@@ -93,7 +93,15 @@ const scopes=computed(()=>{
   return ordered
 })
 const scopeOptions=computed(()=>[{value:'',label:'全部',count:props.rows.length},...scopes.value.map(kind=>({value:kind,label:rewardScopeLabels[kind]||'其他来源',count:props.rows.filter(row=>row.scope===kind).length}))])
-const filtered=computed(()=>props.rows.filter(row=>!scope.value || row.scope===scope.value))
+const root=ref(null),show=ref('all')
+const isCard=row=>['card','cardFragment'].includes(row.product?.kind)
+const hasCards=computed(()=>!props.sources && props.rows.some(isCard))
+const filtered=computed(()=>props.rows.filter(row=>(!scope.value || row.scope===scope.value) && (show.value==='all'||isCard(row))))
+async function changePage(index){
+  page.value=index
+  await nextTick()
+  if(!props.sources)root.value?.scrollIntoView({block:'start'})
+}
 const sourceGroups=computed(()=>{
   if(!props.sources)return []
   const map=new Map()
@@ -106,7 +114,7 @@ const sourceGroups=computed(()=>{
 })
 const useGroupedSources=computed(()=>props.sources && filtered.value.length > 6)
 const pages=computed(()=>Math.ceil(filtered.value.length/size)),visible=computed(()=>filtered.value.slice(page.value*size,(page.value+1)*size))
-watch(()=>props.rows,()=>{scope.value='';page.value=0;expandedGroups.value={}});watch(scope,()=>{page.value=0;expandedGroups.value={}})
+watch(()=>props.rows,()=>{scope.value='';show.value='all';page.value=0;expandedGroups.value={}});watch([scope,show],()=>{page.value=0;expandedGroups.value={}})
 const groupLimit=label=>expandedGroups.value[label] ? Infinity : GROUP_INITIAL_LIMIT
 const visibleGroupRows=group=>group.rows.slice(0,groupLimit(group.label))
 const expandGroup=label=>{expandedGroups.value={...expandedGroups.value,[label]:true}}

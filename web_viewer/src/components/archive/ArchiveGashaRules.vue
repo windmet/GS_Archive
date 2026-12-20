@@ -19,14 +19,6 @@
           <dt>{{ group.label }}</dt>
           <dd><ul><li v-for="item in group.items" :key="item.text" class="rule-item"><span v-if="tagFor(page, item)" class="rule-tag" :title="tagFor(page, item).title || undefined">{{ tagFor(page, item).label }}</span><span>{{ page.tagged ? item.body : item.text }}</span></li></ul></dd>
         </div>
-        <div v-if="page.steps.length" class="rule-row">
-          <dt>阶梯价格</dt>
-          <dd>
-            <ol class="step-list">
-              <li v-for="step in page.steps" :key="step.step"><span>第 {{ step.step }} 阶</span>{{ step.paid_only ? '付费' : '' }}星钻 {{ step.jewels }} 个 · {{ step.draws }} 次</li>
-            </ol>
-          </dd>
-        </div>
         <div v-if="page.guarantee" class="rule-row">
           <dt>{{ page.guarantee.label }}</dt>
           <dd><ul><li v-for="item in page.guarantee.items" :key="item.text" class="rule-item"><span v-if="tagFor(page, item)" class="rule-tag" :title="tagFor(page, item).title || undefined">{{ tagFor(page, item).label }}</span><span>{{ page.tagged ? item.body : item.text }}</span></li></ul></dd>
@@ -63,7 +55,8 @@
           <dt>{{ exchangeCurrency(exchange) }}交换</dt>
           <dd>
             <ul><li>{{ exchangeLine(exchange) }}</li></ul>
-            <ul v-if="!exchangeSummary(exchange)" class="exchange-list">
+            <details v-if="exchange.rows.length" class="exchange-detail"><summary>查看完整交换清单 · {{ exchange.rows.length }} 张</summary>
+            <ul class="exchange-list">
               <li v-for="row in exchange.rows" :key="row.resource_id">
                 <button type="button" class="exchange-card" @click="emit('open-card', cardPayload(row))">
                   <img :src="getCardIconUrl(row.resource_id, true)" alt="" width="48" height="48" loading="lazy" decoding="async" />
@@ -71,7 +64,7 @@
                   <b>{{ row.cost }} 个</b>
                 </button>
               </li>
-            </ul>
+            </ul></details>
           </dd>
         </div>
         <div v-if="page.notes.length" class="rule-row">
@@ -216,8 +209,6 @@ function formatDate(timestamp) {
 .rule-aside { margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.6; }
 .rule-wide { display: block; }
 .rule-row .rule-missing { color: var(--gs-ink-3); }
-.step-list li { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: var(--gs-space-3); font-variant-numeric: tabular-nums; }
-.step-list span { color: var(--gs-ink-3); }
 .rule-row .exchange-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 var(--gs-space-5); }
 .exchange-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-4); width: 100%; min-height: var(--gs-control-touch); margin-inline: calc(-1 * var(--gs-space-2)); padding: var(--gs-space-2); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out); }
 .exchange-card img { width: 48px; height: 48px; border-radius: var(--gs-radius-media); object-fit: cover; background: var(--gs-surface); transition: transform var(--gs-motion-feedback) var(--gs-ease-out); }
@@ -243,4 +234,5 @@ function formatDate(timestamp) {
   .rule-row { grid-template-columns: minmax(0, 1fr); padding: var(--gs-space-3) 0; }
   .rule-row dt { font-size: var(--gs-text-meta); }
 }
+.exchange-detail summary { cursor:pointer; padding-block:var(--gs-space-3); color:var(--gs-ink) }
 </style>

@@ -18,10 +18,6 @@
       <template v-if="COLLECTION_SECTIONS.includes(archiveSection)" #subnav>
         <ArchiveCollectionTabs :current="archiveSection" :counts="portalData.overview.value?.collectionCounts || null" @select="navigateArchiveSection" />
       </template>
-      <template v-if="view === 'gasha_detail' && gashaSteps" #header-actions>
-        <ArchiveHeaderStepper label="切换卡池" unit="个卡池"
-          :previous="gashaSteps.previous" :next="gashaSteps.next" :title-of="gashaStepTitle" @step="openGasha" />
-      </template>
       <template #sidebar-identity>
         <ArchiveStageIdolSwitch
           :idol="preferredArchiveIdol"
@@ -252,6 +248,7 @@
         :client="readModelClient"
         :bootstrap="archiveBootstrap"
         :idol-name="idolDisplayName"
+        @open-gasha="openGasha"
         @open-card="openGashaCard"
         @open-item="openCollectionEntity"
         @open-entity="openCollectionEntity"
@@ -632,7 +629,6 @@ import PlayerSessionShell from './components/player/PlayerSessionShell.vue'
 import LoadingScreen from './components/LoadingScreen.vue'
 import GsLoadingIndicator from './components/GsLoadingIndicator.vue'
 import ArchiveShell from './components/archive/ArchiveShell.vue'
-import ArchiveHeaderStepper from './components/archive/ArchiveHeaderStepper.vue'
 import ArchiveCollectionTabs from './components/archive/ArchiveCollectionTabs.vue'
 import ArchiveStageIdolSwitch from './components/archive/ArchiveStageIdolSwitch.vue'
 import ArchivePortalLauncher from './components/archive/ArchivePortalLauncher.vue'
@@ -1347,13 +1343,10 @@ watch(view,nextView=>{
   }
 },{immediate:true});
 
-function gashaStepTitle(row) {
-  return gashaCatalogFunctions.value?.translatedGashaName(row.display_name, uiLocale.value) || row.display_name || String(row.id)
-}
 const {
   openGashaCatalog, openGasha, goBackFromGasha, openGashaCard,
   loadGashaCatalog, loadGashaDetail, gashaCatalog, gashaCategoryOptions,
-  filteredGashas, currentGasha, gashaSteps, prepareGashaRoute, invalidateGashaNavigation,
+  filteredGashas, currentGasha, prepareGashaRoute, invalidateGashaNavigation,
 } = useGashaNavigation({
   gashaReadModelCatalog, gashaReadModelDetail, gashaReadModelStatus, gashaCatalogFunctions,
   currentGashaId, currentGashaCategory, gashaParentView, currentStoryDomain,

@@ -1,3 +1,4 @@
+import { phaseFor, withPhase } from '../src/data/gashaPhases.js'
 import { bindResourceNavigation } from './lib/resource-navigation-harness.mjs'
 import vm from 'node:vm'
 import { parse as parseSfc } from '@vue/compiler-sfc'
@@ -71,6 +72,20 @@ function restoration() {
   return { ...t, applied }
 }
 
+// Aliases resolve without duplicating rows or mutating a cached primary.
+for (const [main, final] of [['1300011','1300012'],['1300033','1300035'],['1300067','1300068'],['13000911','13000912']]) {
+  const primary = Object.freeze({id:main, phase:'primary', end_at:1, derived_pickup_cards:[]})
+  const last = withPhase(primary, final)
+  assert.equal(phaseFor(final)[0], main)
+  assert.equal(last.id, final)
+  assert.equal(last.phase, 'final_day')
+  assert.equal(last.start_at, primary.end_at)
+  assert.equal(last.end_at, withPhase(primary, main).wholeEnd)
+  assert.equal(last.derived_pickup_cards, primary.derived_pickup_cards)
+  assert.ok(last.banner_url.includes(last.code))
+}
+assert.equal(phaseFor('1300036'), undefined)
+
 const originalConsoleError = console.error
 try {
 {
@@ -134,7 +149,7 @@ for (const preserveBrowse of [false, true]) for (const sourceView of ['portal', 
   assert.equal(t.c.detailSourceRoute.value, preserveBrowse || sourceView === 'portal' ? '?view=portal' : '')
   for (const name of ['currentCategoryId', 'currentCharacterId', 'currentCardId', 'currentGashaId', 'gashaParentView']) assert.equal(t.c[name].value, '')
 }
-// Stepping is still inside the same catalogue browse. Do not replace its return source.
+// Following a related announcement stays inside the same catalogue browse. Do not replace its return source.
 {
   const t = setup()
   t.c.currentGashaCategory.value = 'all'
@@ -143,13 +158,11 @@ for (const preserveBrowse of [false, true]) for (const sourceView of ['portal', 
   const rows = t.c.filteredGashas.value
   assert.ok(rows.length > 1)
   await t.c.openGasha(rows[0])
-  assert.equal(t.c.gashaSteps.value.previous, undefined)
-  assert.equal(t.c.gashaSteps.value.next.id, rows[1].id)
-  await t.c.openGasha(t.c.gashaSteps.value.next)
+  assert.equal(t.c.currentGashaId.value, String(rows[0].id))
+  await t.c.openGasha(rows[1])
   equal(t.captures, ['gashas'])
-  assert.equal(t.c.gashaSteps.value.previous.id, rows[0].id)
-  t.c.gashaParentView.value = 'story_collection'
-  assert.equal(t.c.gashaSteps.value, null)
+  assert.equal(t.c.currentGashaId.value, String(rows[1].id))
+  assert.ok(!('gashaSteps' in t.c))
 }
 for (const sourceView of ['gashas', 'story_collection', 'card_detail']) {
   const t = setup(); t.c.view.value = sourceView; t.c.currentStoryDomain.value = 'extra'
