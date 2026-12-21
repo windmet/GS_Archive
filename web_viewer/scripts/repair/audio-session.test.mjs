@@ -26,16 +26,26 @@ test('late old resume is reconciled to the latest paused intent', async () => {
   assert.equal(context.state, 'suspended')
   await session.dispose()
 })
-test('backlog/menu/buffering freeze scheduler but permit audible replay and BGM', async () => {
+test('backlog permits replay while menu, viewing prompt and visibility suspend the audio clock', async () => {
   const context = new FakeAudioContext(), session = new StoryAudioSession({ contextFactory: () => context })
   session.ensureContext()
   const reasons = new Set(), calls = []
   const cues = { pause: () => calls.push('pause'), resume: () => calls.push('resume') }
-  for (const reason of ['buffering', 'backlog', 'menu', 'viewing-offer', 'episode-complete']) await setStoryRuntimePaused({ reasons, cues, audioSession: session }, reason, true)
+  for (const reason of ['buffering', 'backlog', 'episode-complete']) await setStoryRuntimePaused({ reasons, cues, audioSession: session }, reason, true)
   assert.equal(context.suspendCount, 0)
   assert.deepEqual(calls, ['pause'])
-  await setStoryRuntimePaused({ reasons, cues, audioSession: session }, 'visibility', true)
+  const pause = (reason, value) => setStoryRuntimePaused({ reasons, cues, audioSession: session }, reason, value)
+  await pause('menu', true)
   assert.equal(context.state, 'suspended')
+  await pause('viewing-offer', true)
+  await pause('menu', false)
+  assert.equal(context.state, 'suspended')
+  await pause('visibility', true)
+  await pause('viewing-offer', false)
+  assert.equal(context.state, 'suspended')
+  await pause('visibility', false)
+  assert.equal(context.state, 'running')
+  assert.deepEqual(calls, ['pause'], 'backlog still owns the scheduler pause')
   await session.dispose()
 })
 test('media clock pauses, rate updates, and released media never resumes', async () => {

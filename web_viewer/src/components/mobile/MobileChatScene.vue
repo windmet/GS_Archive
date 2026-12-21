@@ -144,7 +144,7 @@ const historyMessages = computed(() => {
       msgs.push({ speaker: 'プロデューサー', display: choiceDisplay, charaId: '', isProducer: true, isStamp: false, stampId: null })
     }
     const talk = talkMap[idx]
-    if (talk) {
+    if (talk && !(idx === current && props.showTyping)) {
       msgs.push(stepToMessage(talk))
     }
   }

@@ -300,7 +300,7 @@ try {
     t.playStoryCollectionChapter(chapter)
     assert.deepEqual(t.calls.at(-1), ['startEpisodeQueue', episodes, 0, 'story_collection', { entryIntent: 'chapter' }])
     t.playStoryCollectionEpisode({ chapter, episode: episodes[1] })
-    assert.deepEqual(t.calls.at(-1), ['startEpisodeQueue', episodes, 1, 'story_collection', { entryIntent: 'segment' }])
+    assert.deepEqual(t.calls.at(-1), ['startEpisodeQueue', episodes, 1, 'story_collection'])
     const count = t.calls.length
     t.playStoryCollectionEpisode({ chapter, episode: { id: 'missing' } }); assert.equal(t.calls.length, count)
     t.playStoryCollectionChapter({ file: 'single.json', exists: true })

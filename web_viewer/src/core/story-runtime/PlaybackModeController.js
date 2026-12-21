@@ -7,10 +7,10 @@ export class PlaybackModeController {
     hasBlockingAuto = () => false,
     hasNonSkippable = () => false,
     isRead = () => false,
-    getReadingMs = () => 0,
+    getReadingTime = () => null,
     onAdvance,
     onModeChange = () => {},
-    autoDelayMs = 800,
+    autoDelayMs = 0,
     skipIntervalMs = 90,
     now = () => Date.now(),
     setTimer = (callback, delay) => setTimeout(callback, delay),
@@ -23,7 +23,7 @@ export class PlaybackModeController {
     this.hasBlockingAuto = hasBlockingAuto
     this.hasNonSkippable = hasNonSkippable
     this.isRead = isRead
-    this.getReadingMs = getReadingMs
+    this.getReadingTime = getReadingTime
     this.onAdvance = onAdvance
     this.onModeChange = onModeChange
     this.autoDelayMs = Math.max(0, Number(autoDelayMs) || 0)
@@ -36,6 +36,7 @@ export class PlaybackModeController {
     this.skipMode = 'readOnly'
     this.rate = 1
     this.pausedReasons = new Set()
+    this.pausedAt = null
     this.timer = null
     this.autoReadyAt = null
     this.shownStep = null
@@ -63,18 +64,35 @@ export class PlaybackModeController {
     this._schedule(0)
   }
 
-  /** Story speed: reading time and the auto delay shorten with it, as native waits count deltaTime×speed. */
+  // Preserve the reveal already shown when speed changes mid-line.
   setRate(rate) {
-    this.rate = Number(rate) > 0 ? Number(rate) : 1
+    const next = Number(rate) > 0 ? Number(rate) : 1
+    if (next === this.rate) return
+    if (this.shownStep && this.shownStep === this.getStep()) {
+      const now = this.pausedAt ?? this.now()
+      const elapsed = Math.max(0, now - this.shownAt)
+      const reveal = Math.min(elapsed * this.rate, this.getReadingTime(this.shownStep)?.revealMs || 0)
+      this.shownAt += reveal / this.rate - reveal / next
+    }
+    this.rate = next
     this.autoReadyAt = null
     this._schedule(0)
   }
 
   setPaused(reason, paused) {
-    if (!reason) return
-    if (paused) this.pausedReasons.add(reason)
-    else this.pausedReasons.delete(reason)
-    this.autoReadyAt = null
+    if (!reason || this.pausedReasons.has(reason) === Boolean(paused)) return
+    if (paused) {
+      if (!this.pausedReasons.size) this.pausedAt = this.now()
+      this.pausedReasons.add(reason)
+    } else {
+      this.pausedReasons.delete(reason)
+      if (!this.pausedReasons.size) {
+        const elapsed = Math.max(0, this.now() - this.pausedAt)
+        this.shownAt += elapsed
+        if (this.autoReadyAt != null) this.autoReadyAt += elapsed
+        this.pausedAt = null
+      }
+    }
     this._schedule(0)
   }
 
@@ -111,7 +129,7 @@ export class PlaybackModeController {
   _schedule(delay = POLL_INTERVAL_MS) {
     if (this.timer != null) this.clearTimer(this.timer)
     this.timer = null
-    if (!this.autoEnabled && !this.skipEnabled) return
+    if (this.pausedReasons.size || (!this.autoEnabled && !this.skipEnabled)) return
     this.timer = this.setTimer(() => {
       this.timer = null
       this._tick()
@@ -124,11 +142,7 @@ export class PlaybackModeController {
   }
 
   _tick() {
-    if (this.pausedReasons.size > 0) {
-      this.autoReadyAt = null
-      this._schedule()
-      return
-    }
+    if (this.pausedReasons.size) return
     const step = this.getStep()
     if (!step) {
       this._schedule()
@@ -155,6 +169,7 @@ export class PlaybackModeController {
     if (step !== this.shownStep) {
       this.shownStep = step
       this.shownAt = this.now()
+      this.autoReadyAt = null
     }
     if (step.type === 'choice' || step.unavailable === true || step.fatal === true) {
       this.autoReadyAt = null
@@ -162,21 +177,18 @@ export class PlaybackModeController {
       return
     }
     const voiceState = this.getVoiceState()
-    const waitingVoice = Boolean(step.dialogue?.voice) && (voiceState === 'preparing' || voiceState === 'playing')
+    const waitingVoice = Boolean(step.dialogue?.voice) && (voiceState === 'preparing' || voiceState === 'playing' || voiceState === 'unavailable')
     if (this.hasBlockingAuto() || waitingVoice) {
       this.autoReadyAt = null
       this._schedule()
       return
     }
     if (this.autoReadyAt == null) {
-      // An unvoiced line (the producer's, narration) has no voice to wait for; it stays at least
-      // as long as it takes to read, counted from when it appeared, so a short idol motion does
-      // not cut it off and a long one does not add the reading time again afterwards.
-      const readUntil = this.shownAt + Math.max(0, Number(this.getReadingMs(step)) || 0) / this.rate
-      const delay = this.autoDelayMs / this.rate
-      this.autoReadyAt = Math.max(this.now(), readUntil) + delay
-      this._schedule(Math.min(POLL_INTERVAL_MS, delay))
-      return
+      // The balloon animates alongside speech and motion. Only the
+      // remaining text time is owed when the other blockers have finished.
+      const { revealMs = 0, holdMs = 0 } = this.getReadingTime(step) || {}
+      const readUntil = this.shownAt + revealMs / this.rate + holdMs
+      this.autoReadyAt = Math.max(this.now(), readUntil) + this.autoDelayMs / this.rate
     }
     const remaining = this.autoReadyAt - this.now()
     if (remaining > 0) {

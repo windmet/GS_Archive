@@ -163,7 +163,7 @@ assert.match(viewer, /--player-content-top:/, 'mobile scenes must reserve the gl
 assert.match(viewer, /--player-content-bottom:/, 'mobile scenes must reserve the global control dock safe region')
 assert.match(viewer, /communicationCompleted/, 'communication stories need a non-blocking completion state')
 // 58751c0f: finished chats and calls use the shared completion panel, which names them as communication.
-assert.match(viewer, /communicationCompleted \? uiText\('player\.complete\.communication'\) : uiText\('player\.complete\.episode'\)/, 'completion must name a finished chat or call as communication')
+assert.match(viewer, /communicationCompleted \? uiText\('player\.complete\.communication'\) : uiText\(nextTarget\?\.kind === 'segment' \? 'player\.complete\.segment' : 'player\.complete\.episode'\)/, 'completion must name a finished chat or call as communication')
 assert.match(viewer, /:next-disabled="episodeFinished \|\| currentStep\.type === 'choice'"/, 'completion and waiting for a reply must disable forward advance')
 assert.match(dock, /:disabled="nextDisabled"/, 'the shared player dock must expose a disabled completed-state advance control')
 assert.match(zhLocale, /player\.complete\.communication/, 'Chinese UI locale must name non-blocking communication completion')

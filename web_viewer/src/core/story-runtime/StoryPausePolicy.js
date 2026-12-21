@@ -1,5 +1,6 @@
-/** UI overlays and buffering stop story scheduling, not the shared audio clock. */
-const SCHEDULER_ONLY = new Set(['buffering', 'backlog', 'menu', 'episode-complete', 'viewing-offer', 'recovery'])
+/** Settings and the viewing prompt suspend the live line with the audio clock.
+ * The backlog keeps the clock running for voice replay. */
+const SCHEDULER_ONLY = new Set(['buffering', 'backlog', 'episode-complete', 'recovery'])
 export function transferOverlayPause(apply, states) {
   // Acquire new reasons before releasing old reasons; modal-to-modal transitions
   // cannot momentarily resume cues, even within one Vue watcher flush.
@@ -7,6 +8,7 @@ export function transferOverlayPause(apply, states) {
   for (const [reason, paused] of states.filter(([, value]) => !value)) apply(reason, paused)
 }
 export function setStoryRuntimePaused({ reasons, cues, audioSession }, reason, paused) {
+  if (reasons.has(reason) === Boolean(paused)) return Promise.resolve()
   const wasPaused = reasons.size > 0
   if (paused) reasons.add(reason)
   else reasons.delete(reason)

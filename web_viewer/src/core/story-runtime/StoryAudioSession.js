@@ -37,6 +37,7 @@ export class StoryAudioSession {
     this._sources = new Map()
     this._media = new Map()
     this._pauseReasons = new Set()
+    this._resumeWaiters = new Set()
     this._rate = 1
     this._logicalOffset = 0
     this._logicalEpoch = 0
@@ -132,6 +133,7 @@ export class StoryAudioSession {
   }
   resume(reason = 'manual') {
     this._pauseReasons.delete(reason)
+    if (!this.paused) for (const wake of this._resumeWaiters) wake()
     this._requestContextState()
     this._syncMedia()
     return Promise.resolve(this.inspect())
@@ -166,7 +168,22 @@ export class StoryAudioSession {
   async waitUntilRunning({ signal, timeoutMs = 1800 } = {}) {
     const context = this.ensureContext()
     if (!context) throw Object.assign(new Error('Audio disabled'), { code: 'AUDIO_DISABLED' })
-    if (this.paused) throw Object.assign(new Error('Audio paused by an active view'), { code: 'AUDIO_PAUSED' })
+    // A line may finish downloading while settings are open. User pause
+    // time must not count against the browser audio activation deadline.
+    while (this.paused && !this._disposed) {
+      signal?.throwIfAborted()
+      await new Promise(resolve => {
+        const wake = () => {
+          this._resumeWaiters.delete(wake)
+          signal?.removeEventListener('abort', wake)
+          resolve()
+        }
+        this._resumeWaiters.add(wake)
+        signal?.addEventListener('abort', wake, { once: true })
+      })
+    }
+    signal?.throwIfAborted()
+    if (this._disposed) throw Object.assign(new Error('Audio owner unavailable'), { code: 'AUDIO_PAUSED' })
     if (context.state === 'running') return context
     this._requestContextState()
     try {
@@ -184,7 +201,11 @@ export class StoryAudioSession {
       }), { signal, timeoutMs, label: 'audio-context-running' })
       return context
     } catch (error) {
-      if (signal?.aborted || error.code === 'AUDIO_PAUSED') throw error
+      if (signal?.aborted || this._disposed) throw error
+      if (error.code === 'AUDIO_PAUSED') {
+        if (this.paused) return this.waitUntilRunning({ signal, timeoutMs })
+        throw error
+      }
       throw Object.assign(new Error('请点击语音播放按钮以启用声音。'), { code: 'VOICE_GESTURE_REQUIRED', cause: error })
     }
   }
@@ -256,6 +277,7 @@ export class StoryAudioSession {
   async dispose() {
     if (this._disposed) return
     this._disposed = true
+    for (const wake of this._resumeWaiters) wake()
     for (const source of this._sources.keys()) { try { source.stop?.(); source.disconnect?.() } catch {} }
     for (const record of this._media.values()) { try { record.element.pause() } catch {} }
     this._media.clear()

@@ -1,5 +1,6 @@
+import { finiteBranchNextIndex } from '../../shared/story/FiniteBranchFlow.js'
 import { getAutoAdvanceTiming } from '../utils/StoryStepFlow.js'
-import { nativeWaitSeconds } from './story-runtime/NativeCutWait.js'
+import { createNativeCutWait, nativeWaitSeconds } from './story-runtime/NativeCutWait.js'
 
 import { getStepSceneState } from './story-runtime/StepSceneState.js'
 import {
@@ -27,10 +28,24 @@ export function useStepSceneEffects({
   isAutoBlocked = () => false,
   beforeAutoAdvance = () => {},
   beforeStepChange = () => {},
-  getSteps = () => null,
+  getScenario = () => null,
+  getStartIndex = () => 0,
+  holdNativeCut,
+  onMessageDelivered = () => {},
   getRate = () => 1,
 }) {
-  let _fadeAutoTimer = null
+  const transitionWait = createNativeCutWait()
+  let deliver = null
+  // StoryView.OnChangeSpeedValue updates StoryPhone, but not AdventureTimePanel.
+  function setTransitionRate(rate) {
+    transitionWait.setRate(transitionWait.step?.type === 'text_time' ? 1 : rate)
+  }
+  function revealMessage() {
+    if (!deliver) return false
+    transitionWait.cancel()
+    deliver()
+    return true
+  }
   let _fadeAutoSeq = 0
   let _lastEnvCue = null
   let _lastBgmId = null
@@ -65,14 +80,12 @@ export function useStepSceneEffects({
   }
 
   function clearFadeAutoAdvance() {
+    deliver = null
     _fadeAutoSeq++
-    if (_fadeAutoTimer) {
-      clearTimeout(_fadeAutoTimer)
-      _fadeAutoTimer = null
-    }
+    transitionWait.cancel()
   }
 
-  function handleStepChange(newStep, oldStep, { restore = false } = {}) {
+  function handleStepChange(newStep, oldStep, { restore = false, deliveryMs = null } = {}) {
     console.log('[Audio] watch(currentStep) fired:', oldStep?.dialogue?.voice, '->', newStep?.dialogue?.voice)
     clearFadeAutoAdvance()
 
@@ -130,34 +143,61 @@ export function useStepSceneEffects({
     }
 
     const autoAdvance = restore ? null : getAutoAdvanceTiming(newStep)
+    let afterDelivery = null
     if (autoAdvance) {
       const autoSeq = _fadeAutoSeq
       const autoStepIndex = currentStepIndex.value
-      const attemptAutoAdvance = () => {
-        _fadeAutoTimer = null
-        if (autoSeq === _fadeAutoSeq && currentStepIndex.value === autoStepIndex) {
-          if (isAutoBlocked()) {
-            _fadeAutoTimer = setTimeout(attemptAutoAdvance, 50)
-            return
-          }
-          if (isLastStep.value) {
-            beforeAutoAdvance()
-            onEpisodeEnd?.()
-          } else {
-            beforeAutoAdvance()
-            if (autoAdvance.pushHistory) {
-              historyStack.value.push(currentStepIndex.value)
-            }
-            beforeStepChange(currentStepIndex.value + 1)
-            currentStepIndex.value++
-            resetVoiceDedup()
-          }
+      // A transition can be the exit of a choice. The adjacent step may
+      // belong to an unselected answer, including its pre_wait.
+      const scenario = getScenario()
+      const target = finiteBranchNextIndex(scenario, autoStepIndex)
+      const endsHere = isLastStep.value || target < getStartIndex()
+      const isCurrent = () => autoSeq === _fadeAutoSeq && currentStepIndex.value === autoStepIndex
+      const advance = () => {
+        if (!isCurrent()) return
+        beforeAutoAdvance()
+        if (endsHere) {
+          onEpisodeEnd?.()
+          return
         }
+        if (autoAdvance.pushHistory) historyStack.value.push(autoStepIndex)
+        beforeStepChange(target)
+        currentStepIndex.value = target
+        resetVoiceDedup()
       }
-      // A wait-only cut after this step extends its hold (NativeCutWait.js). Story speed shortens
-      // both; a fade still running on the cue clock keeps isAutoBlocked() true until it lands.
-      const hold = nativeWaitSeconds(getSteps(), autoStepIndex, autoStepIndex + 1)
-      _fadeAutoTimer = setTimeout(attemptAutoAdvance, (autoAdvance.delayMs + hold * 1000) / getRate())
+      const attemptAutoAdvance = () => {
+        if (!isCurrent()) return
+        if (isAutoBlocked()) {
+          transitionWait.start(newStep, 0.05, attemptAutoAdvance)
+          return
+        }
+        // WaitAnimationEnd precedes NextCutWaitCoroutine. A longer cue
+        // must not consume the next cut's wait. A tap can clear that wait.
+        const hold = nativeWaitSeconds(scenario?.steps, autoStepIndex, endsHere ? -1 : target)
+        if (hold > 0) holdNativeCut({ step: newStep, manual: false }, hold, advance)
+        else if (endsHere && deliveryMs != null) {
+          // A range can end directly on a stamp. Let it paint before the
+          // completion panel covers it, even when there is no following cut.
+          transitionWait.start(newStep, 1, advance)
+        } else advance()
+      }
+      if (deliveryMs != null) {
+        // The archive stamp duration is a legacy fallback, not an extra hold.
+        afterDelivery = attemptAutoAdvance
+      } else {
+        transitionWait.setRate(newStep.type === 'text_time' ? 1 : getRate())
+        transitionWait.start(newStep, autoAdvance.delayMs / 1000, attemptAutoAdvance)
+      }
+    }
+
+    if (!restore && deliveryMs != null) {
+      deliver = () => {
+        deliver = null
+        onMessageDelivered()
+        afterDelivery?.()
+      }
+      transitionWait.setRate(getRate())
+      transitionWait.start(newStep, deliveryMs / 1000, deliver)
     }
 
     if (!restore) {
@@ -173,10 +213,13 @@ export function useStepSceneEffects({
   }
 
   function inspect() {
-    return { timer_pending: Number(_fadeAutoTimer != null), audio_waits_pending: _audioWaits.length }
+    return { timer_pending: Number(transitionWait.pending), audio_waits_pending: _audioWaits.length }
   }
 
   return {
+    transitionWait,
+    setTransitionRate,
+    revealMessage,
     clearFadeAutoAdvance,
     handleStepChange,
     inspect,

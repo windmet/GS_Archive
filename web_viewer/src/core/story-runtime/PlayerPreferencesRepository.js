@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'sidem-story-player-preferences'
-const SCHEMA_VERSION = 3
+const SCHEMA_VERSION = 4
 export const STORY_SPEEDS = Object.freeze([1, 1.5, 2])
 
 export const DEFAULT_PLAYER_PREFERENCES = Object.freeze({
@@ -12,7 +12,7 @@ export const DEFAULT_PLAYER_PREFERENCES = Object.freeze({
   bilingual_primary: 'original',
   missing_translation_policy: 'fallback-source',
   auto_enabled: false,
-  auto_delay_ms: 800,
+  auto_delay_ms: 0,
   // Native StoryView speed (×1.0 / ×1.5 / ×2.0).
   story_speed: 1,
   skip_mode: 'readOnly',
@@ -80,7 +80,7 @@ function migrateV1(input) {
     BILINGUAL: { story_content_mode: 'bilingual', bilingual_primary: 'original' },
   }[input?.language_mode] || {}
   return normalize({
-    ...input,
+    ...migrateV3PlayerPreferences(input),
     ...language,
     ui_locale: DEFAULT_PLAYER_PREFERENCES.ui_locale,
     story_translation_locale: DEFAULT_PLAYER_PREFERENCES.story_translation_locale,
@@ -90,7 +90,14 @@ function migrateV1(input) {
 // v2 stored 'original' whenever any preference was saved, so it cannot tell a choice from the old
 // default. v3 makes Chinese the default; a v2 'original' moves to it, other modes are kept.
 export function migrateV2PlayerPreferences(input) {
-  return normalize({ ...input, story_content_mode: input?.story_content_mode === 'original' ? 'translation' : input?.story_content_mode })
+  return normalize({ ...migrateV3PlayerPreferences(input), story_content_mode: input?.story_content_mode === 'original' ? 'translation' : input?.story_content_mode })
+}
+
+// v3 saved 800 even when the viewer never touched the control. Migrate
+// that original default once. In v4 an explicit 800 remains an explicit 800.
+export function migrateV3PlayerPreferences(input) {
+  return { ...input, schema_version: SCHEMA_VERSION,
+    auto_delay_ms: input.auto_delay_ms === 800 ? 0 : input.auto_delay_ms }
 }
 
 export class PlayerPreferencesRepository {
@@ -111,6 +118,11 @@ export class PlayerPreferencesRepository {
         const migrated = parsed.schema_version === 1 ? migrateV1(parsed) : migrateV2PlayerPreferences(parsed)
         try { this.storage?.setItem?.(this.key, JSON.stringify(migrated)) } catch (_) {}
         return clone(migrated)
+      }
+      if (parsed?.schema_version === 3) {
+        const migrated = normalize(migrateV3PlayerPreferences(parsed))
+        try { this.storage?.setItem?.(this.key, JSON.stringify(migrated)) } catch (_) {}
+        return migrated
       }
       if (parsed?.schema_version !== SCHEMA_VERSION) return clone(DEFAULT_PLAYER_PREFERENCES)
       const normalized = normalize(parsed)

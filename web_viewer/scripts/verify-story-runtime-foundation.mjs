@@ -635,7 +635,15 @@ function memoryStorage(initial = {}) {
 function verifyPlayerStateRepositories() {
   const storage = memoryStorage()
   const preferences = new PlayerPreferencesRepository({ storage })
-  assert.equal(preferences.load().auto_delay_ms, 800)
+  assert.equal(preferences.load().auto_delay_ms, 0)
+  for (const [old, expected] of [[800, 0], [1200, 1200], [0, 0]]) {
+    const storage = memoryStorage({ 'sidem-story-player-preferences': JSON.stringify({ schema_version: 3, auto_delay_ms: old, auto_enabled: true }) })
+    const migrated = new PlayerPreferencesRepository({ storage })
+    assert.equal(migrated.load().auto_delay_ms, expected)
+    assert.equal(migrated.load().auto_enabled, true)
+    migrated.update({ auto_delay_ms: 800 })
+    assert.equal(migrated.load().auto_delay_ms, 800)
+  }
   const saved = preferences.save({
     schema_version: 2,
     ui_locale: 'ja-JP',
@@ -650,7 +658,7 @@ function verifyPlayerStateRepositories() {
   assert.equal(saved.auto_enabled, true)
   assert.equal(saved.auto_delay_ms, 10000)
   assert.equal(saved.skip_mode, 'all')
-  assert.equal(saved.schema_version, 3)
+  assert.equal(saved.schema_version, 4)
   assert.equal(saved.ui_locale, 'ja-JP')
   assert.equal(saved.story_content_mode, 'bilingual')
   assert.equal(saved.bilingual_primary, 'translation')
@@ -680,7 +688,7 @@ function verifyPlayerStateRepositories() {
     const upgraded = new PlayerPreferencesRepository({ storage: v2Storage }).load()
     assert.equal(upgraded.story_content_mode, expected, `v2 ${stored}`)
     assert.equal(upgraded.producer_name, 'P', 'other v2 settings survive the upgrade')
-    assert.equal(JSON.parse(v2Storage.getItem('sidem-story-player-preferences')).schema_version, 3, 'the upgrade is written back')
+    assert.equal(JSON.parse(v2Storage.getItem('sidem-story-player-preferences')).schema_version, 4, 'the upgrade is written back')
   }
 
   const migrationStorage = memoryStorage({
@@ -694,21 +702,21 @@ function verifyPlayerStateRepositories() {
     }),
   })
   const migrated = new PlayerPreferencesRepository({ storage: migrationStorage }).load()
-  assert.equal(migrated.schema_version, 3)
+  assert.equal(migrated.schema_version, 4)
   assert.equal(migrated.ui_locale, 'zh-CN')
   assert.equal(migrated.story_content_mode, 'translation')
   assert.equal(migrated.story_translation_locale, 'zh-CN')
   assert.equal(migrated.bilingual_primary, 'translation')
   assert.equal(migrated.auto_enabled, true)
   assert.equal(migrated.auto_delay_ms, 1200)
-  assert.equal(JSON.parse(migrationStorage.getItem('sidem-story-player-preferences')).schema_version, 3)
+  assert.equal(JSON.parse(migrationStorage.getItem('sidem-story-player-preferences')).schema_version, 4)
 
   const savedLegacy = preferences.save({
     schema_version: 1,
     language_mode: 'BILINGUAL',
     auto_delay_ms: 1400,
   })
-  assert.equal(savedLegacy.schema_version, 3)
+  assert.equal(savedLegacy.schema_version, 4)
   assert.equal(savedLegacy.story_content_mode, 'bilingual')
   assert.equal(savedLegacy.bilingual_primary, 'original')
   assert.equal(savedLegacy.auto_delay_ms, 1400)
@@ -750,12 +758,17 @@ function verifyPlaybackModeController() {
   blocking = false
   runTimer()
   assert.deepEqual(advances, [], 'Auto must wait for voice completion')
+  voiceState = 'unavailable'
+  runTimer()
+  now = 5000
+  runTimer()
+  assert.deepEqual(advances, [], 'Auto must hold failed voiced lines until recovery or manual navigation')
   voiceState = 'ended'
   runTimer()
-  now = 799
+  now = 5799
   runTimer()
   assert.deepEqual(advances, [], 'Auto must honor its configured post-voice delay')
-  now = 800
+  now = 5800
   runTimer()
   assert.deepEqual(advances, ['auto'])
 
@@ -772,6 +785,7 @@ function verifyPlaybackModeController() {
   assert.ok(modeChanges.includes('choice'))
   controller.dispose()
   verifyUnvoicedReadingTime()
+  verifyAutoPauseClock()
 }
 
 // An unvoiced line waits for its reading time counted from when it appeared, not from when an
@@ -783,7 +797,7 @@ function verifyUnvoicedReadingTime() {
   const controller = new PlaybackModeController({
     getStep: () => line,
     hasBlockingAuto: () => blocking,
-    getReadingMs: () => 3000,
+    getReadingTime: () => ({ revealMs: 3000 }),
     onAdvance: source => { advances.push(source); return 'advanced' },
     autoDelayMs: 800,
     now: () => now,
@@ -966,3 +980,36 @@ verifyPlaybackModeController()
 await verifyScenarioNormalizer()
 
 console.log('Story runtime foundation: clock, lifecycle, IR v2, sole Runtime channel owners, retired compatibility paths and cue normalization verified')
+
+function verifyAutoPauseClock() {
+  let now = 0, blocking = true, timer, advanced = 0
+  const step = { step_id: 5, dialogue: { text: 'narration' } }
+  const controller = new PlaybackModeController({
+    getStep: () => step, getReadingTime: () => ({ revealMs: 2000 }), autoDelayMs: 800, hasBlockingAuto: () => blocking,
+    onAdvance: () => { advanced++ }, now: () => now,
+    setTimer: callback => (timer = callback), clearTimer: () => { timer = null },
+  })
+  controller.setAuto(true)
+  timer()
+  now = 500
+  controller.setPaused('overlay', true)
+  controller.setPaused('visibility', true)
+  now = 3500
+  controller.setPaused('overlay', false)
+  assert.equal(timer, null, 'no polling or advancing while the tab remains hidden')
+  now = 4500
+  controller.setPaused('visibility', false)
+  blocking = false
+  timer()
+  assert.equal(controller.inspect().auto_ready_at, 6800)
+  now = 6600
+  controller.setPaused('overlay', true)
+  now = 8600
+  controller.setPaused('overlay', false)
+  timer()
+  assert.equal(advanced, 0)
+  now = 8800
+  timer()
+  assert.equal(advanced, 1, 'resume the remaining 200 ms without restarting the delay')
+  controller.dispose()
+}
