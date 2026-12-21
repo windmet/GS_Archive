@@ -545,7 +545,7 @@
       @back="closePlayer" @replay-preview="replayVoicePreview"
       @ready="onPlayerReady"
       @next-episode="playNextEpisode"
-      @update:continuous-playback="playbackController.setContinuous($event)"
+      @update:continuous-playback="updateContinuousPlayback($event)"
       :format-episode-label="playerEpisodeLabel"
       :live-link="storyLiveLink(currentScenario.scenario_id)"
       @open-song="openSongFromPlayer"
@@ -998,7 +998,7 @@ const loadNotice = computed(() => {
   // A full-page loading screen already covers in-progress reads; only failures stay visible.
   return inProgress && loading.value ? null : { message, kind: inProgress ? 'loading' : 'error' }
 })
-const continuousPlayback = ref(localStorageValue('sidem:continuous-playback') === '1')
+const continuousPlayback = ref(localStorageValue('sidem:continuous-playback') !== '0')
 const loading = ref(initialArchiveStartup.route.view === 'player' || !isBootstrapRoute(initialArchiveStartup.route) || ['song_catalog', 'song_detail', 'idol_detail', 'unit_catalog', 'unit_detail', 'seasonal_campaign', 'work_archive', 'idol_story_archive', 'mobile_archive', 'story_collection', 'story_detail', 'story_catalog', 'archive_status'].includes(initialArchiveStartup.route.view) || initialArchiveStartup.route.view === 'home' && Boolean(initialArchiveStartup.route.homeIdol))
 const loadingPurpose = ref('archive-data')
 const hardLoading = computed(() => loading.value && (view.value === '__boot__'
@@ -1289,9 +1289,13 @@ const currentStoryCollectionUnitCode = computed(() => currentStoryCollectionMemb
 
 const externalStoryNavigationEntries = []
 
-watch(continuousPlayback, enabled => {
+// Only a deliberate menu change persists. Opening a shared link or choosing
+// an explicit chapter run must not overwrite the viewer's ordinary preference.
+function updateContinuousPlayback(enabled) {
+  continuousPlayback.value = enabled
   setLocalStorageValue('sidem:continuous-playback', enabled ? '1' : '0')
-})
+  playbackController.setContinuous(enabled)
+}
 
 
 const {
@@ -2604,7 +2608,7 @@ async function loadPlayerQueue(route, request) {
     }
     if (['event_detail', 'reader'].includes(route.view) && route.event) {
       const detail = await loadEventDetail(String(route.event), options)
-      return (detail.view.episodes || []).filter(episode => episode.exists !== false && episode.file)
+      return detail.view.episodes || []
     }
     if (route.view === 'idol_story_archive' && route.idol) {
       const detail = await loadIdolStoryDetail(route.idol, options)

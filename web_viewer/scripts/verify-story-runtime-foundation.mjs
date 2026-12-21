@@ -777,6 +777,7 @@ function verifyPlaybackModeController() {
   assert.ok(modeChanges.includes('choice'))
   controller.dispose()
   verifyUnvoicedReadingTime()
+  verifyAutoPauseClock()
 }
 
 // An unvoiced line waits for its reading time counted from when it appeared, not from when an
@@ -971,3 +972,36 @@ verifyPlaybackModeController()
 await verifyScenarioNormalizer()
 
 console.log('Story runtime foundation: clock, lifecycle, IR v2, sole Runtime channel owners, retired compatibility paths and cue normalization verified')
+
+function verifyAutoPauseClock() {
+  let now = 0, blocking = true, timer, advanced = 0
+  const step = { step_id: 5, dialogue: { text: 'narration' } }
+  const controller = new PlaybackModeController({
+    getStep: () => step, getReadingMs: () => 2000, hasBlockingAuto: () => blocking,
+    onAdvance: () => { advanced++ }, now: () => now,
+    setTimer: callback => (timer = callback), clearTimer: () => { timer = null },
+  })
+  controller.setAuto(true)
+  timer()
+  now = 500
+  controller.setPaused('overlay', true)
+  controller.setPaused('visibility', true)
+  now = 3500
+  controller.setPaused('overlay', false)
+  assert.equal(timer, null, 'no polling or advancing while the tab remains hidden')
+  now = 4500
+  controller.setPaused('visibility', false)
+  blocking = false
+  timer()
+  assert.equal(controller.inspect().auto_ready_at, 6800)
+  now = 6600
+  controller.setPaused('overlay', true)
+  now = 8600
+  controller.setPaused('overlay', false)
+  timer()
+  assert.equal(advanced, 0)
+  now = 8800
+  timer()
+  assert.equal(advanced, 1, 'resume the remaining 200 ms without restarting the delay')
+  controller.dispose()
+}

@@ -36,6 +36,7 @@ export class PlaybackModeController {
     this.skipMode = 'readOnly'
     this.rate = 1
     this.pausedReasons = new Set()
+    this.pausedAt = null
     this.timer = null
     this.autoReadyAt = null
     this.shownStep = null
@@ -71,10 +72,19 @@ export class PlaybackModeController {
   }
 
   setPaused(reason, paused) {
-    if (!reason) return
-    if (paused) this.pausedReasons.add(reason)
-    else this.pausedReasons.delete(reason)
-    this.autoReadyAt = null
+    if (!reason || this.pausedReasons.has(reason) === Boolean(paused)) return
+    if (paused) {
+      if (!this.pausedReasons.size) this.pausedAt = this.now()
+      this.pausedReasons.add(reason)
+    } else {
+      this.pausedReasons.delete(reason)
+      if (!this.pausedReasons.size) {
+        const elapsed = Math.max(0, this.now() - this.pausedAt)
+        this.shownAt += elapsed
+        if (this.autoReadyAt != null) this.autoReadyAt += elapsed
+        this.pausedAt = null
+      }
+    }
     this._schedule(0)
   }
 
@@ -111,7 +121,7 @@ export class PlaybackModeController {
   _schedule(delay = POLL_INTERVAL_MS) {
     if (this.timer != null) this.clearTimer(this.timer)
     this.timer = null
-    if (!this.autoEnabled && !this.skipEnabled) return
+    if (this.pausedReasons.size || (!this.autoEnabled && !this.skipEnabled)) return
     this.timer = this.setTimer(() => {
       this.timer = null
       this._tick()
@@ -124,11 +134,7 @@ export class PlaybackModeController {
   }
 
   _tick() {
-    if (this.pausedReasons.size > 0) {
-      this.autoReadyAt = null
-      this._schedule()
-      return
-    }
+    if (this.pausedReasons.size) return
     const step = this.getStep()
     if (!step) {
       this._schedule()
@@ -155,6 +161,7 @@ export class PlaybackModeController {
     if (step !== this.shownStep) {
       this.shownStep = step
       this.shownAt = this.now()
+      this.autoReadyAt = null
     }
     if (step.type === 'choice' || step.unavailable === true || step.fatal === true) {
       this.autoReadyAt = null

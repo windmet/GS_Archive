@@ -173,7 +173,7 @@ async function fixture({ badContinuationEvidence = false } = {}) {
     captureDetailSource: () => { state.detailSourceRoute.value = buildArchiveSourceQuery(state.currentArchiveRoute()) },
     commitView: view => { navigation.invalidate(); state.view.value = view; state.loading.value = false },
     commitArchiveSelection: () => navigation.invalidate(),
-    warmScenarioEntry: () => { throw new Error('Reader requires its pinned source') }, continuousPlayback: ref(false),
+    warmScenarioEntry: () => { throw new Error('Reader requires its pinned source') }, ref, localStorageValue: () => null,
     storyViewerLoader: async () => { media.push('component') }, preloadScenario: async () => { media.push('preload-boundary'); return {} }, queueEpisodeLabel: episode => episode.label || episode.id,
     restoreDetailSource: async () => { destinations.push(readArchiveSourceRoute(state.detailSourceRoute.value)); state.view.value = destinations.at(-1).view },
   }
@@ -189,6 +189,8 @@ async function fixture({ badContinuationEvidence = false } = {}) {
   assert.equal(Object.hasOwn(context, 'resolveReaderContinuationSource'), false)
   assert.equal(Object.hasOwn(context, 'openStoryReader'), false)
   const scope = effectScope()
+  expose(declarations.find(node => node.id.name === 'continuousPlayback'), context)
+  assert.equal(context.continuousPlayback.value, true, 'fresh profile defaults to continuous playback')
   const controller = scope.run(() => expose(playerBinding, context))
   context.playbackError = controller.error
   context.loadScenario = (...args) => controller.load(...args)
@@ -436,6 +438,7 @@ try {
     await until(() => t.chapterReadingState.value?.segments.every(item => item.status === 'ready'), 'chapter is ready for full-segment playback')
     await t.playChapterReadingSegment({ documentId: entries[1].document_id, rowId: row(1).row_id })
     assert.equal(t.state.view.value, 'player'); assert.equal(t.state.currentScenarioInitialStep.value, 1)
+    assert.equal(t.controller.continuationOverride.value, null, 'a full document follows the playback preference')
     t.controller.close(); await until(() => t.state.view.value === 'reader' && t.readingState.value.status === 'ready', 'full segment returns through actual App Reader route')
     assert.equal(t.state.readingScope.value, 'chapter'); assert.equal(t.chapterReadingState.value?.chapterId, 'one'); t.stop()
   }

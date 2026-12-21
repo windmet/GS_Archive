@@ -279,7 +279,7 @@ export function useReaderNavigation({
         const languagePreferences = new PlayerPreferencesRepository().update(
           playbackPreferencesForReadingMode(readingMode.value))
         setStoryLanguagePreferences(languagePreferences)
-        const loaded = await playbackController.load(target.file, 'reader', { ...target, intent, syncRoute: !route, lazyQueue: true, entryIntent: route?.playMode || 'segment' })
+        const loaded = await playbackController.load(target.file, 'reader', { ...target, intent, syncRoute: !route, lazyQueue: true, entryIntent: route?.playMode || (fullDocument || route?.initialStep === 1 ? '' : 'segment') })
         if (!loaded && intent.isCurrent()) readingPlaybackNotice.value = playbackError.value
       } catch (error) {
         if (intent.isCurrent()) readingPlaybackNotice.value = error.message

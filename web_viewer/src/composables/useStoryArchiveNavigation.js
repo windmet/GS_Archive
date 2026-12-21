@@ -209,7 +209,7 @@ export function useStoryArchiveNavigation({
       if (!episode?.playable || !file) continue
       queue.push({ id: file, file, exists: true, title: episode.title, label: episode.label || '' })
     }
-    if (queue.length) startEpisodeQueue(queue, 0, 'seasonal_campaign')
+    if (queue.length) startEpisodeQueue(queue, 0, 'seasonal_campaign', { entryIntent: 'chapter' })
   }
 
   // storyFile opens the page on that story (a search hit); the page shows its idol's first story otherwise.
@@ -361,7 +361,7 @@ export function useStoryArchiveNavigation({
   function playIdolStoryEpisode({ section, episode }) {
     const queue = section?.episodes || []
     const index = queue.findIndex(candidate => candidate.id === episode?.id && candidate.exists && candidate.file)
-    if (index >= 0) startEpisodeQueue(queue, index, 'idol_story_archive', { entryIntent: 'segment' })
+    if (index >= 0) startEpisodeQueue(queue, index, 'idol_story_archive')
   }
 
   async function openMobileIdolStory(episodeId) {

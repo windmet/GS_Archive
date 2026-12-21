@@ -173,6 +173,11 @@
         <button v-if="nextTarget?.available" :disabled="transitioning" @click="requestNextEpisode()"><SkipForward :size="19" /><span>{{ nextLabel }}</span></button>
         <button v-if="queueStatus === 'error'" @click="emit('retry-queue')">{{ uiText('player.queue.retry') }}</button>
         <p v-else-if="queueStatus === 'loading' || queueStatus === 'idle'" role="status">{{ uiText('player.queue.loading') }}</p>
+        <label v-if="!previewOnly" class="menu-toggle">
+          <span>{{ uiText('player.settings.continuous') }}</span>
+          <input type="checkbox" :checked="continuousPlayback" @change="emit('update:continuous-playback', $event.target.checked)" />
+        </label>
+        <button :class="{ active: autoEnabled }" @click="toggleAuto"><Play :size="19" /><span>{{ uiText('player.settings.auto') }}</span><b>{{ autoEnabled ? 'ON' : 'OFF' }}</b></button>
         <button @click="openBacklog"><BookOpenText :size="19" /><span>{{ uiText('player.settings.backlog') }}</span></button>
         <button @click="emit('back')"><LogOut :size="19" /><span>{{ returnLabel }}</span></button>
         <h3>播放</h3>
@@ -183,11 +188,6 @@
         </template>
         <button @click="cycleLanguage"><span>{{ uiText('player.immersive.language') }}</span><b>{{ langLabel }}</b></button>
         <button v-if="storyLocalization.retryAvailable.value" :disabled="storyLocalization.loading.value" @click="storyLocalization.retryTranslation()">译文暂时无法载入 · 重试译文</button>
-        <label class="menu-toggle">
-          <span>{{ uiText('player.settings.continuous') }}</span>
-          <input type="checkbox" :checked="continuousPlayback" @change="emit('update:continuous-playback', $event.target.checked)" />
-        </label>
-        <button :class="{ active: autoEnabled }" @click="toggleAuto"><Play :size="19" /><span>{{ uiText('player.settings.auto') }}</span><b>{{ autoEnabled ? 'ON' : 'OFF' }}</b></button>
         <label class="menu-setting">
           <span>{{ uiText('player.settings.autoDelay') }}</span>
           <input v-model.number="autoDelayMs" type="number" min="0" max="10000" step="100" @change="saveAutoDelay" />
@@ -403,7 +403,7 @@ const localBuffering = computed(() => initialReadyEmitted.value && runtimeReadin
   && (frameHolding.value || !frameHoldRequired.value))
 const localBufferingText = '正在准备下一段画面…'
 const outputStatus = ref('idle')
-// Opening menus stops the audio output. Keep the failed line recoverable
+// Backlog replay replaces the audio output. Keep the failed line recoverable
 // across that reset, without treating a backlog replay as a story failure.
 const failedLine = ref(false)
 const voiceStatus = computed(() => failedLine.value && !backlogOpen.value && outputStatus.value === 'idle'
@@ -445,7 +445,7 @@ const nextLabel = computed(() => {
   const target = props.nextTarget
   if (!target) return ''
   const first = target.kind === 'chapter' && target.episodes?.[0]
-  return [target.kind === 'chapter' ? '下一话' : '下一段', props.formatEpisodeLabel(target.label),
+  return [uiText(target.kind === 'chapter' ? 'player.complete.nextEpisode' : 'player.complete.nextSegment'), props.formatEpisodeLabel(target.label),
     first && props.formatEpisodeLabel(first.label || first.name)].filter(Boolean).join(' · ')
 })
 function requestNextEpisode({ automatic = false } = {}) {
@@ -1295,8 +1295,11 @@ function unvoicedReadingMs() {
   const text = storyLocalization.resolveDialogue(step.dialogue).view?.primary?.text || ''
   return Math.min(8000, [...text.replace(/\s+/gu, '')].length * 100)
 }
+// Runtime snapshots are defensive copies. Keep one for the displayed step
+// so Auto can count reading time during animation instead of restarting every poll.
+const playbackStep = computed(() => storyRuntimeCues.getNormalizedStep(currentStepIndex.value))
 playbackController = new PlaybackModeController({
-  getStep: () => storyRuntimeCues.getNormalizedStep(),
+  getStep: () => playbackStep.value,
   getVoiceState: () => voiceStatus.value,
   hasBlockingAuto: () => storyRuntimeCues.hasBlockingAuto() || titleAnimationPending.value || nativeCutWait.pending,
   hasNonSkippable: () => storyRuntimeCues.hasNonSkippable(),
@@ -1452,7 +1455,7 @@ watch([menuOpen, backlogOpen, episodeFinished, viewingOfferOpen, () => props.rec
   if (any) clearFadeAutoAdvance()
   playbackController?.setPaused('overlay', any)
   transferOverlayPause(setRuntimeSessionPaused, [['menu', menu], ['backlog', backlog], ['episode-complete', finished], ['viewing-offer', viewingOffer], ['recovery', recovery]])
-  if ([menu, backlog, finished, viewingOffer, recovery].some((value, index) => value && !previous[index]) || (previous[1] && !backlog)) {
+  if ((previous[1] && !backlog) || (recovery && !previous[4])) {
     _stopCurrentVoice('overlay-transition')
     backlogVoiceNode.value = ''
   }

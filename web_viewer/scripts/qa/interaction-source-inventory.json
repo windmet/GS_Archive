@@ -2062,10 +2062,10 @@
   {
     "component": "App",
     "file": "src/App.vue",
-    "line": 524,
+    "line": 548,
     "event": "@update:continuous-playback",
-    "handler": "playbackController.setContinuous($event)",
-    "template": "@update:continuous-playback=\"playbackController.setContinuous($event)\"",
+    "handler": "updateContinuousPlayback($event)",
+    "template": "@update:continuous-playback=\"updateContinuousPlayback($event)\"",
     "status": "PENDING",
     "reason": "Source inventory only; requires rendered state transition evidence"
   },
@@ -3782,77 +3782,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 176,
-    "event": "@click",
-    "handler": "openBacklog",
-    "template": "<button @click=\"openBacklog\"><BookOpenText :size=\"19\" /><span>{{ uiText('player.settings.backlog') }}</span></button>",
-    "status": "PENDING",
-    "reason": "Source inventory only; requires rendered state transition evidence"
-  },
-  {
-    "component": "StoryViewer",
-    "file": "src/core/StoryViewer.vue",
-    "line": 177,
-    "event": "@click",
-    "handler": "emit('back')",
-    "template": "<button @click=\"emit('back')\"><LogOut :size=\"19\" /><span>{{ returnLabel }}</span></button>",
-    "status": "PENDING",
-    "reason": "Source inventory only; requires rendered state transition evidence"
-  },
-  {
-    "component": "StoryViewer",
-    "file": "src/core/StoryViewer.vue",
-    "line": 180,
-    "event": "@click",
-    "handler": "enterImmersive",
-    "template": "<button v-if=\"!immersive.active.value\" :disabled=\"immersive.pending.value\" @click=\"enterImmersive\"><span>{{ uiText('player.immersive.enter') }}</span></button>",
-    "status": "PENDING",
-    "reason": "Source inventory only; requires rendered state transition evidence"
-  },
-  {
-    "component": "StoryViewer",
-    "file": "src/core/StoryViewer.vue",
-    "line": 181,
-    "event": "@click",
-    "handler": "immersive.leave()",
-    "template": "<button v-else @click=\"immersive.leave()\"><span>{{ uiText('player.immersive.leave') }}</span></button>",
-    "status": "PENDING",
-    "reason": "Source inventory only; requires rendered state transition evidence"
-  },
-  {
-    "component": "StoryViewer",
-    "file": "src/core/StoryViewer.vue",
-    "line": 182,
-    "event": "@change",
-    "handler": "saveMobileViewMode",
-    "template": "<label class=\"menu-setting\"><span>{{ uiText('player.immersive.mode') }}</span><select v-model=\"mobileViewMode\" @change=\"saveMobileViewMode\"><option value=\"ask\">{{ uiText('player.immersive.ask') }}</option><option value=\"landscape\">{{ uiText('player.immersive.landscape') }}</option><option value=\"portrait\">{{ uiText('player.immersive.portrait') }}</option></select></label>",
-    "status": "PENDING",
-    "reason": "Source inventory only; requires rendered state transition evidence"
-  },
-  {
-    "component": "StoryViewer",
-    "file": "src/core/StoryViewer.vue",
-    "line": 184,
-    "event": "@click",
-    "handler": "cycleLanguage",
-    "template": "<button @click=\"cycleLanguage\"><span>{{ uiText('player.immersive.language') }}</span><b>{{ langLabel }}</b></button>",
-    "status": "PENDING",
-    "reason": "Source inventory only; requires rendered state transition evidence"
-  },
-  {
-    "component": "StoryViewer",
-    "file": "src/core/StoryViewer.vue",
-    "line": 185,
-    "event": "@click",
-    "handler": "storyLocalization.retryTranslation()",
-    "template": "<button v-if=\"storyLocalization.retryAvailable.value\" :disabled=\"storyLocalization.loading.value\" @click=\"storyLocalization.retryTranslation()\">译文暂时无法载入 · 重试译文</button>",
-    "status": "PENDING",
-    "reason": "Source inventory only; requires rendered state transition evidence"
-  },
-  {
-    "component": "StoryViewer",
-    "file": "src/core/StoryViewer.vue",
-    "line": 188,
+    "line": 178,
     "event": "@change",
     "handler": "emit('update:continuous-playback', $event.target.checked)",
     "template": "<input type=\"checkbox\" :checked=\"continuousPlayback\" @change=\"emit('update:continuous-playback', $event.target.checked)\" />",
@@ -3862,10 +3792,80 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 190,
+    "line": 180,
     "event": "@click",
     "handler": "toggleAuto",
     "template": "<button :class=\"{ active: autoEnabled }\" @click=\"toggleAuto\"><Play :size=\"19\" /><span>{{ uiText('player.settings.auto') }}</span><b>{{ autoEnabled ? 'ON' : 'OFF' }}</b></button>",
+    "status": "PENDING",
+    "reason": "Source inventory only; requires rendered state transition evidence"
+  },
+  {
+    "component": "StoryViewer",
+    "file": "src/core/StoryViewer.vue",
+    "line": 181,
+    "event": "@click",
+    "handler": "openBacklog",
+    "template": "<button @click=\"openBacklog\"><BookOpenText :size=\"19\" /><span>{{ uiText('player.settings.backlog') }}</span></button>",
+    "status": "PENDING",
+    "reason": "Source inventory only; requires rendered state transition evidence"
+  },
+  {
+    "component": "StoryViewer",
+    "file": "src/core/StoryViewer.vue",
+    "line": 182,
+    "event": "@click",
+    "handler": "emit('back')",
+    "template": "<button @click=\"emit('back')\"><LogOut :size=\"19\" /><span>{{ returnLabel }}</span></button>",
+    "status": "PENDING",
+    "reason": "Source inventory only; requires rendered state transition evidence"
+  },
+  {
+    "component": "StoryViewer",
+    "file": "src/core/StoryViewer.vue",
+    "line": 185,
+    "event": "@click",
+    "handler": "enterImmersive",
+    "template": "<button v-if=\"!immersive.active.value\" :disabled=\"immersive.pending.value\" @click=\"enterImmersive\"><span>{{ uiText('player.immersive.enter') }}</span></button>",
+    "status": "PENDING",
+    "reason": "Source inventory only; requires rendered state transition evidence"
+  },
+  {
+    "component": "StoryViewer",
+    "file": "src/core/StoryViewer.vue",
+    "line": 186,
+    "event": "@click",
+    "handler": "immersive.leave()",
+    "template": "<button v-else @click=\"immersive.leave()\"><span>{{ uiText('player.immersive.leave') }}</span></button>",
+    "status": "PENDING",
+    "reason": "Source inventory only; requires rendered state transition evidence"
+  },
+  {
+    "component": "StoryViewer",
+    "file": "src/core/StoryViewer.vue",
+    "line": 187,
+    "event": "@change",
+    "handler": "saveMobileViewMode",
+    "template": "<label class=\"menu-setting\"><span>{{ uiText('player.immersive.mode') }}</span><select v-model=\"mobileViewMode\" @change=\"saveMobileViewMode\"><option value=\"ask\">{{ uiText('player.immersive.ask') }}</option><option value=\"landscape\">{{ uiText('player.immersive.landscape') }}</option><option value=\"portrait\">{{ uiText('player.immersive.portrait') }}</option></select></label>",
+    "status": "PENDING",
+    "reason": "Source inventory only; requires rendered state transition evidence"
+  },
+  {
+    "component": "StoryViewer",
+    "file": "src/core/StoryViewer.vue",
+    "line": 189,
+    "event": "@click",
+    "handler": "cycleLanguage",
+    "template": "<button @click=\"cycleLanguage\"><span>{{ uiText('player.immersive.language') }}</span><b>{{ langLabel }}</b></button>",
+    "status": "PENDING",
+    "reason": "Source inventory only; requires rendered state transition evidence"
+  },
+  {
+    "component": "StoryViewer",
+    "file": "src/core/StoryViewer.vue",
+    "line": 190,
+    "event": "@click",
+    "handler": "storyLocalization.retryTranslation()",
+    "template": "<button v-if=\"storyLocalization.retryAvailable.value\" :disabled=\"storyLocalization.loading.value\" @click=\"storyLocalization.retryTranslation()\">译文暂时无法载入 · 重试译文</button>",
     "status": "PENDING",
     "reason": "Source inventory only; requires rendered state transition evidence"
   },
