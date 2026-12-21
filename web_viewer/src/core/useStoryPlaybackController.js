@@ -238,7 +238,9 @@ export function useStoryPlaybackController({ state, navigation, loadPlayer, prel
     return owner.queueFlight
   }
   function next(instance = currentScenarioInstance.value, { chapter = false, automatic = false } = {}) {
-    if (instance !== currentScenarioInstance.value) return false
+    // Only an explicit action may start a different chapter, even for old
+    // play_mode=chapter links or a late automatic callback.
+    if (instance !== currentScenarioInstance.value || (chapter && automatic)) return false
     if (nextFlight) return nextFlight
     if (loading.value) return false
     const owner = active
@@ -247,7 +249,7 @@ export function useStoryPlaybackController({ state, navigation, loadPlayer, prel
         await ensureQueue()
       }
       if (instance !== currentScenarioInstance.value || active !== owner) return false
-      if (automatic && !(continuationOverride.value ?? continuousDefault())) return false
+      if (automatic && (failedEntry || !queue.hasNext.value || !(continuationOverride.value ?? continuousDefault()))) return false
       if (failedEntry && canRetry.value) return retry()
       if (!owner?.current() || queueStatus.value !== 'ready') return false
       const episode = queue.peekNext()
@@ -257,7 +259,7 @@ export function useStoryPlaybackController({ state, navigation, loadPlayer, prel
         return startQueue(target.episodes, 0, returnViewAfterPlayer.value, {
           returnRoute: owner.returnView === 'story_collection' && target.story
             ? { ...owner.returnRoute, story: target.story } : owner.returnRoute,
-          automatic, lazyQueue: true, continuation: { scope: continuation.value.scope, currentLabel: target.label, currentId: target.id },
+          lazyQueue: true, continuation: { scope: continuation.value.scope, currentLabel: target.label, currentId: target.id },
         })
       }
       if (episode.exists === false || !episode.file) return false
@@ -311,7 +313,7 @@ export function useStoryPlaybackController({ state, navigation, loadPlayer, prel
     if (!warmEntry || !owner?.current() || !owner.firstPlayable || owner.returnView === 'reader') return
     const end = currentScenarioEndStep.value || currentScenario.value?.steps?.length
     const step = playbackReadiness.value?.stepIndex
-    const entry = queue.peekNext() || continuation.value?.nextChapter?.episodes?.[0]
+    const entry = queue.peekNext()
     const eligible = (continuationOverride.value ?? continuousDefault()) && queueStatus.value === 'ready'
       && Number.isInteger(step) && step >= end - 5 && nextTarget.value?.available && entry?.file
     if (owner.ahead && (!eligible || owner.ahead.file !== entry.file)) {

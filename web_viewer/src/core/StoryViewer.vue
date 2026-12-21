@@ -148,9 +148,9 @@
       </span>
     </div>
     <!-- End of an episode: the bar takes the dock's place so the last line stays where it was read. -->
-    <div v-else-if="endBarOpen" class="episode-complete" role="region" :aria-label="uiText('player.complete.region')">
+    <div v-else-if="endBarOpen" class="episode-complete" :class="{ 'chapter-end': chapterEnd }" role="region" :aria-label="uiText('player.complete.region')">
       <span class="end-copy" role="status">
-        <strong>{{ communicationCompleted ? uiText('player.complete.communication') : uiText('player.complete.episode') }}</strong>
+        <strong>{{ communicationCompleted ? uiText('player.complete.communication') : uiText(nextTarget?.kind === 'segment' ? 'player.complete.segment' : 'player.complete.episode') }}</strong>
         <small v-if="queueStatus === 'idle' || queueStatus === 'loading'">{{ uiText('player.queue.loading') }}</small>
         <small v-else-if="nextTarget?.available">{{ nextLabel }}</small>
         <small v-else-if="queueStatus !== 'error'">{{ nextTarget?.reason || '当前观看范围已结束' }}</small>
@@ -158,6 +158,7 @@
       <span class="end-actions">
         <button type="button" @click="continueReview">{{ uiText('player.complete.review') }}</button>
         <button v-if="completionLiveLink" class="primary" type="button" data-live-link :title="completionLiveLink.title" @click="emit('open-song', completionLiveLink.code)">{{ uiText('player.complete.live') }}</button>
+        <button v-if="chapterEnd && !completionLiveLink" type="button" :disabled="transitioning" @click="emit('back')">{{ returnLabel }}</button>
         <button v-if="queueStatus === 'error'" type="button" @click="emit('retry-queue')">{{ uiText('player.queue.retry') }}</button>
         <button v-else-if="nextTarget?.available" :class="{ primary: !completionLiveLink }" type="button" :disabled="transitioning" @click="requestNextEpisode()">{{ transitioning ? uiText('player.complete.loadingNext') : uiText(nextTarget.kind === 'chapter' ? 'player.complete.nextEpisode' : 'player.next') }}</button>
         <button v-else :class="{ primary: !completionLiveLink }" type="button" @click="emit('back')">{{ returnLabel }}</button>
@@ -436,7 +437,9 @@ const completionLiveLink = computed(() => props.liveLink && currentStep.value?.s
 const completionDismissed = ref(false)
 const autoFinish = computed(() => episodeFinished.value && !completionDismissed.value
   && !props.previewOnly && props.continuousPlayback && !completionLiveLink.value)
-const autoHandoff = computed(() => autoFinish.value && props.queueStatus === 'ready' && props.nextTarget?.available)
+const chapterEnd = computed(() => props.queueStatus === 'ready' && props.nextTarget?.kind === 'chapter' && props.nextTarget.available)
+const autoHandoff = computed(() => autoFinish.value && props.queueStatus === 'ready'
+  && props.nextTarget?.kind === 'segment' && props.nextTarget.available)
 const fading = computed(() => props.handoffPending || (autoHandoff.value && !menuOpen.value && !backlogOpen.value
   && !viewingOfferOpen.value && !props.recoveryOpen && !pageHidden.value && !props.transitionPending))
 const endBarOpen = computed(() => episodeFinished.value && !completionDismissed.value && !HIDE_UI && !uiHidden.value
@@ -449,7 +452,7 @@ const nextLabel = computed(() => {
     first && props.formatEpisodeLabel(first.label || first.name)].filter(Boolean).join(' · ')
 })
 function requestNextEpisode({ automatic = false } = {}) {
-  if (props.transitionPending || !props.nextTarget?.available) return
+  if (props.transitionPending || !props.nextTarget?.available || (automatic && !autoHandoff.value)) return
   menuOpen.value = false
   emit('next-episode', { instance: props.playbackInstance, chapter: props.nextTarget.kind === 'chapter', automatic })
 }
@@ -1460,7 +1463,7 @@ watch([menuOpen, backlogOpen, episodeFinished, viewingOfferOpen, () => props.rec
     backlogVoiceNode.value = ''
   }
 }, { immediate: true })
-// One end beat for both kinds of continuation. Re-evaluate late queue results
+// Only adjacent segments share the automatic end beat. Re-evaluate late queue results
 // and cancel the timer on interruption, navigation or unmount.
 watch(() => fading.value && !props.handoffPending, (ready, _, onCleanup) => {
   if (!ready) return
@@ -1630,11 +1633,19 @@ defineExpose({ goNext, goPrev, goToStep, currentStepIndex, freezeScene, setPlayb
 .end-actions button { min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: transparent; color: var(--gs-ink-2); cursor: pointer; font: inherit; font-size: var(--gs-text-ui); white-space: nowrap; }
 .end-actions button.primary { border-color: var(--gs-btn-primary-border); background: var(--gs-btn-surface-bg); color: var(--gs-btn-primary-ink); box-shadow: var(--gs-btn-primary-shadow); font-weight: var(--gs-weight-semibold); }
 .end-actions button:disabled { opacity: .5; cursor: default; }
+.chapter-end { border-radius: var(--gs-radius-panel); padding: var(--gs-space-4); }
+.chapter-end .end-copy { gap: var(--gs-space-2); }
+.chapter-end .end-copy strong { font-size: var(--gs-text-subtitle); }
+.chapter-end .end-copy small { font-size: var(--gs-text-ui); white-space: normal; overflow-wrap: anywhere; }
+.chapter-end .end-actions button { border-radius: var(--gs-radius-control); }
 .episode-complete.is-preview .end-actions button { display: inline-flex; align-items: center; gap: var(--gs-space-2); }
 .end-actions button:focus-visible, .audio-tap:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @media (max-width: 760px) {
   .episode-complete { gap: var(--gs-space-2); padding-left: var(--gs-space-4); }
   .end-actions button { padding: 0 var(--gs-space-3); }
+  .chapter-end { flex-wrap: wrap; padding: var(--gs-space-3); }
+  .chapter-end .end-copy { flex-basis: 100%; }
+  .chapter-end .end-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
 }
 /* Auto is on but this player's audio has not started: one tap starts it. */
 .audio-tap {
