@@ -358,10 +358,15 @@ for (const [type, key, delay, rate] of [
   const talk = load('episodes/1_3_10001_01_h')
   assert.deepEqual(talk.slice(43, 46).map(step => messageDelayMs(step)), [0, 500, 1000])
   assert.equal(messageDelayMs({ type: 'talk' }), null)
-  const reply = id => load(id + '_2_3_001_01_09_a').find(step => step.evidence.command_end === 14)
+  // The standalone mobile documents are local media. Exercise their exact
+  // published locators on CI, without requiring the ignored compiled corpus.
+  const reply = id => ({ type: 'talk', evidence: {
+    source_file: `scenariodata/${id}/scenario_2_3_001_01_09_a.json`, command_end: 14,
+  } })
   assert.equal(messageDelayMs(reply('001tom_301')), 2000)
   assert.equal(messageDelayMs(reply('028soi_302')), 3000)
-  const stamp = load('048mom_302_2_3_048_02_09_a')[3]
+  const stamp = { type: 'talk_stamp', duration: 1, post_wait: 2, auto_advance: true,
+    evidence: { source_file: 'scenariodata/048mom_302/scenario_2_3_048_02_09_a.json', command_end: 10 } }
   assert.equal(messageDelayMs(stamp), 2000)
 
   const savedSet = globalThis.setTimeout, savedClear = globalThis.clearTimeout
