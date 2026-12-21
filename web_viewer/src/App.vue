@@ -531,9 +531,9 @@
       :end-step="currentScenarioEndStep"
       :initial-step="currentScenarioInitialStep"
       :intro-step="currentScenarioIntroStep"
-      :has-next-episode="hasNextPlaybackEpisode"
+      :handoff-pending="playbackController.inHandoff.value"
       :next-target="playbackController.nextTarget.value"
-      :position-label="[playbackController.continuation.value?.currentLabel, presentIdolEpisodeLabel({ sourceName:playbackController.queue.current.value?.label, format:'player' })].filter(Boolean).join(' · ')"
+      :position-label="[playerEpisodeLabel(playbackController.continuation.value?.currentLabel), presentIdolEpisodeLabel({ sourceName:playbackController.queue.current.value?.label, format:'player' })].filter(Boolean).join(' · ')"
       :return-label="({ reader: '返回阅读页', mobile_archive: '返回通信', idol_detail: '返回偶像资料', card_detail: '返回卡片', unused_archive: '返回其他语音' })[returnViewAfterPlayer] || '返回来源目录'"
       :transition-pending="loading && Boolean(playbackController.pendingEntry.value)"
       :recovery-open="Boolean(playbackError || playbackReadiness?.status === 'blocked') && !loading"
@@ -553,7 +553,7 @@
       <template #language-switch><ArchiveLanguageSwitch /></template>
     </StoryViewer>
 
-    <LoadingScreen :can-cancel="Boolean(playbackController.pendingEntry.value) || playbackBuffering" @cancel="playbackController.close()" :visible="!pickerPreparing && (hardLoading || playbackBuffering) && !(view === 'player' && !loading && playbackReadiness?.status === 'waiting' && playbackReadiness?.hasFrame)" :status="preloadStatus" :readiness="playbackReadiness" :message="loadingMessage" surface="player" />
+    <LoadingScreen :can-cancel="Boolean(playbackController.pendingEntry.value) || playbackBuffering" @cancel="playbackController.close()" :visible="!briefHandoff && !pickerPreparing && (hardLoading || playbackBuffering) && !(view === 'player' && !loading && playbackReadiness?.status === 'waiting' && playbackReadiness?.hasFrame)" :status="preloadStatus" :readiness="playbackReadiness" :message="loadingMessage" surface="player" />
     </PlayerSessionShell>
 
     <ArchiveExperimentFrame v-if="view === 'chart_lab'" title="谱面预览" :back-label="detailSourceRoute ? '返回来源页' : currentSongId ? '返回歌曲' : '返回 LIVE'" @back="closeFullScreenExperiment">
@@ -604,7 +604,8 @@ import ArchivePageLoadError from './components/archive/ArchivePageLoadError.vue'
 import ArchiveLoadNotice from './components/archive/ArchiveLoadNotice.vue'
 import ArchiveLanguageSwitch from './components/archive/ArchiveLanguageSwitch.vue'
 import { fetchSongTimelineManifest } from './utils/songPerformanceData.js'
-import { isDirectScenarioEntry, playerReturnRoute, selectPlayerQueue, selectCollectionContinuation } from './core/PlayerEntryRequest.js'
+import { warmScenarioEntry } from './data/prepareScenario.js'
+import { isDirectScenarioEntry, playerReturnRoute, selectCollectionContinuation } from './core/PlayerEntryRequest.js'
 import { withLoadDeadline } from './core/AsyncLoadBoundary.js'
 import { useDeveloperMode } from './core/maintainerMode.js'
 import { tracePlayer, playerTraceSnapshot } from './core/PlayerTrace.js'
@@ -1000,7 +1001,8 @@ const loadNotice = computed(() => {
 const continuousPlayback = ref(localStorageValue('sidem:continuous-playback') === '1')
 const loading = ref(initialArchiveStartup.route.view === 'player' || !isBootstrapRoute(initialArchiveStartup.route) || ['song_catalog', 'song_detail', 'idol_detail', 'unit_catalog', 'unit_detail', 'seasonal_campaign', 'work_archive', 'idol_story_archive', 'mobile_archive', 'story_collection', 'story_detail', 'story_catalog', 'archive_status'].includes(initialArchiveStartup.route.view) || initialArchiveStartup.route.view === 'home' && Boolean(initialArchiveStartup.route.homeIdol))
 const loadingPurpose = ref('archive-data')
-const hardLoading = computed(() => loading.value && (view.value === '__boot__' || loadingPurpose.value !== 'archive-data'))
+const hardLoading = computed(() => loading.value && (view.value === '__boot__'
+  || loadingPurpose.value !== 'archive-data' || Boolean(playbackController.pendingEntry.value)))
 const routePending = computed(() => archiveComponentPending.value || (loading.value && !hardLoading.value))
 const preloadProgress = ref(0)
 
@@ -1023,12 +1025,21 @@ const playbackController = useStoryPlaybackController({
   state: { view, playMode, playerEntryRoute, currentArchiveRoute, loading, preloadProgress, currentScenarioFile, currentScenarioStartStep, currentScenarioEndStep, currentScenarioInitialStep, currentScenarioIntroStep, currentPreviewCue, returnViewAfterPlayer },
   navigation, loadPlayer: storyViewerLoader,
   preloadAssets: (plan, progress, options) => preloadScenario(plan, progress, options),
+  warmEntry: warmScenarioEntry, continuousDefault: () => continuousPlayback.value,
   syncRoute: () => syncArchiveRoute(), returnTo: restorePlaybackDestination, resolveQueue: loadPlayerQueue,
   resolveReaderSource: (...args) => resolveReaderContinuationSource(...args),
   queue: useEpisodeQueue({ formatLabel: queueEpisodeLabel }),
 })
-const { currentScenario, currentScenarioInstance, hasNext: hasNextPlaybackEpisode, error: playbackError,
+const { currentScenario, currentScenarioInstance, error: playbackError,
   preloadStatus, playbackBuffering, playbackReadiness } = playbackController
+// Keep a quick automatic cut black. A slow one still offers cancel and progress.
+const briefHandoff = ref(false)
+watch(playbackController.inHandoff, (pending, _, onCleanup) => {
+  briefHandoff.value = pending
+  if (!pending) return
+  const timer = setTimeout(() => { briefHandoff.value = false }, 800)
+  onCleanup(() => clearTimeout(timer))
+})
 const playerSessionOpen = computed(() => view.value === 'player' || Boolean(playbackController.pendingEntry.value))
 const loadingMessage = computed(() => playbackBuffering.value || view.value === 'player' || loadingPurpose.value === 'story-playback'
   ? '正在准备演出…'
@@ -2502,7 +2513,10 @@ async function previewCardVoice(cue) {
 }
 
 function startEpisodeQueue(episodes, index, returnView, options = {}) {
-  return playbackController.startQueue(episodes, index, returnView, { ...options, continuation: returnView === 'story_collection' ? selectCollectionContinuation(currentStoryCollection.value, episodes[index]?.file, episodes[index]) : null })
+  const collection = returnView === 'story_collection' ? currentStoryCollection.value
+    : returnView === 'idol_story_archive' ? currentIdolStoryPage.value : null
+  const continuation = collection ? selectCollectionContinuation(collection, episodes[index]?.file, episodes[index]) : null
+  return playbackController.startQueue(episodes, index, returnView, { ...options, continuation })
 }
 
 async function selectPlayerEpisode(request) {
@@ -2516,7 +2530,7 @@ async function selectPlayerEpisode(request) {
   finally { if (token === pickerRequest) pickerPreparing.value = false }
 }
 
-function playNextEpisode(request = {}) { return playbackController.next(request.instance, { chapter: request.chapter === true }) }
+function playNextEpisode(request = {}) { return playbackController.next(request.instance, { chapter: request.chapter === true, automatic: request.automatic === true }) }
 
 // A voice preview is built once to learn the lines it speaks, then again with their card-line shards in.
 // keys: the card-lines [kind, field] pairs its line translates through, in order (a kind alone: its text).
@@ -2594,7 +2608,7 @@ async function loadPlayerQueue(route, request) {
     }
     if (route.view === 'idol_story_archive' && route.idol) {
       const detail = await loadIdolStoryDetail(route.idol, options)
-      return selectPlayerQueue(detail.view.page.sections, request.file, request)
+      return selectCollectionContinuation(detail.view.page, request.file, request)
     }
     if (route.view === 'reader' && route.reading) {
       return loadReaderQueue(route)

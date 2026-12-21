@@ -34,7 +34,7 @@ const evaluate = (expression, state) => vm.runInNewContext(expression, Object.fr
 
 export async function verifyLoadingBehavior({ source, render, LoadingScreen }) {
   const app = sfc(source('App.vue'))
-  const state = { computed, playbackBuffering: ref(false), view: ref('cards'), loadingPurpose: ref('archive-data'),
+  const state = { computed, playbackController: { pendingEntry: ref(null) }, playbackBuffering: ref(false), view: ref('cards'), loadingPurpose: ref('archive-data'),
     loading: ref(true), archiveComponentPending: ref(false) }
   state.hardLoading = app.expression('hardLoading', state)
   state.routePending = app.expression('routePending', state)
@@ -52,6 +52,11 @@ export async function verifyLoadingBehavior({ source, render, LoadingScreen }) {
     assert.equal(state.hardLoading.value, hard)
     assert.equal(state.routePending.value, pending)
   }
+  state.view.value = 'player'
+  state.playbackController.pendingEntry.value = { file: 'next.json' }
+  assert.equal(state.hardLoading.value, true)
+  assert.equal(state.routePending.value, false, 'the player owns pending episode loading')
+  state.playbackController.pendingEntry.value = null
   state.loading.value = false; state.archiveComponentPending.value = true
   assert.equal(state.hardLoading.value, false)
   assert.equal(state.routePending.value, true, 'lazy component loading still has a pending notice')
@@ -61,12 +66,15 @@ export async function verifyLoadingBehavior({ source, render, LoadingScreen }) {
   for (const curtain of curtains) {
     const isFallback = curtain.props.some(prop => prop.type === 7 && prop.name === 'if')
     let closed = 0
-    const context = { pickerPreparing: false, hardLoading: true, playbackBuffering: false,
+    const context = { briefHandoff: false, pickerPreparing: false, hardLoading: true, playbackBuffering: false,
       view: 'cards', loading: true, playbackReadiness: { status: 'loading' }, preloadStatus: { tasks: [] },
       loadingMessage: '真实调用方消息', playerSessionOpen: false,
       playbackController: { pendingEntry: ref(null), close: () => closed++ } }
     const visible = () => evaluate(directive(curtain, 'bind', 'visible'), context)
     assert.equal(visible(), true)
+    context.briefHandoff = true
+    assert.equal(visible(), isFallback, 'only a quick player handoff suppresses its curtain')
+    context.briefHandoff = false
     context.pickerPreparing = true; assert.equal(visible(), false)
     context.pickerPreparing = false; context.hardLoading = false; assert.equal(visible(), false)
     context.playbackBuffering = true; assert.equal(visible(), true)

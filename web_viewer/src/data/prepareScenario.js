@@ -13,6 +13,7 @@ export async function prepareScenario(name, {
   onProgress,
   onStatus,
   onBackgroundReady,
+  sourceBytes, onVerifiedSource,
   playbackEntry,
   fetchImpl = (...args) => globalThis.fetch(...args),
   readScenario = response => response.json(),
@@ -36,7 +37,7 @@ export async function prepareScenario(name, {
   tracePlayer('scenario-request', { file: name })
   // Reader still supplies its pinned-byte verifier. Stable URLs keep HTTP validators.
   const [scenario, bytes] = await withLoadDeadline(async requestSignal => {
-    const response = await fetchImpl(`/data/compiled/${name}`, { cache: 'no-cache', signal: requestSignal })
+    const response = sourceBytes ? new Response(sourceBytes) : await fetchImpl(`/data/compiled/${name}`, { cache: 'no-cache', signal: requestSignal })
     tracePlayer('scenario-headers', { file: name, status: response.status })
     if (!response.ok) throw new Error(`Failed to fetch scenario ${name}: HTTP ${response.status}`)
     const sourceResponse = response.clone()
@@ -52,7 +53,7 @@ export async function prepareScenario(name, {
   const lipSteps = introIndex != null && entryIndex === introIndex
     ? [scenario.steps[introIndex], ...scenario.steps.slice(startIndex, endIndex + 1)].filter(Boolean)
     : scenario.steps.slice(entryIndex, endIndex + 1)
-  void warmLipCurves(lipSteps, { fetchImpl })
+  if (!onVerifiedSource) void warmLipCurves(lipSteps, { fetchImpl })
   const [digest, { createStoryAssetPlan }] = await awaitOwned(Promise.all([
     crypto.subtle.digest('SHA-256', bytes), import('../../shared/story/StoryAssetPlan.js'),
   ]))
@@ -60,6 +61,7 @@ export async function prepareScenario(name, {
   if (!isCurrent()) return null
   signal?.throwIfAborted()
   const plan = createStoryAssetPlan(scenario, { file: name, sha256 })
+  onVerifiedSource?.(bytes)
   const work = Promise.all([
     withLoadDeadline(() => loadPlayer(), { signal, timeoutMs: 25000, label: 'player-module' }),
     preloadAssets(plan, progress => {
@@ -75,4 +77,28 @@ export async function prepareScenario(name, {
   }
   if (isCurrent() && preloaded?.startBackground) onBackgroundReady?.(preloaded.startBackground, preloaded.updatePriority, preloaded)
   return isCurrent() ? scenario : null
+}
+
+// One adjacent entry only. Use the normal source validation and shared byte
+// transport, without publishing a scene, starting audio or claiming readiness.
+export async function warmScenarioEntry(entry, { signal, preloadAssets, onBytes }) {
+  let window
+  try {
+    await prepareScenario(entry.file, {
+      signal, isCurrent: () => !signal.aborted, playbackEntry: entry,
+      loadPlayer: () => {}, onVerifiedSource: onBytes,
+      preloadAssets: (plan, progress, options) => {
+        const priority = options.priority
+        // The live background worker accepts near entries only. Include the
+        // future first frame, while the current renderer retains priority.
+        return preloadAssets(plan, progress, { ...options, priority: {
+          ...priority, entryIndex: -1, nearIndices: [priority.entryIndex, ...priority.nearIndices],
+        } })
+      },
+      onBackgroundReady: (_, __, session) => { window = session },
+    })
+    await window?.startBackground?.()
+  } finally {
+    window?.dispose?.()
+  }
 }

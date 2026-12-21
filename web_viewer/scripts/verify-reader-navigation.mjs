@@ -173,6 +173,7 @@ async function fixture({ badContinuationEvidence = false } = {}) {
     captureDetailSource: () => { state.detailSourceRoute.value = buildArchiveSourceQuery(state.currentArchiveRoute()) },
     commitView: view => { navigation.invalidate(); state.view.value = view; state.loading.value = false },
     commitArchiveSelection: () => navigation.invalidate(),
+    warmScenarioEntry: () => { throw new Error('Reader requires its pinned source') }, continuousPlayback: ref(false),
     storyViewerLoader: async () => { media.push('component') }, preloadScenario: async () => { media.push('preload-boundary'); return {} }, queueEpisodeLabel: episode => episode.label || episode.id,
     restoreDetailSource: async () => { destinations.push(readArchiveSourceRoute(state.detailSourceRoute.value)); state.view.value = destinations.at(-1).view },
   }

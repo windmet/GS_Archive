@@ -1,4 +1,4 @@
-# 剧情播放器第一批可靠性验收（2026-12-21）
+# 剧情播放器可靠性验收（2026-12-21）
 
 基线为 a6554a35。测试使用本地 Vite 5188 与 Chromium，未在 Preview、生产站或真机上验证。
 
@@ -6,7 +6,7 @@
 
 - 录制时手工指定了第 1 话正篇、第 2 话正篇和第一年生日三份合并文件。第 2 话开头三段另存于 `1_x_038tak_2_1_2_038_12.json`，原队列遗漏了整份文件。核对已选文件内的语音数不能证明收齐了目录。以后按章、段 ID、文件及起止步核对。
 - 本地主数据 `public/data/masterdata/idol_episode_index.json` 中，038tak 的第二话 23802 按序包含 2380201–2380203（Small Talk）及 2380204–2380208（Episode）。当前站点使用分段文件，依次为 `episodes/1_2_038_12_{a,b,c}.json` 与 `episodes/1_2_038_02_{a,b,c,d,e}.json`。
-- 独立复现的站点缺陷是全局连播关闭时，点击“连播演出”仍在第一段结束后停下，显示下一段为 SMALL TALK 02。现在[个人剧情入口](../src/composables/useStoryArchiveNavigation.js)传入本次章节连播意图，单段入口不变。打开 `/stories/idol_story/038tak/?story_section=23802`，全局连播关闭、Auto 开启，点击“连播演出”。实测队列 8 段，Small Talk 01 → 02 → 03 → EP01，前三段 15 个 M4A 各请求一次，存储中的连播偏好仍为 0。未把跨话或跨生日分类加入自动队列。
+- 独立复现的站点缺陷是全局连播关闭时，点击“连播演出”仍在第一段结束后停下，显示下一段为 SMALL TALK 02。现在[个人剧情入口](../src/composables/useStoryArchiveNavigation.js)传入本次章节连播意图，第一批保留原单段入口。打开 `/stories/idol_story/038tak/?story_section=23802`，全局连播关闭、Auto 开启，点击“连播演出”。实测队列 8 段，Small Talk 01 → 02 → 03 → EP01，前三段 15 个 M4A 各请求一次，存储中的连播偏好仍为 0。第一批尚未加入跨话或跨生日分类。
 
 ## 原版静态依据
 
@@ -21,3 +21,13 @@
 - 在本地浏览器打开 `/?view=player&scenario=1_2_038tak_01_1_2_038_01.json&at_step=7&return=idol_detail&idol=038tak`，原速 Auto，仅拦截 `/assets/voice/1_2_038_01_a1001.m4a`。单次 503 后第二次成功，播完推进。连续两次 503 时 6/74 保持超过 3.2 秒，开关菜单后重试成功，约 7 秒后进入 7/74。点跳过本句可继续，无第三次请求。该模拟不确定线上故障的唯一成因。
 - 1280×720、390×844、667×375、568×320 检查失败操作，短横屏两行台词可见。仅为视口测试。
 - build:check、verify:story-loading-safety、verify:voice-load-recovery、verify:story-runtime-foundation、verify:story-localization、verify:design-tokens、verify:player-qa、个人剧情与剧情目录导航回归通过。仅同步 AdvUI、StoryViewer 的交互清单与关联引用。全站 verify-interaction-contracts 仍有本批以外的既有清单差异（包括 App.vue）。
+
+## 第二批 · 连续播放与跨话衔接
+
+- 静态依据补充见本地 `.analysis/story-player-20261106/decompiled18.annotated.c` 的 StoryView.EndAdventure.MoveNext（RVA 0x22c6870）。结束演出包含 StoryEndFade、停止声音和约一秒等待，再进入 StoryFinishAPI 与 JumpView 的出队、检查及取下一项流程。由此可以确认结束顺序，无法据此确认每个入口初始队列跨几话。下述连播范围、缓存和时间均为本站设计，未做原版客户端运行对照。
+- 个人剧情“连播演出”从本话首段开始，同一偶像按目录相邻话延续。单段入口默认停在段末，菜单可在当前会话切换。Auto 负责段内推进。第 2 话播完不进入生日。通用剧情仍以同一合集为界，Reader 保留来源校验和原返回锚点。个人剧情保留未收录项，首段缺失时禁用整话入口，中途遇缺段停下。Live 交接留给用户选择。
+- [播放控制器](../src/core/useStoryPlaybackController.js)在当前段可播放、已启用连播且进入末五步后，只为相邻一段预取剧本与开头附近资源。Reader 不参与。新段加载成功才提交队列、话号与返回位置。关闭连播或离开会中止预取。预取失败仍走正常加载。
+- [播放器](../src/core/StoryViewer.vue)在可续播时淡出并等待约一秒，段末、话末使用同一判断。菜单、回看记录、恢复弹层、横屏提示和页面隐藏会中止计时。关闭连播后保留手动下一段或下一话。快速切换隐藏全屏加载层，等待超过 800 毫秒时提供进度与取消。段内画面缓冲仍保留独立提示。
+- 本地 Chromium 1280×720 从武 2380105 第 19 步进入，直接链接首次按提示解锁声音。原速 Auto 经过 2380201、2380202、2380203，到达 2380204，依次为三段 Small Talk 和 EP01。检查地址中的 story_section、episode 和范围，单次顺序播放每段剧本只请求一次。单段模式在第 1 话末显示“下一话 · 第2话 · SMALL TALK 01”，手动继续保留单段模式。另从 2380208 末步实测停在“当前观看范围已结束”，返回目录保留 story_section=23802。390×844 视口从个人剧情页点连播确认首段和下一话标识。未做真机、Preview 或生产验收。
+- 在下一话首段剧本上模拟预取 503、正式请求延迟 1.6 秒后再报 503，确认出现“取消并返回”，原地址、队列位置保持在 2380105。重试成功进入 2380201。一次完整跨话测试中，监测到的全屏加载和结束面板均为零。另一次首帧耗时约 850 毫秒，超过阈值后短暂显示加载层。弱网仍会等待，不保证所有切换无提示。
+- build:check 通过。回归包括 verify:player-qa、verify:story-loading-safety、verify:design-tokens、verify:story-localization、verify-archive-loading-copy，以及个人剧情、通用剧情、Reader 和异步导航。更新 StoryViewer 交互清单和对应场景引用。全站 verify-interaction-contracts 仍有既有清单差异，未批量改写无关条目。

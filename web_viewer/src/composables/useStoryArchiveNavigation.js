@@ -354,14 +354,14 @@ export function useStoryArchiveNavigation({
   }
 
   function playIdolStorySection(section) {
-    const queue = (section?.episodes || []).filter(episode => episode.exists && episode.file)
-    if (queue.length) startEpisodeQueue(queue, 0, 'idol_story_archive', { entryIntent: 'chapter' })
+    const queue = section?.episodes || []
+    if (queue[0]?.exists && queue[0].file) startEpisodeQueue(queue, 0, 'idol_story_archive', { entryIntent: 'chapter' })
   }
 
   function playIdolStoryEpisode({ section, episode }) {
-    const queue = (section?.episodes || []).filter(candidate => candidate.exists && candidate.file)
-    const index = queue.findIndex(candidate => candidate.id === episode?.id)
-    if (index >= 0) startEpisodeQueue(queue, index, 'idol_story_archive')
+    const queue = section?.episodes || []
+    const index = queue.findIndex(candidate => candidate.id === episode?.id && candidate.exists && candidate.file)
+    if (index >= 0) startEpisodeQueue(queue, index, 'idol_story_archive', { entryIntent: 'segment' })
   }
 
   async function openMobileIdolStory(episodeId) {
