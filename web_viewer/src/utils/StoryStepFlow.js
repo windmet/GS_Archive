@@ -13,16 +13,19 @@ export function isTransitionStep(step) {
 export function getAutoAdvanceTiming(step) {
   if (!step?.type) return null
 
+  // StoryScreenMask.CoFadeColorAlpha and BackgroundChange.PlayMove
+  // wait for the authored delay, then animate for the authored duration.
+  // WaitAnimationEnd checks completion without an extra tail.
   if (step.type === 'fadeout' || step.type === 'fadein' || step.type === 'fadecolor') {
     const sf = step?.state?.screen_fade
     const duration = Number(sf?.duration ?? 0.5) + Number(sf?.delay ?? 0)
-    return { delayMs: duration * 1000 + 450, pushHistory: true }
+    return { delayMs: duration * 1000, pushHistory: true }
   }
 
   if (step.type === 'slidein' || step.type === 'slideout') {
     const slide = step?.state?.screen_slide
     const duration = Number(slide?.duration ?? 0.5) + Number(slide?.delay ?? 0)
-    return { delayMs: duration * 1000 + 100, pushHistory: false }
+    return { delayMs: duration * 1000, pushHistory: false }
   }
 
   if (step.type === 'text_disable') {

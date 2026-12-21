@@ -1,6 +1,6 @@
 # 剧情播放器可靠性验收（2026-12-21）
 
-当前节奏见第五批，话内续播和跨话确认沿用第四批，前几批的跨话自动播放记录仅描述当时版本。基线为 a6554a35。测试使用本地 Vite 5188 与 Chromium，未在 Preview、生产站或真机上验证。
+对白节奏见第五批，转场与分支见第六批，话内续播和跨话确认沿用第四批，前几批的跨话自动播放记录仅描述当时版本。基线为 a6554a35。测试使用本地 Vite 5188 与 Chromium，未在 Preview、生产站或真机上验证。
 
 ## 大河武的 Small Talk
 
@@ -73,3 +73,20 @@
 - 第 7 步武的语音约 5.42 秒，长于文字时间，语音结束后约 0.53 秒进入下一步。第 8 步双语 2 倍速约 3.71 秒，预期 3.70 秒。短句 1.5 倍速在剧本等待期间开菜单约 1.45 秒，关闭后约 0.30 秒才进入下一步。
 - 第 2 话 Small Talk 01、02、03 顺序进入 EP01，三次切换均观测到约 0.5 秒保持、0.5 秒淡出，再留黑至换段。模拟语音请求一次 503 可自动恢复，连续两次 503 停在原句，可重试或跳过。
 - 代码检查覆盖计时、暂停与改速、旧设置与备份迁移、剧情运行时、语音恢复、标题转场、导航、交互矩阵、语言和设计令牌。编译使用 npm run build:check，不含资源打包。
+
+## 第六批 · 转场时长与选项分支出口
+
+### 原版依据与处理范围
+
+本地 Ghidra 只读反编译。StoryScreenMaskController.PlayScreenMask（0x1d350d0）分派遮罩指令，get_isAnimation（0x1d34f44）检查背景移动和遮罩完成状态。StoryScreenMask.CoFadeColorAlpha（0x22ba9e0）及 Wait（0x22bac30）、BackgroundChange.PlayMove（0x1f03fb8）及 Wait（0x1f04280）先等待指定延迟，再按时长执行动画，常规播放使用 deltaTime 与速度。StoryView.WaitAnimationEnd（0x1d1233c）检查动画后按分支走 JumpCut 或 Next。未发现每次淡入淡出再等 450 ms、每次滑动再等 100 ms 的依据。
+
+- [转场计时](../src/utils/StoryStepFlow.js)去除这两项附加时间。隐藏文本框的独立补时、时间字幕和标题动画未调整。话内段尾仍沿用第五批的结束流程。
+- [转场推进](../src/core/useStepSceneEffects.js)等动画、阻塞演出及当前句语音完成，再开始下一段独立的剧本等待。菜单暂停保留剩余时间，手动推进会撤销旧计时。分支使用与手动推进相同的 finiteBranchNextIndex，以实际目标取 pre_wait，结尾不取范围外下一句的等待。
+- 扫描本地 compiled/episodes 发现 6 个非相邻的自动转场分支出口，其中 1 个直接结束，原有末步检查已覆盖。其余 5 个分别为 1_3_10002_01_d 第 13、16 步，1_3_30005_01_c 第 7、10 步，5_01_030_22_b 第 10 步。数量为静态筛查结果。
+
+### 本地 Chromium 验收
+
+- 1_3_10002_01_d 关闭 Auto，从第 13 步进入，修复前走 13 → 14 → 15，误播另一选项，修复后走 13 → 20 → 21。开启 Auto 从第 10 步实际点击第一项，路径为 10 → 11 → 12 → 13 → 20 → 21。受控计时测试另覆盖三个选项出口及不同 pre_wait。
+- 武 1_2_038_01_e 第 17、18 步，按每步可播放至下一步开始计，排除加载。1 倍速两步合计从约 3.93 秒降至 3.03 秒，剧本为 1 秒淡出、1 秒延迟和 1 秒淡入。2 倍速约 1.56 秒。
+- 武 1_2_038_02_e 第 9、10 步，滑入滑出各 0.5 秒，末尾剧本等待 0.5 秒。1 倍速复测合计约 1.55 至 1.68 秒，2 倍速约 0.82 秒。关闭 Auto 后，第 10 步中打开菜单约 1.34 秒，关闭后约 0.35 秒进入下一步。网页有轮询、帧调度及渲染开销，未做原版真机逐帧比对。
+- 回归覆盖 native-cut-wait-runtime、story-step-playback-state、story-audio-session、story-interaction-matrix、title-transition、story-playback-range、story-navigation、player-immersive、story-runtime-foundation、voice-load-recovery、story-loading-safety、player-qa、design-tokens 和 raw-selection-flow。使用 build:check 编译，不打包资源。

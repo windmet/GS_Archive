@@ -20,7 +20,7 @@ assert.match(source, /hasBlockingAuto:[^\n]*nativeCutWait\.pending/, 'auto mode 
 const watcher = source.match(/watch\(currentStep, \(newStep, oldStep\) => \{([\s\S]*?)\n\}\)/)[1]
 assert.match(watcher, /nativeCutWait\.cancel\(\)/, 'a step change drops the wait it was holding')
 assert.match(source, /onBeforeUnmount\(\(\) => \{[^]*?nativeCutWait\.cancel\(\)/, 'unmount drops a pending wait')
-assert.match(source, /getSteps: \(\) => compiledData\.value\?\.steps/, 'transition timers see the holds')
+assert.match(source, /getScenario: \(\) => compiledData\.value/, 'transition timers see the holds')
 
 const timers = new Map()
 let serial = 0
@@ -45,7 +45,7 @@ function viewer(steps) {
     advanceStep() { index.value++; return true },
     navigateChoice(option) { log.push(option.label); index.value = finiteChoiceTargetIndex({ steps }, index.value, option) },
     playbackController: { skipEnabled: false },
-    nativeCutWait: createNativeCutWait({ setTimer, clearTimer }),
+    clearFadeAutoAdvance() {}, nativeCutWait: createNativeCutWait({ setTimer, clearTimer }),
     nativeWaitSeconds, finiteBranchNextIndex, finiteChoiceTargetIndex,
   }
   vm.runInNewContext(handlers, ctx)
@@ -267,36 +267,90 @@ const adv = (id, extra = {}) => ({ step_id: id, type: 'adv', dialogue: { text: `
   timers.clear()
 }
 
-// Auto-advancing transition steps add the following hold to their timer.
-{
-  const steps = [{ step_id: 1, type: 'fadein', state: { screen_fade: { duration: 0.5 } }, post_wait: 1 }, adv(2)]
+// Mask duration, longer concurrent cues and a following wait are distinct.
+for (const [type, key, delay, rate] of [
+  ['fadein', 'screen_fade', 0, 1], ['fadeout', 'screen_fade', 1, 2],
+  ['slidein', 'screen_slide', 0, 1], ['slideout', 'screen_slide', 0, 2],
+]) {
+  const steps = [{ step_id: 1, type, state: { [key]: { duration: 0.5, delay } }, post_wait: 1 }, adv(2)]
   const savedSet = globalThis.setTimeout, savedClear = globalThis.clearTimeout
   globalThis.setTimeout = setTimer
   globalThis.clearTimeout = clearTimer
   try {
     const noop = () => {}
-    const index = ref(0)
+    const { ctx, index } = viewer(steps)
+    ctx.storySpeed.value = rate
+    let blocked = true
     const effects = useStepSceneEffects({ currentStepIndex: index, historyStack: ref([]), isLastStep: computed(() => false),
       spineStageRef: ref(null), audioManager: { stopBgm: noop, stopAmbient: noop }, voicePlayer: { playVoice: noop },
-      resetVoiceDedup: noop, isAutoBlocked: () => false, getSteps: () => steps,
+      resetVoiceDedup: noop, isAutoBlocked: () => blocked, getScenario: () => ({ steps }),
+      holdNativeCut: ctx.holdNativeCut, getRate: () => rate,
     })
+    ctx.clearFadeAutoAdvance = effects.clearFadeAutoAdvance
     timers.clear()
     effects.handleStepChange(steps[0])
-    const plain = useStepSceneEffects({ currentStepIndex: ref(0), historyStack: ref([]), isLastStep: computed(() => false),
-      spineStageRef: ref(null), audioManager: { stopBgm: noop, stopAmbient: noop }, voicePlayer: { playVoice: noop },
-      resetVoiceDedup: noop, isAutoBlocked: () => false,
-    })
-    const [held] = delays()
-    timers.clear()
-    plain.handleStepChange(steps[0])
-    const [bare] = delays()
-    assert.equal(held - bare, 1000, `transition hold ${held} vs ${bare}`)
-    timers.clear()
+    assert.deepEqual(delays(), [(500 + delay * 1000) / rate])
+    fire()
+    assert.deepEqual(delays(), [50 / rate])
+    blocked = false
+    fire()
+    assert.equal(index.value, 0)
+    assert.deepEqual(delays(), [1000 / rate], 'full wait begins after the last blocking cue')
+    if (rate === 2) {
+      ctx.autoEnabled.value = true
+      assert.equal(ctx.tapNext(), 'advanced')
+    } else fire()
+    assert.equal(index.value, 1)
+    assert.equal(timers.size, 0)
+    index.value = 0
+    effects.handleStepChange(steps[0])
+    assert.equal(ctx.goNext('user'), 'held')
+    assert.deepEqual(delays(), [1000 / rate], 'manual advance revokes the earlier transition timer')
+    fire()
+    assert.equal(index.value, 1)
   } finally {
     globalThis.setTimeout = savedSet
     globalThis.clearTimeout = savedClear
   }
 }
+// Real branch exits in this episode end on a text_disable transition.
+// The other answers must never play, even with Auto off.
+{
+  const data = JSON.parse(readFileSync(new URL('../public/data/compiled/episodes/1_3_10002_01_d.json', import.meta.url), 'utf8'))
+  const savedSet = globalThis.setTimeout, savedClear = globalThis.clearTimeout
+  globalThis.setTimeout = setTimer
+  globalThis.clearTimeout = clearTimer
+  try {
+    const noop = () => {}
+    const { ctx, index } = viewer(data.steps)
+    const captures = []
+    const effects = useStepSceneEffects({
+      currentStepIndex: index, historyStack: ref([]), isLastStep: ref(false),
+      spineStageRef: ref(null), audioManager: { inspect: () => ({}), playAmbient: noop, playBgm: noop }, voicePlayer: { playVoice: noop },
+      resetVoiceDedup: noop, getScenario: () => data, holdNativeCut: ctx.holdNativeCut,
+      beforeStepChange: target => captures.push(target),
+    })
+    for (const exit of [12, 15, 18]) {
+      index.value = exit
+      effects.handleStepChange(data.steps[exit])
+      fire()
+      assert.equal(index.value, 19)
+    }
+    assert.deepEqual(captures, [19, 19, 19])
+    data.steps[13].pre_wait = 4
+    data.steps[19].pre_wait = 0.25
+    index.value = 12
+    effects.handleStepChange(data.steps[12])
+    fire()
+    assert.deepEqual(delays(), [250], 'wait belongs to the join, not the adjacent answer')
+    fire()
+    assert.equal(index.value, 19)
+  } finally {
+    globalThis.setTimeout = savedSet
+    globalThis.clearTimeout = savedClear
+  }
+}
+
 assert.match(watcher, /autoHeld\.value = false/, 'moving to another line drops the tap hold')
 assert.match(source, /watch\(autoHeld, held => playbackController\?\.setPaused\('tap-hold', held\)\)/, 'the tap hold pauses auto')
 assert.match(source, /@click="tapNext"/, 'the dialogue tap goes through tapNext')

@@ -1,3 +1,4 @@
+import { finiteBranchNextIndex } from '../../shared/story/FiniteBranchFlow.js'
 import { getAutoAdvanceTiming } from '../utils/StoryStepFlow.js'
 import { createNativeCutWait, nativeWaitSeconds } from './story-runtime/NativeCutWait.js'
 
@@ -27,7 +28,9 @@ export function useStepSceneEffects({
   isAutoBlocked = () => false,
   beforeAutoAdvance = () => {},
   beforeStepChange = () => {},
-  getSteps = () => null,
+  getScenario = () => null,
+  getStartIndex = () => 0,
+  holdNativeCut,
   getRate = () => 1,
 }) {
   const transitionWait = createNativeCutWait()
@@ -130,31 +133,38 @@ export function useStepSceneEffects({
     if (autoAdvance) {
       const autoSeq = _fadeAutoSeq
       const autoStepIndex = currentStepIndex.value
-      const attemptAutoAdvance = () => {
-        if (autoSeq === _fadeAutoSeq && currentStepIndex.value === autoStepIndex) {
-          if (isAutoBlocked()) {
-            transitionWait.start(newStep, 0.05, attemptAutoAdvance)
-            return
-          }
-          if (isLastStep.value) {
-            beforeAutoAdvance()
-            onEpisodeEnd?.()
-          } else {
-            beforeAutoAdvance()
-            if (autoAdvance.pushHistory) {
-              historyStack.value.push(currentStepIndex.value)
-            }
-            beforeStepChange(currentStepIndex.value + 1)
-            currentStepIndex.value++
-            resetVoiceDedup()
-          }
+      // A transition can be the exit of a choice. The adjacent step may
+      // belong to an unselected answer, including its pre_wait.
+      const scenario = getScenario()
+      const target = finiteBranchNextIndex(scenario, autoStepIndex)
+      const endsHere = isLastStep.value || target < getStartIndex()
+      const isCurrent = () => autoSeq === _fadeAutoSeq && currentStepIndex.value === autoStepIndex
+      const advance = () => {
+        if (!isCurrent()) return
+        beforeAutoAdvance()
+        if (endsHere) {
+          onEpisodeEnd?.()
+          return
         }
+        if (autoAdvance.pushHistory) historyStack.value.push(autoStepIndex)
+        beforeStepChange(target)
+        currentStepIndex.value = target
+        resetVoiceDedup()
       }
-      // A wait-only cut after this step extends its hold (NativeCutWait.js). Story speed shortens
-      // both; a fade still running on the cue clock keeps isAutoBlocked() true until it lands.
-      const hold = nativeWaitSeconds(getSteps(), autoStepIndex, autoStepIndex + 1)
+      const attemptAutoAdvance = () => {
+        if (!isCurrent()) return
+        if (isAutoBlocked()) {
+          transitionWait.start(newStep, 0.05, attemptAutoAdvance)
+          return
+        }
+        // WaitAnimationEnd precedes NextCutWaitCoroutine. A longer cue
+        // must not consume the next cut's wait. A tap can clear that wait.
+        const hold = nativeWaitSeconds(scenario?.steps, autoStepIndex, endsHere ? -1 : target)
+        if (hold > 0) holdNativeCut({ step: newStep, manual: false }, hold, advance)
+        else advance()
+      }
       transitionWait.setRate(getRate())
-      transitionWait.start(newStep, autoAdvance.delayMs / 1000 + hold, attemptAutoAdvance)
+      transitionWait.start(newStep, autoAdvance.delayMs / 1000, attemptAutoAdvance)
     }
 
     if (!restore) {

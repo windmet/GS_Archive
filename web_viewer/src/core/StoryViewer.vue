@@ -1047,6 +1047,7 @@ function goNext(source = 'user', onSettled) {
       finiteBranchNextIndex(compiledData.value, currentStepIndex.value))
     if (hold > 0) {
       const step = currentStep.value
+      clearFadeAutoAdvance()
       holdNativeCut({ step, manual }, hold, () => leaveStep(manual))
       return 'held'
     }
@@ -1152,7 +1153,9 @@ const stepSceneEffects = useStepSceneEffects({
   voicePlayer,
   resetVoiceDedup: _resetVoiceDedup,
   onEpisodeEnd: finishEpisode,
-  isAutoBlocked: () => isRuntimeAutoBlocked() || failedLine.value,
+  holdNativeCut,
+  isAutoBlocked: () => isRuntimeAutoBlocked() || failedLine.value
+    || (currentStep.value?.dialogue?.voice && ['preparing', 'playing'].includes(voiceStatus.value)),
   getRate: () => storySpeed.value,
   beforeAutoAdvance: () => {
     markStepRead()
@@ -1160,7 +1163,8 @@ const stepSceneEffects = useStepSceneEffects({
     leaveRestoredScene()
   },
   beforeStepChange: beginFrameHold,
-  getSteps: () => compiledData.value?.steps,
+  getScenario: () => compiledData.value,
+  getStartIndex: () => navigationStartIndex.value,
 })
 
 const runtimePauseReasons = reactive(new Set())
