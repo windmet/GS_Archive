@@ -16,6 +16,7 @@ export default Object.freeze({
   'player.voice.backend': '音声の再生方式',
   'player.voice.auto': '自動',
   'player.voice.compat': '互換モードで再生',
+  'player.voice.skipLine': 'この台詞をスキップ',
   'player.voice.retry': '音声を再試行',
   'player.voice.loading': '音声を準備中…',
   'player.queue.loading': '次の話を確認中…',

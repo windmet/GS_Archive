@@ -400,7 +400,7 @@ try {
       { id: 'episodes/b.json', file: 'episodes/b.json', exists: true, title: 'b', label: '' },
       { id: 'v23.json', file: 'v23.json', exists: true, title: 'c', label: '2023 情人节' }], 0, 'seasonal_campaign'])
     const before = t.calls.length; t.playSeasonalParticipant([{ compiled_file: 'x.json', playable: false }]); assert.equal(t.calls.length, before)
-    t.playIdolStorySection({ episodes }); assert.deepEqual(t.calls.at(-1), ['queue', [episodes[0], episodes[3]], 0, 'idol_story_archive'])
+    t.playIdolStorySection({ episodes }); assert.deepEqual(t.calls.at(-1), ['queue', [episodes[0], episodes[3]], 0, 'idol_story_archive', { entryIntent: 'chapter' }])
     t.playIdolStoryEpisode({ section: { episodes }, episode: episodes[3] }); assert.deepEqual(t.calls.at(-1), ['queue', [episodes[0], episodes[3]], 1, 'idol_story_archive'])
     const count = t.calls.length; t.playIdolStoryEpisode({ section: { episodes }, episode: episodes[1] }); t.playIdolStorySection({ episodes: [episodes[1], episodes[2]] }); assert.equal(t.calls.length, count); t.stop()
   }

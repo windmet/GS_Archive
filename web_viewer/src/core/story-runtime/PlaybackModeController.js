@@ -162,7 +162,7 @@ export class PlaybackModeController {
       return
     }
     const voiceState = this.getVoiceState()
-    const waitingVoice = Boolean(step.dialogue?.voice) && (voiceState === 'preparing' || voiceState === 'playing')
+    const waitingVoice = Boolean(step.dialogue?.voice) && (voiceState === 'preparing' || voiceState === 'playing' || voiceState === 'unavailable')
     if (this.hasBlockingAuto() || waitingVoice) {
       this.autoReadyAt = null
       this._schedule()

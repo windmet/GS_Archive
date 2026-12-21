@@ -30,6 +30,7 @@
     <div v-if="voiceStatus === 'unavailable' && !showAdvDialogue && !HIDE_UI && !uiHidden && !backlogOpen && !viewingOfferOpen" class="voice-recovery">
       <button @click.stop="retryCurrentVoice()">{{ uiText('player.voice.retry') }}</button>
       <button @click.stop="retryCurrentVoice({ backend: 'media' })">{{ uiText('player.voice.compat') }}</button>
+      <button v-if="!previewOnly" @click.stop="goNext()">{{ uiText('player.voice.skipLine') }}</button>
     </div>
     <!-- Audio output is owned by useVoicePlayer, not the scene DOM. -->
 
@@ -45,6 +46,8 @@
           :playing="isPlaying"
           :voice-status="voiceStatus"
           :auto-held="autoHeld"
+          :can-skip-voice="!previewOnly"
+          @skip-voice="goNext()"
           @retry-voice="retryCurrentVoice"
           @click="tapNext"
         />
@@ -403,7 +406,12 @@ const MAX_HELD_FRAME_PIXELS = 1920 * 1080
 const localBuffering = computed(() => initialReadyEmitted.value && runtimeReadinessStatus.value === 'waiting'
   && (frameHolding.value || !frameHoldRequired.value))
 const localBufferingText = '正在准备下一段画面…'
-const voiceStatus = ref('idle')
+const outputStatus = ref('idle')
+// Opening menus stops the audio output. Keep the failed line recoverable
+// across that reset, without treating a backlog replay as a story failure.
+const failedLine = ref(false)
+const voiceStatus = computed(() => failedLine.value && !backlogOpen.value && outputStatus.value === 'idle'
+  ? 'unavailable' : outputStatus.value)
 const voiceBackend = ref(['auto', 'webaudio', 'media'].includes(URL_FLAGS.get('voiceBackend')) ? URL_FLAGS.get('voiceBackend') : 'auto')
 const backlogVoiceNode = ref('')
 const isPlaying = ref(false)
@@ -589,6 +597,8 @@ function _resetVoiceDedup() {
 }
 
 function _stopCurrentVoice(reason = 'unspecified') {
+  if (outputStatus.value === 'preparing' && !backlogVoiceNode.value &&
+      (reason === 'overlay-transition' || reason === 'backlog-open')) failedLine.value = true
   voicePlayer?.stopCurrentVoice?.(reason)
 }
 
@@ -715,7 +725,13 @@ if (!voicePlayer) {
     isPlaying,
     noVoice: () => NO_VOICE || storySpeed.value > 1,
     canAnimateStage: () => communicationContext.value.needsStage,
-    onStateChange: state => { voiceStatus.value = state },
+    recoverStoryVoice: true,
+    onStateChange: state => {
+      outputStatus.value = state
+      if (!backlogOpen.value && (state === 'unavailable' || state === 'playing')) {
+        failedLine.value = state === 'unavailable'
+      }
+    },
     audioSession: storyAudioSession,
     backendMode: voiceBackend.value,
   })
@@ -900,7 +916,7 @@ function setPlaybackRate(rate) {
   storyRuntimeCues.setRate(speed)
   spineStageRef.value?.manager?.setPlaybackRate?.(speed)
   playbackController?.setRate(speed)
-  if (speed > 1) _stopCurrentVoice('story-speed')
+  if (speed > 1) { failedLine.value = false; _stopCurrentVoice('story-speed') }
   return speed
 }
 
@@ -1142,7 +1158,7 @@ const stepSceneEffects = useStepSceneEffects({
   voicePlayer,
   resetVoiceDedup: _resetVoiceDedup,
   onEpisodeEnd: finishEpisode,
-  isAutoBlocked: () => isRuntimeAutoBlocked(),
+  isAutoBlocked: () => isRuntimeAutoBlocked() || failedLine.value,
   getRate: () => storySpeed.value,
   beforeAutoAdvance: () => {
     markStepRead()
@@ -1203,6 +1219,21 @@ function handleRuntimeReadinessChange(readiness) {
     emit('ready')
   }
 }
+
+// Start speculative work only after the visible line has priority. Leaving
+// the window, skipping or hiding the player cancels its own consumer.
+watch([currentStepIndex, navigationEndIndex, () => runtimeReadinessStatus.value === 'playable'
+  && !runtimePauseReasons.size && !skipEnabled.value && !props.previewOnly
+  && voiceStatus.value !== 'preparing' && voiceStatus.value !== 'unavailable'
+  && storySpeed.value === 1 && voiceBackend.value !== 'media'],
+([, end, ready], _, onCleanup) => {
+  if (!ready) return
+  const owner = new AbortController()
+  onCleanup(() => owner.abort())
+  void voicePlayer.warmNextVoice(end, owner.signal).catch(error => {
+    if (!owner.signal.aborted) console.warn('[Voice] Optional warmup failed', error)
+  })
+}, { flush: 'post' })
 
 function setRuntimeSessionPaused(reason, paused) {
   setStoryRuntimePaused({ reasons: runtimePauseReasons, cues: storyRuntimeCues, audioSession: storyAudioSession }, reason, paused).catch(() => {})
@@ -1271,14 +1302,14 @@ function applyVisibilityPause(hidden) {
 // shown first, capped so a long monologue still moves on.
 function unvoicedReadingMs() {
   const step = currentStep.value
-  // Above ×1.0 voice is off, so voiced lines wait for reading too (PlaybackModeController scales it).
-  if (!step?.dialogue || (step.dialogue.voice && storySpeed.value === 1) || step.hide_dialogue === true) return 0
+  // Muted, faster and known unvoiced lines still need time to read.
+  if (!step?.dialogue || voicePlayer.requiresVoice(step) || step.hide_dialogue === true) return 0
   const text = storyLocalization.resolveDialogue(step.dialogue).view?.primary?.text || ''
   return Math.min(8000, [...text.replace(/\s+/gu, '')].length * 100)
 }
 playbackController = new PlaybackModeController({
   getStep: () => storyRuntimeCues.getNormalizedStep(),
-  getVoiceState: () => voicePlayer?.getVoiceState?.() || 'idle',
+  getVoiceState: () => voiceStatus.value,
   hasBlockingAuto: () => storyRuntimeCues.hasBlockingAuto() || titleAnimationPending.value || nativeCutWait.pending,
   hasNonSkippable: () => storyRuntimeCues.hasNonSkippable(),
   isRead: isStepRead,
@@ -1423,6 +1454,7 @@ watch(currentStep, (newStep, oldStep) => {
     restore: Boolean(restoredSceneState.value),
   }
   clearFadeAutoAdvance()
+  failedLine.value = false
   _stopCurrentVoice('step-buffering')
   isPlaying.value = false
   playbackController?.notifyStateChanged()

@@ -16,6 +16,7 @@ export default Object.freeze({
   'player.voice.backend': '语音播放方式',
   'player.voice.auto': '自动选择',
   'player.voice.compat': '兼容播放',
+  'player.voice.skipLine': '跳过本句',
   'player.voice.retry': '语音未载入 · 重试',
   'player.voice.loading': '正在准备语音…',
   'player.queue.loading': '正在读取下一话信息…',

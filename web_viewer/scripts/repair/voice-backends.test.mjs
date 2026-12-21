@@ -4,12 +4,12 @@ import { useVoicePlayer } from '../../src/core/useVoicePlayer.js'
 import { StoryAudioSession } from '../../src/core/story-runtime/StoryAudioSession.js'
 import { createCompressedVoiceCache } from '../../src/core/CompressedVoiceCache.js'
 import { FakeAudioContext, FakeAudioElement, fakeVoiceCache, emptyLipStore, deferred, tick, until } from './helpers.mjs'
-function setup({ decode, backendMode = 'auto', lipStore, createAudio, voiceCache } = {}) {
+function setup({ recoverStoryVoice = false, steps = [], decode, backendMode = 'auto', lipStore, createAudio, voiceCache } = {}) {
   const context = new FakeAudioContext({ decode }), element = new FakeAudioElement(), cache = voiceCache || fakeVoiceCache()
   const session = new StoryAudioSession({ contextFactory: () => context })
   const step = { value: { chara_id: '047shu', dialogue: { voice: 'one.m4a' } } }, index = { value: 0 }, playing = { value: false }
   const player = useVoicePlayer({ spineStageRef: { value: null }, currentStep: step, currentStepIndex: index,
-    compiledData: { value: { scenario_id: 'fixture' } }, isPlaying: playing, audioSession: session,
+    recoverStoryVoice, compiledData: { value: { scenario_id: 'fixture', steps } }, isPlaying: playing, audioSession: session,
     voiceCache: cache, backendMode, lipStore: lipStore || emptyLipStore(), createAudio: createAudio || (() => element),
     decodeTimeoutMs: 20, voiceTimeoutMs: 100, lipTimeoutMs: 20 })
   return { player, context, element, session, step, index, playing, cache, cleanup: async () => { player.dispose(); await session.dispose() } }
@@ -145,4 +145,97 @@ test('owner disposed during decode discards both fallback and late PCM', async (
   assert.equal(await pending, null)
   decode.resolve({ duration: 2 }); await tick(); assert.equal(t.element.playCount, 0)
   await t.session.dispose()
+})
+
+test('story recovers once from transient errors and never retries permanent misses', async () => {
+  for (const status of [503, 404, 410, 403, 0]) {
+    const t = setup({ recoverStoryVoice: true })
+    let calls = 0
+    t.cache.get = async () => {
+      if (++calls === 1) throw status ? Object.assign(new Error(), { status }) : new TypeError('offline')
+      return new ArrayBuffer(2048)
+    }
+    try {
+      const transient = !status || status === 503
+      assert.equal(await t.player.playVoice(), transient)
+      assert.equal(calls, transient ? 2 : 1)
+      assert.equal(t.player.getVoiceState(), transient ? 'playing' : 'unavailable')
+    } finally { await t.cleanup() }
+  }
+})
+
+test('story retry stops after one repeat, supports explicit recovery and respects cancellation', async () => {
+  const t = setup({ recoverStoryVoice: true })
+  let calls = 0
+  t.cache.get = async () => { calls++; throw new TypeError('offline') }
+  try {
+    assert.equal(await t.player.playVoice(), false)
+    assert.equal(calls, 2)
+    assert.equal(t.player.getVoiceState(), 'unavailable')
+    const retry = t.player.retryVoice()
+    await until(() => calls === 3)
+    t.player.stopCurrentVoice('leave')
+    assert.equal(await retry, false)
+    assert.equal(calls, 3)
+    assert.equal(t.player.getVoiceState(), 'idle')
+    t.cache.get = async () => new ArrayBuffer(2048)
+    assert.equal(await t.player.retryVoice(), true)
+  } finally { await t.cleanup() }
+})
+
+test('next voice warmup respects choices, end position and abort, reuses decoded audio without starting it', async () => {
+  const next = { dialogue: { voice: 'two.m4a' } }
+  const steps = [{}, { type: 'choice' }, next]
+  const t = setup({ steps })
+  const owner = new AbortController()
+  try {
+    await t.player.warmNextVoice(2, owner.signal)
+    steps[1] = {}
+    await t.player.warmNextVoice(1, owner.signal)
+    await t.player.warmNextVoice(2, AbortSignal.abort())
+    assert.equal(t.cache.calls, 0)
+    await t.player.warmNextVoice(2, owner.signal)
+    assert.equal(t.player.getVoiceState(), 'idle')
+    assert.equal(t.player.getDiagnostics().attempt, null)
+    assert.equal(t.session.inspect().active_sources, 0)
+    t.step.value = next
+    t.index.value = 2
+    assert.equal(await t.player.playVoice(), true)
+    assert.equal(t.cache.calls, 1)
+  } finally { await t.cleanup() }
+})
+
+test('a stalled story request leaves time for one successful retry within the deadline', async () => {
+  const t = setup({ recoverStoryVoice: true })
+  let calls = 0, firstSignal
+  t.cache.get = async (_, { signal }) => {
+    if (++calls > 1) return new ArrayBuffer(2048)
+    firstSignal = signal
+    return new Promise(() => {})
+  }
+  try {
+    assert.equal(await t.player.playVoice(), true)
+    assert.equal(calls, 2)
+    assert.equal(firstSignal.aborted, true)
+    assert.equal(t.session.inspect().active_sources, 1)
+  } finally { await t.cleanup() }
+})
+
+test('failed speculative audio cannot replace current diagnostics or block the next foreground attempt', async () => {
+  const next = { dialogue: { voice: 'two.m4a' } }
+  const t = setup({ steps: [{}, next] })
+  try {
+    assert.equal(await t.player.playVoice(), true)
+    const load = t.cache.get
+    t.cache.get = async () => { throw new TypeError('offline') }
+    await t.player.warmNextVoice(1, new AbortController().signal)
+    assert.equal(t.player.getVoiceState(), 'playing')
+    assert.equal(t.player.getDiagnostics().lastFailure, null)
+    assert.equal(t.player.getDiagnostics().attempt.voice, 'one.m4a')
+    t.cache.get = load
+    t.step.value = next
+    t.index.value = 1
+    assert.equal(await t.player.playVoice(), true)
+    assert.equal(t.cache.calls, 2)
+  } finally { await t.cleanup() }
 })

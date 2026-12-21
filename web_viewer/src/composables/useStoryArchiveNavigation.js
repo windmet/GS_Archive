@@ -355,7 +355,7 @@ export function useStoryArchiveNavigation({
 
   function playIdolStorySection(section) {
     const queue = (section?.episodes || []).filter(episode => episode.exists && episode.file)
-    if (queue.length) startEpisodeQueue(queue, 0, 'idol_story_archive')
+    if (queue.length) startEpisodeQueue(queue, 0, 'idol_story_archive', { entryIntent: 'chapter' })
   }
 
   function playIdolStoryEpisode({ section, episode }) {

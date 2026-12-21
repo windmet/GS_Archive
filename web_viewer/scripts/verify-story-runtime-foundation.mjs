@@ -750,12 +750,17 @@ function verifyPlaybackModeController() {
   blocking = false
   runTimer()
   assert.deepEqual(advances, [], 'Auto must wait for voice completion')
+  voiceState = 'unavailable'
+  runTimer()
+  now = 5000
+  runTimer()
+  assert.deepEqual(advances, [], 'Auto must hold failed voiced lines until recovery or manual navigation')
   voiceState = 'ended'
   runTimer()
-  now = 799
+  now = 5799
   runTimer()
   assert.deepEqual(advances, [], 'Auto must honor its configured post-voice delay')
-  now = 800
+  now = 5800
   runTimer()
   assert.deepEqual(advances, ['auto'])
 
