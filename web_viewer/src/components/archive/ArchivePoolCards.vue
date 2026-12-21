@@ -27,11 +27,11 @@ const props=defineProps({items:Array,directory:Array,idolName:Function})
 const emit=defineEmits(['open'])
 const mode=ref('grid'),query=ref(''),expanded=ref(false)
 const modes=[{label:'紧凑网格',value:'grid'},{label:'按组合',value:'unit'}]
-const media=window.matchMedia('(min-width: 761px)')
-const wide=ref(media.matches)
-function syncWidth(){wide.value=media.matches}
-media.addEventListener('change',syncWidth)
-onUnmounted(()=>media.removeEventListener('change',syncWidth))
+const media=globalThis.matchMedia?.('(min-width: 761px)')
+const wide=ref(media?.matches)
+function syncWidth(){wide.value=media?.matches}
+media?.addEventListener('change',syncWidth)
+onUnmounted(()=>media?.removeEventListener('change',syncWidth))
 const limit=computed(()=>wide.value?18:12)
 const matches=computed(()=>{
   const directory=new Map(props.directory.map(i=>[i.id,i]))
@@ -64,6 +64,7 @@ img { flex:none; object-fit:contain }
 small { display:block; font-size:var(--gs-text-meta); color:var(--gs-ink-3) }
 .pool-more { justify-content:center; background:var(--gs-surface); min-height:var(--gs-control-touch); border-radius:var(--gs-radius-control); margin-top:var(--gs-space-4) }
 @media(hover:hover){button:hover{background:var(--gs-hover)}}
+@container (max-width: 1320px) { .pool-grid:where(:not(.grouped)) { grid-template-columns:repeat(5,minmax(0,1fr)) } }
 @container (max-width: 900px){.pool-grid {grid-template-columns:repeat(4,minmax(0,1fr))}}
 @container (max-width: 640px){.pool-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>

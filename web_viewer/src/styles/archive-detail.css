@@ -68,13 +68,13 @@
 
 /* Each section has one leading label. Content may span any number of rows. */
 @media (min-width: 1101px) {
-  section.archive-detail-section {
+  section.archive-detail-section:where(:not(.dossier *)) {
     display: grid;
     grid-template-columns: var(--gs-rail-width) minmax(0, 1fr);
     column-gap: var(--gs-gap-group);
     align-items: start;
   }
-  [data-archive-scroll-container] .archive-detail-section > :is(.section-heading, .song-block-heading, h4) {
+  [data-archive-scroll-container] .archive-detail-section:where(:not(.dossier *)) > :is(.section-heading, .song-block-heading, h4) {
     grid-column: 1;
     grid-row: 1;
     flex-direction: column;
@@ -86,8 +86,8 @@
     border-bottom: 0;
     overflow-wrap: anywhere;
   }
-  .archive-detail-section > .section-heading > div { flex: none; }
-  .archive-detail-section > :not(.section-heading, .song-block-heading, h4) { grid-column: 2; min-width: 0; }
+  .archive-detail-section:where(:not(.dossier *)) > .section-heading > div { flex: none; }
+  .archive-detail-section:where(:not(.dossier *)) > :not(.section-heading, .song-block-heading, h4) { grid-column: 2; min-width: 0; }
 }
 
 section.archive-detail-section :is(.archive-entries, .relation-list, .ticket-list) { row-gap: var(--gs-space-3); }

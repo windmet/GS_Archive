@@ -512,6 +512,12 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
   .stage-action-cell strong { font-size: var(--gs-text-meta); }
   .stage-action-cell svg { width: 16px; }
 }
+@container song-detail (min-width: 860px) {
+  .stage-hero.has-jacket { grid-template-columns: 180px minmax(0, 1fr); padding-block: 22px; }
+  .stage-console, .sound-stage :deep(.player-bar) { padding-block: 14px; }
+  .song-detail-layout { padding-block: var(--gs-space-7); }
+}
+.ticket-grid > :only-child { grid-column: 1 / -1; }
 </style>
 
 <style>

@@ -107,8 +107,9 @@ try {
       assert.ok(audio[0].includes(`src="${manifest.songs[code].url}"`))
       assert.ok(audio[0].includes('preload="metadata"'))
       assert.match(html, /歌曲播放/)
-      // The console names what is playing, the same line the stem console uses.
-      assert.match(html, /<span[^>]*>正在播放<\/span><strong[^>]*>完整混音<\/strong>/)
+      // SSR starts idle. It names the mix without announcing active playback.
+      assert.match(html, /class="single-song-now"[^>]*>(?:<!--.*?-->)?<strong[^>]*>完整混音<\/strong>/)
+      assert.doesNotMatch(html, /<span[^>]*>正在播放<\/span>/)
       assert.match(html, /aria-label="音频播放"/)
       assert.match(html, /aria-label="播放进度"/)
     } else {

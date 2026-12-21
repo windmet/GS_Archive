@@ -14,14 +14,16 @@
         </div>
         <small v-if="bannerBinding?.url && !bannerFailed && resources?.heroRole==='original-announcement'" class="event-media-note">原活动宣传图：图上的日期是原活动的</small>
       </div>
-      <div class="event-summary">
-        <p class="event-kicker">{{ eventTypeLabel }} · {{ scopeLabel }}</p>
-        <h2>{{ eventText(view.identity.title) }}</h2>
-        <div class="event-time">
-          <p class="event-time-caption">活动时间 · {{ timeBlock.year }} · 日本时间</p>
-          <p class="event-time-range">{{ timeBlock.range }}</p>
-          <p v-if="timeBlock.after" class="event-time-after">{{ timeBlock.after }}</p>
-          <button v-if="originalEvent" type="button" class="event-time-original" :data-archive-focus-id="`event-original:${view.identity.id}`" @click="emit('open-event', originalEvent.related)">原活动 {{ originalEvent.range }}<ChevronRight :size="15" aria-hidden="true" /></button>
+      <div class="event-info">
+        <div class="event-summary">
+          <p class="event-kicker">{{ eventTypeLabel }} · {{ scopeLabel }}</p>
+          <h2>{{ eventText(view.identity.title) }}</h2>
+          <div class="event-time">
+            <p class="event-time-caption">活动时间 · {{ timeBlock.year }} · 日本时间</p>
+            <p class="event-time-range">{{ timeBlock.range }}</p>
+            <p v-if="timeBlock.after" class="event-time-after">{{ timeBlock.after }}</p>
+            <button v-if="originalEvent" type="button" class="event-time-original" :data-archive-focus-id="`event-original:${view.identity.id}`" @click="emit('open-event', originalEvent.related)">原活动 {{ originalEvent.range }}<ChevronRight :size="15" aria-hidden="true" /></button>
+          </div>
         </div>
         <div v-if="castGroups.length" class="event-cast">
           <h3 class="event-cast-title">{{ units.length > 1 ? `出演 · ${castReferences.length} 人 · ${units.length} 个组合` : '出演' }}</h3>
@@ -39,65 +41,67 @@
         <ArchiveSourceLink v-if="exchangeRewards" :url="exchangeRewards.source.url" :label="exchangeRewards.source.title" />
       </div>
     </section>
-    <!-- Story block in the story-family idiom: heading with count, synopsis as a quotation,
-         one row of actions (reading is the page's primary action), then hairline episode rows. -->
-    <section v-if="episodes.length || event.exists || view.seasonalCampaign || view.identity.kind!=='collection'" class="archive-detail-section detail-section event-story" aria-labelledby="event-story-title">
-      <div class="section-heading">
-        <h3 id="event-story-title">活动剧情</h3>
-        <small v-if="episodes.length" class="section-count">{{ episodes.length }} 话</small>
-      </div>
-      <blockquote class="event-synopsis" :aria-busy="synopsisView.pending.value || undefined">
-        <strong v-if="synopsisTitle" :class="{ 'is-pending': synopsisView.titlePending.value }">{{ presentProducerAddressingText(synopsisTitle) }}</strong>
-        <p v-if="synopsisView.view.value.primary.text" class="gs-flow" :lang="synopsisView.view.value.primary.locale" :class="{ 'is-pending': synopsisView.pending.value }">{{ flowForLocale(presentProducerAddressingText(synopsisView.view.value.primary.text), synopsisView.view.value.primary.locale) }}</p>
-        <p v-else>{{ view.seasonalCampaign ? '引子及角色篇章已收录于关联季节企划。' : event.exists ? '剧情已收录，可选择章节观看。' : '剧情暂未收录。' }}</p>
-        <small v-if="synopsisView.notice.value" class="event-synopsis-notice" role="status">{{ synopsisView.notice.value }}</small>
-      </blockquote>
-      <div class="story-actions" aria-label="观看方式">
-        <button v-if="view.seasonalCampaign" class="story-action primary" :data-archive-focus-id="`event-seasonal:${view.identity.id}:${view.seasonalCampaign.id}`" @click="emit('open-seasonal',view.seasonalCampaign.id)"><BookOpen :size="16"/>阅读季节企划</button>
-        <button v-else-if="firstReading" class="story-action primary" :data-archive-focus-id="`event-read:${view.identity.id}:overview:${firstReading.document_id}`" @click="emit('read',firstReading.document_id)"><BookOpen :size="16" />从第一话阅读</button>
-        <button v-if="!view.seasonalCampaign" class="story-action" :class="{ primary: !firstReading }" :disabled="!event.exists" @click="emit('play')">
-          <Play :size="15" fill="currentColor" />{{ event.exists ? '播放活动剧情' : '缺少剧情文件' }}
-        </button>
-        <a
-          v-for="resource in externalResources"
-          :key="resource.external_id"
-          class="story-action"
-          :href="resource.platform.canonical_url"
-          target="_blank"
-          rel="noopener noreferrer external"
-          :title="`在 Bilibili 观看 ${resource.uploader.name} 投稿的社区中文资源`"
-        >
-          <ExternalLink :size="15" />社区中文资源 · {{ resource.uploader.name }}
-        </a>
-      </div>
-
-      <ol v-if="episodes.length" class="episode-list" :class="{ 'is-collapsed': !episodesOpen && episodes.length > 4 }">
-        <!-- As on the personal-story pages: the row reads the episode, the icon plays it. -->
-        <li v-for="episode in episodes" :key="episode.id" class="episode-entry">
-          <button v-if="readingByFile.has(episode.file)" class="episode-main" :aria-label="`阅读 ${presentIdolEpisodeLabel({ sourceName: episode.label })}`" :data-archive-focus-id="`event-read:${view.identity.id}:episode:${episode.id}`"
-            @click="emit('read', readingByFile.get(episode.file).document_id)">
-            <span class="episode-copy"><strong>{{ presentIdolEpisodeLabel({ sourceName: episode.label }) }}</strong><small>{{ episodeStats(episode) }}</small></span>
-          </button>
-          <div v-else class="episode-main">
-            <span class="episode-copy"><strong>{{ presentIdolEpisodeLabel({ sourceName: episode.label }) }}</strong><small>{{ event.exists ? '暂无文字版，可观看演出' : '暂未收录' }}</small></span>
-          </div>
-          <button class="episode-play" :disabled="!event.exists" :aria-label="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.label })}`" :title="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.label })}`" @click="emit('play-episode', episode)">
-            <Play :size="14" fill="currentColor" aria-hidden="true" />
-          </button>
-        </li>
-      </ol>
-      <!-- Phones list the first four episodes; the rest open in place. -->
-      <button v-if="episodes.length > 4 && !episodesOpen" type="button" class="episode-more" @click="episodesOpen = true"><ChevronDown :size="16" aria-hidden="true" />展开其余 {{ episodes.length - 4 }} 话（共 {{ episodes.length }} 话）</button>
-      <p v-if="readingError" role="status">{{ readingError }} <button @click="emit('retry-reading')">重试阅读目录</button></p>
-    </section>
-
     <nav class="dossier-jumps" aria-label="活动章节">
+      <button v-if="showStory" class="wide-jump" @click="jump('event-story-title')">活动剧情 {{ episodes.length || '' }}</button>
       <button v-if="rewardCards.length || exchangeRewards" @click="jump('event-rewards-title')">报酬卡</button>
       <button v-if="songRelationItems.length" @click="jump('event-songs-title')">活动曲</button>
       <button v-if="exchangeRewards?.exchangeRows?.length" @click="showExchange">兑换清单</button>
       <button v-if="view.rewards?.general?.length" @click="jump('event-general-rewards')">奖励明细</button>
       <button v-if="galleryStrip.length" @click="jump('event-gallery-title')">图片 {{ gallery.length }}</button>
     </nav>
+    <!-- Story block in the story-family idiom: heading with count, synopsis as a quotation,
+         one row of actions (reading is the page's primary action), then hairline episode rows. -->
+    <section v-if="showStory" class="archive-detail-section detail-section event-story" aria-labelledby="event-story-title">
+      <div class="section-heading">
+        <h3 id="event-story-title">活动剧情</h3>
+        <small v-if="episodes.length" class="section-count">{{ episodes.length }} 话</small>
+      </div>
+      <div class="dossier-story-card">
+        <blockquote class="event-synopsis" :aria-busy="synopsisView.pending.value || undefined">
+          <strong v-if="synopsisTitle" :class="{ 'is-pending': synopsisView.titlePending.value }">{{ presentProducerAddressingText(synopsisTitle) }}</strong>
+          <p v-if="synopsisView.view.value.primary.text" class="gs-flow" :lang="synopsisView.view.value.primary.locale" :class="{ 'is-pending': synopsisView.pending.value }">{{ flowForLocale(presentProducerAddressingText(synopsisView.view.value.primary.text), synopsisView.view.value.primary.locale) }}</p>
+          <p v-else>{{ view.seasonalCampaign ? '引子及角色篇章已收录于关联季节企划。' : event.exists ? '剧情已收录，可选择章节观看。' : '剧情暂未收录。' }}</p>
+          <small v-if="synopsisView.notice.value" class="event-synopsis-notice" role="status">{{ synopsisView.notice.value }}</small>
+        </blockquote>
+        <div class="story-actions" aria-label="观看方式">
+          <button v-if="view.seasonalCampaign" class="story-action primary" :data-archive-focus-id="`event-seasonal:${view.identity.id}:${view.seasonalCampaign.id}`" @click="emit('open-seasonal',view.seasonalCampaign.id)"><BookOpen :size="16"/>阅读季节企划</button>
+          <button v-else-if="firstReading" class="story-action primary" :data-archive-focus-id="`event-read:${view.identity.id}:overview:${firstReading.document_id}`" @click="emit('read',firstReading.document_id)"><BookOpen :size="16" />从第一话阅读</button>
+          <button v-if="!view.seasonalCampaign" class="story-action" :class="{ primary: !firstReading }" :disabled="!event.exists" @click="emit('play')">
+            <Play :size="15" fill="currentColor" />{{ event.exists ? '播放活动剧情' : '缺少剧情文件' }}
+          </button>
+          <a
+            v-for="resource in externalResources"
+            :key="resource.external_id"
+            class="story-action"
+            :href="resource.platform.canonical_url"
+            target="_blank"
+            rel="noopener noreferrer external"
+            :title="`在 Bilibili 观看 ${resource.uploader.name} 投稿的社区中文资源`"
+          >
+            <ExternalLink :size="15" />社区中文资源 · {{ resource.uploader.name }}
+          </a>
+        </div>
+
+        <ol v-if="episodes.length" class="episode-list" :class="{ 'is-collapsed': !episodesOpen && episodes.length > 4 }">
+          <!-- As on the personal-story pages: the row reads the episode, the icon plays it. -->
+          <li v-for="episode in episodes" :key="episode.id" class="episode-entry">
+            <button v-if="readingByFile.has(episode.file)" class="episode-main" :aria-label="`阅读 ${presentIdolEpisodeLabel({ sourceName: episode.label })}`" :data-archive-focus-id="`event-read:${view.identity.id}:episode:${episode.id}`"
+              @click="emit('read', readingByFile.get(episode.file).document_id)">
+              <span class="episode-copy"><strong>{{ presentIdolEpisodeLabel({ sourceName: episode.label }) }}</strong><small>{{ episodeStats(episode) }}</small></span>
+            </button>
+            <div v-else class="episode-main">
+              <span class="episode-copy"><strong>{{ presentIdolEpisodeLabel({ sourceName: episode.label }) }}</strong><small>{{ event.exists ? '暂无文字版，可观看演出' : '暂未收录' }}</small></span>
+            </div>
+            <button class="episode-play" :disabled="!event.exists" :aria-label="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.label })}`" :title="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.label })}`" @click="emit('play-episode', episode)">
+              <Play :size="14" fill="currentColor" aria-hidden="true" />
+            </button>
+          </li>
+        </ol>
+        <!-- Phones list the first four episodes; the rest open in place. -->
+        <button v-if="episodes.length > 4 && !episodesOpen" type="button" class="episode-more" @click="episodesOpen = true"><ChevronDown :size="16" aria-hidden="true" />展开其余 {{ episodes.length - 4 }} 话（共 {{ episodes.length }} 话）</button>
+        <p v-if="readingError" role="status">{{ readingError }} <button @click="emit('retry-reading')">重试阅读目录</button></p>
+      </div>
+    </section>
     </div>
     <section class="archive-detail-section detail-section reward-section" aria-labelledby="event-rewards-title">
       <div class="section-heading">
@@ -174,12 +178,7 @@
       <ArchiveRewardTable :rows="view.rewards.general || []" @open-entity="openQuick" @open-target="emit('open-target',$event)" />
     </section>
 
-    <section v-if="galleryStrip.length" class="archive-detail-section detail-section event-gallery-section" aria-labelledby="event-gallery-title">
-      <div class="section-heading"><h3 id="event-gallery-title">活动图片</h3><small class="section-count">{{ gallery.length }} 张</small></div>
-      <ul class="event-media-strip" aria-label="活动图片">
-        <li v-for="item in galleryStrip" :key="item.role"><button type="button" :aria-label="`放大查看${item.label}`" @click="openGallery(item.index)"><img :src="item.src" alt="" loading="lazy" /></button><small>{{ item.label }}</small></li>
-      </ul>
-    </section>
+
 
     <!-- Related events (the same series, the original of a reprint) as banner rows. -->
     <section v-if="relatedEventItems.length" class="archive-detail-section detail-section event-related" aria-labelledby="event-related-events-title">
@@ -197,6 +196,12 @@
 
     <CollectionQuickView v-if="quickEntity" :client="client" :bootstrap="bootstrap" :entity-key="quickEntity" :display-idol-name="displayIdolName" @close="quickEntity=''" @open-entity="emit('open-entity',$event)" @open-card="emit('open-collection-card',$event)" />
 
+    <section v-if="galleryStrip.length" class="archive-detail-section detail-section event-gallery-section" aria-labelledby="event-gallery-title">
+      <div class="section-heading"><h3 id="event-gallery-title">活动图片</h3><small class="section-count">{{ gallery.length }} 张</small></div>
+      <ul class="event-media-strip" aria-label="活动图片">
+        <li v-for="item in galleryStrip" :key="item.role"><button type="button" :aria-label="`放大查看${item.label}`" @click="openGallery(item.index)"><img :src="item.src" alt="" loading="lazy" /></button><small>{{ item.label }}</small></li>
+      </ul>
+    </section>
     <ArchiveImageLightbox :open="galleryIndex >= 0" :items="gallery" :initial-index="Math.max(galleryIndex, 0)" @close="galleryIndex = -1" />
 
   </article>
@@ -243,12 +248,13 @@ const props = defineProps({
 const emit = defineEmits(['read', 'retry-reading', 'play', 'play-episode', 'open-card', 'open-collection-card', 'open-idol', 'open-unit','open-entity','open-event','open-song','open-target','open-seasonal'])
 const bannerFailed=ref(false),failedUnitLogos=ref(new Set()),episodesOpen=ref(false),galleryIndex=ref(-1)
 function markUnitLogoFailed(code){if(code&&!failedUnitLogos.value.has(code))failedUnitLogos.value=new Set([...failedUnitLogos.value,code])}
+const showStory=computed(()=>episodes.value.length || event.value?.exists || props.view.seasonalCampaign || props.view.identity.kind!=='collection')
 const exchangePanel=ref(null),table=ref(null),fadeLeft=ref(false),fadeRight=ref(false)
-const desktop=window.matchMedia('(min-width: 761px)')
-const exchangeMode=ref(desktop.matches?'table':'cards')
-function resetMode(){exchangeMode.value=desktop.matches?'table':'cards'}
-desktop.addEventListener('change',resetMode)
-onUnmounted(()=>desktop.removeEventListener('change',resetMode))
+const desktop=globalThis.matchMedia?.('(min-width: 761px)')
+const exchangeMode=ref(desktop?.matches?'table':'cards')
+function resetMode(){exchangeMode.value=desktop?.matches?'table':'cards'}
+desktop?.addEventListener('change',resetMode)
+onUnmounted(()=>desktop?.removeEventListener('change',resetMode))
 function jump(id){document.getElementById(id)?.scrollIntoView({block:'start'})}
 function showExchange(){
   if(!exchangePanel.value)return
@@ -474,7 +480,6 @@ function formatNumber(value) {
 .event-detail button { font-family: inherit; font-weight: var(--gs-weight-semibold); }
 
 /* Identity: banner beside the title and the period table. */
-.event-identity { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, .6fr); gap: var(--gs-space-7); padding: var(--gs-space-8) max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)) var(--gs-space-7); }
 .event-visual-column { display: grid; align-content: start; gap: var(--gs-space-4); min-width: 0; }
 .event-visual { position: relative; align-self: start; min-width: 0; overflow: hidden; aspect-ratio: 940 / 510; border-radius: var(--gs-radius-media); background: var(--gs-line); }
 /* The strip: the event's other pictures at thumbnail size, each named underneath. */
@@ -514,13 +519,12 @@ function formatNumber(value) {
 .event-media-note { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .event-banner-unavailable { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gs-space-4); height: 100%; margin: 0; padding: var(--gs-space-6); color: var(--gs-ink-3); text-align: center; overflow-wrap: anywhere; }
 .event-banner-unavailable small { font-size: var(--gs-text-meta); }
-.event-summary { min-width: 0; }
+.event-summary, .event-info { min-width: 0; }
 .event-kicker { margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
 .event-summary h2 { margin: var(--gs-space-2) 0 var(--gs-space-5); font-size: var(--gs-text-title); font-weight: var(--gs-weight-bold); line-height: 1.35; overflow-wrap: anywhere; }
 
 
 /* Sections: heading and count on one baseline over a rule, a grey lede beneath the heading. */
-.detail-section { min-width: 0; padding: var(--gs-space-5) max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)) var(--gs-space-8); }
 .section-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--gs-space-3) var(--gs-space-5); margin-bottom: var(--gs-space-4); padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); }
 .section-heading > div { min-width: 0; }
 .section-heading h3 { margin: 0; font-size: var(--gs-text-section); font-weight: var(--gs-weight-bold); overflow-wrap: anywhere; }
@@ -588,8 +592,8 @@ button.episode-main { cursor: pointer; }
 .event-material-go { color: var(--gs-ink-3); }
 @media (prefers-reduced-motion: reduce) { .event-material-card, .event-reward-card { transition: none; } }
 
-.event-summary :deep(.archive-source-link), .wiki-exchange-table :deep(.archive-source-link) { gap: var(--gs-space-3); min-height: var(--gs-control-normal); max-width: 100%; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
-.event-summary :deep(.archive-source-link small), .wiki-exchange-table :deep(.archive-source-link small) { font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
+.event-info :deep(.archive-source-link), .wiki-exchange-table :deep(.archive-source-link) { gap: var(--gs-space-3); min-height: var(--gs-control-normal); max-width: 100%; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
+.event-info :deep(.archive-source-link small), .wiki-exchange-table :deep(.archive-source-link small) { font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
 .detail-section :deep(.relation-list) { gap: var(--gs-space-3); }
 .detail-section :deep(.relation-row) { gap: var(--gs-space-4); margin-inline: calc(-1 * var(--gs-space-3)); padding: var(--gs-space-3); font-family: inherit; border-radius: var(--gs-radius-control); }
 .detail-section :deep(.relation-copy) { gap: var(--gs-space-2); }
@@ -605,7 +609,7 @@ button.episode-main { cursor: pointer; }
 .wiki-exchange-table > summary:focus-visible, .event-time-original:focus-visible, .event-cast-unit-head:focus-visible, .event-banner-open:focus-visible, .event-media-strip button:focus-visible, .event-cast-unit:focus-visible, .episode-more:focus-visible,
 .story-actions > :focus-visible, .episode-entry button:focus-visible, .event-reward-card:focus-visible,
 .event-material-card:focus-visible,
-.event-summary :deep(a:focus-visible), .wiki-exchange-table :deep(a:focus-visible),
+.event-info :deep(a:focus-visible), .wiki-exchange-table :deep(a:focus-visible),
 .event-media-strip :deep(.domain-media-preview button:focus-visible),
 .detail-section :deep(.relation-row:focus-visible),
 .detail-section :deep(.archive-technical summary:focus-visible), .event-detail > :deep(.archive-technical summary:focus-visible) {
@@ -625,7 +629,7 @@ button.episode-main { cursor: pointer; }
 }
 @media (max-width: 760px), (pointer: coarse) {
   .story-action, .wiki-exchange-table > summary, .event-material-card, .event-cast-unit, .event-cast-unit-head, .episode-more,
-  .event-summary :deep(.archive-source-link), .wiki-exchange-table :deep(.archive-source-link),
+  .event-info :deep(.archive-source-link), .wiki-exchange-table :deep(.archive-source-link),
   .detail-section :deep(.domain-pagination button), .detail-section :deep(.archive-technical summary), .event-detail > :deep(.archive-technical summary) { min-height: var(--gs-control-touch); }
   .detail-section :deep(.domain-table-controls select) { min-height: var(--gs-control-touch); max-width: 100%; font-size: var(--gs-text-subtitle); }
 }
@@ -634,13 +638,11 @@ button.episode-main { cursor: pointer; }
   .reward-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container event-detail (max-width: 800px) {
-  .event-identity { grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-6); }
   .episode-list { grid-template-columns: minmax(0, 1fr); }
 }
 /* Phones: the KV runs to the screen edges with the identity under it; 从第一话阅读 is a full-width
    primary action; the episodes list five, then 显示全部. */
 @container event-detail (max-width: 560px) {
-  .event-identity { padding: 0 var(--gs-space-5) var(--gs-space-5); }
   .event-visual-column { margin-inline: calc(-1 * var(--gs-space-5)); }
   .event-visual { border-radius: 0; }
   .event-media-strip { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -648,7 +650,6 @@ button.episode-main { cursor: pointer; }
   .event-media-note { padding-inline: var(--gs-space-5); }
   .event-gallery-section { display: block; }
   .event-summary h2 { font-size: var(--gs-text-section); }
-  .detail-section { padding-inline: var(--gs-space-5); }
   .story-actions > * { flex: 1 1 140px; }
   .story-actions > .primary { flex-basis: 100%; }
   .reward-grid { grid-template-columns: minmax(0, 1fr); }

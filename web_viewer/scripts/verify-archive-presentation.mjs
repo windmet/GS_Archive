@@ -33,10 +33,10 @@ assert.equal(byId.drvalv.attributeLabel, 'ALL')
 assert.ok(presentations.every(song => ['Physical', 'Intelli', 'Mental', 'ALL'].includes(song.attributeLabel)))
 assert.equal(buildSongPresentation({ ...catalog.songs.brndnf, attribute: undefined }, identity).attributeLabel, '待确认')
 // Booklet 2.0: the stage door sits at the console's foot as 「2D 舞台」 (「社长特别演出」 for the special single);
-// a loaded five-slot lineup rides along through the same button (「2D 舞台 · 带编成」).
+// a loaded five-slot lineup rides along through the same button (「2D 舞台 · 编成」).
 const songDetailSource = read('src/components/archive/ArchiveSongDetail.vue')
-assert.match(songDetailSource, /class="song-console-links"[\s\S]{0,400}\{\{ stageLabel \}\}/)
-assert.match(songDetailSource, /'2D 舞台 · 带编成'[\s\S]{0,160}'社长特别演出' : '2D 舞台'/)
+assert.match(songDetailSource, /class="stage-action-row"[\s\S]{0,600}\{\{ stageLabel \}\}/)
+assert.match(songDetailSource, /'2D 舞台 · 编成'[\s\S]{0,160}'社长特别演出' : '2D 舞台'/)
 assert.match(read('src/components/archive/ArchiveSongDetail.vue'), /openStage\(lineupStageTarget \|\| \{ songCode: song\.id, choreographyId: song\.stageCandidate\.id \}\)/, 'stage navigation preserves its own source identity')
 assert.equal(byId.brndnf.performers[0].displayName, '天ヶ瀬 冬馬')
 assert.equal(byId.brndnf.performers[0].reference.unitName, 'Jupiter')

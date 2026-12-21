@@ -26,16 +26,18 @@
       </div>
     </div>
 
-    <section v-if="steps.length" class="steps">
-      <h3>阶梯档位 · {{ steps.every(step=>step.paid_only) ? '仅限付费星钻' : '星钻' }}</h3>
-      <ol><li v-for="step in steps" :key="step.step">STEP {{ step.step }}
-        <strong>{{ step.jewels.toLocaleString() }}</strong>{{ step.draws }} 次</li></ol>
-    </section>
     <nav class="dossier-jumps" aria-label="卡池章节">
+      <button v-if="steps.length" class="wide-jump" @click="jump('pool-steps')">阶梯档位</button>
       <button v-if="pickupCards.length" @click="jump('pool-cards')">卡片 {{ pickupCards.length }}</button>
       <button v-if="gasha.tickets?.length" @click="jump('pool-tickets')">道具 {{ gasha.tickets.length }}</button>
       <button v-if="detail?.pages.length" @click="jump('pool-rules')">卡池规则</button>
     </nav>
+    <section v-if="steps.length" id="pool-steps" class="steps">
+      <h3>阶梯档位 <small>{{ steps.every(step=>step.paid_only) ? '仅限付费星钻' : '星钻' }}</small></h3>
+      <ol><li v-for="step in steps" :key="step.step">STEP {{ step.step }}
+        <strong>{{ step.jewels.toLocaleString() }}</strong>{{ step.draws }} 次</li></ol>
+    </section>
+
     </div>
     <section v-if="wikiRuns.length" class="archive-detail-section detail-section">
       <div class="section-heading"><h3>开放记录</h3><span>{{ wikiRuns.length }} 次</span></div>
@@ -57,7 +59,7 @@
         <span class="relation-count">{{ pickupCards.length }} 张 · {{ relationBadge }}</span>
       </div>
       <ArchivePoolCards v-if="pickupCards.length > 12" :key="gasha.id" :items="pickupRelationItems"
-        :directory="bootstrap.idols" :idol-name="idolName" @open="emit('open-card',$event)" />
+        :directory="bootstrap?.idols || []" :idol-name="idolName" @open="emit('open-card',$event)" />
       <ArchiveRelationList v-else
         layout="grid"
         :items="pickupRelationItems"
@@ -270,7 +272,6 @@ function formatDateTime(timestamp) {
 
 <style scoped>
 .gasha-detail { height: 100%; overflow-y: auto; background: var(--gs-paper); container-type: inline-size; font-family: var(--gs-font-directory); font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); }
-.gasha-identity { display: grid; grid-template-columns: minmax(420px, 1.45fr) minmax(280px, 0.55fr); gap: var(--gs-space-7); padding: var(--gs-space-8) max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)) var(--gs-space-7); border-bottom: 1px solid var(--gs-line); background: transparent; }
 /* 幕: one picture on the paper, no frame. */
 .gasha-banner { align-self: start; overflow: hidden; aspect-ratio: 940 / 510; border-radius: var(--gs-radius-media); }
 .gasha-banner img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -322,7 +323,6 @@ function formatDateTime(timestamp) {
 .gasha-summary :deep(.archive-source-link) { display: block; max-width: 100%; min-height: var(--gs-control-normal); margin-top: var(--gs-space-5); color: var(--gs-mint-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); line-height: 1.6; text-decoration: none; overflow-wrap: anywhere; }
 .gasha-summary :deep(.archive-source-link svg) { display: inline; margin-right: var(--gs-space-2); vertical-align: middle; }
 .gasha-summary :deep(.archive-source-link small) { display: block; margin-top: var(--gs-space-2); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-regular); }
-.detail-section { padding: var(--gs-space-7) max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)); border-bottom: 1px solid var(--gs-line); background: transparent; }
 .section-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--gs-space-4); margin-bottom: var(--gs-space-5); }
 .section-heading > div { flex: 1 1 240px; min-width: 0; }
 .section-heading > span { font-size: var(--gs-text-meta); }
@@ -353,10 +353,8 @@ function formatDateTime(timestamp) {
 .gasha-detail :deep(.archive-technical pre) { font-size: var(--gs-text-caption); }
 .gasha-detail :deep(button:focus-visible), .gasha-detail :deep(a:focus-visible), .gasha-detail :deep(summary:focus-visible) { outline: var(--gs-focus-ring) solid var(--gs-color-accent); outline-offset: var(--gs-focus-offset); }
 @container (max-width: 800px) {
-  .gasha-identity { grid-template-columns: 1fr; gap: var(--gs-space-5); padding: var(--gs-space-5); }
 }
 @media (max-width: 800px) {
-  .detail-section { padding: var(--gs-space-6) var(--gs-space-5); }
 }
 @media (max-width: 760px), (pointer: coarse) {
   .gasha-summary :deep(.archive-source-link) { min-height: var(--gs-control-touch); }
