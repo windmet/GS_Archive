@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { useStoryRuntimeCues } from '../src/core/story-runtime/useStoryRuntimeCues.js'
 import { isTransitionStep, getAutoAdvanceTiming } from '../src/utils/StoryStepFlow.js'
 import { createNativeCutWait, nativeWaitSeconds } from '../src/core/story-runtime/NativeCutWait.js'
+import { messageDelayMs } from '../src/core/story-runtime/NativeMessageTiming.js'
 import { finiteBranchNextIndex } from '../shared/story/FiniteBranchFlow.js'
 
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -73,6 +74,7 @@ async function setup({withCue=false}={}) {
   currentStepIndex:index,isPlaying:{value:false},failedLine:{value:false},clearFadeAutoAdvance(){},_stopCurrentVoice(){},
   playbackController:{notifyStateChanged(){}},episodeFinished:{value:false},backlogOpen:{value:false},menuOpen:{value:false},
   storyRuntimeCues:runtime,isLastStep:{value:false},markStepRead(){},recordHistoryStep(){},leaveRestoredScene(){},finishEpisode(){},
+  deliveryMs:{value:null},messagePending:{value:false},messageDelayMs,
   restoredSceneState:{value:null},handleStepChange(){},advances:0,
   compiledData:{value:source},nativeCutWait:createNativeCutWait(),autoHeld:{value:false},storySpeed:{value:1},nativeWaitSeconds,finiteBranchNextIndex,runtimePauseReasons:new Set(),
   advanceStep(){ctx.advances++; ctx.oldStep=step.value; index.value=1; step.value=second; ctx.newStep=second; runInNewContext(navigation,ctx); runtime.handleStepChange()},

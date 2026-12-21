@@ -1,3 +1,6 @@
+// resources.assets TimeAnimation (1151), legacy clip, 100 frames at 60 Hz.
+export const TIME_CAPTION_MS = 100 * 1000 / 60
+
 export function isTransitionStep(step) {
   return step?.type === 'fadeout' ||
     step?.type === 'fadein' ||
@@ -34,8 +37,7 @@ export function getAutoAdvanceTiming(step) {
   }
 
   if (step.type === 'text_time') {
-    const duration = Math.max(0.2, Number(step.duration || 1.2))
-    return { delayMs: duration * 1000, pushHistory: false }
+    return { delayMs: TIME_CAPTION_MS, pushHistory: false }
   }
 
   if (step.type === 'talk_stamp' && step.auto_advance !== false) {

@@ -4,6 +4,7 @@ import vm from 'node:vm'
 import { computed, ref } from 'vue'
 import { createNativeCutWait, nativeWaitSeconds } from '../src/core/story-runtime/NativeCutWait.js'
 import { finiteBranchNextIndex, finiteChoiceTargetIndex } from '../shared/story/FiniteBranchFlow.js'
+import { messageDelayMs } from '../src/core/story-runtime/NativeMessageTiming.js'
 import { nativeDialogueTiming } from '../src/core/story-runtime/NativeDialogueTiming.js'
 import { PlaybackModeController } from '../src/core/story-runtime/PlaybackModeController.js'
 import { useStepSceneEffects } from '../src/core/useStepSceneEffects.js'
@@ -345,6 +346,65 @@ for (const [type, key, delay, rate] of [
     assert.deepEqual(delays(), [250], 'wait belongs to the join, not the adjacent answer')
     fire()
     assert.equal(index.value, 19)
+  } finally {
+    globalThis.setTimeout = savedSet
+    globalThis.clearTimeout = savedClear
+  }
+}
+
+// The same TextAsset name and command number can belong to different idols.
+{
+  const load = name => JSON.parse(readFileSync(new URL('../public/data/compiled/' + name + '.json', import.meta.url), 'utf8')).steps
+  const talk = load('episodes/1_3_10001_01_h')
+  assert.deepEqual(talk.slice(43, 46).map(step => messageDelayMs(step)), [0, 500, 1000])
+  assert.equal(messageDelayMs({ type: 'talk' }), null)
+  const reply = id => load(id + '_2_3_001_01_09_a').find(step => step.evidence.command_end === 14)
+  assert.equal(messageDelayMs(reply('001tom_301')), 2000)
+  assert.equal(messageDelayMs(reply('028soi_302')), 3000)
+  const stamp = load('048mom_302_2_3_048_02_09_a')[3]
+  assert.equal(messageDelayMs(stamp), 2000)
+
+  const savedSet = globalThis.setTimeout, savedClear = globalThis.clearTimeout
+  globalThis.setTimeout = setTimer
+  globalThis.clearTimeout = clearTimer
+  try {
+    const noop = () => {}
+    const steps = [stamp, talk[45], adv(3)]
+    const { ctx, index } = viewer(steps)
+    ctx.storySpeed.value = 2
+    let delivered = 0
+    const effects = useStepSceneEffects({
+      currentStepIndex: index, historyStack: ref([]), isLastStep: ref(false),
+      spineStageRef: ref(null), audioManager: { inspect: () => ({}), playBgm: noop, playAmbient: noop },
+      voicePlayer: { playVoice: noop }, resetVoiceDedup: noop, getScenario: () => ({ steps }),
+      holdNativeCut: ctx.holdNativeCut, getRate: () => ctx.storySpeed.value,
+      onMessageDelivered: () => { delivered++ },
+    })
+    ctx.stepSceneEffects = effects
+    effects.handleStepChange(stamp, null, { deliveryMs: messageDelayMs(stamp) })
+    assert.ok(delays().includes(1000))
+    fire()
+    assert.equal(delivered, 1)
+    assert.equal(index.value, 0)
+    assert.deepEqual(delays(), [1000], 'stamp post_wait starts after delivery')
+    fire()
+    assert.equal(index.value, 1)
+    effects.handleStepChange(steps[1], stamp, { deliveryMs: messageDelayMs(steps[1]) })
+    assert.equal(ctx.goNext('user'), 'settled')
+    assert.equal(delivered, 2)
+    fire()
+    assert.equal(delivered, 2, 'tap reveals once, without skipping the line')
+    assert.equal(index.value, 1)
+    effects.handleStepChange(steps[1], stamp, { deliveryMs: 900, restore: true })
+    assert.equal(effects.transitionWait.pending, false, 'history shows already delivered messages')
+    const caption = { type: 'text_time', duration: 1.2 }
+    steps[1] = caption
+    effects.handleStepChange(caption)
+    assert.ok(delays().some(ms => Math.abs(ms - 100000 / 60) < 0.01))
+    effects.setTransitionRate(1.5)
+    assert.ok(delays().some(ms => Math.abs(ms - 100000 / 60) < 0.01), 'clip ignores speed changes')
+    effects.cleanup()
+    assert.equal(timers.size, 0)
   } finally {
     globalThis.setTimeout = savedSet
     globalThis.clearTimeout = savedClear

@@ -3452,7 +3452,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 50,
+    "line": 53,
     "event": "@skip-voice",
     "handler": "goNext()",
     "template": "@skip-voice=\"goNext()\"",
@@ -3462,7 +3462,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 51,
+    "line": 54,
     "event": "@retry-voice",
     "handler": "retryCurrentVoice",
     "template": "@retry-voice=\"retryCurrentVoice\"",
@@ -3472,7 +3472,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 52,
+    "line": 55,
     "event": "@click",
     "handler": "tapNext",
     "template": "@click=\"tapNext\"",
@@ -3482,7 +3482,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 67,
+    "line": 71,
     "event": "@select",
     "handler": "onChoice",
     "template": "@select=\"onChoice\"",
@@ -3492,7 +3492,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 81,
+    "line": 85,
     "event": "@select",
     "handler": "onChoice",
     "template": "@select=\"onChoice\"",
@@ -3502,7 +3502,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 88,
+    "line": 92,
     "event": "@select",
     "handler": "onChoice",
     "template": "@select=\"onChoice\"",
@@ -3512,17 +3512,17 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 95,
+    "line": 99,
     "event": "@next",
     "handler": "goNext",
-    "template": "<TextTimeUI v-if=\"currentStep.type === 'text_time'\" :step=\"currentStep\" @next=\"goNext\" />",
+    "template": ":paused=\"runtimeReadinessStatus !== 'playable' || runtimePauseReasons.size > 0\" @next=\"goNext\" />",
     "status": "PENDING",
     "reason": "Source inventory only; requires rendered state transition evidence"
   },
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 107,
+    "line": 110,
     "event": "@start",
     "handler": "onTitleAnimationStart",
     "template": "@start=\"onTitleAnimationStart\"",
@@ -3532,7 +3532,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 108,
+    "line": 111,
     "event": "@complete",
     "handler": "onTitleAnimationSettled('complete', $event)",
     "template": "@complete=\"onTitleAnimationSettled('complete', $event)\"",
@@ -3542,7 +3542,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 109,
+    "line": 112,
     "event": "@cancel",
     "handler": "onTitleAnimationSettled('cancel', $event)",
     "template": "@cancel=\"onTitleAnimationSettled('cancel', $event)\"",
@@ -3552,7 +3552,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 121,
+    "line": 124,
     "event": "@previous",
     "handler": "goPrev",
     "template": "@previous=\"goPrev\"",
@@ -3562,7 +3562,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 122,
+    "line": 125,
     "event": "@auto",
     "handler": "toggleAuto",
     "template": "@auto=\"toggleAuto\"",
@@ -3572,7 +3572,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 123,
+    "line": 126,
     "event": "@skip",
     "handler": "toggleSkip",
     "template": "@skip=\"toggleSkip\"",
@@ -3582,7 +3582,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 124,
+    "line": 127,
     "event": "@backlog",
     "handler": "openBacklog",
     "template": "@backlog=\"openBacklog\"",
@@ -3592,7 +3592,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 125,
+    "line": 128,
     "event": "@next",
     "handler": "goNext",
     "template": "@next=\"goNext\"",
@@ -3602,7 +3602,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 132,
+    "line": 135,
     "event": "@close",
     "handler": "backlogOpen = false",
     "template": "@close=\"backlogOpen = false\"",
@@ -3612,7 +3612,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 133,
+    "line": 136,
     "event": "@restore",
     "handler": "restoreFromBacklog",
     "template": "@restore=\"restoreFromBacklog\"",
@@ -3622,7 +3622,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 134,
+    "line": 137,
     "event": "@replay-voice",
     "handler": "replayBacklogVoice",
     "template": "@replay-voice=\"replayBacklogVoice\"",
@@ -3632,7 +3632,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 138,
+    "line": 141,
     "event": "@click.stop",
     "handler": "_ensureAudioCtx",
     "template": "class=\"audio-tap\" type=\"button\" @click.stop=\"_ensureAudioCtx\">",
@@ -3642,7 +3642,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 146,
+    "line": 149,
     "event": "@click",
     "handler": "replayPreview",
     "template": "<button type=\"button\" data-preview-replay @click=\"replayPreview\"><RotateCcw :size=\"16\" aria-hidden=\"true\" />{{ uiText('player.preview.replay') }}</button>",
@@ -3652,7 +3652,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 147,
+    "line": 150,
     "event": "@click",
     "handler": "emit('back')",
     "template": "<button class=\"primary\" type=\"button\" @click=\"emit('back')\">{{ returnLabel }}</button>",
@@ -3662,7 +3662,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 159,
+    "line": 162,
     "event": "@click",
     "handler": "continueReview",
     "template": "<button type=\"button\" @click=\"continueReview\">{{ uiText('player.complete.review') }}</button>",
@@ -3672,7 +3672,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 160,
+    "line": 163,
     "event": "@click",
     "handler": "emit('open-song', completionLiveLink.code)",
     "template": "<button v-if=\"completionLiveLink\" class=\"primary\" type=\"button\" data-live-link :title=\"completionLiveLink.title\" @click=\"emit('open-song', completionLiveLink.code)\">{{ uiText('player.complete.live') }}</button>",
@@ -3682,7 +3682,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 161,
+    "line": 164,
     "event": "@click",
     "handler": "emit('back')",
     "template": "<button v-if=\"chapterEnd && !completionLiveLink\" type=\"button\" :disabled=\"transitioning\" @click=\"emit('back')\">{{ returnLabel }}</button>",
@@ -3692,7 +3692,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 162,
+    "line": 165,
     "event": "@click",
     "handler": "emit('retry-queue')",
     "template": "<button v-if=\"queueStatus === 'error'\" type=\"button\" @click=\"emit('retry-queue')\">{{ uiText('player.queue.retry') }}</button>",
@@ -3702,7 +3702,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 163,
+    "line": 166,
     "event": "@click",
     "handler": "requestNextEpisode()",
     "template": "<button v-else-if=\"nextTarget?.available\" :class=\"{ primary: !completionLiveLink }\" type=\"button\" :disabled=\"transitioning\" @click=\"requestNextEpisode()\">{{ transitioning ? uiText('player.complete.loadingNext') : uiText(nextTarget.kind === 'chapter' ? 'player.complete.nextEpisode' : 'player.next') }}</button>",
@@ -3712,7 +3712,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 164,
+    "line": 167,
     "event": "@click",
     "handler": "emit('back')",
     "template": "<button v-else :class=\"{ primary: !completionLiveLink }\" type=\"button\" @click=\"emit('back')\">{{ returnLabel }}</button>",
@@ -3722,7 +3722,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 169,
+    "line": 172,
     "event": "@close",
     "handler": "menuOpen = false",
     "template": "<PlayerMenuPanel v-if=\"menuOpen && !HIDE_UI\" :title=\"uiText(pickerOpen ? 'player.picker.title' : 'player.settings.panel')\" :paused-label=\"uiText('player.settings.paused')\" :close-label=\"uiText('player.settings.close')\" @close=\"menuOpen = false\">",
@@ -3732,7 +3732,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 170,
+    "line": 173,
     "event": "@back",
     "handler": "pickerOpen = false",
     "template": "<PlayerEpisodePicker v-if=\"pickerOpen\" :snapshot=\"queueSnapshot\" :status=\"queueStatus\" :pending=\"transitioning\" @back=\"pickerOpen = false\" @select=\"selectEpisode\" @retry=\"emit('retry-queue')\" />",
@@ -3742,7 +3742,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 170,
+    "line": 173,
     "event": "@select",
     "handler": "selectEpisode",
     "template": "<PlayerEpisodePicker v-if=\"pickerOpen\" :snapshot=\"queueSnapshot\" :status=\"queueStatus\" :pending=\"transitioning\" @back=\"pickerOpen = false\" @select=\"selectEpisode\" @retry=\"emit('retry-queue')\" />",
@@ -3752,7 +3752,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 170,
+    "line": 173,
     "event": "@retry",
     "handler": "emit('retry-queue')",
     "template": "<PlayerEpisodePicker v-if=\"pickerOpen\" :snapshot=\"queueSnapshot\" :status=\"queueStatus\" :pending=\"transitioning\" @back=\"pickerOpen = false\" @select=\"selectEpisode\" @retry=\"emit('retry-queue')\" />",
@@ -3762,7 +3762,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 172,
+    "line": 175,
     "event": "@click",
     "handler": "pickerOpen = true",
     "template": "<button @click=\"pickerOpen = true\">{{ uiText('player.picker.title') }}</button>",
@@ -3772,7 +3772,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 174,
+    "line": 177,
     "event": "@click",
     "handler": "requestNextEpisode()",
     "template": "<button v-if=\"nextTarget?.available\" :disabled=\"transitioning\" @click=\"requestNextEpisode()\"><SkipForward :size=\"19\" /><span>{{ nextLabel }}</span></button>",
@@ -3782,7 +3782,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 175,
+    "line": 178,
     "event": "@click",
     "handler": "emit('retry-queue')",
     "template": "<button v-if=\"queueStatus === 'error'\" @click=\"emit('retry-queue')\">{{ uiText('player.queue.retry') }}</button>",
@@ -3792,7 +3792,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 179,
+    "line": 182,
     "event": "@change",
     "handler": "emit('update:continuous-playback', $event.target.checked)",
     "template": "<input type=\"checkbox\" :checked=\"continuousPlayback\" @change=\"emit('update:continuous-playback', $event.target.checked)\" />",
@@ -3802,7 +3802,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 181,
+    "line": 184,
     "event": "@click",
     "handler": "toggleAuto",
     "template": "<button :class=\"{ active: autoEnabled }\" @click=\"toggleAuto\"><Play :size=\"19\" /><span>{{ uiText('player.settings.auto') }}</span><b>{{ autoEnabled ? 'ON' : 'OFF' }}</b></button>",
@@ -3812,7 +3812,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 182,
+    "line": 185,
     "event": "@click",
     "handler": "openBacklog",
     "template": "<button @click=\"openBacklog\"><BookOpenText :size=\"19\" /><span>{{ uiText('player.settings.backlog') }}</span></button>",
@@ -3822,7 +3822,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 183,
+    "line": 186,
     "event": "@click",
     "handler": "emit('back')",
     "template": "<button @click=\"emit('back')\"><LogOut :size=\"19\" /><span>{{ returnLabel }}</span></button>",
@@ -3832,7 +3832,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 186,
+    "line": 189,
     "event": "@click",
     "handler": "enterImmersive",
     "template": "<button v-if=\"!immersive.active.value\" :disabled=\"immersive.pending.value\" @click=\"enterImmersive\"><span>{{ uiText('player.immersive.enter') }}</span></button>",
@@ -3842,7 +3842,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 187,
+    "line": 190,
     "event": "@click",
     "handler": "immersive.leave()",
     "template": "<button v-else @click=\"immersive.leave()\"><span>{{ uiText('player.immersive.leave') }}</span></button>",
@@ -3852,7 +3852,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 188,
+    "line": 191,
     "event": "@change",
     "handler": "saveMobileViewMode",
     "template": "<label class=\"menu-setting\"><span>{{ uiText('player.immersive.mode') }}</span><select v-model=\"mobileViewMode\" @change=\"saveMobileViewMode\"><option value=\"ask\">{{ uiText('player.immersive.ask') }}</option><option value=\"landscape\">{{ uiText('player.immersive.landscape') }}</option><option value=\"portrait\">{{ uiText('player.immersive.portrait') }}</option></select></label>",
@@ -3862,7 +3862,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 190,
+    "line": 193,
     "event": "@click",
     "handler": "cycleLanguage",
     "template": "<button @click=\"cycleLanguage\"><span>{{ uiText('player.immersive.language') }}</span><b>{{ langLabel }}</b></button>",
@@ -3872,7 +3872,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 191,
+    "line": 194,
     "event": "@click",
     "handler": "storyLocalization.retryTranslation()",
     "template": "<button v-if=\"storyLocalization.retryAvailable.value\" :disabled=\"storyLocalization.loading.value\" @click=\"storyLocalization.retryTranslation()\">译文暂时无法载入 · 重试译文</button>",
@@ -3882,7 +3882,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 194,
+    "line": 197,
     "event": "@change",
     "handler": "saveAutoDelay",
     "template": "<input v-model.number=\"autoDelayMs\" type=\"number\" min=\"0\" max=\"10000\" step=\"100\" @change=\"saveAutoDelay\" />",
@@ -3892,7 +3892,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 197,
+    "line": 200,
     "event": "@click",
     "handler": "cycleStorySpeed",
     "template": "<button data-testid=\"player-speed\" @click=\"cycleStorySpeed\"><Gauge :size=\"19\" /><span>{{ uiText('player.settings.speed') }}</span><b>×{{ storySpeed.toFixed(1) }}</b></button>",
@@ -3902,7 +3902,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 198,
+    "line": 201,
     "event": "@click",
     "handler": "toggleSkip",
     "template": "<button :class=\"{ active: skipEnabled }\" @click=\"toggleSkip\"><FastForward :size=\"19\" /><span>{{ uiText('player.settings.skip') }}</span><b>{{ skipEnabled ? 'ON' : 'OFF' }}</b></button>",
@@ -3912,7 +3912,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 201,
+    "line": 204,
     "event": "@change",
     "handler": "saveSkipMode",
     "template": "<select v-model=\"skipMode\" @change=\"saveSkipMode\"><option value=\"readOnly\">{{ uiText('player.settings.readOnly') }}</option><option value=\"all\">{{ uiText('player.settings.all') }}</option></select>",
@@ -3922,7 +3922,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 207,
+    "line": 210,
     "event": "@input",
     "handler": "saveProducerName($event.target.value)",
     "template": "<label class=\"menu-setting\"><span>{{ uiText('player.settings.producerName') }}</span><input class=\"producer-name-input\" :value=\"producerName\" type=\"text\" autocomplete=\"off\" :placeholder=\"uiText('player.settings.producerNamePlaceholder')\" @input=\"saveProducerName($event.target.value)\" /></label>",
@@ -3932,7 +3932,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 208,
+    "line": 211,
     "event": "@click",
     "handler": "uiHidden = true; menuOpen = false",
     "template": "<button @click=\"uiHidden = true; menuOpen = false\"><EyeOff :size=\"19\" /><span>{{ uiText('player.settings.hideUi') }}</span></button>",
@@ -3942,7 +3942,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 210,
+    "line": 213,
     "event": "@change",
     "handler": "changeVoiceBackend",
     "template": "<select v-model=\"voiceBackend\" @change=\"changeVoiceBackend\">",
@@ -3952,7 +3952,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 216,
+    "line": 219,
     "event": "@click",
     "handler": "menuOpen = false; retryCurrentVoice()",
     "template": "<button @click=\"menuOpen = false; retryCurrentVoice()\">{{ uiText('backlog.replayVoice') }}</button>",
@@ -3962,7 +3962,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 220,
+    "line": 223,
     "event": "@keydown.stop",
     "handler": "handleViewingOfferKeydown",
     "template": "<div v-if=\"viewingOfferOpen\" class=\"viewing-offer\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"viewing-offer-title\" @keydown.stop=\"handleViewingOfferKeydown\">",
@@ -3972,7 +3972,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 225,
+    "line": 228,
     "event": "@click",
     "handler": "chooseViewingMode('landscape')",
     "template": "<button ref=\"viewingOfferAction\" class=\"primary\" @click=\"chooseViewingMode('landscape')\">{{ uiText('player.immersive.enter') }}</button>",
@@ -3982,7 +3982,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 226,
+    "line": 229,
     "event": "@click",
     "handler": "chooseViewingMode('portrait')",
     "template": "<button @click=\"chooseViewingMode('portrait')\">{{ uiText('player.immersive.continue') }}</button>",
@@ -3992,7 +3992,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 231,
+    "line": 234,
     "event": "@click",
     "handler": "enterImmersive",
     "template": "<button v-if=\"!immersive.active.value\" :disabled=\"immersive.pending.value\" @click=\"enterImmersive\">{{ uiText('player.immersive.enter') }}</button>",
@@ -4002,7 +4002,7 @@
   {
     "component": "StoryViewer",
     "file": "src/core/StoryViewer.vue",
-    "line": 232,
+    "line": 235,
     "event": "@click",
     "handler": "viewingShortcutDismissed = true; immersive.dismiss()",
     "template": "<button @click=\"viewingShortcutDismissed = true; immersive.dismiss()\">{{ uiText('player.immersive.dismiss') }}</button>",

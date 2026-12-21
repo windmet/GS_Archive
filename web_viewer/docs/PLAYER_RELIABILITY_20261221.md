@@ -1,6 +1,6 @@
 # 剧情播放器可靠性验收（2026-12-21）
 
-对白节奏见第五批，转场与分支见第六批，话内续播和跨话确认沿用第四批，前几批的跨话自动播放记录仅描述当时版本。基线为 a6554a35。测试使用本地 Vite 5188 与 Chromium，未在 Preview、生产站或真机上验证。
+对白节奏见第五批，转场与分支见第六批，通信与时间字幕见第七批，话内续播和跨话确认沿用第四批，前几批的跨话自动播放记录仅描述当时版本。基线为 a6554a35。测试使用本地 Vite 5188 与 Chromium，未在 Preview、生产站或真机上验证。
 
 ## 大河武的 Small Talk
 
@@ -90,3 +90,25 @@
 - 武 1_2_038_01_e 第 17、18 步，按每步可播放至下一步开始计，排除加载。1 倍速两步合计从约 3.93 秒降至 3.03 秒，剧本为 1 秒淡出、1 秒延迟和 1 秒淡入。2 倍速约 1.56 秒。
 - 武 1_2_038_02_e 第 9、10 步，滑入滑出各 0.5 秒，末尾剧本等待 0.5 秒。1 倍速复测合计约 1.55 至 1.68 秒，2 倍速约 0.82 秒。关闭 Auto 后，第 10 步中打开菜单约 1.34 秒，关闭后约 0.35 秒进入下一步。网页有轮询、帧调度及渲染开销，未做原版真机逐帧比对。
 - 回归覆盖 native-cut-wait-runtime、story-step-playback-state、story-audio-session、story-interaction-matrix、title-transition、story-playback-range、story-navigation、player-immersive、story-runtime-foundation、voice-load-recovery、story-loading-safety、player-qa、design-tokens 和 raw-selection-flow。使用 build:check 编译，不打包资源。
+
+## 第七批 · 电话、聊天、贴图与时间字幕
+
+### 客户端和资源依据
+
+- 电话。StoryPhone.PhoneText（0x1d305ec）将类型 8 送入 TextAnimation（0x1d30820），使用 AdventureBalloonTextPanel.UpdateText。get_isPlay（0x1d2f5d4）通过 get__PlayTelePhone（0x1d2f540）检查同一文本框的动画标志。网页采用第五批日文原文时长，语音和文字并行，取较晚完成者后再处理剧本等待。倍速沿用现有静音规则。
+- 聊天与贴图。TextCommandData.SetCommandData（0x211a8a4）把 Values[3] 读作 endTime（+0x64）。StoryView.TalkText（0x1f62a84）和 TalkStamp（0x1f62c24）写入 StoryTalkData.durationTime（+0x48）。PostCoroutine（0x22ba0c0）先加入消息，DurationCoroutine（0x22b93d4）按 deltaTime × speed 倒计时。StoryChatPartnerTalkBase.DurationCoroutine（0x1ce1ffc）等到结束再关闭输入提示、显示内容。明确的 0 立即显示，负数按原版随机取 1 至 1.5 秒。剧本 post_wait 另计。
+- 时间字幕。StoryView.TimeTextAnimation（0x1f60ad8）调用 AdventureTimePanel.ShowAnimation（0x1ef9764），检查 Animation.isPlaying。Android 本体 resources.assets 中 Time 对象的 Animation 46643、46644 引用旧版动画片段 TimeAnimation 1151。60 Hz 下 CanvasGroup 透明度在第 0、10、90、100 帧依次为 0、1、1、0，切线为零。网页按实际曲线末帧取 1.667 秒。OnChangeSpeedValue（0x1f5f92c）未见对该面板的调速，因此片段保持原速，后续剧本等待仍跟随倍速。减少动态效果时保留静态字幕。
+
+### 数据与网页处理
+
+- [生成脚本](../scripts/build-story-message-delays.py)使用 Python 和 UnityPy，只读本地 RAW。以去掉 assets/resources/ 前缀后的资源路径和 command_end 匹配，同时核对指令类型、原文或贴图编号。001tom_301 和 028soi_302 存在同名同序号、等待不同的消息。不能仅按文件名去重。
+- 本地执行 `python scripts/build-story-message-delays.py` 从带来源的编译数据得到 728 个路径、9,041 条唯一指令，全部匹配。只提交[路径与毫秒表](../src/core/story-runtime/storyMessageDelays.json)，无正文、无新增网络请求。新增或重编剧本时需要重新生成。旧文件没有来源证据时仍用旧阅读估时或贴图时长。
+- Auto 开关继续决定普通聊天是否自动进到下一步。手动下一步可以提前显示正在输入的内容。恢复历史时不重复输入。贴图沿用剧本自动过渡。网页对播放范围末尾无 post_wait 的消息保留阅读时间，聊天 1.5 秒、贴图 1 秒（贴图随倍速），这两项是网页保护值。没有新增电话铃声或消息提示音，未复刻手机开合动画。
+
+### 本地 Chromium 验收
+
+- 1_3_10001_01_h 第 31 步，1 倍速电话语音结束后约 0.55 秒推进，剧本等待 0.5 秒。双语 2 倍速静音时文字 2.69 秒，剧本等待 0.25 秒，合计实测约 2.97 秒。
+- 同段第 44 至 46 步，1 倍速首条立即显示，后两条输入提示约 0.51、1.01 秒，随后各停约 2 秒，到第 47 步选项停止。2 倍速后两条分别约 0.26、0.50 秒。隐藏界面再恢复仍有三条消息。
+- 048mom_302_2_3_048_02_09_a 第 4 步，贴图约 2 秒到达，图片自然宽度 320，随后约 2 秒切到下一条。关闭 Auto 后输入途中菜单暂停 2.4 秒，未偷跑。第 5 步用右方向键提前显示，等待超过原计时仍停在同一句。
+- 武 1_2_038_01_e 第 2 步，时间字幕从淡入到切步约 2.19 秒，含 0.5 秒剧本等待。2 倍速打开菜单超过 2 秒仍可见，恢复后淡出。另测 390 × 844 竖屏双语，选择继续当前方向。均为本地开发服务，未测原版真机或线上站点。
+- build:check、原版切段等待、通信展示和资源、播放器 UI、语音恢复、加载、分支、标题、导航、设计令牌与语言回归通过。本批三份 Vue 文件的 67 个绑定和 11 个场景引用逐项匹配。全站 verify-interaction-contracts 仍因 App.vue、ChibiStageViewer.vue 等无关清单过期而失败。

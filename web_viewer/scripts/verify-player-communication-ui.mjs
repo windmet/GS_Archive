@@ -69,7 +69,7 @@ export async function verifyChoiceControls() {
   assert.deepEqual(compiled.errors, [])
   const { render } = await import(moduleUrl(compiled.code.replace(/from (['"])vue\1/g, 'from ' + JSON.stringify(import.meta.resolve('vue')))))
   const state = Vue.reactive({ compiledData: scenario, HIDE_UI: false, uiHidden: false,
-    immersiveCompact: false, autoEnabled: false, skipEnabled: false, isFirstStep: false,
+    previewOnly: false, endBarOpen: false, immersiveCompact: false, autoEnabled: false, skipEnabled: false, isFirstStep: false,
     episodeFinished: false, currentStep: scenario.steps.find(step => step.type === 'talk'),
     goPrev() {}, toggleAuto() {}, toggleSkip() {}, openBacklog() {}, goNext() {},
   })
@@ -114,7 +114,16 @@ export async function verifyChatStampIdentity() {
   const avatar = () => all(root).filter(item => item.type === 'img' && hasClass(item, 'chat-avatar')).map(item => item.props.src)
   const originalAvatar = avatar()[0]
   assert.ok(originalAvatar)
+  state.showTyping = true
+  await flush()
+  assert.equal(avatar().length, 0, 'a pending message is not shown alongside its typing indicator')
+  assert.ok(all(root).some(item => hasClass(item, 'typing-indicator')))
   state.historyStack = [first]; state.step = scenario.steps[last]; state.stepIndex = last; await flush()
+  assert.deepEqual(avatar(), [originalAvatar], 'previous bubble remains while the stamp is pending')
+  assert.ok(!all(root).some(item => hasClass(item, 'chat-stamp')))
+  state.showTyping = false
+  await flush()
+  assert.ok(!all(root).some(item => hasClass(item, 'typing-indicator')))
   for (const mode of ['translation', 'original', 'translation']) {
     preferences.value = { ...preferences.value, story_content_mode: mode }; await flush()
     if (mode !== 'original') {

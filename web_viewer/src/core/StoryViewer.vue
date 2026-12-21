@@ -35,7 +35,10 @@
     <!-- Audio output is owned by useVoicePlayer, not the scene DOM. -->
 
     <!-- UI overlay for step-specific screens -->
-    <div class="ui-overlay" :class="{ 'held-underlay': frameHolding }" :aria-hidden="frameHolding ? 'true' : undefined" v-if="compiledData && !HIDE_UI && !uiHidden">
+    <!-- Keep chat history and the caption animation alive when hiding the UI. -->
+    <div v-if="compiledData && !HIDE_UI && (!uiHidden || communicationContext.mode === 'talk' || currentStep.type === 'text_time')"
+      class="ui-overlay" :class="{ 'held-underlay': frameHolding }" :aria-hidden="frameHolding ? 'true' : undefined"
+      :style="{ visibility: uiHidden ? 'hidden' : undefined }">
 
       <!-- ADV dialogue -->
       <Transition name="adv-dialogue-fade" appear>
@@ -56,6 +59,7 @@
       <!-- Talk / chat scene: stays mounted across choice steps via context inheritance -->
       <MobileChatScene
         v-if="communicationContext.mode === 'talk'"
+        :show-typing="messagePending"
         :dialogue="currentStep.dialogue"
         :step="currentStep"
         :stepIndex="currentStepIndex"
@@ -91,9 +95,8 @@
       <!-- Pre-play synopsis -->
       <SynopsisUI v-if="currentStep.type === 'synopsis'" :step="currentStep" />
 
-      <!-- Time/location caption -->
-      <TextTimeUI v-if="currentStep.type === 'text_time'" :step="currentStep" @next="goNext" />
-
+      <TextTimeUI v-if="currentStep.type === 'text_time'" :key="currentStepIndex" :step="currentStep"
+        :paused="runtimeReadinessStatus !== 'playable' || runtimePauseReasons.size > 0" @next="goNext" />
     </div>
 
     <!-- Keep a hidden title mounted so restoring UI resumes the same animation.
@@ -278,6 +281,7 @@ import { SceneSnapshotStore, isReadableHistoryStep } from './story-runtime/Scene
 import { PlayerPreferencesRepository, STORY_SPEEDS } from './story-runtime/PlayerPreferencesRepository.js'
 import { playerLanguageStatus } from '../components/player/PlayerLanguageStatus.js'
 import { ReadProgressRepository, createReadKey } from './story-runtime/ReadProgressRepository.js'
+import { messageDelayMs } from './story-runtime/NativeMessageTiming.js'
 import { nativeDialogueTiming } from './story-runtime/NativeDialogueTiming.js'
 import { PlaybackModeController } from './story-runtime/PlaybackModeController.js'
 import { createNativeCutWait, nativeWaitSeconds } from './story-runtime/NativeCutWait.js'
@@ -482,6 +486,8 @@ let cleanupRuntimeCues = () => {}
 let isRuntimeAutoBlocked = () => false
 let playbackController = null
 let pendingStepEffects = null
+const messagePending = ref(false)
+const deliveryMs = ref(null)
 // A cut that only waits holds the screen between two steps (NativeCutWait.js).
 const nativeCutWait = createNativeCutWait({ onChange: () => playbackController?.notifyStateChanged() })
 
@@ -906,7 +912,7 @@ function setPlaybackRate(rate) {
   storySpeed.value = speed
   storyRuntimeCues.setRate(speed)
   nativeCutWait.setRate(speed)
-  stepSceneEffects.transitionWait.setRate(speed)
+  stepSceneEffects.setTransitionRate(speed)
   spineStageRef.value?.manager?.setPlaybackRate?.(speed)
   playbackController?.setRate(speed)
   if (speed > 1) { failedLine.value = false; _stopCurrentVoice('story-speed') }
@@ -1016,6 +1022,8 @@ function replayBacklogVoice(node, backend) {
 function goNext(source = 'user', onSettled) {
   if (episodeFinished.value || backlogOpen.value || menuOpen.value || viewingOfferOpen.value
       || runtimeReadinessStatus.value !== 'playable') return 'blocked'
+  if ((currentStep.value.type === 'talk' || currentStep.value.type === 'talk_stamp')
+      && source !== 'auto' && source !== 'skip' && stepSceneEffects.revealMessage()) return 'settled'
   if (source === 'title-animation' && titlePaused.value) return 'blocked'
   if (source !== 'title-animation') titleAdvancePending = null
   if (source !== 'title-animation' && titleAnimationPending.value) {
@@ -1154,6 +1162,10 @@ const stepSceneEffects = useStepSceneEffects({
   resetVoiceDedup: _resetVoiceDedup,
   onEpisodeEnd: finishEpisode,
   holdNativeCut,
+  onMessageDelivered: () => {
+    messagePending.value = false
+    playbackController?.notifyStateChanged()
+  },
   isAutoBlocked: () => isRuntimeAutoBlocked() || failedLine.value
     || (currentStep.value?.dialogue?.voice && ['preparing', 'playing'].includes(voiceStatus.value)),
   getRate: () => storySpeed.value,
@@ -1210,7 +1222,7 @@ function handleRuntimeReadinessChange(readiness) {
   const pending = pendingStepEffects
   if (pending && pending.step === currentStep.value && pending.stepIndex === currentStepIndex.value) {
     pendingStepEffects = null
-    handleStepChange(pending.step, pending.oldStep, { restore: pending.restore })
+    handleStepChange(pending.step, pending.oldStep, { restore: pending.restore, deliveryMs: deliveryMs.value })
   }
   if (!initialReadyEmitted.value) {
     initialReadyEmitted.value = true
@@ -1304,7 +1316,13 @@ function readingTime() {
   if (step.type === 'adv') {
     return showAdvDialogue.value ? nativeDialogueTiming(step.dialogue, producerName.value) : null
   }
-  // Chat, phone and synopsis have their own presentation, not the ADV balloon.
+  if (step.type === 'call') return nativeDialogueTiming(step.dialogue, producerName.value)
+  if (step.type === 'talk' && deliveryMs.value != null) {
+    // The chat stays on screen while the next message is being typed.
+    // Keep the last bubble readable if a clip ends without an authored wait.
+    return isLastStep.value && !step.post_wait ? { revealMs: deliveryMs.value, holdMs: 1500 } : null
+  }
+  // Legacy messages without command evidence and synopsis keep their reading fallback.
   if (voicePlayer.requiresVoice(step)) return null
   const text = storyLocalization.resolveDialogue(step.dialogue).view?.primary?.text || ''
   return { revealMs: Math.min(8000, [...text.replace(/\s+/gu, '')].length * 100), holdMs: 800 }
@@ -1451,6 +1469,8 @@ watch(currentStep, (newStep, oldStep) => {
   setTitleAnimationPending(false)
   nativeCutWait.cancel()
   autoHeld.value = false
+  deliveryMs.value = restoredSceneState.value ? null : messageDelayMs(newStep)
+  messagePending.value = deliveryMs.value > 0
   pendingStepEffects = {
     step: newStep,
     oldStep,
