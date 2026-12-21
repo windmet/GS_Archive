@@ -69,10 +69,16 @@ export function useSongAudition(experimentSource, { idolName = () => '' } = {}) 
   // ── Single track (all stars, unit preset, collected tracks) ──────────────
   const singleTime = ref(0), singleDuration = ref(0), singlePlaying = ref(false), singleVolume = ref(1)
   const error = ref('')
+  const loop = ref(false)
   let audio = null
+  watch(loop, value => { if (audio) audio.loop = value })
+  function onEnded() {
+    if (loop.value) { seek(0); toggle() }
+  }
   function singleAudio() {
     if (audio || typeof globalThis.document?.createElement !== 'function') return audio
     audio = document.createElement('audio')
+    audio.loop = loop.value
     audio.preload = 'metadata'
     audio.addEventListener('loadedmetadata', () => { singleDuration.value = Number.isFinite(audio.duration) ? audio.duration : 0 })
     audio.addEventListener('timeupdate', () => { singleTime.value = audio.currentTime })
@@ -89,10 +95,10 @@ export function useSongAudition(experimentSource, { idolName = () => '' } = {}) 
   }
 
   // ── Solo: vocal and backing decoded up front, started on one AudioContext clock ──
-  const soloSession = useSongPerformanceSession()
+  const soloSession = useSongPerformanceSession({ onEnded })
 
   // ── Five-slot lineup ────────────────────────────────────────────────────
-  const lineupSession = useSongPerformanceSession()
+  const lineupSession = useSongPerformanceSession({ onEnded })
   const arrangements = ref([])
   const arrangementId = ref('')
   const stageLineup = ref(['', '', '', '', ''])
@@ -293,7 +299,7 @@ export function useSongAudition(experimentSource, { idolName = () => '' } = {}) 
   })
   const lyrics = computed(() => mode.value === 'lineup'
     ? { key: 'lineup', audioUrl: '', stageClock: true, sourceTimeline: selectedArrangement.value, ready: lineupSession.ready.value }
-    : { key: 'track', audioUrl: isSingleTrackMode.value ? currentTrack.value?.url || '' : '', stageClock: ['solo', 'unit'].includes(mode.value), sourceTimeline: null,
+    : { key: 'track', audioUrl: isSingleTrackMode.value ? currentTrack.value?.url || '' : '', stageClock: ['solo', 'unit'].includes(mode.value) || currentTrack.value?.key === 'backing', songCode: currentTrack.value?.song_code, sourceTimeline: null,
         ready: ready.value && duration.value > 0 && !failure.value })
   const evidence = computed(() => {
     if (mode.value === 'lineup') return '所有轨道会在播放前完整解码，并由同一个音频时钟同步启动、预排演唱切换；当前混音采用活动偶像数的 1/√n 归一化与居中声像，仅为浏览器近似。重复选择不代表原游戏允许重复成员编组。'
@@ -402,7 +408,7 @@ export function useSongAudition(experimentSource, { idolName = () => '' } = {}) 
     stagePositions: STAGE_POSITIONS, idolForStagePosition, slotName, slotState, slotStatusLabel, filledCount,
     readyCount, trackUrls, estimatedMegabytes, activeStagePositions, activeSingers, nextEmptyStagePosition, assignStagePosition,
     performerSlotForStagePosition, lineupSession, soloSession,
-    ready, playing, currentTime, duration, toggle, seek, restart, pause,
+    loop, ready, playing, currentTime, duration, toggle, seek, restart, pause,
     singleVolume, vocalGain, backingGain, error: failure,
     nowPlaying, lyrics, evidence, stageTarget,
     canExportMixdown, mixdownSingerNames, getMixdownSnapshot,

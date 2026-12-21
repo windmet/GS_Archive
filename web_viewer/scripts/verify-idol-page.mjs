@@ -74,7 +74,7 @@ console.log(`Idol page: ${ids.length} identities including missing ID; hash ${ha
 {
   const page = readFileSync(new URL('../src/components/archive/ArchiveIdolDetail.vue', import.meta.url), 'utf8')
   const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
-  const intro = page.match(/<section v-if="selfIntroduction" class="idol-intro"[\s\S]*?<\/section>/)?.[0] || ''
+  const intro = page.match(/<section v-if="selfIntroduction" class="archive-detail-section idol-intro"[\s\S]*?<\/section>/)?.[0] || ''
   assert.match(intro, /<ArchiveVoiceRow :src="introVoiceUrl"/, 'the self-introduction voice plays in place')
   assert.match(page, /introVoiceUrl = computed\(\(\) => getVoiceUrl\(props\.selfIntroduction\?\.voice, props\.selfIntroduction\?\.scenarioId\)\)/)
   assert.equal(intro.match(/emit\('play-introduction'/g)?.length, 1, 'one ADV button')

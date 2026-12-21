@@ -18,3 +18,12 @@ export function activeSongLyric(lines, seconds) {
 export function sharesSongAudio(timeline, songCode, audioUrl) {
   return Boolean(timeline?.songCode === songCode && audioUrl && timeline.audioRef?.url === audioUrl)
 }
+
+// Require a single documented assignment throughout the displayed interval.
+// A change mid-line is not evidence that either singer owns the whole line.
+export function lyricStagePositions(events, line) {
+  if (!events?.length || line.end <= line.time) return []
+  const index = events.findLastIndex(event => event.time <= line.time)
+  if (index < 0 || events[index + 1]?.time < line.end) return []
+  return events[index].stagePositions || []
+}

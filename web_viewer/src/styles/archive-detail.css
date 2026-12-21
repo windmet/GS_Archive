@@ -1,0 +1,134 @@
+/* Shared paper surfaces and navigation across archive domains. */
+/* Cut the paper layer only, so text, focus rings and touch targets stay intact. */
+.archive-note,
+:is(.archive-ticket, .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry)) {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 3px rgb(19 33 58 / 8%));
+}
+.archive-note {
+  min-height: 60px;
+  padding: 14px 16px 14px 44px;
+  border-radius: var(--gs-radius-panel);
+  overflow-wrap: anywhere;
+  --binding: var(--reader-border, var(--gs-line));
+}
+.archive-note::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 14px calc(50% - 14px), var(--binding) 4.5px, transparent 5px),
+    radial-gradient(circle at 14px calc(50% + 14px), var(--binding) 4.5px, transparent 5px),
+    linear-gradient(to right, transparent 28px, var(--binding) 28px 29px, transparent 29px),
+    var(--reader-sheet, var(--reader-bg-card, var(--gs-current-bg)));
+  mask-image:
+    radial-gradient(circle at 14px calc(50% - 14px), transparent 3.7px, black 4.2px),
+    radial-gradient(circle at 14px calc(50% + 14px), transparent 3.7px, black 4.2px);
+  mask-composite: intersect;
+}
+.archive-notice {
+  width: 100%;
+  max-width: 460px;
+  padding-block: var(--gs-space-5);
+  color: var(--gs-ink-2);
+  line-height: 1.7;
+}
+.archive-notice > small {
+  display: block;
+  margin-bottom: var(--gs-space-2);
+  color: var(--gs-ink-3);
+  font-size: var(--gs-text-meta);
+  font-weight: var(--gs-weight-semibold);
+  letter-spacing: .08em;
+}
+.archive-step-pair {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-current-bg);
+  box-shadow: var(--gs-current-shadow);
+}
+.archive-step-pair > button {
+  width: var(--gs-control-normal);
+  height: var(--gs-control-normal);
+  border-radius: var(--gs-radius-control);
+}
+@media (max-width: 760px) {
+  .archive-step-pair > button { width: var(--gs-control-touch); height: var(--gs-control-touch); }
+}
+
+/* Each section has one leading label. Content may span any number of rows. */
+@media (min-width: 1101px) {
+  section.archive-detail-section:where(:not(.dossier *)) {
+    display: grid;
+    grid-template-columns: var(--gs-rail-width) minmax(0, 1fr);
+    column-gap: var(--gs-gap-group);
+    align-items: start;
+  }
+  [data-archive-scroll-container] .archive-detail-section:where(:not(.dossier *)) > :is(.section-heading, .song-block-heading, h4) {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--gs-space-2);
+    margin: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+  .archive-detail-section:where(:not(.dossier *)) > .section-heading > div { flex: none; }
+  .archive-detail-section:where(:not(.dossier *)) > :not(.section-heading, .song-block-heading, h4) { grid-column: 2; min-width: 0; }
+}
+
+section.archive-detail-section :is(.archive-entries, .relation-list, .ticket-list) { row-gap: var(--gs-space-3); }
+.archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+  padding: var(--gs-space-3);
+  border: 0;
+  border-radius: var(--gs-radius-control);
+  column-gap: 20px;
+}
+
+/* Keep the seam between the main column and the existing navigation icon. */
+:is(.archive-ticket, .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--ticket-paper, var(--gs-current-bg));
+  mask-image:
+    radial-gradient(circle at calc(100% - var(--stub, 39px)) top, transparent 4.6px, black 5.2px),
+    radial-gradient(circle at calc(100% - var(--stub, 39px)) bottom, transparent 4.6px, black 5.2px);
+  mask-composite: intersect;
+}
+:is(.archive-ticket, .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry))::after {
+  content: '';
+  position: absolute;
+  inset-block: 7px;
+  right: var(--stub, 39px);
+  border-left: 1px dashed var(--reader-border, var(--gs-line));
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.archive-ticket, .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry)):hover {
+    background: transparent;
+  }
+  :is(.archive-ticket, .archive-detail-section :is(.archive-entries button, .relation-row:not(.static), .archive-entry)):hover::before {
+    background: color-mix(in srgb, var(--reader-border, var(--gs-rule)) 30%, var(--ticket-paper, var(--gs-current-bg)));
+  }
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { authoredSongLyrics, activeSongLyric, sharesSongAudio } from '../src/utils/songLyrics.js'
+import { lyricStagePositions, authoredSongLyrics, activeSongLyric, sharesSongAudio } from '../src/utils/songLyrics.js'
 
 const fixture = { songCode: 'fixture', timeUnit: 'ms', audioRef: { url: '/fixture.m4a' }, lyricEvents: [
   { time: 1000, duration: 10000, text: 'first' },
@@ -17,6 +17,12 @@ assert.deepEqual(authoredSongLyrics(fixture, 'another-song'), [])
 assert.equal(sharesSongAudio(fixture, 'fixture', '/fixture.m4a'), true)
 assert.equal(sharesSongAudio(fixture, 'fixture', '/external-release.m4a'), false)
 assert.equal(sharesSongAudio(fixture, 'another-song', '/fixture.m4a'), false)
+
+const assignments = [{ time: 1000, stagePositions: [3] }, { time: 2500, stagePositions: [2, 4] }]
+assert.deepEqual(lyricStagePositions(assignments, lines[0]), [3])
+assert.deepEqual(lyricStagePositions(assignments, lines[1]), [], 'split verse cannot be attributed to one group')
+assert.deepEqual(lyricStagePositions(assignments, lines[2]), [2, 4])
+assert.deepEqual(lyricStagePositions([], lines[0]), [])
 
 const manifest = JSON.parse(readFileSync(new URL('../public/data/song_timelines/manifest.json', import.meta.url)))
 let songs = 0, count = 0

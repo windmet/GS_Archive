@@ -1,159 +1,159 @@
 <template>
-  <details class="song-lyrics" @toggle="expanded = $event.target.open">
-    <summary>
-      <span class="lyrics-summary-title">
-        <ScrollText class="lyrics-icon" :size="15" aria-hidden="true" />
-        歌词
-        <span class="lyrics-mode-tag">{{ synchronized ? '同步歌词' : '演出脚本' }}</span>
-      </span>
-      <button
-        v-if="expanded && lines.length > previewCount"
-        type="button"
-        class="lyrics-toggle-btn lyrics-expand"
-        :aria-expanded="fullLyrics"
-        @click="toggleFullLyrics"
-      >
-        {{ fullLyrics ? '收起全文' : '展开全文' }}
-      </button>
-    </summary>
-    <div v-if="expanded" class="song-lyrics-body">
-      <GsLoadingIndicator v-if="loading" variant="text" message="正在读取歌词…" />
-      <ArchiveErrorNote v-else-if="error" class="song-lyrics-error">{{ error }} <button type="button" @click="load">重试</button></ArchiveErrorNote>
-      <p v-else-if="!lines.length">这首歌暂无可展示的演出脚本歌词。</p>
-      <template v-else>
-        <p v-if="!synchronized" class="song-lyrics-note">歌词仅供阅读。</p>
-        <ol class="song-lyrics-list" :class="{ 'is-preview': !fullLyrics && lines.length > previewCount, 'at-start': isAtStart }" aria-label="演出脚本歌词">
-          <li v-for="line in visibleLines" :key="line.index" :class="{ active: synchronized && activeIndex === line.index }">
-            <button v-if="synchronized" type="button" :disabled="!ready"
-              :aria-current="activeIndex === line.index ? 'true' : undefined"
-              @focus="previewFocusIndex = line.index" @blur="previewFocusIndex = null"
-              @click="seek(line)">{{ line.text }}</button>
-            <span v-else>{{ line.text }}</span>
+  <section v-if="loading || error || lines.length" class="song-lyrics" :class="{ expanded, playing: player.playing }" aria-label="歌词">
+    <header>
+      <h3>歌词 <small v-if="lines.length" class="sec-code">LYRICS · {{ lines.length }} LINES</small></h3>
+      <template v-if="synchronized">
+        <button v-if="pausedFollow && !expanded" type="button" @click="pausedFollow = false">回到当前句</button>
+        <small v-else :class="{ 'jump-hint': ready }">{{ ready ? '点击任意句跳播' : '等待音轨就绪' }}</small>
+        <label>自动跟随 <GsSwitch v-model="follow" @update:model-value="pausedFollow = false" aria-label="自动跟随" /></label>
+      </template>
+    </header>
+    <GsLoadingIndicator v-if="loading" variant="text" message="正在读取歌词…" />
+    <ArchiveErrorNote v-else-if="error" class="song-lyrics-error">{{ error }} <button type="button" @click="load">重试</button></ArchiveErrorNote>
+    <template v-else>
+      <progress v-if="expanded && player.playing && ready" aria-label="播放进度" :max="player.duration" :value="player.currentTime" />
+      <div ref="viewport" class="lyric-viewport" @wheel.passive="manual" @touchmove.passive="manual"
+        @keydown.up="manual" @keydown.down="manual" @keydown.page-down="manual" @keydown.page-up="manual">
+        <ol>
+          <li v-for="line in rows" :key="line.index" :class="{ active: activeIndex === line.index, 'has-part': line.part }"
+            :style="line.part ? { '--part': line.part.color } : null">
+            <blockquote v-if="line.cue" class="lyric-interlude">
+              <span>Center 台词</span>
+              <button v-if="line.cue.enabled" :disabled="!ready" @click="player.playCue()">试听此句</button>
+            </blockquote>
+            <template v-else>
+              <small v-if="line.part">{{ line.part.name }}</small>
+              <button v-if="synchronized" lang="ja" :disabled="!ready" :aria-current="activeIndex === line.index || undefined"
+                @click="jump(line)">{{ line.text }}</button>
+              <span v-else lang="ja">{{ line.text }}</span>
+            </template>
           </li>
         </ol>
-      </template>
-    </div>
-  </details>
+      </div>
+      <button class="expand" :aria-expanded="expanded" @click="expanded = !expanded">
+        {{ expanded ? '收起歌词' : '展开全部歌词（共 ' + lines.length + ' 句）' }}
+      </button>
+    </template>
+  </section>
 </template>
 
 <script setup>
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import GsLoadingIndicator from '../GsLoadingIndicator.vue'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { ScrollText } from '@lucide/vue'
+import GsSwitch from '../gs/GsSwitch.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import { fetchSongBaseTimeline } from '../../utils/songPerformanceData.js'
-import { authoredSongLyrics, activeSongLyric, sharesSongAudio } from '../../utils/songLyrics.js'
+import { authoredSongLyrics, activeSongLyric, sharesSongAudio, lyricStagePositions } from '../../utils/songLyrics.js'
 
-const props = defineProps({
-  songCode: { type: String, required: true },
-  currentTime: { type: Number, default: 0 },
-  audioUrl: { type: String, default: '' },
-  ready: { type: Boolean, default: false },
-  // An existing Chibi performance session already consumes this authored clock.
-  stageClock: { type: Boolean, default: false },
-  sourceTimeline: { type: Object, default: null },
-})
-const emit = defineEmits(['seek'])
-const expanded = ref(false), fullLyrics = ref(false)
-const fetchedTimeline = ref(null)
-const timeline = computed(() => props.sourceTimeline || fetchedTimeline.value)
-const loading = ref(false)
-const error = ref('')
-const previewCount = 6
-const previewFocusIndex = ref(null)
-let generation = 0
-const lines = computed(() => authoredSongLyrics(timeline.value, props.songCode))
-const synchronized = computed(() => lines.value.length > 0 && (props.stageClock || sharesSongAudio(timeline.value, props.songCode, props.audioUrl)))
-const activeIndex = computed(() => props.ready && synchronized.value ? activeSongLyric(lines.value, props.currentTime) : null)
-const visibleLines = computed(() => {
-  const authored = lines.value
-  if (fullLyrics.value || authored.length <= previewCount) return authored
-  if (!props.ready || !synchronized.value) return authored.slice(0, previewCount)
-  // Keep a focused lyric mounted while playback advances. No page scrolling.
-  let anchor = authored.findIndex(line => line.index === (previewFocusIndex.value ?? activeIndex.value))
-  if (anchor < 0) {
-    // A gap has no current lyric; keep the nearest preceding authored event nearby.
-    for (let index = authored.length - 1; index >= 0; index--) {
-      if (authored[index].time <= props.currentTime * 1000) { anchor = index; break }
-    }
+const props = defineProps({ songCode: String, player: Object, idolDirectory: Array })
+const expanded = ref(false), follow = ref(true), viewport = ref(null)
+const fetched = shallowRef(null), loading = ref(false), error = ref('')
+const source = computed(() => props.player.lyrics)
+const code = computed(() => source.value.songCode || props.songCode)
+const timeline = computed(() => source.value.sourceTimeline || fetched.value)
+const lines = computed(() => authoredSongLyrics(timeline.value, code.value))
+const synchronized = computed(() => lines.value.length && (source.value.stageClock || sharesSongAudio(timeline.value, code.value, source.value.audioUrl)))
+const ready = computed(() => synchronized.value && source.value.ready)
+const activeIndex = computed(() => ready.value ? activeSongLyric(lines.value, props.player.currentTime) : null)
+const hasPartData = computed(() => props.player.mode === 'lineup' && props.player.filledCount === 5 &&
+  source.value.sourceTimeline?.singerEvents?.length > 0)
+function partFor(line) {
+  if (!hasPartData.value) return null
+  const positions = lyricStagePositions(timeline.value.singerEvents, line)
+  if (!positions.length || positions.some(pos => !props.player.idolForStagePosition(pos))) return null
+  const singers = new Map(positions.map(pos => [props.player.idolForStagePosition(pos), props.player.slotName(pos)]))
+  return {
+    name: [...singers.values()].join(' · '),
+    color: singers.size === 1 ? props.idolDirectory.find(idol => singers.has(idol.id))?.color : undefined,
   }
-  const start = Math.min(Math.max(0, anchor - 2), authored.length - previewCount)
-  return authored.slice(start, start + previewCount)
-})
-const isAtStart = computed(() => {
-  const authored = lines.value
-  const visible = visibleLines.value
-  return authored.length > 0 && visible.length > 0 && visible[0].index === authored[0].index
-})
-
-function toggleFullLyrics(event) {
-  event?.stopPropagation?.()
-  event?.preventDefault?.()
-  fullLyrics.value = !fullLyrics.value
 }
+const rows = computed(() => {
+  const items = lines.value.map(line => ({ ...line, part: partFor(line) }))
+  const cue = props.player.cue
+  if (cue) items.push({ index: 'center', time: cue.time, cue })
+  return items.sort((a, b) => a.time - b.time)
+})
 
-function seek(line) {
-  if (props.ready && synchronized.value) emit('seek', Math.max(0, line.time / 1000))
+function jump(line) {
+  if (!ready.value) return
+  const seconds = Math.max(0, line.time / 1000)
+  if (props.player.playFrom) return props.player.playFrom(seconds)
+  const playing = props.player.playing
+  props.player.seek(seconds)
+  if (!playing) props.player.toggle()
 }
-
+const pausedFollow = ref(false)
+function manual() {
+  if (follow.value && !expanded.value && viewport.value.scrollHeight > viewport.value.clientHeight &&
+      getComputedStyle(viewport.value).overflowY === 'auto') pausedFollow.value = true
+}
+function centerLine() {
+  const el = viewport.value
+  if (!el || expanded.value || !follow.value || pausedFollow.value) return
+  const current = el.querySelector('.active')
+  if (!current) return
+  el.scrollTo({ top: current.offsetTop + (current.offsetHeight - el.clientHeight) / 2,
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+}
+watch([activeIndex, follow, expanded, pausedFollow], centerLine, { flush: 'post' })
+watch(() => source.value.audioUrl || source.value.key, () => {
+  pausedFollow.value = false
+  if (viewport.value) viewport.value.scrollTop = 0
+})
+let generation = 0
 async function load() {
   const current = ++generation
-  fetchedTimeline.value = null
+  fetched.value = null
   error.value = ''
   loading.value = true
   try {
-    const next = props.sourceTimeline || await fetchSongBaseTimeline(props.songCode)
-    if (current === generation) fetchedTimeline.value = next
+    const next = source.value.sourceTimeline || await fetchSongBaseTimeline(code.value)
+    if (current === generation) fetched.value = next
   } catch {
     if (current === generation) error.value = '歌词资料暂时无法读取。'
   } finally {
     if (current === generation) loading.value = false
   }
 }
-
-watch([expanded, () => props.songCode, () => props.sourceTimeline], ([isExpanded]) => {
-  ++generation
-  fullLyrics.value = false
-  previewFocusIndex.value = null
-  if (isExpanded) load()
-  else { fetchedTimeline.value = null; loading.value = false; error.value = '' }
-})
+// Network access only in the browser. A supplied timeline also works during SSR.
+watch([code, () => source.value.sourceTimeline], load, { immediate: typeof window !== 'undefined' })
 onBeforeUnmount(() => { ++generation })
 </script>
 
 <style scoped>
-.song-lyrics { margin-top: var(--gs-space-4); border-top: 1px solid var(--gs-line); border-bottom: 1px solid var(--gs-line); font-family: var(--gs-font-body); }
-.song-lyrics summary { min-height: var(--gs-control-touch); display: flex; align-items: center; gap: var(--gs-space-3); padding: var(--gs-space-3) 0; color: var(--gs-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; list-style: none; }
-.song-lyrics summary::-webkit-details-marker { display: none; }
-.song-lyrics summary::before { content: '▸'; display: inline-block; transition: transform var(--gs-motion-feedback) var(--gs-ease-out); }
-.song-lyrics[open] summary::before { transform: rotate(90deg); }
-.lyrics-summary-title { display: inline-flex; align-items: center; gap: var(--gs-space-2); }
-.lyrics-icon { color: var(--gs-ink-3); flex-shrink: 0; }
-.lyrics-mode-tag { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
-.lyrics-toggle-btn { margin-left: auto; display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out), border-color var(--gs-motion-feedback) var(--gs-ease-out); }
-.lyrics-toggle-btn:hover { background: var(--gs-mint-wash); color: var(--gs-mint-ink); border-color: var(--gs-mint); }
-.song-lyrics summary:focus-visible, .song-lyrics button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-.song-lyrics-body { padding: 0 0 var(--gs-space-4); color: var(--gs-ink-2); font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); line-height: 1.7; }
-.song-lyrics-note { margin: 0 0 var(--gs-space-4); }
-.song-lyrics-error { color: var(--gs-critical); }
-.song-lyrics-error button { min-height: var(--gs-control-touch); border: 0; background: none; color: var(--gs-mint-ink); font: inherit; text-decoration: underline; cursor: pointer; }
-.song-lyrics-list { display: grid; gap: var(--gs-space-1); margin: 0; padding: 0; list-style: none; min-height: calc(6 * var(--gs-control-touch)); }
-.song-lyrics-list.is-preview {
-  mask-image: linear-gradient(to bottom, transparent, black 14%, black 86%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 14%, black 86%, transparent);
+.song-lyrics { overflow: clip; border-top: 1px solid var(--gs-line); padding: 0 var(--inset); }
+.song-lyrics header { --gs-switch-on: var(--gs-ink-2); }
+.song-lyrics header button { margin-block: -10px; font-size: var(--gs-text-meta); color: var(--gs-mint-ink); }
+header, label, blockquote { display: flex; align-items: center; gap: var(--gs-space-3); flex-wrap: wrap; }
+header { min-height: var(--gs-control-touch); box-sizing: border-box; padding: var(--gs-space-5) 0; border-bottom: 1px solid var(--gs-line); }
+h3 { font-size: var(--gs-text-section); margin: 0 auto 0 0; }
+.sec-code { margin-left: var(--gs-space-3); font-family: var(--gs-font-stage); letter-spacing: .06em; font-weight: var(--gs-weight-regular); }
+small, label { font-size: var(--gs-text-meta); color: var(--gs-ink-3); }
+progress { display: block; position: sticky; top: 0; z-index: 1; width: 100%; height: 5px; border: none; appearance: none; background: var(--gs-rule); }
+progress::-webkit-progress-bar { background: var(--gs-rule); }
+progress::-webkit-progress-value { background: var(--gs-mint); }
+progress::-moz-progress-bar { background: var(--gs-mint); }
+.lyric-viewport { position: relative; }
+.song-lyrics:not(.expanded) .lyric-viewport { height: 320px; overflow-y: auto; mask-image: linear-gradient(var(--gs-ink) 85%, transparent); }
+.song-lyrics.playing:not(.expanded) .lyric-viewport { mask-image: linear-gradient(transparent, var(--gs-ink) 13% 85%, transparent); }
+ol { margin: 0; padding: var(--gs-space-5) 0 var(--gs-space-7); list-style: none; }
+li { padding-inline: var(--gs-space-3); color: var(--gs-ink-2); }
+button:not(.gs-switch) { background: none; color: inherit; padding: 0; border: 0; font: inherit; cursor: pointer; min-height: var(--gs-control-touch); }
+button:disabled { cursor: default; }
+li > :is(button, span) { display: block; width: 100%; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--gs-space-3) 0; line-height: 1.7; }
+.has-part { border-left: 2.5px solid var(--part, var(--gs-rule)); margin-block: var(--gs-space-3); }
+.active { font-weight: var(--gs-weight-semibold); color: var(--gs-ink); background: var(--gs-hover); }
+.lyric-interlude { margin: var(--gs-space-2) 0; color: var(--gs-ink-3); font-size: var(--gs-text-ui); }
+.lyric-interlude button { margin-left: auto; color: var(--gs-mint-ink); }
+.expand { width: 100%; border-top: 1px solid var(--gs-line); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
+button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
+@media (hover: hover) { button:not(.gs-switch):enabled:hover { color: var(--gs-mint-ink); } }
+@container song-detail (max-width: 679px) {
+  .sec-code { display: none; }
+  .song-lyrics:not(.expanded) .lyric-viewport { height: 286px; }
+  .song-lyrics:not(.expanded):not(.playing) .lyric-viewport { overflow-y: hidden; }
 }
-.song-lyrics-list.is-preview.at-start {
-  mask-image: linear-gradient(to bottom, black 0%, black 86%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 86%, transparent);
-}
-.song-lyrics-list li { white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--gs-radius-control); padding: 0 var(--gs-space-3); color: var(--gs-ink-3); box-sizing: border-box; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
-.song-lyrics-list button, .song-lyrics-list li > span { display: block; width: 100%; min-height: var(--gs-control-touch); padding: var(--gs-space-3) 0; box-sizing: border-box; border: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: pre-wrap; }
-.song-lyrics-list button { cursor: pointer; }
-.song-lyrics-list button:disabled { cursor: default; }
-.song-lyrics-list li.active { color: var(--gs-ink); background: var(--gs-mint-wash); font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); }
-@media (prefers-reduced-motion: reduce) {
-  .song-lyrics summary::before { transition: none; }
-  .song-lyrics-list li { transition: none; }
-  .lyrics-toggle-btn { transition: none; }
+@container song-detail (max-width: 480px) {
+  .jump-hint { display: none; }
 }
 </style>

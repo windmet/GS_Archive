@@ -95,7 +95,7 @@ function select(item) {
 /* Event and gasha banners share the archive's banner thumbnail. */
 .relation-row.kind-event:has(> img), .relation-row.kind-gasha:has(> img) { grid-template-columns: 128px minmax(0, 1fr) 18px; }
 .relation-row.kind-event > img, .relation-row.kind-gasha > img { width: 128px; height: 72px; object-fit: cover; }
-.relation-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gs-mint-wash); color: var(--gs-mint-ink); }
+.relation-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gs-paper-2); color: var(--gs-mint-ink); }
 .relation-copy { display: grid; gap: var(--gs-space-1); min-width: 0; }
 .relation-labels { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gs-space-1) var(--gs-space-3); }
 .relation-labels strong { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); }

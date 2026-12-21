@@ -1,7 +1,7 @@
 <template>
   <section
-    class="song-block audition-console"
-    aria-labelledby="song-audition-title"
+    class="player-bar audition-console"
+    aria-label="歌曲播放"
     :data-vocal-setting="audition.mode"
     :data-solo-ready="audition.mode === 'solo' ? audition.soloSession.ready : undefined"
     :data-solo-clock="audition.mode === 'solo' ? 'audio-context-scheduled' : undefined"
@@ -10,45 +10,34 @@
     :data-active-stage-positions="audition.mode === 'lineup' ? audition.activeStagePositions.join(',') : undefined"
     :data-clock-mode="audition.mode === 'lineup' || audition.mode === 'solo' ? 'audio-context-scheduled' : 'media-element'"
   >
-    <div class="song-block-heading">
-      <h3 id="song-audition-title">歌曲播放</h3>
-    </div>
-    <!-- The console only plays: what is on, the transport, the lyrics. Versions are chosen in the panel. -->
-    <p class="audition-now"><span>正在播放</span><strong>{{ audition.nowPlaying }}</strong></p>
     <!-- Who sings is shown on the five slots (lit border, 正在演唱). Spelled out here it grew with every
          added singer and wrapped, moving the transport and lyrics mid-song; screen readers still hear it. -->
     <p v-if="audition.mode === 'lineup' && audition.lineupSession.ready" class="audition-singers" aria-live="polite">
       当前演唱：{{ audition.activeSingers.length ? audition.activeSingers.map(entry => `${entry.name}（位置 ${entry.stagePositions.join('/')}）`).join('、') : '间奏 / 无人演唱' }}
     </p>
-    <ArchiveMediaTransport music :ready="audition.ready" :playing="audition.playing" :duration="audition.duration" :current-time="audition.currentTime" @toggle="audition.toggle()" @restart="audition.restart()" @seek="audition.seek($event)">
-      <ArchiveSongBalance :layered="audition.mode === 'solo' || audition.mode === 'lineup'">
-        <template v-if="audition.mode === 'solo' || audition.mode === 'lineup'">
-          <label>{{ audition.mode === 'solo' ? 'Solo 音量' : '演唱音量' }}<input v-model.number="audition.vocalGain" type="range" min="0" max="1" step="0.01" /></label>
-          <label>伴奏音量<input v-model.number="audition.backingGain" type="range" min="0" max="1" step="0.01" /></label>
-        </template>
-        <label v-else>音量<input v-model.number="audition.singleVolume" type="range" min="0" max="1" step="0.01" /></label>
-      </ArchiveSongBalance>
+    <ArchiveMediaTransport v-model:loop="audition.loop" music :ready="audition.ready" :playing="audition.playing" :duration="audition.duration" :current-time="audition.currentTime" @toggle="audition.toggle()" @restart="audition.restart()" @seek="audition.seek($event)">
+      <template #status><p class="audition-now"><span v-if="audition.playing">正在播放</span><strong>{{ audition.nowPlaying }}</strong></p></template>
+      <template #default>
+        <ArchiveSongBalance v-if="audition.mode === 'solo' || audition.mode === 'lineup'" layered :solo="audition.mode === 'solo'"
+          v-model:vocal="audition.vocalGain" v-model:backing="audition.backingGain" />
+        <ArchiveSongBalance v-else v-model:volume="audition.singleVolume" />
+        <ArchiveSongBalance v-if="audition.mode === 'lineup' || audition.mode === 'solo'"
+          :key="audition.mode" class="audition-export" tool-label="导出混音">
+          <template #icon><Download :size="18" aria-hidden="true" /></template>
+          <strong>{{ audition.mode === 'solo' ? 'Solo 混音' : '五人编组混音' }}</strong>
+          <GsSegmented v-if="aacSupported" v-model="exportFormat" compact aria-label="导出格式"
+            :options="[{ value: 'aac', label: 'AAC', disabled: exporting }, { value: 'wav', label: 'WAV', disabled: exporting }]" />
+          <span v-else>WAV 无损音频</span>
+          <button type="button" class="audition-export-btn" :disabled="!audition.canExportMixdown" :aria-disabled="exporting" @click="handleExport">
+            {{ exportButtonLabel }}
+          </button>
+        </ArchiveSongBalance>
+      </template>
     </ArchiveMediaTransport>
-    <div v-if="audition.mode === 'lineup' || audition.mode === 'solo'" class="audition-export">
-      <button
-        type="button"
-        class="audition-export-btn"
-        :disabled="!audition.canExportMixdown || exporting"
-        @click="handleExport"
-      >
-        <Download :size="15" aria-hidden="true" />
-        <span>{{ exportButtonLabel }}</span>
-      </button>
-      <div v-if="aacSupported" class="audition-export-format" role="radiogroup" aria-label="导出格式">
-        <button type="button" role="radio" :aria-checked="exportFormat === 'aac'" :disabled="exporting" @click="exportFormat = 'aac'">AAC</button>
-        <button type="button" role="radio" :aria-checked="exportFormat === 'wav'" :disabled="exporting" @click="exportFormat = 'wav'">WAV</button>
-      </div>
-      <span v-if="exportNote" class="audition-export-note" role="status">{{ exportNote }}</span>
-    </div>
+    <p v-if="exporting || exportNote" class="audition-export-note" role="status">{{ exporting ? exportButtonLabel : exportNote }}</p>
     <ArchiveErrorNote v-if="exportError" class="audition-error">{{ exportError }}</ArchiveErrorNote>
     <ArchiveErrorNote v-if="audition.error" class="audition-error">{{ audition.error }}</ArchiveErrorNote>
-    <ArchiveSongLyrics :key="audition.lyrics.key" :song-code="song.id" :audio-url="audition.lyrics.audioUrl" :source-timeline="audition.lyrics.sourceTimeline"
-      :stage-clock="audition.lyrics.stageClock" :current-time="audition.currentTime" :ready="audition.lyrics.ready" @seek="audition.seek($event)" />
+
   </section>
 </template>
 
@@ -58,7 +47,7 @@ import { Download } from '@lucide/vue'
 import ArchiveMediaTransport from './ArchiveMediaTransport.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveSongBalance from './ArchiveSongBalance.vue'
-import ArchiveSongLyrics from './ArchiveSongLyrics.vue'
+import GsSegmented from '../gs/GsSegmented.vue'
 
 const props = defineProps({ song: { type: Object, required: true }, audition: { type: Object, required: true } })
 
@@ -102,7 +91,7 @@ const exportButtonLabel = computed(() => {
     if (exportStage.value === 'encoding-wav') return '正在封装 WAV…'
     return '正在导出…'
   }
-  return props.audition.mode === 'solo' ? '导出当前 Solo 音频' : '导出当前编组音频'
+  return props.audition.mode === 'solo' ? '导出 Solo' : '导出编组'
 })
 
 async function handleExport() {
@@ -139,22 +128,27 @@ async function handleExport() {
 
 <style scoped>
 /* One line whatever is playing, so the transport below never moves. */
-.audition-now { display: flex; flex-wrap: nowrap; align-items: baseline; gap: var(--gs-space-1) var(--gs-space-3); margin: var(--gs-space-4) 0 0; }
+.audition-now { display: flex; flex-wrap: nowrap; align-items: baseline; gap: var(--gs-space-1) var(--gs-space-3); margin: 0; }
 .audition-now span { flex: none; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.audition-now strong { min-width: 0; color: var(--gs-ink); font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.audition-now strong { min-width: 0; color: var(--gs-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .audition-singers { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.audition-export { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2) var(--gs-space-3); margin-top: var(--gs-space-3); }
-.audition-export-btn { display: inline-flex; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
-.audition-export-btn:disabled { opacity: .52; cursor: default; }
-.audition-export-format { display: inline-flex; padding: 2px; border-radius: var(--gs-radius-control); background: var(--gs-mode-track); }
-.audition-export-format button { min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-segment); background: transparent; color: var(--gs-ink-3); font: inherit; font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); cursor: pointer; }
-.audition-export-format button[aria-checked="true"] { background: var(--gs-mode-thumb); color: var(--gs-mode-ink); box-shadow: var(--gs-shadow-1); }
-.audition-export-format button:disabled { opacity: .55; cursor: default; }
+.audition-console :deep(.media-music-extra) { display: flex; }
+.audition-export { font-size: var(--gs-text-ui); }
+.audition-export :deep(.song-balance-panel) { justify-items: stretch; }
+.audition-export-btn { display: inline-flex; justify-content: center; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-chrome); color: var(--gs-surface); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
+.audition-export-btn:is(:disabled, [aria-disabled=true]) { opacity: .52; cursor: default; }
 .audition-export-note { color: var(--gs-mint-ink); font-size: var(--gs-text-meta); }
 @media (hover: hover) {
-  .audition-export-btn:not(:disabled):hover { border-color: var(--gs-selected-line); background: var(--gs-mint-wash); color: var(--gs-mint-ink); }
+  .audition-export-btn:not(:disabled, [aria-disabled=true]):hover { background: var(--gs-action-bg); }
 }
 .audition-error { margin: var(--gs-space-2) 0 0; color: var(--gs-critical); font-size: var(--gs-text-ui); }
 .audition-evidence { margin: var(--gs-space-3) 0 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.6; }
 .song-block-heading small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+@container song-detail (max-width: 519px) {
+  .audition-now span { display: none; }
+  .audition-now strong { font-size: var(--gs-text-meta); white-space: normal; overflow-wrap: anywhere; }
+}
+@container song-detail (max-width: 679px) {
+  .audition-console :deep(.song-balance summary) { width: 36px; }
+}
 </style>

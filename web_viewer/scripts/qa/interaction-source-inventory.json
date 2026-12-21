@@ -52,10 +52,10 @@
   {
     "component": "App",
     "file": "src/App.vue",
-    "line": 27,
+    "line": 23,
     "event": "@step",
-    "handler": "openCard",
-    "template": "<ArchiveHeaderStepper v-if=\"view === 'card_detail'\" label=\"同偶像卡片\" :previous=\"previousCard\" :next=\"nextCard\" :title-of=\"cardStepTitle\" @step=\"openCard\" />",
+    "handler": "openGasha",
+    "template": ":previous=\"gashaSteps.previous\" :next=\"gashaSteps.next\" :title-of=\"gashaStepTitle\" @step=\"openGasha\" />",
     "status": "PENDING",
     "reason": "Source inventory only; requires rendered state transition evidence"
   },
