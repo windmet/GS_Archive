@@ -278,6 +278,7 @@ import { SceneSnapshotStore, isReadableHistoryStep } from './story-runtime/Scene
 import { PlayerPreferencesRepository, STORY_SPEEDS } from './story-runtime/PlayerPreferencesRepository.js'
 import { playerLanguageStatus } from '../components/player/PlayerLanguageStatus.js'
 import { ReadProgressRepository, createReadKey } from './story-runtime/ReadProgressRepository.js'
+import { nativeDialogueTiming } from './story-runtime/NativeDialogueTiming.js'
 import { PlaybackModeController } from './story-runtime/PlaybackModeController.js'
 import { createNativeCutWait, nativeWaitSeconds } from './story-runtime/NativeCutWait.js'
 import { finiteBranchNextIndex, finiteChoiceTargetIndex } from '../../shared/story/FiniteBranchFlow.js'
@@ -861,7 +862,6 @@ function currentBacklogNode() {
 function openBacklog() {
   if (devMode.value) releaseSoakRecorder.record('backlog-open')
   menuOpen.value = false
-  clearFadeAutoAdvance()
   storyRuntimeCues.cancelCurrentStep('backlog-open')
   _stopCurrentVoice('backlog-open')
   const current = currentBacklogNode()
@@ -905,6 +905,8 @@ function setPlaybackRate(rate) {
   const speed = STORY_SPEEDS.includes(rate) ? rate : 1
   storySpeed.value = speed
   storyRuntimeCues.setRate(speed)
+  nativeCutWait.setRate(speed)
+  stepSceneEffects.transitionWait.setRate(speed)
   spineStageRef.value?.manager?.setPlaybackRate?.(speed)
   playbackController?.setRate(speed)
   if (speed > 1) { failedLine.value = false; _stopCurrentVoice('story-speed') }
@@ -1045,7 +1047,7 @@ function goNext(source = 'user', onSettled) {
       finiteBranchNextIndex(compiledData.value, currentStepIndex.value))
     if (hold > 0) {
       const step = currentStep.value
-      holdNativeCut({ step, manual }, hold / storySpeed.value, () => leaveStep(manual))
+      holdNativeCut({ step, manual }, hold, () => leaveStep(manual))
       return 'held'
     }
   }
@@ -1055,6 +1057,7 @@ function goNext(source = 'user', onSettled) {
 // The wait counts down only while the story is running; an open menu or backlog
 // (or any runtime pause) keeps it pending until the story resumes.
 function holdNativeCut(entry, seconds, resume) {
+  nativeCutWait.setRate(storySpeed.value)
   nativeCutWait.start(entry, seconds, function finish() {
     if (currentStep.value !== entry.step) return
     if (backlogOpen.value || menuOpen.value || viewingOfferOpen.value || runtimePauseReasons.size > 0) {
@@ -1228,6 +1231,9 @@ watch([currentStepIndex, navigationEndIndex, () => runtimeReadinessStatus.value 
 
 function setRuntimeSessionPaused(reason, paused) {
   setStoryRuntimePaused({ reasons: runtimePauseReasons, cues: storyRuntimeCues, audioSession: storyAudioSession }, reason, paused).catch(() => {})
+  const waiting = runtimePauseReasons.size > 0
+  nativeCutWait.setPaused(waiting)
+  stepSceneEffects.transitionWait.setPaused(waiting)
 }
 
 function buildRuntimeDiagnostics({ includeProjector = false } = {}) {
@@ -1283,20 +1289,21 @@ const collectReleaseSoakSample = options => buildRuntimeDiagnostics(options)
 
 function applyVisibilityPause(hidden) {
   pageHidden.value = Boolean(hidden)
-  if (hidden) clearFadeAutoAdvance()
   playbackController?.setPaused('visibility', hidden)
   setRuntimeSessionPaused('visibility', hidden)
   if (devMode.value) releaseSoakRecorder.record(hidden ? 'visibility-hidden' : 'visibility-visible')
 }
 
-// Auto mode's reading time for a line with no voice: about ten characters a second of the text
-// shown first, capped so a long monologue still moves on.
-function unvoicedReadingMs() {
+function readingTime() {
   const step = currentStep.value
-  // Muted, faster and known unvoiced lines still need time to read.
-  if (!step?.dialogue || voicePlayer.requiresVoice(step) || step.hide_dialogue === true) return 0
+  if (!step?.dialogue || step.hide_dialogue === true || props.previewOnly) return null
+  if (step.type === 'adv') {
+    return showAdvDialogue.value ? nativeDialogueTiming(step.dialogue, producerName.value) : null
+  }
+  // Chat, phone and synopsis have their own presentation, not the ADV balloon.
+  if (voicePlayer.requiresVoice(step)) return null
   const text = storyLocalization.resolveDialogue(step.dialogue).view?.primary?.text || ''
-  return Math.min(8000, [...text.replace(/\s+/gu, '')].length * 100)
+  return { revealMs: Math.min(8000, [...text.replace(/\s+/gu, '')].length * 100), holdMs: 800 }
 }
 // Runtime snapshots are defensive copies. Keep one for the displayed step
 // so Auto can count reading time during animation instead of restarting every poll.
@@ -1304,10 +1311,10 @@ const playbackStep = computed(() => storyRuntimeCues.getNormalizedStep(currentSt
 playbackController = new PlaybackModeController({
   getStep: () => playbackStep.value,
   getVoiceState: () => voiceStatus.value,
-  hasBlockingAuto: () => storyRuntimeCues.hasBlockingAuto() || titleAnimationPending.value || nativeCutWait.pending,
+  hasBlockingAuto: () => storyRuntimeCues.hasBlockingAuto() || titleAnimationPending.value || nativeCutWait.pending || stepSceneEffects.transitionWait.pending,
   hasNonSkippable: () => storyRuntimeCues.hasNonSkippable(),
   isRead: isStepRead,
-  getReadingMs: unvoicedReadingMs,
+  getReadingTime: readingTime,
   autoDelayMs: autoDelayMs.value,
   onAdvance: source => goNext(source),
   onModeChange: state => {
@@ -1455,7 +1462,6 @@ watch(currentStep, (newStep, oldStep) => {
 watch(currentStep, handleRuntimeStepChange, { immediate: true })
 watch([menuOpen, backlogOpen, episodeFinished, viewingOfferOpen, () => props.recoveryOpen], ([menu, backlog, finished, viewingOffer, recovery], previous = []) => {
   const any = menu || backlog || finished || viewingOffer || recovery
-  if (any) clearFadeAutoAdvance()
   playbackController?.setPaused('overlay', any)
   transferOverlayPause(setRuntimeSessionPaused, [['menu', menu], ['backlog', backlog], ['episode-complete', finished], ['viewing-offer', viewingOffer], ['recovery', recovery]])
   if ((previous[1] && !backlog) || (recovery && !previous[4])) {
@@ -1463,13 +1469,13 @@ watch([menuOpen, backlogOpen, episodeFinished, viewingOfferOpen, () => props.rec
     backlogVoiceNode.value = ''
   }
 }, { immediate: true })
-// Only adjacent segments share the automatic end beat. Re-evaluate late queue results
-// and cancel the timer on interruption, navigation or unmount.
+// WaitAnimationEnd holds for 0.5 s, then EndAdventure starts a 0.5 s
+// fade inside its 1 s wait. Only continue within the current chapter.
 watch(() => fading.value && !props.handoffPending, (ready, _, onCleanup) => {
   if (!ready) return
   const timer = setTimeout(() => {
     if (fading.value && !props.handoffPending) requestNextEpisode({ automatic: true })
-  }, 1000)
+  }, 1500)
   onCleanup(() => clearTimeout(timer))
 })
 watch([immersiveEligible, smallScreen, portraitScreen], ([eligible, small, portrait]) => {
@@ -1542,7 +1548,7 @@ defineExpose({ goNext, goPrev, goToStep, currentStepIndex, freezeScene, setPlayb
   width: 100%; height: 100%;
   overflow: hidden;
 }
-.viewer-stage.continuing { opacity: 0; transition: opacity 400ms ease-out; pointer-events: none; }
+.viewer-stage.continuing { opacity: 0; transition: opacity 500ms ease-out 500ms; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .viewer-stage.continuing { transition: none; } }
 .viewer-stage :deep(canvas) {
   display: block;

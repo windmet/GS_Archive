@@ -13,6 +13,11 @@ values.set('sidem:archive-terminal-preferences',JSON.stringify({version:1,wallpa
 applyArchiveSettings(settings,storage)
 const backup=exportArchiveSettings(storage),restore=validateArchiveSettingsBackup(JSON.parse(JSON.stringify(backup)),['040ren','007kei'])
 assert.deepEqual(restore,settings)
+const legacy = structuredClone(backup)
+Object.assign(legacy.settings.player, { schema_version: 3, auto_delay_ms: 800 })
+assert.deepEqual(validateArchiveSettingsBackup(legacy, ['040ren','007kei']), settings)
+legacy.settings.player.auto_delay_ms = 1200
+assert.equal(validateArchiveSettingsBackup(legacy, ['040ren','007kei']).player.auto_delay_ms, 1200)
 assert.ok(!Object.hasOwn(backup.settings,'wallpaper')&&!values.has('sidem:archive-terminal-preferences'),'the retired wallpaper is neither exported nor left in storage')
 assert.deepEqual(validateArchiveSettingsBackup({...structuredClone(backup),settings:{...structuredClone(backup.settings),wallpaper:{version:1,wallpaperKey:'040ren_ssr01:p'}}},['040ren','007kei']),settings,'older backups with a wallpaper still import')
 applyArchiveSettings(defaultArchiveSettings(),storage)

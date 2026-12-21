@@ -4,6 +4,7 @@ import vm from 'node:vm'
 import { computed, ref } from 'vue'
 import { createNativeCutWait, nativeWaitSeconds } from '../src/core/story-runtime/NativeCutWait.js'
 import { finiteBranchNextIndex, finiteChoiceTargetIndex } from '../shared/story/FiniteBranchFlow.js'
+import { nativeDialogueTiming } from '../src/core/story-runtime/NativeDialogueTiming.js'
 import { PlaybackModeController } from '../src/core/story-runtime/PlaybackModeController.js'
 import { useStepSceneEffects } from '../src/core/useStepSceneEffects.js'
 
@@ -49,6 +50,79 @@ function viewer(steps) {
   }
   vm.runInNewContext(handlers, ctx)
   return { ctx, index, log }
+}
+
+// A pause freezes the unconsumed part of an authored wait. Only the
+// current timer may commit, even if an old callback races a speed change.
+{
+  let time = 0, commits = 0
+  const wait = createNativeCutWait({ setTimer, clearTimer, now: () => time })
+  wait.start({}, 1, () => commits++)
+  const stale = [...timers.values()][0].fn
+  time = 300
+  wait.setPaused(true)
+  assert.equal(timers.size, 0)
+  time = 3300
+  wait.setRate(2)
+  wait.setPaused(false)
+  assert.deepEqual(delays(), [350])
+  stale()
+  assert.equal(commits, 0)
+  fire()
+  assert.equal(commits, 1)
+}
+
+{
+  const timing = text => nativeDialogueTiming({ text, text_cn: '译文' })
+  assert.deepEqual(timing('いいですね！'), { revealMs: 480, holdMs: 1500 })
+  assert.deepEqual(timing('…　。\n！'), { revealMs: 620, holdMs: 1500 })
+  assert.deepEqual(timing('<color=red>あ</color>\r\nい'), { revealMs: 460, holdMs: 1500 })
+  assert.equal(timing('あ'.repeat(120)).revealMs, 9600, 'no web-only eight second cap')
+  assert.equal(timing(''), null)
+  const sample = JSON.parse(readFileSync(new URL('../public/data/compiled/episodes/1_2_038_01_a.json', import.meta.url), 'utf8'))
+  const step = sample.steps[7]
+  assert.equal(step.dialogue.speaker, '<P>')
+  assert.deepEqual(nativeDialogueTiming(step.dialogue), { revealMs: 3900, holdMs: 1500 })
+  for (const [rate, expected] of [[1, 5400], [1.5, 4100], [2, 3450]]) {
+    let time = 0, advances = 0
+    const controller = new PlaybackModeController({
+      getStep: () => step, getReadingTime: item => nativeDialogueTiming(item.dialogue),
+      onAdvance: () => { advances++ }, now: () => time, setTimer, clearTimer,
+    })
+    controller.setRate(rate)
+    controller.setAuto(true)
+    fire()
+    assert.equal(controller.inspect().auto_ready_at, expected)
+    time = expected - 1
+    fire()
+    assert.equal(advances, 0)
+    time++
+    fire()
+    assert.equal(advances, 1)
+    controller.dispose()
+  }
+}
+
+// Speech and text run concurrently. An early voice end leaves the rest of
+// the balloon time, a late voice end must not start another reading period.
+for (const voiceEnd of [400, 4100]) {
+  const step = { type: 'adv', dialogue: { text: 'いいですね！', voice: 'sample' } }
+  let time = 0, advances = 0
+  const controller = new PlaybackModeController({
+    getStep: () => step, getReadingTime: item => nativeDialogueTiming(item.dialogue),
+    getVoiceState: () => time < voiceEnd ? 'playing' : 'ended',
+    onAdvance: () => { advances++ }, now: () => time, setTimer, clearTimer,
+  })
+  controller.setAuto(true)
+  fire()
+  const expected = Math.max(1980, voiceEnd)
+  time = expected - 1
+  fire()
+  assert.equal(advances, 0)
+  time++
+  fire()
+  assert.equal(advances, 1)
+  controller.dispose()
 }
 
 const adv = (id, extra = {}) => ({ step_id: id, type: 'adv', dialogue: { text: `line ${id}` }, ...extra })
@@ -184,7 +258,7 @@ const adv = (id, extra = {}) => ({ step_id: id, type: 'adv', dialogue: { text: `
   const controller = new PlaybackModeController({
     getStep: () => ({ type: 'adv', dialogue: { text: 'x' } }), getVoiceState: () => 'idle',
     hasBlockingAuto: () => wait.pending, onAdvance: () => { advances++; return 'advanced' },
-    getReadingMs: () => 0, setTimer, clearTimer, now: () => 0,
+    setTimer, clearTimer, now: () => 0,
   })
   wait.start({}, 1, () => {})
   controller.setAuto?.(true)

@@ -1,5 +1,5 @@
 import { getAutoAdvanceTiming } from '../utils/StoryStepFlow.js'
-import { nativeWaitSeconds } from './story-runtime/NativeCutWait.js'
+import { createNativeCutWait, nativeWaitSeconds } from './story-runtime/NativeCutWait.js'
 
 import { getStepSceneState } from './story-runtime/StepSceneState.js'
 import {
@@ -30,7 +30,7 @@ export function useStepSceneEffects({
   getSteps = () => null,
   getRate = () => 1,
 }) {
-  let _fadeAutoTimer = null
+  const transitionWait = createNativeCutWait()
   let _fadeAutoSeq = 0
   let _lastEnvCue = null
   let _lastBgmId = null
@@ -66,10 +66,7 @@ export function useStepSceneEffects({
 
   function clearFadeAutoAdvance() {
     _fadeAutoSeq++
-    if (_fadeAutoTimer) {
-      clearTimeout(_fadeAutoTimer)
-      _fadeAutoTimer = null
-    }
+    transitionWait.cancel()
   }
 
   function handleStepChange(newStep, oldStep, { restore = false } = {}) {
@@ -134,10 +131,9 @@ export function useStepSceneEffects({
       const autoSeq = _fadeAutoSeq
       const autoStepIndex = currentStepIndex.value
       const attemptAutoAdvance = () => {
-        _fadeAutoTimer = null
         if (autoSeq === _fadeAutoSeq && currentStepIndex.value === autoStepIndex) {
           if (isAutoBlocked()) {
-            _fadeAutoTimer = setTimeout(attemptAutoAdvance, 50)
+            transitionWait.start(newStep, 0.05, attemptAutoAdvance)
             return
           }
           if (isLastStep.value) {
@@ -157,7 +153,8 @@ export function useStepSceneEffects({
       // A wait-only cut after this step extends its hold (NativeCutWait.js). Story speed shortens
       // both; a fade still running on the cue clock keeps isAutoBlocked() true until it lands.
       const hold = nativeWaitSeconds(getSteps(), autoStepIndex, autoStepIndex + 1)
-      _fadeAutoTimer = setTimeout(attemptAutoAdvance, (autoAdvance.delayMs + hold * 1000) / getRate())
+      transitionWait.setRate(getRate())
+      transitionWait.start(newStep, autoAdvance.delayMs / 1000 + hold, attemptAutoAdvance)
     }
 
     if (!restore) {
@@ -173,10 +170,11 @@ export function useStepSceneEffects({
   }
 
   function inspect() {
-    return { timer_pending: Number(_fadeAutoTimer != null), audio_waits_pending: _audioWaits.length }
+    return { timer_pending: Number(transitionWait.pending), audio_waits_pending: _audioWaits.length }
   }
 
   return {
+    transitionWait,
     clearFadeAutoAdvance,
     handleStepChange,
     inspect,

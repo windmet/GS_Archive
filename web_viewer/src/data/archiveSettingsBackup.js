@@ -1,6 +1,6 @@
 import {ARCHIVE_USER_PREFERENCES_KEY,DEFAULT_ARCHIVE_USER_PREFERENCES,loadArchiveUserPreferences,normalizeArchiveUserPreferences} from './archiveUserPreferences.js'
 import {ARCHIVE_HOME_PREFERENCES_KEY,DEFAULT_ARCHIVE_HOME_PREFERENCES,loadArchiveHomePreferences,normalizeArchiveHomePreferences} from './archiveHomePreferences.js'
-import {PlayerPreferencesRepository,DEFAULT_PLAYER_PREFERENCES,normalizePlayerPreferences,migrateV2PlayerPreferences} from '../core/story-runtime/PlayerPreferencesRepository.js'
+import {PlayerPreferencesRepository,DEFAULT_PLAYER_PREFERENCES,normalizePlayerPreferences,migrateV2PlayerPreferences,migrateV3PlayerPreferences} from '../core/story-runtime/PlayerPreferencesRepository.js'
 const PLAYER_KEY='sidem-story-player-preferences'
 // The SSR wallpaper is retired: older backups still carry `wallpaper`, which is accepted and dropped,
 // and restore/reset clear its leftover key.
@@ -16,10 +16,11 @@ export function defaultArchiveSettings() {
 export function validateArchiveSettingsBackup(value,idolCodes) {
   const keys=JSON.stringify(Object.keys(value?.settings||{}).filter(key=>key!=='wallpaper').sort())
   if(value?.app!=='sidem-archive-settings'||value.version!==1||!value.settings||keys!==JSON.stringify(['home','player','startup'])) throw Error('不是受支持的 SideM 设置文件。')
-  // Backups made before player schema 3 are upgraded the same way stored preferences are.
+  // Backups made before player schema 4 are upgraded the same way stored preferences are.
   const {wallpaper:_retired,...settings}=value.settings
-  const input=settings.player?.schema_version===2?{...settings,player:migrateV2PlayerPreferences(settings.player)}:settings
-  if(input.startup?.version!==3||input.player?.schema_version!==3||typeof input.home!=='object'||!input.home) throw Error('设置版本不匹配。')
+  const input=settings.player?.schema_version===2?{...settings,player:migrateV2PlayerPreferences(settings.player)}
+    :settings.player?.schema_version===3?{...settings,player:migrateV3PlayerPreferences(settings.player)}:settings
+  if(input.startup?.version!==3||input.player?.schema_version!==DEFAULT_PLAYER_PREFERENCES.schema_version||typeof input.home!=='object'||!input.home) throw Error('设置版本不匹配。')
   const normalized={startup:normalizeArchiveUserPreferences(input.startup),home:normalizeArchiveHomePreferences(input.home),player:normalizePlayerPreferences(input.player)}
   if(stable(input)!==stable(normalized)) throw Error('文件含有无效或未知的设置值。')
   for(const id of [normalized.startup.preferredIdol,normalized.startup.startupIdol]) if(id&&!idolCodes.includes(id)) throw Error('文件中的偶像不在当前档案中。')

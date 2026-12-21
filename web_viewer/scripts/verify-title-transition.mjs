@@ -70,7 +70,7 @@ async function setup({withCue=false}={}) {
   spineStageRef:{value:{manager:{setScreenFade(){settlements++},clearScreenFade(){}}}},audioManager:{}})
  const ctx={currentStep:step,titleAnimationPending:{value:false},titlePaused:{value:false},
   viewingOfferOpen:{value:false},runtimeReadinessStatus:{value:'playable'},
-  currentStepIndex:index,isPlaying:{value:false},clearFadeAutoAdvance(){},_stopCurrentVoice(){},
+  currentStepIndex:index,isPlaying:{value:false},failedLine:{value:false},clearFadeAutoAdvance(){},_stopCurrentVoice(){},
   playbackController:{notifyStateChanged(){}},episodeFinished:{value:false},backlogOpen:{value:false},menuOpen:{value:false},
   storyRuntimeCues:runtime,isLastStep:{value:false},markStepRead(){},recordHistoryStep(){},leaveRestoredScene(){},finishEpisode(){},
   restoredSceneState:{value:null},handleStepChange(){},advances:0,

@@ -20,11 +20,30 @@ export function nativeWaitSeconds(steps, fromIndex, toIndex) {
 }
 
 /** One pending wait at a time, owned by the step it was started from. */
-export function createNativeCutWait({ setTimer = setTimeout, clearTimer = clearTimeout, onChange = () => {} } = {}) {
-  let pending = null
+export function createNativeCutWait({ setTimer = setTimeout, clearTimer = clearTimeout,
+  now = () => performance.now(), onChange = () => {} } = {}) {
+  let pending = null, paused = false, rate = 1
+  function stopClock() {
+    if (pending?.timer == null) return
+    clearTimer(pending.timer)
+    pending.timer = null
+    pending.remaining = Math.max(0, pending.remaining - (now() - pending.startedAt) * rate)
+  }
+  function schedule() {
+    const entry = pending
+    if (!entry || paused) return
+    entry.startedAt = now()
+    const timer = setTimer(() => {
+      if (entry !== pending || entry.timer !== timer) return
+      pending = null
+      onChange()
+      entry.resume()
+    }, entry.remaining / rate)
+    entry.timer = timer
+  }
   function cancel() {
     if (!pending) return false
-    clearTimer(pending.timer)
+    stopClock()
     pending = null
     onChange()
     return true
@@ -32,16 +51,23 @@ export function createNativeCutWait({ setTimer = setTimeout, clearTimer = clearT
   return {
     get pending() { return pending != null },
     get step() { return pending?.step ?? null },
-    start(step, holdSeconds, resume) {
+    start(step, seconds, resume) {
       cancel()
-      const entry = { step, seconds: holdSeconds }
-      entry.timer = setTimer(() => {
-        pending = null
-        onChange()
-        resume()
-      }, holdSeconds * 1000)
-      pending = entry
+      pending = { step, seconds, remaining: seconds * 1000, resume }
+      schedule()
       onChange()
+    },
+    setPaused(value) {
+      if (paused === value) return
+      stopClock()
+      paused = value
+      schedule()
+    },
+    setRate(value) {
+      if (rate === value || !(value > 0)) return
+      stopClock()
+      rate = value
+      schedule()
     },
     cancel,
     inspect() { return pending ? { pending: true, seconds: pending.seconds } : { pending: false } },
