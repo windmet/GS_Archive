@@ -116,7 +116,7 @@ for (const [label, source, needles] of [
     '收录音轨',
     "if (mode.value === 'all_stars')",
     "if (mode.value === 'unit')",
-    'useSongPerformanceSession()',
+    'useSongPerformanceSession({ onEnded })',
     'soloSession.configure({',
     'continuous: true',
     `:data-solo-clock="audition.mode === 'solo' ? 'audio-context-scheduled' : undefined"`,

@@ -51,7 +51,7 @@ export function buildSingerGateSchedule(performerLineup = [], events = [], offse
   return scheduled
 }
 
-export function useSongPerformanceSession({ contextFactory = createAudioContext, resumeTimeoutMs = 8000 } = {}) {
+export function useSongPerformanceSession({ onEnded, contextFactory = createAudioContext, resumeTimeoutMs = 8000 } = {}) {
   const ready = ref(false)
   const playing = ref(false)
   const starting = ref(false)
@@ -336,6 +336,7 @@ export function useSongPerformanceSession({ contextFactory = createAudioContext,
         stopAnimation()
         stopSources()
         releaseMusicAudioSession(audioSessionOwner)
+        onEnded?.()
       }
       for (const { source } of sources) source.start(startAt, offset)
       activeSources = sources
@@ -361,6 +362,7 @@ export function useSongPerformanceSession({ contextFactory = createAudioContext,
     currentTime.value = logicalTime()
     if (currentTime.value >= duration.value) {
       pause()
+      onEnded?.()
       return
     }
     animationFrame = requestAnimationFrame(update)

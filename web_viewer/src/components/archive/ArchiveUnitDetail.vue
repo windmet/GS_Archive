@@ -39,13 +39,13 @@
       </div>
     </section>
 
-    <div v-if="songs.length || stories.length" class="unit-content-split" :class="{ 'single-column': !songs.length || !stories.length }">
-      <section v-if="songs.length" class="unit-section unit-songs-section" aria-labelledby="unit-songs-title">
+    <div v-if="songs.length || stories.length" class="unit-content-split">
+      <section v-if="songs.length" class="archive-detail-section unit-section unit-songs-section" aria-labelledby="unit-songs-title">
         <div class="section-heading">
           <h3 id="unit-songs-title">组合歌曲</h3>
           <span>{{ songs.length }} 首</span>
         </div>
-        <div class="unit-songs">
+        <div class="unit-songs archive-entries">
           <button
             v-for="song in songs"
             :key="song.song_code"
@@ -64,7 +64,7 @@
 
       <!-- 组合前传 as the game lists it: the prequel's button art at its own size opens the collection,
            then the episodes by number. -->
-      <section v-if="stories.length" class="unit-section unit-stories-section" aria-labelledby="unit-stories-title">
+      <section v-if="stories.length" class="archive-detail-section unit-section unit-stories-section" aria-labelledby="unit-stories-title">
         <div class="section-heading">
           <h3 id="unit-stories-title">组合前传</h3>
           <span>{{ stories.length }} 话</span>
@@ -80,7 +80,7 @@
           <img :src="unitStoryBanner" alt="" @error="bannerError = true" />
           <span>合集 <ChevronRight :size="15" aria-hidden="true" /></span>
         </button>
-        <ol class="unit-stories">
+        <ol class="unit-stories archive-entries">
           <li v-for="(story, index) in stories" :key="story.id">
             <button
               type="button"
@@ -96,7 +96,7 @@
       </section>
     </div>
 
-    <section v-if="allEventItems.length" class="unit-section" aria-labelledby="unit-events-title">
+    <section v-if="allEventItems.length" class="archive-detail-section unit-section" aria-labelledby="unit-events-title">
       <!-- With categories, the tabs' own rule is the section's one line (线框减法册 rule 2). -->
       <div class="section-heading" :class="{ 'has-tabs': eventCategories.length > 1 }">
         <h3 id="unit-events-title">活动与企划出演</h3>
@@ -286,8 +286,8 @@ const displayedEventItems = computed(() => {
 .unit-event-tabs { margin-bottom: var(--gs-space-4); }
 .unit-members { display: flex; flex-wrap: wrap; gap: 0 var(--gs-space-2); margin-left: -5px; }
 .unit-members :deep(.idol-reference-arrow) { display: none; }
-.unit-content-split { display: grid; grid-template-columns: 55fr 45fr; gap: var(--gs-space-8); align-items: start; }
-.unit-content-split.single-column { grid-template-columns: 1fr; }
+.unit-content-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-8); align-items: start; }
+
 .unit-songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 var(--gs-space-5); }
 .unit-songs button, .unit-stories button { display: grid; align-items: center; gap: var(--gs-space-4); min-width: 0; min-height: var(--gs-control-touch); padding: var(--gs-space-3) 0; border: 0; border-bottom: 1px solid var(--gs-line); background: none; color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; }
 .unit-songs button { grid-template-columns: 48px minmax(0, 1fr) auto; }
@@ -313,7 +313,7 @@ const displayedEventItems = computed(() => {
   .unit-songs button:hover strong, .unit-stories button:hover strong { color: var(--gs-ink-2); }
 }
 @container unit-detail (max-width: 980px) {
-  .unit-content-split, .unit-overview { grid-template-columns: 1fr; gap: var(--gs-space-section); }
+  .unit-overview { grid-template-columns: 1fr; gap: var(--gs-space-section); }
   .unit-overview { gap: var(--gs-space-4); }
 }
 @media (max-width: 760px) {

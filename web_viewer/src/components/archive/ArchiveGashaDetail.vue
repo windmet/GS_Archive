@@ -1,5 +1,6 @@
 <template>
-  <section v-if="gasha" class="gasha-detail" data-archive-scroll-container>
+  <section v-if="gasha" class="gasha-detail dossier" data-archive-scroll-container>
+    <div class="dossier-stage">
     <div class="gasha-identity" :class="{'ticket-only':gasha.source_type==='item-masterdata'&&!poolArt}">
       <figure class="gasha-hero">
         <div class="gasha-banner">
@@ -13,23 +14,69 @@
         <p class="gasha-category">{{ categoryLabel(gasha.category) }}<template v-if="gasha.is_reprint"> · 复刻</template></p>
         <h2>{{ gashaText(gasha.display_name) }}</h2>
         <p v-if="gashaText(gasha.display_name)!==gasha.display_name" lang="ja" class="gasha-original">{{ gasha.display_name }}</p>
-        <p v-if="summaryLine" class="gasha-meta-line">{{ summaryLine }}</p>
-        <dl>
+        <GsSegmented v-if="editions.length" :model-value="String(gasha.id)" :options="[editions[0],editions[1]]"
+          aria-label="招募公告" @update:model-value="id=>emit('open-gasha',{id})" />
+        <dl v-if="Number.isFinite(gasha.start_at)">
           <div><dt>开放</dt><dd>{{ formatDateTime(gasha.start_at) }}</dd></div>
-          <div><dt>结束</dt><dd>{{ formatDateTime(gasha.end_at) }}</dd></div>
+          <div v-if="Number.isFinite(gasha.end_at)"><dt>{{ gasha.phaseIds ? '阶段截止' : '结束' }}</dt><dd>{{ formatDateTime(gasha.end_at - (gasha.phaseIds ? 60 : 0)) }}</dd></div>
+          <div v-if="gasha.wholeEnd && gasha.phase!=='final_day'"><dt>整期截止</dt><dd>{{ formatDateTime(gasha.wholeEnd - 60) }} 止</dd></div>
         </dl>
         <small v-if="Number.isFinite(gasha.start_at)" class="gasha-zone">日本时间</small>
         <ArchiveSourceLink :url="gasha.name_source?.source_url" :label="gasha.name_source?.source_label || '名称核对来源'" />
       </div>
     </div>
 
-    <section v-if="gasha.tickets?.length" class="detail-section">
-      <div class="section-heading"><h3>对应抽取道具</h3><span>{{ gasha.tickets.length }} 种</span></div>
+    <nav class="dossier-jumps" aria-label="卡池章节">
+      <button v-if="steps.length" class="wide-jump" @click="jump('pool-steps')">阶梯档位</button>
+      <button v-if="pickupCards.length" @click="jump('pool-cards')">卡片 {{ pickupCards.length }}</button>
+      <button v-if="gasha.tickets?.length" @click="jump('pool-tickets')">道具 {{ gasha.tickets.length }}</button>
+      <button v-if="detail?.pages.length" @click="jump('pool-rules')">卡池规则</button>
+    </nav>
+    <section v-if="steps.length" id="pool-steps" class="steps">
+      <h3>阶梯档位 <small>{{ steps.every(step=>step.paid_only) ? '仅限付费星钻' : '星钻' }}</small></h3>
+      <ol><li v-for="step in steps" :key="step.step">STEP {{ step.step }}
+        <strong>{{ step.jewels.toLocaleString() }}</strong>{{ step.draws }} 次</li></ol>
+    </section>
+
+    </div>
+    <section v-if="wikiRuns.length" class="archive-detail-section detail-section">
+      <div class="section-heading"><h3>开放记录</h3><span>{{ wikiRuns.length }} 次</span></div>
+      <ul class="run-list">
+        <li v-for="run in wikiRuns" :key="run.start_at">
+          <strong lang="ja">{{ run.title }}</strong>
+          <span>{{ formatDateTime(run.start_at) }} – {{ formatDateTime(run.end_at) }}<template v-if="run.series"> · {{ run.series.rerun ? '再次开放' : `收录 ${run.series.count} 种 SR 以上卡片` }}</template><template v-else-if="run.cards.length"> · 新卡 {{ run.cards.length }} 张</template></span>
+          <ArchiveSourceLink :url="run.source.url" :label="`Wikiwiki · ${run.source.title}`" />
+        </li>
+      </ul>
+    </section>
+
+    <section id="pool-cards" v-if="gasha.source_type!=='item-masterdata' || pickupCards.length" class="archive-detail-section detail-section">
+      <div class="section-heading">
+        <div>
+          <h3>关联卡片</h3>
+          <p>{{ relationDescription }}</p>
+        </div>
+        <span class="relation-count">{{ pickupCards.length }} 张 · {{ relationBadge }}</span>
+      </div>
+      <ArchivePoolCards v-if="pickupCards.length > 12" :key="gasha.id" :items="pickupRelationItems"
+        :directory="bootstrap?.idols || []" :idol-name="idolName" @open="emit('open-card',$event)" />
+      <ArchiveRelationList v-else
+        layout="grid"
+        :items="pickupRelationItems"
+        @select="emit('open-card', $event.payload)"
+      />
+      <p v-if="gasha.wiki_confirmation" class="gasha-source"><ArchiveSourceLink :url="gasha.wiki_confirmation.source.url" :label="`Wikiwiki · ${gasha.wiki_confirmation.source.title}`" /></p>
+    </section>
+
+    <section id="pool-tickets" v-if="gasha.tickets?.length" class="archive-detail-section detail-section">
+      <div class="section-heading"><h3>对应抽取道具</h3><span>{{ gasha.tickets.length }} 条记录</span></div>
       <p v-if="gasha.ticket_link_ambiguous" class="gasha-note">这些券对应同名卡池，现有道具记录无法区分两次 STAGE 公告。</p>
       <p v-if="gasha.source_type==='item-masterdata'" class="gasha-note">{{ wikiRuns.length ? '道具名称证明了此招募记录；开放时间与新卡据 Wikiwiki 过往公告补录。' : '道具名称证明了此招募记录；开放时间和卡片范围尚未收录。' }}</p>
+      <component v-for="[label,tickets] in ticketGroups" :key="label" :is="label ? 'details' : 'div'" class="ticket-group">
+      <summary v-if="label">{{ label }} · {{ tickets.length }} 条记录</summary>
       <ul class="ticket-list">
-        <li v-for="ticket in gasha.tickets" :key="ticket.id">
-          <button type="button" class="ticket-open" :data-archive-focus-id="`gasha-ticket:${ticket.key}`" @click="openTicket(ticket.key)">
+        <li v-for="ticket in tickets" :key="ticket.id">
+          <button type="button" class="ticket-open archive-entry" :data-archive-focus-id="`gasha-ticket:${ticket.key}`" @click="openTicket(ticket.key)">
             <span class="ticket-art" aria-hidden="true">
               <img v-if="ticket.image?.url && !failedTickets.has(ticket.id)" :src="ticket.image.url" :width="ticket.image.width" :height="ticket.image.height" alt="" loading="lazy" decoding="async" @error="failedTickets=new Set([...failedTickets,ticket.id])" />
               <Ticket v-else :size="24" />
@@ -42,38 +89,12 @@
           </button>
         </li>
       </ul>
+      </component>
     </section>
 
-    <section v-if="wikiRuns.length" class="detail-section">
-      <div class="section-heading"><h3>开放记录</h3><span>{{ wikiRuns.length }} 次</span></div>
-      <ul class="run-list">
-        <li v-for="run in wikiRuns" :key="run.start_at">
-          <strong lang="ja">{{ run.title }}</strong>
-          <span>{{ formatDateTime(run.start_at) }} – {{ formatDateTime(run.end_at) }}<template v-if="run.series"> · {{ run.series.rerun ? '再次开放' : `收录 ${run.series.count} 种 SR 以上卡片` }}</template><template v-else-if="run.cards.length"> · 新卡 {{ run.cards.length }} 张</template></span>
-          <ArchiveSourceLink :url="run.source.url" :label="`Wikiwiki · ${run.source.title}`" />
-        </li>
-      </ul>
-    </section>
+    <ArchiveGashaRules id="pool-rules" v-if="detail?.pages.length" :pages="detail.pages" :idol-name="idolName" :pickup-ids="pickupCards.map(card => card.card_resource_id)" @open-card="emit('open-card',$event)" />
 
-    <section v-if="gasha.source_type!=='item-masterdata' || pickupCards.length" class="detail-section">
-      <div class="section-heading">
-        <div>
-          <h3>关联卡片</h3>
-          <p>{{ relationDescription }}</p>
-        </div>
-        <span class="relation-count">{{ pickupCards.length }} 张 · {{ relationBadge }}</span>
-      </div>
-      <ArchiveRelationList
-        layout="grid"
-        :items="pickupRelationItems"
-        @select="emit('open-card', $event.payload)"
-      />
-      <p v-if="gasha.wiki_confirmation" class="gasha-source"><ArchiveSourceLink :url="gasha.wiki_confirmation.source.url" :label="`Wikiwiki · ${gasha.wiki_confirmation.source.title}`" /></p>
-    </section>
-
-    <ArchiveGashaRules v-if="detail?.pages.length" :pages="detail.pages" :idol-name="idolName" :pickup-ids="pickupCards.map(card => card.card_resource_id)" @open-card="emit('open-card',$event)" />
-
-    <section v-if="artRecord && (artRecord.variants.length || artRecord.unresolved)" class="detail-section">
+    <section v-if="artRecord && (artRecord.variants.length || artRecord.unresolved)" class="archive-detail-section detail-section">
       <div class="section-heading">
         <div>
           <h3>游戏内横幅</h3>
@@ -111,6 +132,9 @@ import ArchiveTechnicalDetails from './ArchiveTechnicalDetails.vue'
 import ArchiveSourceLink from './ArchiveSourceLink.vue'
 import ArchiveRelationList from './ArchiveRelationList.vue'
 import ArchiveGashaArt from './ArchiveGashaArt.vue'
+import ArchivePoolCards from './ArchivePoolCards.vue'
+import GsSegmented from '../gs/GsSegmented.vue'
+import '../../styles/archive-dossier.css'
 import ArchiveGashaRules from './ArchiveGashaRules.vue'
 import { gashaPoolArt, loadGashaPoolDetail } from '../../data/gashaPoolDetails.js'
 import { collectionKindForEntity } from '../../core/CollectionRouteState.js'
@@ -129,7 +153,7 @@ const props = defineProps({
   client: { type: Object, default: null },
   bootstrap: { type: Object, default: null },
 })
-const emit = defineEmits(['open-card', 'open-item', 'open-entity'])
+const emit = defineEmits(['open-gasha','open-card', 'open-item', 'open-entity'])
 const quickEntity = ref('')
 function openTicket(key) {
   if (props.client && props.bootstrap && collectionKindForEntity(key)) { quickEntity.value = key; return }
@@ -210,17 +234,23 @@ const pickupRelationItems = computed(() => pickupCards.value.map(card => ({
   payload: card,
 })))
 
-const summaryLine = computed(() => {
-  const parts = []
-  if (pickupCards.value.length) {
-    const ssr = pickupCards.value.filter(card => card.rarity === 'SSR').length
-    parts.push(`关联卡片 ${pickupCards.value.length} 张${ssr ? `（SSR ${ssr}）` : ''}`)
-  }
-  if (props.gasha?.tickets?.length) parts.push(`抽取道具 ${props.gasha.tickets.length} 种`)
-  if (wikiRuns.value.length) parts.push(`开放记录 ${wikiRuns.value.length} 次`)
-  if (artRecord.value?.variants?.length) parts.push(`其他横幅 ${artRecord.value.variants.length} 张`)
-  return parts.join(' · ')
+const steps=computed(()=>detail.value?.pages.find(page=>page.steps?.length)?.steps || [])
+const editions=computed(()=>{
+  const pool=props.gasha
+  if(pool?.phaseIds)return pool.phaseIds.map((value,index)=>({value,label:index?'最终日':'主阶段'}))
+  if(['1300034','1300036'].includes(String(pool?.id)))return [{value:'1300034',label:'第一期'},{value:'1300036',label:'第二期'}]
+  return []
 })
+const ticketGroups=computed(()=>{
+  const map=new Map()
+  for(const ticket of props.gasha?.tickets || []){
+    const label=props.gasha.ticket_link_ambiguous ? ticket.source_name.split('\n').at(-1).replace('回チケット',' 次招募券') : ''
+    if(!map.has(label))map.set(label,[])
+    map.get(label).push(ticket)
+  }
+  return [...map]
+})
+function jump(id){ document.getElementById(id)?.scrollIntoView({block:'start'}) }
 
 function categoryLabel(category) {
   return CATEGORY_LABELS[category] || '未分类'
@@ -242,7 +272,6 @@ function formatDateTime(timestamp) {
 
 <style scoped>
 .gasha-detail { height: 100%; overflow-y: auto; background: var(--gs-paper); container-type: inline-size; font-family: var(--gs-font-directory); font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); }
-.gasha-identity { display: grid; grid-template-columns: minmax(420px, 1.45fr) minmax(280px, 0.55fr); gap: var(--gs-space-7); padding: var(--gs-space-8) max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)) var(--gs-space-7); border-bottom: 1px solid var(--gs-line); background: transparent; }
 /* 幕: one picture on the paper, no frame. */
 .gasha-banner { align-self: start; overflow: hidden; aspect-ratio: 940 / 510; border-radius: var(--gs-radius-media); }
 .gasha-banner img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -294,7 +323,6 @@ function formatDateTime(timestamp) {
 .gasha-summary :deep(.archive-source-link) { display: block; max-width: 100%; min-height: var(--gs-control-normal); margin-top: var(--gs-space-5); color: var(--gs-mint-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); line-height: 1.6; text-decoration: none; overflow-wrap: anywhere; }
 .gasha-summary :deep(.archive-source-link svg) { display: inline; margin-right: var(--gs-space-2); vertical-align: middle; }
 .gasha-summary :deep(.archive-source-link small) { display: block; margin-top: var(--gs-space-2); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-regular); }
-.detail-section { padding: var(--gs-space-7) max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)); border-bottom: 1px solid var(--gs-line); background: transparent; }
 .section-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--gs-space-4); margin-bottom: var(--gs-space-5); }
 .section-heading > div { flex: 1 1 240px; min-width: 0; }
 .section-heading > span { font-size: var(--gs-text-meta); }
@@ -325,10 +353,8 @@ function formatDateTime(timestamp) {
 .gasha-detail :deep(.archive-technical pre) { font-size: var(--gs-text-caption); }
 .gasha-detail :deep(button:focus-visible), .gasha-detail :deep(a:focus-visible), .gasha-detail :deep(summary:focus-visible) { outline: var(--gs-focus-ring) solid var(--gs-color-accent); outline-offset: var(--gs-focus-offset); }
 @container (max-width: 800px) {
-  .gasha-identity { grid-template-columns: 1fr; gap: var(--gs-space-5); padding: var(--gs-space-5); }
 }
 @media (max-width: 800px) {
-  .detail-section { padding: var(--gs-space-6) var(--gs-space-5); }
 }
 @media (max-width: 760px), (pointer: coarse) {
   .gasha-summary :deep(.archive-source-link) { min-height: var(--gs-control-touch); }
@@ -339,11 +365,13 @@ function formatDateTime(timestamp) {
   .ticket-art { width: 72px; height: 54px; }
   .ticket-art img { width: 64px; height: 44px; }
 }
-/* Wide screens: the section name sits in a 168px rail on the left, the content to its right; phones keep it above. */
-@media (min-width: 1101px) {
-  .detail-section { display: grid; grid-template-columns: var(--gs-rail-width) minmax(0, 1fr); column-gap: var(--gs-gap-group); align-items: start; }
-  .detail-section > .section-heading { grid-column: 1; grid-row: 1 / span 24; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--gs-space-2); margin-bottom: 0; }
-  .detail-section > .section-heading > div { flex: none; }
-  .detail-section > :not(.section-heading) { grid-column: 2; min-width: 0; }
-}
+.steps { border-top:1px solid var(--gs-line); padding-block:var(--gs-space-4) }
+.steps h3,.ticket-group summary { font-size:var(--gs-text-ui); margin:0; font-weight:var(--gs-weight-semibold) }
+.steps ol { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;padding:0;margin:var(--gs-space-3) 0 0 }
+.steps li { color:var(--gs-ink-3);text-align:center;font-size:var(--gs-text-meta) }
+.steps li+li { border-left:1px solid var(--gs-line) }
+.steps strong { display:block; color:var(--gs-ink);font-size:var(--gs-text-subtitle) }
+.ticket-group summary { padding:var(--gs-space-4) 0;cursor:pointer;border-bottom:1px solid var(--gs-line) }
+.dossier .gasha-summary dl div { padding-block:var(--gs-space-2);border:0 }
+.dossier .gasha-summary :deep(.archive-source-link) { margin-top:var(--gs-space-2) }
 </style>

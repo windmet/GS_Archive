@@ -10,7 +10,7 @@
             <span v-if="item.row.kind === 'choice'" class="reader-kind">选项</span>
             <span v-if="item.row.kind === 'choice_detail'" class="reader-kind">选项附文</span>
             <span v-if="item.row.presentation" class="reader-kind">{{ item.row.presentation === 'call' ? '通话' : '短信' }}</span>
-            <StorySynopsisCard v-if="item.row.kind === 'synopsis'" :view="item.view" collapsible />
+            <StorySynopsisCard class="archive-note" v-if="item.row.kind === 'synopsis'" :view="item.view" collapsible />
             <MobileStamp v-else-if="item.row.kind === 'stamp'" :id="item.row.media.id" />
             <p v-else class="reader-primary" :lang="item.view.primary.locale"><ReadingInlineText :text="item.view.primary.text" :locale="item.view.primary.locale" /></p>
             <p v-if="item.row.kind !== 'synopsis' && item.view.secondary" class="reader-secondary" :lang="item.view.secondary.locale"><ReadingInlineText :text="item.view.secondary.text" :locale="item.view.secondary.locale" /></p>

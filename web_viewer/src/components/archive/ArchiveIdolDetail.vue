@@ -37,7 +37,7 @@
 
     <!-- The game's profile view (IdolProfileView) plays this line from its 自己紹介 button: the voice plays
          here; the ADV button opens the same line staged in the player. -->
-    <section v-if="selfIntroduction" class="idol-intro" aria-labelledby="idol-intro-title">
+    <section v-if="selfIntroduction" class="archive-detail-section idol-intro" aria-labelledby="idol-intro-title">
       <div class="section-heading">
         <h3 id="idol-intro-title">自我介绍</h3>
         <span>偶像资料页「自己紹介」· 1 段语音</span>
@@ -53,11 +53,11 @@
       </div>
     </section>
 
-    <section class="idol-related" aria-labelledby="idol-related-title">
+    <section class="archive-detail-section idol-related" aria-labelledby="idol-related-title">
       <div class="section-heading">
         <h3 id="idol-related-title">关联资料</h3>
       </div>
-      <div class="related-grid">
+      <div class="related-grid archive-entries">
         <!-- Left-aligned label + uniform breakdown, right-aligned stage-face count beside the chevron. -->
         <button v-for="item in related" :key="item.id" :data-archive-focus-id="`idol-domain:${idol.idol_code}:${item.id}`" @click="emit('open-domain', item.id)">
           <span class="related-copy">
@@ -72,7 +72,7 @@
 
     <!-- Honors as the plates the game shows. Bond & FES stay visible for identity; long-tail event
          ranking plates fold behind a compact summary bar so songs and events stay close at hand. -->
-    <section v-if="honors.length" class="idol-related idol-honors" aria-labelledby="idol-honors-title">
+    <section v-if="honors.length" class="archive-detail-section idol-related idol-honors" aria-labelledby="idol-honors-title">
       <div class="section-heading"><h3 id="idol-honors-title">称号</h3><span>{{ honors.length }} 个</span></div>
       <section v-for="group in honorGroups" :key="group.id" class="honor-group" :aria-labelledby="`idol-honor-group-${group.id}`">
         <div v-if="group.id === 'ranking'" class="honor-collapse-bar">
@@ -85,13 +85,13 @@
               <ChevronDown :size="16" :class="{ 'is-open': rankingHonorsOpen }" aria-hidden="true" />
             </button>
           </div>
-          <p v-if="openHonorNote === group.id" class="honor-note">{{ group.note }}</p>
+          <p v-if="openHonorNote === group.id" class="honor-note archive-note">{{ group.note }}</p>
         </div>
         <template v-else>
           <h4 :id="`idol-honor-group-${group.id}`">{{ group.title }}<small>{{ group.count }}</small>
             <button type="button" class="honor-info" :aria-expanded="openHonorNote === group.id" :aria-label="`${group.title}的来源说明`" :title="group.note" @click="openHonorNote = openHonorNote === group.id ? '' : group.id"><Info :size="15" aria-hidden="true" /></button>
           </h4>
-          <p v-if="openHonorNote === group.id" class="honor-note">{{ group.note }}</p>
+          <p v-if="openHonorNote === group.id" class="honor-note archive-note">{{ group.note }}</p>
         </template>
         <div v-if="group.id !== 'ranking' || rankingHonorsOpen" :id="`idol-honor-list-${group.id}`" class="honor-group-body">
           <div v-for="row in group.rows" :key="row.id" class="honor-row">
@@ -109,12 +109,12 @@
       </section>
     </section>
 
-    <section v-if="songs.length" class="idol-songs" aria-labelledby="idol-songs-title">
+    <section v-if="songs.length" class="archive-detail-section idol-songs" aria-labelledby="idol-songs-title">
       <div class="section-heading">
         <h3 id="idol-songs-title">演唱歌曲</h3>
         <span>{{ songs.length }} 首</span>
       </div>
-      <div class="song-links">
+      <div class="song-links archive-entries">
         <button v-for="entry in songs" :key="entry.song.song_code" :data-archive-focus-id="`idol-song:${idol.idol_code}:${entry.song.song_code}`" @click="emit('open-song', entry.song.song_code)">
           <img v-if="entry.song.jacket_url" :src="entry.song.jacket_url" :alt="`${entry.song.title} 封面`" />
           <Music v-else :size="20" aria-hidden="true" />
@@ -127,7 +127,7 @@
       </div>
     </section>
 
-    <section v-if="events.length" class="idol-events" aria-labelledby="idol-events-title">
+    <section v-if="events.length" class="archive-detail-section idol-events" aria-labelledby="idol-events-title">
       <div class="section-heading">
         <h3 id="idol-events-title">相关活动</h3>
         <span>{{ events.length }} 场 · 参演活动</span>
@@ -434,7 +434,7 @@ function formatDate(timestamp) {
 .honor-collapse-bar + .honor-group-body { margin-top: var(--gs-space-5); }
 .honor-info { display: grid; place-items: center; width: var(--gs-control-compact); height: var(--gs-control-compact); margin-left: calc(-1 * var(--gs-space-2)); padding: 0; border: 0; border-radius: var(--gs-radius-pill); background: none; color: var(--gs-ink-3); cursor: pointer; }
 .honor-info[aria-expanded="true"] { color: var(--gs-mint-ink); }
-.honor-note { max-width: 46em; margin: 0 0 var(--gs-space-4); padding-left: var(--gs-space-4); border-left: 2px solid var(--gs-mint); color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.7; }
+.honor-note { max-width: 46em; margin: 0 0 var(--gs-space-4); color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.7; }
 .honor-row + .honor-row { margin-top: var(--gs-space-5); }
 .honor-row h5 { margin: 0 0 var(--gs-space-3); color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 /* Plates keep the game's 228x46 / 232x60 proportions on a fixed grid, four to a row. */

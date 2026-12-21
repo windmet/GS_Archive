@@ -19,14 +19,6 @@
           <dt>{{ group.label }}</dt>
           <dd><ul><li v-for="item in group.items" :key="item.text" class="rule-item"><span v-if="tagFor(page, item)" class="rule-tag" :title="tagFor(page, item).title || undefined">{{ tagFor(page, item).label }}</span><span>{{ page.tagged ? item.body : item.text }}</span></li></ul></dd>
         </div>
-        <div v-if="page.steps.length" class="rule-row">
-          <dt>阶梯价格</dt>
-          <dd>
-            <ol class="step-list">
-              <li v-for="step in page.steps" :key="step.step"><span>第 {{ step.step }} 阶</span>{{ step.paid_only ? '付费' : '' }}星钻 {{ step.jewels }} 个 · {{ step.draws }} 次</li>
-            </ol>
-          </dd>
-        </div>
         <div v-if="page.guarantee" class="rule-row">
           <dt>{{ page.guarantee.label }}</dt>
           <dd><ul><li v-for="item in page.guarantee.items" :key="item.text" class="rule-item"><span v-if="tagFor(page, item)" class="rule-tag" :title="tagFor(page, item).title || undefined">{{ tagFor(page, item).label }}</span><span>{{ page.tagged ? item.body : item.text }}</span></li></ul></dd>
@@ -63,7 +55,8 @@
           <dt>{{ exchangeCurrency(exchange) }}交换</dt>
           <dd>
             <ul><li>{{ exchangeLine(exchange) }}</li></ul>
-            <ul v-if="!exchangeSummary(exchange)" class="exchange-list">
+            <details v-if="exchange.rows.length" class="exchange-detail"><summary>查看完整交换清单 · {{ exchange.rows.length }} 张</summary>
+            <ul class="exchange-list">
               <li v-for="row in exchange.rows" :key="row.resource_id">
                 <button type="button" class="exchange-card" @click="emit('open-card', cardPayload(row))">
                   <img :src="getCardIconUrl(row.resource_id, true)" alt="" width="48" height="48" loading="lazy" decoding="async" />
@@ -71,7 +64,7 @@
                   <b>{{ row.cost }} 个</b>
                 </button>
               </li>
-            </ul>
+            </ul></details>
           </dd>
         </div>
         <div v-if="page.notes.length" class="rule-row">
@@ -95,7 +88,7 @@
     </article>
 
     <!-- Why the section is short: the service is closed and its server-sent rules were never cached. -->
-    <p class="rule-callout">
+    <p class="rule-callout archive-note">
       <Info :size="16" aria-hidden="true" />
       <span>以上据 Wikiwiki 卡池页整理。游戏内的卡池说明由服务器下发，没有保存在客户端中。</span>
     </p>
@@ -210,14 +203,12 @@ function formatDate(timestamp) {
 .rule-row dt small { display: block; color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
 .rule-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gs-space-1) var(--gs-space-3); }
 .rule-item > span:last-child { flex: 1 1 16em; min-width: 0; }
-.rule-tag { flex: 0 0 auto; padding: 1px var(--gs-space-2); border-radius: var(--gs-radius-control); background: var(--gs-mint-wash); color: var(--gs-mint-ink); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-semibold); line-height: 1.5; white-space: nowrap; }
+.rule-tag { flex: 0 0 auto; padding: 1px var(--gs-space-2); border-radius: var(--gs-radius-control); background: var(--gs-paper-2); color: var(--gs-mint-ink); font-size: var(--gs-text-caption); font-weight: var(--gs-weight-semibold); line-height: 1.5; white-space: nowrap; }
 .rule-tag[title] { cursor: help; }
 .rule-topic { flex: 0 0 auto; min-width: 4em; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 .rule-aside { margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.6; }
 .rule-wide { display: block; }
 .rule-row .rule-missing { color: var(--gs-ink-3); }
-.step-list li { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: var(--gs-space-3); font-variant-numeric: tabular-nums; }
-.step-list span { color: var(--gs-ink-3); }
 .rule-row .exchange-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 var(--gs-space-5); }
 .exchange-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-4); width: 100%; min-height: var(--gs-control-touch); margin-inline: calc(-1 * var(--gs-space-2)); padding: var(--gs-space-2); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out); }
 .exchange-card img { width: 48px; height: 48px; border-radius: var(--gs-radius-media); object-fit: cover; background: var(--gs-surface); transition: transform var(--gs-motion-feedback) var(--gs-ease-out); }
@@ -237,10 +228,11 @@ function formatDate(timestamp) {
 .rule-source > div { padding: var(--gs-space-2) 0 var(--gs-space-4); color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.7; }
 .rule-source h6 { margin: var(--gs-space-4) 0 var(--gs-space-1); color: var(--gs-ink); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
 .rule-source p { margin: 0; overflow-wrap: anywhere; }
-.rule-callout { display: flex; align-items: flex-start; gap: var(--gs-space-2); margin: var(--gs-space-4) 0 0; padding: var(--gs-space-1) 0 var(--gs-space-1) var(--gs-space-4); border-left: 2px solid var(--gs-mint); color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.7; }
+.rule-callout { display: flex; align-items: flex-start; gap: var(--gs-space-2); margin: var(--gs-space-4) 0 0; color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.7; }
 .rule-callout svg { flex: 0 0 15px; margin-top: 3px; color: var(--gs-mint-ink); }
 @container (max-width: 560px) {
   .rule-row { grid-template-columns: minmax(0, 1fr); padding: var(--gs-space-3) 0; }
   .rule-row dt { font-size: var(--gs-text-meta); }
 }
+.exchange-detail summary { cursor:pointer; padding-block:var(--gs-space-3); color:var(--gs-ink) }
 </style>

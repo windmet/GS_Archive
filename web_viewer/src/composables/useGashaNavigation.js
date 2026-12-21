@@ -1,3 +1,4 @@
+import { phaseFor, withPhase } from '../data/gashaPhases.js'
 import { computed } from 'vue'
 import { EntityNotFoundError, isEntityNotFound, notFoundRoute } from '../core/archiveNotFound.js'
 
@@ -67,10 +68,13 @@ export function useGashaNavigation({
       if (request !== pendingGashaNavigation || revision !== navigation.getRevision() || navigation.isDisposed()) return
       gashaReadModelDetail.value = detail
       gashaReadModelStatus.value = ''
-      captureDetailSource()
-      gashaParentView.value = view.value === 'story_collection' && currentStoryDomain.value === 'extra'
-        ? 'story_collection' : ''
-      const preserveCatalogQuery = view.value === 'gashas'
+      const stepping = view.value === 'gasha_detail'
+      if (!stepping) {
+        captureDetailSource()
+        gashaParentView.value = view.value === 'story_collection' && currentStoryDomain.value === 'extra'
+          ? 'story_collection' : ''
+      }
+      const preserveCatalogQuery = stepping || view.value === 'gashas'
       currentCategoryId.value = ''
       currentCharacterId.value = ''
       currentCardId.value = ''
@@ -123,14 +127,15 @@ export function useGashaNavigation({
   }
 
   async function loadGashaDetail(id, options = navigation.getLoadOptions?.() || {}) {
-    const row = (await loadGashaCatalog(options)).rows.find(entry => String(entry.id) === id)
+    const primary = phaseFor(id)?.[0] || id
+    const row = (await loadGashaCatalog(options)).rows.find(entry => String(entry.id) === primary)
     if (!row) throw new EntityNotFoundError(`Unavailable gasha: ${id}`)
     if(row.source_type==='item-masterdata')return {id,gasha:row}
-    const detail = await readModelClient.load({...row.detail,expectedId: id}, { ...options, expectedId: id, validate: data => {
-      if (String(data.gasha?.id) !== id || !Array.isArray(data.gasha?.derived_pickup_cards))
+    const detail = await readModelClient.load({...row.detail,expectedId: primary}, { ...options, expectedId: primary, validate: data => {
+      if (String(data.gasha?.id) !== primary || !Array.isArray(data.gasha?.derived_pickup_cards))
         throw new Error('Gasha detail identity or shape mismatch')
     } })
-    return {...detail,gasha:gashaCatalogFunctions.value.attachGashaTickets(detail.gasha)}
+    return {...detail,id,gasha:withPhase(gashaCatalogFunctions.value.attachGashaTickets(detail.gasha),id)}
   }
 
   async function prepareGashaRoute(route, { isCurrent }) {

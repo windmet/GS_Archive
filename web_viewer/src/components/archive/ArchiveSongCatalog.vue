@@ -284,7 +284,7 @@ const filteredSongs = computed(() => {
 
 <style scoped>
 .song-catalog { height: 100%; padding: 0 var(--gs-space-7) var(--gs-space-7); overflow-y: auto; background: var(--gs-paper); font-family: var(--gs-font-directory); font-size: var(--gs-text-body); font-weight: var(--gs-weight-regular); }
-.song-catalog-status { padding: var(--gs-space-4) var(--gs-space-5); background: var(--gs-mint-wash); color: var(--gs-mint-ink); font-size: var(--gs-text-ui); }
+.song-catalog-status { padding: var(--gs-space-4) var(--gs-space-5); background: var(--gs-paper-2); color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
 .song-catalog-status button { margin-left: var(--gs-space-3); border: 0; background: none; color: var(--gs-mint-ink); font: inherit; text-decoration: underline; cursor: pointer; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); min-height: var(--gs-control-normal); }
 .song-catalog .catalog-tools { padding-inline: 0; position: sticky; top: 0; z-index: 2; background: var(--gs-paper); }
 .song-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gs-space-6); }
@@ -314,8 +314,8 @@ const filteredSongs = computed(() => {
   width: 72px;
   height: 72px;
   border-radius: var(--gs-radius-control);
-  background: var(--gs-mint-wash);
-  color: var(--gs-mint-ink);
+  background: var(--gs-paper-2);
+  color: var(--gs-ink-2);
   font-size: var(--gs-text-caption);
   font-weight: var(--gs-weight-semibold);
   word-break: break-all;
