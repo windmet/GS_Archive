@@ -187,7 +187,7 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from 'vue'
 import { ArrowUpRight, ChevronRight, History, Images, UserRound } from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import studioImage from '../../assets/tools/studio.webp'
@@ -198,6 +198,7 @@ import studioRefB from '../../assets/tools/studio-ref-b.webp'
 // hairline starter list above, rule-separated rendered reference compositions and curated spots below.
 const props = defineProps({
   kind: { type: String, default: 'live' },
+  busy: Boolean,
   songs: { type: Array, default: () => [] },
   preferredIdol: { type: Object, default: null },
   preferredName: { type: String, default: '' },
@@ -217,11 +218,17 @@ const AUTOSAVE_KEY = 'sidem-studio-autosave-v1'
 const ArchiveLiveChartTable = defineAsyncComponent(() => import('./ArchiveLiveChartTable.vue'))
 
 const starting = ref(false)
+watch(() => props.busy, busy => {
+  if (!busy) starting.value = false
+})
 
 function emitPhoto(payload = {}) {
   if (starting.value) return
   starting.value = true
   emit('photo', payload)
+  nextTick(() => {
+    if (!props.busy) starting.value = false
+  })
 }
 
 function startWithIdol() {

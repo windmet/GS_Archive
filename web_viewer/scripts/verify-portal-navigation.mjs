@@ -115,7 +115,8 @@ nav.filterQuery.value = 'Jupiter'
 const navigation = createArchiveNavigationCoordinator()
 let release, published = 0
 const context = {
-  ...nav, navigation, buildPortalReturnQuery, readPortalReturnRoute,
+  ...nav, navigation, loading: { value: false }, beginPendingRoute: () => {},
+  buildPortalReturnQuery, readPortalReturnRoute,
   archiveBootstrap: {idols:[{id:"001tom"}]}, homeVisits: new Map(),
   archiveShellVisible: { value: true },
   archiveDataReady: { value: true },

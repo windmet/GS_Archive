@@ -7,7 +7,8 @@ export function useSongNavigation({ view, currentSongId, currentSongScope, songP
   currentCharacterId, currentCategoryId, filterQuery, detailSourceRoute,
   songReadModelCatalog, songReadModelDetail, songReadModelStatus, currentArchiveUnit,
   archiveBootstrap, readModelClient, navigation, captureDetailSource, commitView,
-  restoreDetailSource, goHome, openArchiveUnit, openPrimaryIdol, openProjectedCollection }) {
+  restoreDetailSource, goHome, openArchiveUnit, openPrimaryIdol, openProjectedCollection,
+  loading = { value: false }, prepareArchivePage = (_view, data) => data }) {
   const chartManifest = shallowRef(null)
   let pendingSongNavigation = 0
 
@@ -86,14 +87,17 @@ export function useSongNavigation({ view, currentSongId, currentSongScope, songP
     if (!songCode) return
     const request = ++pendingSongNavigation
     const revision = navigation.getRevision()
+    loading.value = true
+    const pending = prepareArchivePage('song_detail', loadSongDetail(songCode))
     songReadModelStatus.value = '正在读取歌曲详情…'
     try {
-      const detail = await loadSongDetail(songCode)
+      const detail = await pending
       if (request !== pendingSongNavigation || revision !== navigation.getRevision() || navigation.isDisposed()) return
       songReadModelDetail.value = detail
       songReadModelStatus.value = ''
     } catch (error) {
       if (request !== pendingSongNavigation || revision !== navigation.getRevision()) return
+      loading.value = false
       console.error('[SongReadModel] Failed to load song detail:', error)
       songReadModelStatus.value = '歌曲详情暂时无法读取，请重新选择。'
       return
@@ -177,14 +181,17 @@ export function useSongNavigation({ view, currentSongId, currentSongScope, songP
     chartDifficulty.value = Number.isInteger(difficulty) ? difficulty : null
     const request = ++pendingSongNavigation
     const revision = navigation.getRevision()
+    loading.value = true
+    const pending = prepareArchivePage('chart_lab', loadSongDetail(songCode))
     songReadModelStatus.value = '正在读取谱面…'
     try {
-      const detail = await loadSongDetail(songCode)
+      const detail = await pending
       if (request !== pendingSongNavigation || revision !== navigation.getRevision() || navigation.isDisposed()) return
       songReadModelDetail.value = detail
       songReadModelStatus.value = ''
     } catch (error) {
       if (request !== pendingSongNavigation || revision !== navigation.getRevision()) return
+      loading.value = false
       console.error('[ChartTool] Failed to load song detail:', error)
       songReadModelStatus.value = '这首歌的谱面暂时无法读取，请重新选择。'
       return

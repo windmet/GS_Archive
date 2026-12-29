@@ -107,8 +107,7 @@ export async function verifyLoadingBehavior({ source, render, LoadingScreen }) {
       assert.equal(evaluate(directive(indicator, 'if'), { routePending: false, archiveShellVisible: shellVisible }), false)
       assert.equal(evaluate(directive(indicator, 'if'), { routePending: true, archiveShellVisible: shellVisible }), insideSlot || !shellVisible)
     }
-    if (insideSlot) assert.equal(evaluate(directive(indicator, 'bind', 'message'), { routePendingMessage: '正在打开歌曲…' }), '正在打开歌曲…')
-    else assert.equal(indicator.props.find(prop => prop.name === 'message')?.value?.content, '正在准备下一页…')
+    assert.equal(evaluate(directive(indicator, 'bind', 'message'), { routePendingMessage: '正在打开歌曲…' }), '正在打开歌曲…')
   }
 
   // Run the actual setup with Vue reactivity and a deterministic clock. The

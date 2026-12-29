@@ -20,7 +20,8 @@ export function bindHomeNavigation(app, context = {}) {
     ...useArchiveNavigationState(), archiveBootstrap: { idols: [], domains: {} },
     navigation: createArchiveNavigationCoordinator(), readModelClient: { load: unexpected('readModelClient.load') },
     homeReadModelIndex: ref(null), homeReadModelProfiles: ref({}), homeEntryStatus: ref(''),
-    loading: ref(false), userPreferenceNotice: ref(''), userPreferences: ref({}), validArchiveHomeIdols: ref([]),
+    loading: ref(false), prepareArchivePage: (_view, data) => data,
+    userPreferenceNotice: ref(''), userPreferences: ref({}), validArchiveHomeIdols: ref([]),
     window: { location: { href: 'http://localhost/' } },
     // Story costume labels are a Home supplement; fixtures resolve it immediately unless they test it.
     loadStoryCostumes: () => Promise.resolve(),

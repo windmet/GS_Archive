@@ -246,6 +246,7 @@ const imports = {
   '../../presentation/AttributeLabel.js': { ...AttributeLabel },
   '../gs/GsTabs.vue': { default: emptyComponent },
   '../gs/GsSegmented.vue': { default: emptyComponent },
+  '../GsLoadingIndicator.vue': { default: emptyComponent },
   ...Object.fromEntries(['ArchiveVoiceRow', 'ArchiveImageLightbox', 'ArchivePageChrome', 'ArchiveIdolReference',
     'ArchiveTechnicalDetails', 'ArchiveSourceLink', 'ArchiveVideoPlayer', 'ArchiveSmoothImage'].map(name => [`./${name}.vue`, { default: emptyComponent }])),
 }

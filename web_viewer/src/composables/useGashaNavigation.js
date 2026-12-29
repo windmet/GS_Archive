@@ -97,9 +97,26 @@ export function useGashaNavigation({
   }
 
   async function openGashaCard(relation) {
-    if (!cardReadModelCatalog.value) await loadCardCatalog()
+    const revision = navigation.getRevision()
+    if (!cardReadModelCatalog.value) {
+      loading.value = true
+      try {
+        await prepareArchivePage('card_detail', loadCardCatalog())
+      } catch (error) {
+        if (revision === navigation.getRevision()) {
+          loading.value = false
+          console.error('[GashaReadModel] Failed to load linked cards:', error)
+          gashaReadModelStatus.value = '关联卡片暂时无法读取，请重试。'
+        }
+        return
+      }
+    }
+    if (revision !== navigation.getRevision() || navigation.isDisposed()) return
     const card = cardReadModelCatalog.value?.find(row => row.resource_id === relation?.card_resource_id)
-    if (!card) return
+    if (!card) {
+      loading.value = false
+      return
+    }
     return openCard(card, { resetContext: true })
   }
 

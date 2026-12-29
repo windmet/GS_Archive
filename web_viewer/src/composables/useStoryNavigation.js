@@ -1,4 +1,4 @@
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { withStoryText } from '../localization/story/StoryTextReadiness.js'
 import { landingCollectionSections, storyOwner, storyOwnerNeedsLanding } from '../core/StoryOwner.js'
 // Story domains with their own landing page in the catalog; their collections and stories return there.
@@ -17,6 +17,8 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
   openIdolStoryChapter, openWorkArchive }) {
   let pendingCollectionNavigation = 0
   let pendingStoryDetailNavigation = 0
+  const storyCatalogLoading = ref(false)
+  let storyCatalogLoadSeq = 0
   async function loadCollectionCatalog(options = navigation.getLoadOptions?.() || {}) {
     if (collectionReadModelCatalog.value) return collectionReadModelCatalog.value
     return (async () => {
@@ -46,7 +48,9 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
 
   async function loadStoryReadModelCatalog(options = navigation.getLoadOptions?.() || {}) {
     if (storyReadModelCatalog.value) return storyReadModelCatalog.value
-    return (async () => {
+    const seq = ++storyCatalogLoadSeq
+    storyCatalogLoading.value = true
+    try {
         const index = await readModelClient.load(archiveBootstrap.domains.stories, options)
         const pages = await Promise.all(index.pages.map(descriptor => readModelClient.load(descriptor, options)))
         const rows = pages.flatMap(page => page.rows || [])
@@ -59,7 +63,17 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
         options.signal?.throwIfAborted()
         storyReadModelCatalog.value = rows
         return rows
-    })()
+    } finally {
+      if (seq === storyCatalogLoadSeq) storyCatalogLoading.value = false
+    }
+  }
+
+  function retryStoryCatalog() {
+    storyReadModelStatus.value = ''
+    const options = navigation.getLoadOptions()
+    return loadStoryReadModelCatalog(options).catch(error => {
+      if (!options.signal?.aborted) storyReadModelStatus.value = '剧情暂时无法读取，请重试。'
+    })
   }
 
   async function loadStoryReadModelLanding(options = navigation.getLoadOptions?.() || {}) {
@@ -243,8 +257,20 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
   // The newest event's "开始阅读" goes straight to its text; every other event entry opens the event page.
   // The 111 KB event graph loads here, not at startup; the click waits one small chunk.
   async function readEventStory(entry) {
-    const { storyEventResources } = await import('../data/eventResourceGraph.js')
-    const resource = storyEventResources(entry)
+    const revision = navigation.getRevision()
+    loading.value = true
+    let module
+    try {
+      module = await prepareArchivePage('reader', import('../data/eventResourceGraph.js'))
+    } catch (error) {
+      if (revision === navigation.getRevision() && !navigation.isDisposed()) {
+        loading.value = false
+        storyReadModelStatus.value = '剧情暂时无法读取，请重试。'
+      }
+      return
+    }
+    if (revision !== navigation.getRevision() || navigation.isDisposed()) return
+    const resource = module.storyEventResources(entry)
     if (resource?.firstReadingId && resource.storyFile === entry.file)
       return openStoryReader(resource.firstReadingId, { event: resource.id, parentView: 'story_catalog', storyType: 'event', story: entry.file })
     return openStoryDetail(entry, 'story_catalog')
@@ -429,6 +455,7 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
     openProjectedCollection, openCatalogStory, readEventStory, openStoryDetail, resolveStoryOwner, openStoryOwner, selectStoryCollectionChapter, openStoryIdol,
     playStoryCollectionChapter, playStoryCollectionEpisode,
     loadCollectionCatalog, loadCollectionDetail, loadStoryReadModelCatalog, loadStoryReadModelLanding, loadStoryReadModelDetail,
+    storyCatalogLoading, retryStoryCatalog,
     goBackFromStoryCatalog, goBackFromStoryCollection,
     invalidateStoryNavigation, normalizeStoryRoute, prepareStoryRoute,
   }

@@ -43,7 +43,7 @@
               <span>{{ option.label }}</span>
             </template>
           </GsSegmented>
-          <span class="result-count" role="status">共 {{ filtered.length }} 篇</span>
+          <span class="result-count" role="status">{{ loading ? '正在读取…' : `共 ${filtered.length} 篇` }}</span>
         </div>
       </div>
 
@@ -73,7 +73,7 @@
           />
         </div>
         <div class="mobile-meta-row">
-          <span class="result-count" role="status">共 {{ filtered.length }} 篇</span>
+          <span class="result-count" role="status">{{ loading ? '正在读取…' : `共 ${filtered.length} 篇` }}</span>
           <button v-if="activeTokens.length" type="button" class="clear-all-link" @click="clear">清除全部</button>
         </div>
       </template>
@@ -109,11 +109,18 @@
 
       <template #footer>
         <button type="button" class="sheet-reset-btn" :disabled="!activeFilterCount" @click="clear">重置</button>
-        <button type="button" class="sheet-apply-btn" @click="sheetOpen = false">查看 {{ filtered.length }} 篇剧情</button>
+        <button type="button" class="sheet-apply-btn" @click="sheetOpen = false">{{ loading ? '查看剧情' : `查看 ${filtered.length} 篇剧情` }}</button>
       </template>
     </ArchiveTerminalDialog>
 
-    <div v-if="compact || state.view==='list'" class="dense-results">
+    <div v-if="loading" class="discovery-status">
+      <GsLoadingIndicator variant="text" message="正在读取剧情目录…" />
+    </div>
+    <div v-else-if="error && !filtered.length" class="discovery-status" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" class="retry-btn" @click="emit('retry')">重试</button>
+    </div>
+    <div v-else-if="compact || state.view==='list'" class="dense-results">
       <button
         v-for="{ entry, visual } in visibleRows"
         :key="entry.id"
@@ -164,13 +171,13 @@
       </table>
     </div>
 
-    <p v-if="!filtered.length" class="empty-results">没有符合条件的剧情。</p>
-    <div v-if="compact && filtered.length" class="mobile-more">
+    <p v-if="!loading && !error && !filtered.length" class="empty-results">没有符合条件的剧情。</p>
+    <div v-if="compact && !loading && filtered.length" class="mobile-more">
       <p role="status">已显示 {{ visible.length }} / {{ filtered.length }} 篇</p>
       <button v-if="visible.length<filtered.length" @click="state.mobileLimit+=40">加载更多 · 剩余 {{ filtered.length-visible.length }} 篇</button>
       <p v-else>已显示全部结果</p>
     </div>
-    <nav v-else-if="!compact" class="result-pagination" aria-label="检索结果分页">
+    <nav v-else-if="!compact && !loading && filtered.length" class="result-pagination" aria-label="检索结果分页">
       <button :disabled="page===1" @click="page--">上一页</button>
       <span>{{ page }} / {{ pages }}</span>
       <button :disabled="page===pages" @click="page++">下一页</button>
@@ -193,6 +200,7 @@ import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import GsActiveToken from '../gs/GsActiveToken.vue'
 import GsCastFilter from '../gs/GsCastFilter.vue'
+import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import GsSearchField from '../gs/GsSearchField.vue'
 import GsSegmented from '../gs/GsSegmented.vue'
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
@@ -212,8 +220,10 @@ const props = defineProps({
   idolDirectory: { type: Array, default: () => [] },
   idolName: { type: Function, default: () => '' },
   idolSearch: { type: Function, default: () => '' },
+  loading: Boolean,
+  error: { type: String, default: '' },
 })
-const emit = defineEmits(['select', 'series-change', 'update:query', 'reset-filters', 'clear-idol'])
+const emit = defineEmits(['select', 'series-change', 'update:query', 'reset-filters', 'clear-idol', 'retry'])
 
 const viewport = typeof window === 'undefined' ? null : window.matchMedia('(max-width: 760px)')
 const compact = ref(viewport?.matches || false)
@@ -783,6 +793,30 @@ td button {
   font-size: var(--gs-text-ui);
   color: var(--gs-ink-3);
 }
+.discovery-status {
+  display: grid;
+  justify-items: center;
+  gap: var(--gs-space-3);
+  padding: var(--gs-space-8) var(--gs-space-5);
+  text-align: center;
+  font-size: var(--gs-text-ui);
+  color: var(--gs-ink-3);
+}
+.discovery-status p {
+  margin: 0;
+}
+.retry-btn {
+  min-height: var(--gs-control-normal);
+  padding: 0 var(--gs-space-4);
+  border: 1px solid var(--gs-line);
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-surface);
+  color: var(--gs-ink);
+  font: inherit;
+  font-size: var(--gs-text-ui);
+  font-weight: var(--gs-weight-semibold);
+  cursor: pointer;
+}
 .mobile-row-meta {
   display: none;
   font-size: var(--gs-text-meta);
@@ -813,7 +847,8 @@ td button {
   .sheet-apply-btn:hover {
     background: var(--gs-btn-surface-hover-bg);
   }
-  .result-pagination button:not(:disabled):hover {
+  .result-pagination button:not(:disabled):hover,
+  .retry-btn:hover {
     background: var(--gs-hover);
   }
 }

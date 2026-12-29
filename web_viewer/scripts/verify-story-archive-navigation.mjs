@@ -110,6 +110,7 @@ function fixture({ cached = true } = {}) {
       return value
     } },
     prepareArchivePage: (_view, task) => task,
+    beginPendingRoute: () => {},
     captureDetailSource: () => calls.push(['capture']),
     commitView: view => { navigation.invalidate(); state.view.value = view; state.loading.value = false; calls.push(['commit', view]) },
     commitArchiveSelection: () => { navigation.invalidate(); state.loading.value = false; calls.push(['selection']) },

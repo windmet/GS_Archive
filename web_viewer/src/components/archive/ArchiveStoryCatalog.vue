@@ -348,6 +348,9 @@
         :idol-directory="idolDirectory"
         :idol-name="idolName"
         :idol-search="idolSearch"
+        :loading="catalogLoading || (!catalogLoaded && !catalogError && !searchBaseEntries.length)"
+        :error="!catalogLoaded && !searchBaseEntries.length ? catalogError : ''"
+        @retry="emit('retry-catalog')"
         @clear-idol="emit('clear-idol')"
         @reset-filters="emit('clear-idol');emit('update:domain','');emit('update:event-scope','all');emit('clear-section');emit('update:availability','all')"
         @update:query="emit('update:search-query',$event)"
@@ -458,9 +461,12 @@ const props = defineProps({
   mainDomain: { type: Object, default: null },
   extraDomain: { type: Object, default: null },
   birthdayDomain: { type: Object, default: null },
+  catalogLoading: Boolean,
+  catalogLoaded: { type: Boolean, default: true },
+  catalogError: { type: String, default: '' },
 })
 const emit = defineEmits([
-  'clear-idol','select', 'read-event', 'open-event', 'browse', 'open-seasonal', 'open-work', 'open-idol-story', 'open-external-resources', 'load-more', 'clear-section', 'update:mode', 'update:domain', 'update:event-scope', 'update:availability', 'update:sort','update:search-query'])
+  'clear-idol','select', 'read-event', 'open-event', 'browse', 'open-seasonal', 'open-work', 'open-idol-story', 'open-external-resources', 'load-more', 'clear-section', 'retry-catalog', 'update:mode', 'update:domain', 'update:event-scope', 'update:availability', 'update:sort','update:search-query'])
 const storyTitle = useStoryTitles()
 
 const baseEntries = computed(() => (props.unscopedEntries.length ? props.unscopedEntries : props.allEntries))

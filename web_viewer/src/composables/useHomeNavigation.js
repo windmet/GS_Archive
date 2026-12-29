@@ -8,7 +8,7 @@ export function useHomeNavigation({
   portalFrom, detailSourceRoute, navigation, archiveBootstrap,
   readModelClient, currentArchiveRoute, openIdolPicker, commitView,
   captureActiveArchiveView, restoreRoute, syncArchiveRoute, window,
-  loadHomeSupplements = null,
+  loadHomeSupplements = null, prepareArchivePage = (_view, data) => data,
 }) {
   const recentHomeProfiles = []
 
@@ -72,11 +72,14 @@ export function useHomeNavigation({
     navigation.invalidate()
     const request = ++pendingHomeNavigation
     const revision = navigation.getRevision()
+    loading.value = true
+    const pending = prepareArchivePage('home', loadHomeIdol(candidate))
     homeEntryStatus.value = '正在准备首页…'
     try {
-      await loadHomeIdol(candidate)
+      await pending
     } catch (error) {
       if (request !== pendingHomeNavigation || revision !== navigation.getRevision()) return
+      loading.value = false
       console.error('[HomeReadModel] Failed to open Home:', error)
       homeEntryStatus.value = '首页暂时无法打开，请重试。'
       userPreferenceNotice.value = homeEntryStatus.value
@@ -105,10 +108,11 @@ export function useHomeNavigation({
   async function handleHomeIdolChange(idolId, previousId) {
     if (view.value !== 'home' || !idolId || homeReadModelProfiles.value[idolId]) return
     const request = ++pendingHomeNavigation
-    homeEntryStatus.value = '正在准备首页偶像…'
     loading.value = true
+    const pending = prepareArchivePage('home', loadHomeIdol(idolId))
+    homeEntryStatus.value = '正在准备首页偶像…'
     try {
-      await loadHomeIdol(idolId)
+      await pending
       if (request !== pendingHomeNavigation || navigation.isDisposed()) return
       homeEntryStatus.value = ''
     } catch (error) {

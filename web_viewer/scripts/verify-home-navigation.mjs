@@ -159,6 +159,7 @@ try {
     await t.openGameHome('001tom'); c.homeSelectedCue.value = 'portal-cue'; c.homeSelectedCostume.value = 'portal-costume'
     const portalBinding = body.flatMap(n => n.declarations || []).find(n => n.init?.callee?.name === 'usePortalNavigation')
     Object.assign(c, { usePortalNavigation, archiveShellVisible: ref(true), legacyEntryStatus: ref(''),
+      beginPendingRoute: () => {},
       applyArchiveRoute: async route => { t.calls.push(['apply-portal', route]); c.view.value = route.view },
     })
     for (const property of portalBinding.init.arguments[0].properties) {

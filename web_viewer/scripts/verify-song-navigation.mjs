@@ -47,6 +47,7 @@ function fixture(initialView = 'live') {
   const navigation = createArchiveNavigationCoordinator()
   const transport = { rows, count: rows.length }
   const context = { ...state, navigation, useSongNavigation,
+    loading: ref(false), prepareArchivePage: (_view, data) => data,
     archiveBootstrap: { domains: { songs: 'song-index' }, idols: [{ id: '001tom' }] },
     readModelClient: { load: async (descriptor, options = {}) => {
       loads.push(descriptor)

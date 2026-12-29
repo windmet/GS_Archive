@@ -10,7 +10,7 @@ function setup() {
   const cue={cue:'next',voice:'next.m4a',scenarioId:'qa',previewStep:{dialogue:{voice:'next.m4a'}}}
   const context={ AbortController, clearTimeout, nextTick:tick, props:{homeMode:'spine'}, autoVoiceTimer:null,
     homeDisposed:false, homePlaybackRevision:0,stageTapAbort:null,
-    stageTapPending:{value:false},stageTapCommitPending:{value:false},activeIdol:{value:{id:'001tom'}},activeCue:{value:{cue:'old'}},
+    stageTapPending:{value:false},stageTapCommitPending:{value:false},voicePending:{value:false},activeIdol:{value:{id:'001tom'}},activeCue:{value:{cue:'old'}},
     voiceError:{value:false},lastStartedVoice:{value:''},queuedStageCue:{value:cue},queuedStageVoice:{value:{voice:'next.m4a'}},
     playing:{value:false},performanceRevision:{value:0},
     resolveNextCue:()=>cue, emit:(_event,id)=>{calls.push(id);context.activeCue.value=cue},

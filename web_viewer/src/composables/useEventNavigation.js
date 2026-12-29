@@ -71,8 +71,12 @@ export function useEventNavigation({
     else if (parent === 'idol_detail' && archiveBootstrap.idols.some(idol => idol.id === currentCharacterId.value)) commitView('idol_detail')
     else if (coldTarget && applyArchiveRoute) {
       const entryRevision = navigation.getRevision()
-      return prepareReturnRoute(coldTarget, () => navigation.getRevision() === entryRevision).then(route => {
-        if (!route || navigation.getRevision() !== entryRevision) return
+      loading.value = true
+      return prepareArchivePage(coldTarget.view, prepareReturnRoute(coldTarget, () => navigation.getRevision() === entryRevision)).then(route => {
+        if (!route || navigation.getRevision() !== entryRevision) {
+          if (navigation.getRevision() === entryRevision) loading.value = false
+          return
+        }
         const pending = applyArchiveRoute(route, { restoring: false })
         const appliedRevision = navigation.getRevision()
         return Promise.resolve(pending).then(() => {
@@ -80,6 +84,9 @@ export function useEventNavigation({
           if (navigation.isDisposed() || navigation.getRevision() !== appliedRevision || view.value !== route.view) return
           commitView(route.view)
         })
+      }).catch(error => {
+        if (navigation.getRevision() === entryRevision) loading.value = false
+        throw error
       })
     }
     // Events are their own section: a cold link or a lost opener returns to the event catalog.
@@ -103,9 +110,13 @@ export function useEventNavigation({
     const revision = navigation.getRevision()
     const eventId = currentEventId.value
     try {
-      if (!cardReadModelCatalog.value) await loadCardCatalog()
+      if (!cardReadModelCatalog.value) {
+        loading.value = true
+        await prepareArchivePage('card_detail', loadCardCatalog())
+      }
     } catch (error) {
       if (revision === navigation.getRevision() && currentEventId.value === eventId) {
+        loading.value = false
         console.error('[EventReadModel] Failed to load linked cards:', error)
         eventReadModelStatus.value = '关联卡片暂时无法读取，请重试。'
       }
@@ -113,7 +124,10 @@ export function useEventNavigation({
     }
     if (revision !== navigation.getRevision() || view.value !== 'event_detail' || currentEventId.value !== eventId) return
     const card = cardReadModelCatalog.value?.find(row => row.resource_id === relation?.card_resource_id)
-    if (!card) return
+    if (!card) {
+      loading.value = false
+      return
+    }
     return openCard(card, { resetContext: true, captureSource: true, clearEventContext: true })
   }
 
