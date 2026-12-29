@@ -620,7 +620,7 @@ button.episode-main { cursor: pointer; }
   button.episode-main:hover,
   .event-reward-card:hover, .episode-more:hover,
   .story-action:hover:not(:disabled):not(.primary) { background: var(--gs-hover); color: var(--gs-ink); }
-  .event-material-card:hover { background: var(--gs-btn-primary-hover-bg); box-shadow: 0 2px 8px rgb(19 33 58 / 10%); }
+  .event-material-card:hover { background: var(--gs-paper); box-shadow: 0 2px 8px rgb(19 33 58 / 10%); }
   .event-material-card:hover .event-material-go { color: var(--gs-ink); }
   .event-time-original:hover, .event-cast-unit-head:hover, .event-cast-unit:hover { color: var(--gs-ink); }
 }

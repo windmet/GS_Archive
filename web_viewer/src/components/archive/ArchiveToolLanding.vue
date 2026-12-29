@@ -377,8 +377,8 @@ onMounted(() => {
 .start-list li { border-bottom: 1px solid var(--gs-line); }
 .start-row { display: flex; align-items: center; gap: var(--gs-space-4); box-sizing: border-box; width: 100%; min-height: 60px; padding: var(--gs-space-2) var(--gs-space-3); border: 1px solid transparent; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out); }
 .start-row.is-primary { border-color: var(--gs-btn-primary-border); background: var(--gs-btn-primary-bg); color: var(--gs-btn-primary-ink); box-shadow: var(--gs-btn-primary-shadow); }
-.start-row.is-primary .start-copy small { color: var(--gs-ink-2); }
-.start-row.is-primary > svg { color: var(--gs-mint-ink); }
+.start-row.is-primary .start-copy small { color: color-mix(in srgb, var(--gs-btn-primary-ink) 80%, transparent); }
+.start-row.is-primary > svg { color: var(--gs-btn-primary-ink); }
 .start-row:disabled { opacity: .6; cursor: default; }
 .start-row > svg { flex: none; color: var(--gs-ink-3); }
 .start-avatar, .start-glyph { flex: none; width: 32px; height: 32px; }
