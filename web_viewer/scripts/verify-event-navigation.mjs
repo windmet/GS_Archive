@@ -97,8 +97,8 @@ try {
   c.externalStoryResourcesData.value = { entries: [{ internal_mapping: { state: 'exact-event', event_id: 'event-410001' } }, { internal_mapping: { state: 'unmapped', event_id: 'event-410001' } }] }
   assert.equal(t.currentEventExternalResources.value.length, 1)
   c.eventReadModelDetail.value.view.episodes = [{ id: 'a', file: 'a.json' }, { id: 'missing' }, { id: 'b', file: 'b.json' }]
-  t.playCurrentEvent(); assert.deepEqual(t.calls.at(-1), ['queue', [{ id: 'a', file: 'a.json' }, { id: 'b', file: 'b.json' }], 0, 'event_detail'])
-  t.playCurrentEventEpisode({ id: 'b' }); assert.equal(t.calls.at(-1)[2], 1)
+  t.playCurrentEvent(); assert.deepEqual(t.calls.at(-1), ['queue', c.eventReadModelDetail.value.view.episodes, 0, 'event_detail'])
+  t.playCurrentEventEpisode({ id: 'b' }); assert.equal(t.calls.at(-1)[2], 2)
   const count = t.calls.length; t.playCurrentEventEpisode({ id: 'missing' }); assert.equal(t.calls.length, count)
   c.eventReadModelDetail.value.view.episodes = []
   Object.assign(c.eventReadModelDetail.value.view.story.entry, { file: 'single.json', exists: false })

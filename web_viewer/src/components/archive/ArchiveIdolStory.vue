@@ -51,7 +51,7 @@
 
             <div class="chapter-actions" aria-label="本话观看方式">
               <button type="button" class="story-action primary" :disabled="!firstReading(section)" @click="readSection(section)"><BookOpen :size="16" />阅读本话</button>
-              <button type="button" class="story-action" :disabled="!section.playableEpisodeCount" @click="emit('play-section', section)"><Play :size="15" fill="currentColor" />连播演出</button>
+              <button type="button" class="story-action" :disabled="!section.episodes[0]?.exists || !section.episodes[0]?.file" @click="emit('play-section', section)"><Play :size="15" fill="currentColor" />连播演出</button>
               <a
                 v-for="resource in externalResourcesForSection(section.id)"
                 :key="resource.external_id"

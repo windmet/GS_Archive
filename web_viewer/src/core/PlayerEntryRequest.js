@@ -27,15 +27,18 @@ export function selectPlayerQueue(groups, file, range = {}) {
 
 // Collection order is canonical. Never skip an unavailable adjacent chapter.
 export function selectCollectionContinuation(collection, file, range = {}) {
-  const chapters = collection?.chapters || []
+  const personal = Array.isArray(collection?.sections)
+  const chapters = personal ? collection.sections : collection?.chapters || []
   const episodes = selectPlayerQueue(chapters, file, range)
   const index = chapters.findIndex(chapter => (chapter.episodes || []).some(e => episodes.includes(e)))
   const chapter = chapters[index]
   const following = index >= 0 ? chapters[index + 1] : null
-  const available = following && !following.canonicalRelation && following.exists
+  const available = following && !following.canonicalRelation && (personal ? following.exists !== false : following.exists)
     && following.episodes?.[0]?.exists && following.episodes?.[0]?.file
-  return { episodes, scope: 'story-sequence', currentLabel: chapter?.label || '',
-    nextChapter: following ? { id: following.id, label: following.label, available: Boolean(available),
+  return { episodes, scope: personal ? 'idol-story' : 'story-sequence',
+    currentId: chapter?.id, currentLabel: chapter?.label || chapter?.name || '',
+    nextChapter: following ? { id: following.id, label: following.label || following.name,
+      story: following.story?.file || following.file || '', available: Boolean(available),
       reason: available ? '' : '相邻话目尚未实装或属于其他正式入口',
       episodes: available ? following.episodes : [] } : null }
 }

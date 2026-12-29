@@ -1,14 +1,16 @@
 <template>
   <div class="text-time-overlay" @click="$emit('next')">
-    <div class="caption">{{ text }}</div>
+    <div class="caption" :style="{ '--clip-time': TIME_CAPTION_MS + 'ms', animationPlayState: paused ? 'paused' : 'running' }">{{ text }}</div>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import { TIME_CAPTION_MS } from '../utils/StoryStepFlow.js'
 import { useStoryLocalization } from '../localization/story/StoryLocalizationContext.js'
 
 const props = defineProps({
+  paused: Boolean,
   step: { type: Object, default: null },
 })
 
@@ -29,6 +31,15 @@ const text = computed(() => {
   align-items: center;
   justify-content: center;
   pointer-events: auto;
+}
+
+/* TimeAnimation alpha keys at frames 0, 10, 90 and 100, zero tangents. */
+@keyframes time-caption {
+  0%, 100% { opacity: 0; }
+  10%, 90% { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .caption { animation: time-caption var(--clip-time) cubic-bezier(.333333, 0, .666667, 1) both; }
 }
 
 .caption {

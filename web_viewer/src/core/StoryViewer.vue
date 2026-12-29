@@ -1,7 +1,7 @@
 <template>
   <div ref="playerRoot" class="story-viewer-root" :class="{ 'stage-only': HIDE_UI || uiHidden, 'immersive-landscape': immersiveCompact }" tabindex="0"
     @pointerdown.capture="_ensureAudioCtx" @keydown="handlePlayerKeydown">
-    <div class="viewer-stage" :inert="menuOpen || viewingOfferOpen || props.recoveryOpen || undefined">
+    <div class="viewer-stage" :class="{ continuing: fading }" :inert="menuOpen || viewingOfferOpen || props.recoveryOpen || undefined">
     <!-- Spine rendering layer (background + characters) -->
     <SpineStage v-if="retainedStageStep" ref="spineStageRef" :step="retainedStageStep" :suspended="!communicationContext.needsStage" :fallbackBg="firstAvailableBg" :debug-controls="devMode" :now-milliseconds="storyRuntimeCues.nowMilliseconds" portrait-framing release-owner="story-player" />
     <div ref="frameHoldRoot" v-show="frameHolding" class="held-scene" aria-hidden="true"></div>
@@ -30,11 +30,15 @@
     <div v-if="voiceStatus === 'unavailable' && !showAdvDialogue && !HIDE_UI && !uiHidden && !backlogOpen && !viewingOfferOpen" class="voice-recovery">
       <button @click.stop="retryCurrentVoice()">{{ uiText('player.voice.retry') }}</button>
       <button @click.stop="retryCurrentVoice({ backend: 'media' })">{{ uiText('player.voice.compat') }}</button>
+      <button v-if="!previewOnly" @click.stop="goNext()">{{ uiText('player.voice.skipLine') }}</button>
     </div>
     <!-- Audio output is owned by useVoicePlayer, not the scene DOM. -->
 
     <!-- UI overlay for step-specific screens -->
-    <div class="ui-overlay" :class="{ 'held-underlay': frameHolding }" :aria-hidden="frameHolding ? 'true' : undefined" v-if="compiledData && !HIDE_UI && !uiHidden">
+    <!-- Keep chat history and the caption animation alive when hiding the UI. -->
+    <div v-if="compiledData && !HIDE_UI && (!uiHidden || communicationContext.mode === 'talk' || currentStep.type === 'text_time')"
+      class="ui-overlay" :class="{ 'held-underlay': frameHolding }" :aria-hidden="frameHolding ? 'true' : undefined"
+      :style="{ visibility: uiHidden ? 'hidden' : undefined }">
 
       <!-- ADV dialogue -->
       <Transition name="adv-dialogue-fade" appear>
@@ -45,6 +49,8 @@
           :playing="isPlaying"
           :voice-status="voiceStatus"
           :auto-held="autoHeld"
+          :can-skip-voice="!previewOnly"
+          @skip-voice="goNext()"
           @retry-voice="retryCurrentVoice"
           @click="tapNext"
         />
@@ -53,6 +59,7 @@
       <!-- Talk / chat scene: stays mounted across choice steps via context inheritance -->
       <MobileChatScene
         v-if="communicationContext.mode === 'talk'"
+        :show-typing="messagePending"
         :dialogue="currentStep.dialogue"
         :step="currentStep"
         :stepIndex="currentStepIndex"
@@ -88,9 +95,8 @@
       <!-- Pre-play synopsis -->
       <SynopsisUI v-if="currentStep.type === 'synopsis'" :step="currentStep" />
 
-      <!-- Time/location caption -->
-      <TextTimeUI v-if="currentStep.type === 'text_time'" :step="currentStep" @next="goNext" />
-
+      <TextTimeUI v-if="currentStep.type === 'text_time'" :key="currentStepIndex" :step="currentStep"
+        :paused="runtimeReadinessStatus !== 'playable' || runtimePauseReasons.size > 0" @next="goNext" />
     </div>
 
     <!-- Keep a hidden title mounted so restoring UI resumes the same animation.
@@ -145,22 +151,19 @@
       </span>
     </div>
     <!-- End of an episode: the bar takes the dock's place so the last line stays where it was read. -->
-    <div v-else-if="endBarOpen" class="episode-complete" role="region" :aria-label="uiText('player.complete.region')">
-      <span v-if="chapterCountdownLeftMs" class="end-countdown" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><circle class="track" cx="12" cy="12" r="10" /><circle class="fill" cx="12" cy="12" r="10" :style="{ strokeDashoffset: 62.83 * (1 - chapterCountdownLeftMs / CHAPTER_COUNTDOWN_MS) }" /></svg>
-      </span>
+    <div v-else-if="endBarOpen" class="episode-complete" :class="{ 'chapter-end': chapterEnd }" role="region" :aria-label="uiText('player.complete.region')">
       <span class="end-copy" role="status">
-        <strong>{{ chapterCountdownLeftMs ? uiText('player.complete.upNext') : communicationCompleted ? uiText('player.complete.communication') : uiText('player.complete.episode') }}</strong>
+        <strong>{{ communicationCompleted ? uiText('player.complete.communication') : uiText(nextTarget?.kind === 'segment' ? 'player.complete.segment' : 'player.complete.episode') }}</strong>
         <small v-if="queueStatus === 'idle' || queueStatus === 'loading'">{{ uiText('player.queue.loading') }}</small>
         <small v-else-if="nextTarget?.available">{{ nextLabel }}</small>
         <small v-else-if="queueStatus !== 'error'">{{ nextTarget?.reason || '当前观看范围已结束' }}</small>
       </span>
       <span class="end-actions">
-        <button v-if="chapterCountdownLeftMs" type="button" @click="cancelChapterCountdown">{{ uiText('player.complete.cancel') }}</button>
-        <button v-else type="button" @click="continueReview">{{ uiText('player.complete.review') }}</button>
+        <button type="button" @click="continueReview">{{ uiText('player.complete.review') }}</button>
         <button v-if="completionLiveLink" class="primary" type="button" data-live-link :title="completionLiveLink.title" @click="emit('open-song', completionLiveLink.code)">{{ uiText('player.complete.live') }}</button>
+        <button v-if="chapterEnd && !completionLiveLink" type="button" :disabled="transitioning" @click="emit('back')">{{ returnLabel }}</button>
         <button v-if="queueStatus === 'error'" type="button" @click="emit('retry-queue')">{{ uiText('player.queue.retry') }}</button>
-        <button v-else-if="nextTarget?.available" :class="{ primary: !completionLiveLink }" type="button" :disabled="transitioning" @click="requestNextEpisode()">{{ transitioning ? uiText('player.complete.loadingNext') : chapterCountdownLeftMs ? uiText('player.complete.playNow') : uiText(nextTarget.kind === 'chapter' ? 'player.complete.nextEpisode' : 'player.next') }}</button>
+        <button v-else-if="nextTarget?.available" :class="{ primary: !completionLiveLink }" type="button" :disabled="transitioning" @click="requestNextEpisode()">{{ transitioning ? uiText('player.complete.loadingNext') : uiText(nextTarget.kind === 'chapter' ? 'player.complete.nextEpisode' : 'player.next') }}</button>
         <button v-else :class="{ primary: !completionLiveLink }" type="button" @click="emit('back')">{{ returnLabel }}</button>
       </span>
     </div>
@@ -174,6 +177,11 @@
         <button v-if="nextTarget?.available" :disabled="transitioning" @click="requestNextEpisode()"><SkipForward :size="19" /><span>{{ nextLabel }}</span></button>
         <button v-if="queueStatus === 'error'" @click="emit('retry-queue')">{{ uiText('player.queue.retry') }}</button>
         <p v-else-if="queueStatus === 'loading' || queueStatus === 'idle'" role="status">{{ uiText('player.queue.loading') }}</p>
+        <label v-if="!previewOnly" class="menu-toggle">
+          <span>{{ uiText('player.settings.continuous') }}</span>
+          <input type="checkbox" :checked="continuousPlayback" @change="emit('update:continuous-playback', $event.target.checked)" />
+        </label>
+        <button :class="{ active: autoEnabled }" @click="toggleAuto"><Play :size="19" /><span>{{ uiText('player.settings.auto') }}</span><b>{{ autoEnabled ? 'ON' : 'OFF' }}</b></button>
         <button @click="openBacklog"><BookOpenText :size="19" /><span>{{ uiText('player.settings.backlog') }}</span></button>
         <button @click="emit('back')"><LogOut :size="19" /><span>{{ returnLabel }}</span></button>
         <h3>播放</h3>
@@ -184,11 +192,6 @@
         </template>
         <button @click="cycleLanguage"><span>{{ uiText('player.immersive.language') }}</span><b>{{ langLabel }}</b></button>
         <button v-if="storyLocalization.retryAvailable.value" :disabled="storyLocalization.loading.value" @click="storyLocalization.retryTranslation()">译文暂时无法载入 · 重试译文</button>
-        <label class="menu-toggle">
-          <span>{{ uiText('player.settings.continuous') }}</span>
-          <input type="checkbox" :checked="continuousPlayback" @change="emit('update:continuous-playback', $event.target.checked)" />
-        </label>
-        <button :class="{ active: autoEnabled }" @click="toggleAuto"><Play :size="19" /><span>{{ uiText('player.settings.auto') }}</span><b>{{ autoEnabled ? 'ON' : 'OFF' }}</b></button>
         <label class="menu-setting">
           <span>{{ uiText('player.settings.autoDelay') }}</span>
           <input v-model.number="autoDelayMs" type="number" min="0" max="10000" step="100" @change="saveAutoDelay" />
@@ -278,6 +281,8 @@ import { SceneSnapshotStore, isReadableHistoryStep } from './story-runtime/Scene
 import { PlayerPreferencesRepository, STORY_SPEEDS } from './story-runtime/PlayerPreferencesRepository.js'
 import { playerLanguageStatus } from '../components/player/PlayerLanguageStatus.js'
 import { ReadProgressRepository, createReadKey } from './story-runtime/ReadProgressRepository.js'
+import { messageDelayMs } from './story-runtime/NativeMessageTiming.js'
+import { nativeDialogueTiming } from './story-runtime/NativeDialogueTiming.js'
 import { PlaybackModeController } from './story-runtime/PlaybackModeController.js'
 import { createNativeCutWait, nativeWaitSeconds } from './story-runtime/NativeCutWait.js'
 import { finiteBranchNextIndex, finiteChoiceTargetIndex } from '../../shared/story/FiniteBranchFlow.js'
@@ -303,7 +308,7 @@ const props = defineProps({
   // The host formats episode labels; the player kernel does not know archive presentation.
   formatEpisodeLabel: { type: Function, default: label => label },
   returnLabel: { type: String, default: '返回来源目录' },
-  hasNextEpisode: { type: Boolean, default: false },
+  handoffPending: { type: Boolean, default: false },
   continuousPlayback: { type: Boolean, default: false },
   transitionPending: Boolean,
   recoveryOpen: Boolean,
@@ -403,7 +408,12 @@ const MAX_HELD_FRAME_PIXELS = 1920 * 1080
 const localBuffering = computed(() => initialReadyEmitted.value && runtimeReadinessStatus.value === 'waiting'
   && (frameHolding.value || !frameHoldRequired.value))
 const localBufferingText = '正在准备下一段画面…'
-const voiceStatus = ref('idle')
+const outputStatus = ref('idle')
+// Backlog replay replaces the audio output. Keep the failed line recoverable
+// across that reset, without treating a backlog replay as a story failure.
+const failedLine = ref(false)
+const voiceStatus = computed(() => failedLine.value && !backlogOpen.value && outputStatus.value === 'idle'
+  ? 'unavailable' : outputStatus.value)
 const voiceBackend = ref(['auto', 'webaudio', 'media'].includes(URL_FLAGS.get('voiceBackend')) ? URL_FLAGS.get('voiceBackend') : 'auto')
 const backlogVoiceNode = ref('')
 const isPlaying = ref(false)
@@ -430,30 +440,28 @@ const uiHidden = ref(initialPreferences.ui_hidden)
 const episodeFinished = ref(false)
 const completionLiveLink = computed(() => props.liveLink && currentStep.value?.step_id === props.liveLink.afterStepId ? props.liveLink : null)
 const completionDismissed = ref(false)
-const endBarOpen = computed(() => episodeFinished.value && !completionDismissed.value && !HIDE_UI && !uiHidden.value)
-let automaticNextRequested = false
-const nextLabel = computed(() => props.nextTarget ? `${props.nextTarget.kind === 'chapter' ? '下一话' : '下一段'} · ${props.formatEpisodeLabel(props.nextTarget.label)}` : '')
-function requestNextEpisode({ automatic = false, chapter = !automatic && props.nextTarget?.kind === 'chapter' } = {}) {
-  if (props.transitionPending || (automatic && automaticNextRequested)) return
-  if (automatic) automaticNextRequested = true
-  cancelChapterCountdown()
+const autoFinish = computed(() => episodeFinished.value && !completionDismissed.value
+  && !props.previewOnly && props.continuousPlayback && !completionLiveLink.value)
+const chapterEnd = computed(() => props.queueStatus === 'ready' && props.nextTarget?.kind === 'chapter' && props.nextTarget.available)
+const autoHandoff = computed(() => autoFinish.value && props.queueStatus === 'ready'
+  && props.nextTarget?.kind === 'segment' && props.nextTarget.available)
+const fading = computed(() => props.handoffPending || (autoHandoff.value && !menuOpen.value && !backlogOpen.value
+  && !viewingOfferOpen.value && !props.recoveryOpen && !pageHidden.value && !props.transitionPending))
+const endBarOpen = computed(() => episodeFinished.value && !completionDismissed.value && !HIDE_UI && !uiHidden.value
+  && !autoHandoff.value && !(autoFinish.value && ['idle', 'loading'].includes(props.queueStatus)))
+const nextLabel = computed(() => {
+  const target = props.nextTarget
+  if (!target) return ''
+  const first = target.kind === 'chapter' && target.episodes?.[0]
+  return [uiText(target.kind === 'chapter' ? 'player.complete.nextEpisode' : 'player.complete.nextSegment'), props.formatEpisodeLabel(target.label),
+    first && props.formatEpisodeLabel(first.label || first.name)].filter(Boolean).join(' · ')
+})
+function requestNextEpisode({ automatic = false } = {}) {
+  if (props.transitionPending || !props.nextTarget?.available || (automatic && !autoHandoff.value)) return
   menuOpen.value = false
-  emit('next-episode', { instance: props.playbackInstance, chapter })
+  emit('next-episode', { instance: props.playbackInstance, chapter: props.nextTarget.kind === 'chapter', automatic })
 }
-function continueReview() { cancelChapterCountdown(); completionDismissed.value = true; nextTick(() => playerRoot.value?.focus()) }
-
-// Continuous playback runs straight through a chapter's segments; at a chapter boundary it
-// waits a short, cancellable countdown on the end bar first, about as long as the native
-// end fade before it loads the next episode. A Live hand-off never counts down.
-const CHAPTER_COUNTDOWN_MS = 1500
-const chapterCountdownCancelled = ref(false)
-const chapterCountdownLeftMs = ref(0)
-let chapterCountdownTimer = null
-const chapterCountdownEligible = computed(() => episodeFinished.value && !completionDismissed.value && !chapterCountdownCancelled.value
-  && props.continuousPlayback && props.nextTarget?.kind === 'chapter' && props.nextTarget.available
-  && props.queueStatus === 'ready' && !completionLiveLink.value && !props.transitionPending)
-function stopChapterCountdownTimer() { clearInterval(chapterCountdownTimer); chapterCountdownTimer = null }
-function cancelChapterCountdown() { stopChapterCountdownTimer(); chapterCountdownLeftMs.value = 0; chapterCountdownCancelled.value = true }
+function continueReview() { completionDismissed.value = true; nextTick(() => playerRoot.value?.focus()) }
 
 const transitioning = computed(() => props.transitionPending)
 const pageHidden = ref(false)
@@ -478,6 +486,8 @@ let cleanupRuntimeCues = () => {}
 let isRuntimeAutoBlocked = () => false
 let playbackController = null
 let pendingStepEffects = null
+const messagePending = ref(false)
+const deliveryMs = ref(null)
 // A cut that only waits holds the screen between two steps (NativeCutWait.js).
 const nativeCutWait = createNativeCutWait({ onChange: () => playbackController?.notifyStateChanged() })
 
@@ -589,6 +599,8 @@ function _resetVoiceDedup() {
 }
 
 function _stopCurrentVoice(reason = 'unspecified') {
+  if (outputStatus.value === 'preparing' && !backlogVoiceNode.value &&
+      (reason === 'overlay-transition' || reason === 'backlog-open')) failedLine.value = true
   voicePlayer?.stopCurrentVoice?.(reason)
 }
 
@@ -715,7 +727,13 @@ if (!voicePlayer) {
     isPlaying,
     noVoice: () => NO_VOICE || storySpeed.value > 1,
     canAnimateStage: () => communicationContext.value.needsStage,
-    onStateChange: state => { voiceStatus.value = state },
+    recoverStoryVoice: true,
+    onStateChange: state => {
+      outputStatus.value = state
+      if (!backlogOpen.value && (state === 'unavailable' || state === 'playing')) {
+        failedLine.value = state === 'unavailable'
+      }
+    },
     audioSession: storyAudioSession,
     backendMode: voiceBackend.value,
   })
@@ -775,10 +793,6 @@ function finishEpisode() {
   _stopCurrentVoice('episode-complete')
   episodeFinished.value = true
   completionDismissed.value = false
-  chapterCountdownCancelled.value = false
-  if (props.continuousPlayback && props.hasNextEpisode) {
-    requestNextEpisode({ automatic: true })
-  }
 }
 
 function initializeSnapshotHistory() {
@@ -854,7 +868,6 @@ function currentBacklogNode() {
 function openBacklog() {
   if (devMode.value) releaseSoakRecorder.record('backlog-open')
   menuOpen.value = false
-  clearFadeAutoAdvance()
   storyRuntimeCues.cancelCurrentStep('backlog-open')
   _stopCurrentVoice('backlog-open')
   const current = currentBacklogNode()
@@ -898,9 +911,11 @@ function setPlaybackRate(rate) {
   const speed = STORY_SPEEDS.includes(rate) ? rate : 1
   storySpeed.value = speed
   storyRuntimeCues.setRate(speed)
+  nativeCutWait.setRate(speed)
+  stepSceneEffects.setTransitionRate(speed)
   spineStageRef.value?.manager?.setPlaybackRate?.(speed)
   playbackController?.setRate(speed)
-  if (speed > 1) _stopCurrentVoice('story-speed')
+  if (speed > 1) { failedLine.value = false; _stopCurrentVoice('story-speed') }
   return speed
 }
 
@@ -1007,6 +1022,8 @@ function replayBacklogVoice(node, backend) {
 function goNext(source = 'user', onSettled) {
   if (episodeFinished.value || backlogOpen.value || menuOpen.value || viewingOfferOpen.value
       || runtimeReadinessStatus.value !== 'playable') return 'blocked'
+  if ((currentStep.value.type === 'talk' || currentStep.value.type === 'talk_stamp')
+      && source !== 'auto' && source !== 'skip' && stepSceneEffects.revealMessage()) return 'settled'
   if (source === 'title-animation' && titlePaused.value) return 'blocked'
   if (source !== 'title-animation') titleAdvancePending = null
   if (source !== 'title-animation' && titleAnimationPending.value) {
@@ -1038,7 +1055,8 @@ function goNext(source = 'user', onSettled) {
       finiteBranchNextIndex(compiledData.value, currentStepIndex.value))
     if (hold > 0) {
       const step = currentStep.value
-      holdNativeCut({ step, manual }, hold / storySpeed.value, () => leaveStep(manual))
+      clearFadeAutoAdvance()
+      holdNativeCut({ step, manual }, hold, () => leaveStep(manual))
       return 'held'
     }
   }
@@ -1048,6 +1066,7 @@ function goNext(source = 'user', onSettled) {
 // The wait counts down only while the story is running; an open menu or backlog
 // (or any runtime pause) keeps it pending until the story resumes.
 function holdNativeCut(entry, seconds, resume) {
+  nativeCutWait.setRate(storySpeed.value)
   nativeCutWait.start(entry, seconds, function finish() {
     if (currentStep.value !== entry.step) return
     if (backlogOpen.value || menuOpen.value || viewingOfferOpen.value || runtimePauseReasons.size > 0) {
@@ -1142,7 +1161,13 @@ const stepSceneEffects = useStepSceneEffects({
   voicePlayer,
   resetVoiceDedup: _resetVoiceDedup,
   onEpisodeEnd: finishEpisode,
-  isAutoBlocked: () => isRuntimeAutoBlocked(),
+  holdNativeCut,
+  onMessageDelivered: () => {
+    messagePending.value = false
+    playbackController?.notifyStateChanged()
+  },
+  isAutoBlocked: () => isRuntimeAutoBlocked() || failedLine.value
+    || (currentStep.value?.dialogue?.voice && ['preparing', 'playing'].includes(voiceStatus.value)),
   getRate: () => storySpeed.value,
   beforeAutoAdvance: () => {
     markStepRead()
@@ -1150,7 +1175,8 @@ const stepSceneEffects = useStepSceneEffects({
     leaveRestoredScene()
   },
   beforeStepChange: beginFrameHold,
-  getSteps: () => compiledData.value?.steps,
+  getScenario: () => compiledData.value,
+  getStartIndex: () => navigationStartIndex.value,
 })
 
 const runtimePauseReasons = reactive(new Set())
@@ -1196,7 +1222,7 @@ function handleRuntimeReadinessChange(readiness) {
   const pending = pendingStepEffects
   if (pending && pending.step === currentStep.value && pending.stepIndex === currentStepIndex.value) {
     pendingStepEffects = null
-    handleStepChange(pending.step, pending.oldStep, { restore: pending.restore })
+    handleStepChange(pending.step, pending.oldStep, { restore: pending.restore, deliveryMs: deliveryMs.value })
   }
   if (!initialReadyEmitted.value) {
     initialReadyEmitted.value = true
@@ -1204,8 +1230,26 @@ function handleRuntimeReadinessChange(readiness) {
   }
 }
 
+// Start speculative work only after the visible line has priority. Leaving
+// the window, skipping or hiding the player cancels its own consumer.
+watch([currentStepIndex, navigationEndIndex, () => runtimeReadinessStatus.value === 'playable'
+  && !runtimePauseReasons.size && !skipEnabled.value && !props.previewOnly
+  && voiceStatus.value !== 'preparing' && voiceStatus.value !== 'unavailable'
+  && storySpeed.value === 1 && voiceBackend.value !== 'media'],
+([, end, ready], _, onCleanup) => {
+  if (!ready) return
+  const owner = new AbortController()
+  onCleanup(() => owner.abort())
+  void voicePlayer.warmNextVoice(end, owner.signal).catch(error => {
+    if (!owner.signal.aborted) console.warn('[Voice] Optional warmup failed', error)
+  })
+}, { flush: 'post' })
+
 function setRuntimeSessionPaused(reason, paused) {
   setStoryRuntimePaused({ reasons: runtimePauseReasons, cues: storyRuntimeCues, audioSession: storyAudioSession }, reason, paused).catch(() => {})
+  const waiting = runtimePauseReasons.size > 0
+  nativeCutWait.setPaused(waiting)
+  stepSceneEffects.transitionWait.setPaused(waiting)
 }
 
 function buildRuntimeDiagnostics({ includeProjector = false } = {}) {
@@ -1261,28 +1305,38 @@ const collectReleaseSoakSample = options => buildRuntimeDiagnostics(options)
 
 function applyVisibilityPause(hidden) {
   pageHidden.value = Boolean(hidden)
-  if (hidden) clearFadeAutoAdvance()
   playbackController?.setPaused('visibility', hidden)
   setRuntimeSessionPaused('visibility', hidden)
   if (devMode.value) releaseSoakRecorder.record(hidden ? 'visibility-hidden' : 'visibility-visible')
 }
 
-// Auto mode's reading time for a line with no voice: about ten characters a second of the text
-// shown first, capped so a long monologue still moves on.
-function unvoicedReadingMs() {
+function readingTime() {
   const step = currentStep.value
-  // Above ×1.0 voice is off, so voiced lines wait for reading too (PlaybackModeController scales it).
-  if (!step?.dialogue || (step.dialogue.voice && storySpeed.value === 1) || step.hide_dialogue === true) return 0
+  if (!step?.dialogue || step.hide_dialogue === true || props.previewOnly) return null
+  if (step.type === 'adv') {
+    return showAdvDialogue.value ? nativeDialogueTiming(step.dialogue, producerName.value) : null
+  }
+  if (step.type === 'call') return nativeDialogueTiming(step.dialogue, producerName.value)
+  if (step.type === 'talk' && deliveryMs.value != null) {
+    // The chat stays on screen while the next message is being typed.
+    // Keep the last bubble readable if a clip ends without an authored wait.
+    return isLastStep.value && !step.post_wait ? { revealMs: deliveryMs.value, holdMs: 1500 } : null
+  }
+  // Legacy messages without command evidence and synopsis keep their reading fallback.
+  if (voicePlayer.requiresVoice(step)) return null
   const text = storyLocalization.resolveDialogue(step.dialogue).view?.primary?.text || ''
-  return Math.min(8000, [...text.replace(/\s+/gu, '')].length * 100)
+  return { revealMs: Math.min(8000, [...text.replace(/\s+/gu, '')].length * 100), holdMs: 800 }
 }
+// Runtime snapshots are defensive copies. Keep one for the displayed step
+// so Auto can count reading time during animation instead of restarting every poll.
+const playbackStep = computed(() => storyRuntimeCues.getNormalizedStep(currentStepIndex.value))
 playbackController = new PlaybackModeController({
-  getStep: () => storyRuntimeCues.getNormalizedStep(),
-  getVoiceState: () => voicePlayer?.getVoiceState?.() || 'idle',
-  hasBlockingAuto: () => storyRuntimeCues.hasBlockingAuto() || titleAnimationPending.value || nativeCutWait.pending,
+  getStep: () => playbackStep.value,
+  getVoiceState: () => voiceStatus.value,
+  hasBlockingAuto: () => storyRuntimeCues.hasBlockingAuto() || titleAnimationPending.value || nativeCutWait.pending || stepSceneEffects.transitionWait.pending,
   hasNonSkippable: () => storyRuntimeCues.hasNonSkippable(),
   isRead: isStepRead,
-  getReadingMs: unvoicedReadingMs,
+  getReadingTime: readingTime,
   autoDelayMs: autoDelayMs.value,
   onAdvance: source => goNext(source),
   onModeChange: state => {
@@ -1381,7 +1435,6 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updateViewingViewport)
-  stopChapterCountdownTimer()
   clearTimeout(audioTapTimer)
   titleAdvancePending = null
   nativeCutWait.cancel()
@@ -1416,6 +1469,8 @@ watch(currentStep, (newStep, oldStep) => {
   setTitleAnimationPending(false)
   nativeCutWait.cancel()
   autoHeld.value = false
+  deliveryMs.value = restoredSceneState.value ? null : messageDelayMs(newStep)
+  messagePending.value = deliveryMs.value > 0
   pendingStepEffects = {
     step: newStep,
     oldStep,
@@ -1423,6 +1478,7 @@ watch(currentStep, (newStep, oldStep) => {
     restore: Boolean(restoredSceneState.value),
   }
   clearFadeAutoAdvance()
+  failedLine.value = false
   _stopCurrentVoice('step-buffering')
   isPlaying.value = false
   playbackController?.notifyStateChanged()
@@ -1430,35 +1486,22 @@ watch(currentStep, (newStep, oldStep) => {
 watch(currentStep, handleRuntimeStepChange, { immediate: true })
 watch([menuOpen, backlogOpen, episodeFinished, viewingOfferOpen, () => props.recoveryOpen], ([menu, backlog, finished, viewingOffer, recovery], previous = []) => {
   const any = menu || backlog || finished || viewingOffer || recovery
-  if (any) clearFadeAutoAdvance()
   playbackController?.setPaused('overlay', any)
   transferOverlayPause(setRuntimeSessionPaused, [['menu', menu], ['backlog', backlog], ['episode-complete', finished], ['viewing-offer', viewingOffer], ['recovery', recovery]])
-  if ([menu, backlog, finished, viewingOffer, recovery].some((value, index) => value && !previous[index]) || (previous[1] && !backlog)) {
+  if ((previous[1] && !backlog) || (recovery && !previous[4])) {
     _stopCurrentVoice('overlay-transition')
     backlogVoiceNode.value = ''
   }
 }, { immediate: true })
-// A late queue lookup must not turn a completed episode into a permanent dead end.
-watch(() => props.hasNextEpisode, hasNext => {
-  if (hasNext && episodeFinished.value && props.continuousPlayback && !transitioning.value) {
-    requestNextEpisode({ automatic: true })
-  }
+// WaitAnimationEnd holds for 0.5 s, then EndAdventure starts a 0.5 s
+// fade inside its 1 s wait. Only continue within the current chapter.
+watch(() => fading.value && !props.handoffPending, (ready, _, onCleanup) => {
+  if (!ready) return
+  const timer = setTimeout(() => {
+    if (fading.value && !props.handoffPending) requestNextEpisode({ automatic: true })
+  }, 1500)
+  onCleanup(() => clearTimeout(timer))
 })
-// The countdown holds while anything covers the end bar or the page is hidden, and resumes
-// from where it stopped; leaving the finished state (previous, backlog) resets it.
-watch([chapterCountdownEligible, () => menuOpen.value || backlogOpen.value || viewingOfferOpen.value || props.recoveryOpen || pageHidden.value], ([eligible, held]) => {
-  if (!eligible) { stopChapterCountdownTimer(); chapterCountdownLeftMs.value = 0; return }
-  if (!chapterCountdownLeftMs.value) chapterCountdownLeftMs.value = CHAPTER_COUNTDOWN_MS
-  if (held) { stopChapterCountdownTimer(); return }
-  if (chapterCountdownTimer) return
-  let last = performance.now()
-  chapterCountdownTimer = setInterval(() => {
-    const now = performance.now()
-    chapterCountdownLeftMs.value = Math.max(0, chapterCountdownLeftMs.value - (now - last))
-    last = now
-    if (!chapterCountdownLeftMs.value) requestNextEpisode({ automatic: true, chapter: true })
-  }, 100)
-}, { immediate: true })
 watch([immersiveEligible, smallScreen, portraitScreen], ([eligible, small, portrait]) => {
   if (eligible && small && portrait && !immersive.active.value && !immersive.pending.value && !uiHidden.value && mobileViewMode.value === 'ask' && playerSession.claimOffer()) {
     viewingOfferOpen.value = true
@@ -1529,6 +1572,8 @@ defineExpose({ goNext, goPrev, goToStep, currentStepIndex, freezeScene, setPlayb
   width: 100%; height: 100%;
   overflow: hidden;
 }
+.viewer-stage.continuing { opacity: 0; transition: opacity 500ms ease-out 500ms; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .viewer-stage.continuing { transition: none; } }
 .viewer-stage :deep(canvas) {
   display: block;
   width: 100% !important;
@@ -1618,18 +1663,20 @@ defineExpose({ goNext, goPrev, goToStep, currentStepIndex, freezeScene, setPlayb
 .end-actions button { min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: transparent; color: var(--gs-ink-2); cursor: pointer; font: inherit; font-size: var(--gs-text-ui); white-space: nowrap; }
 .end-actions button.primary { border-color: var(--gs-btn-primary-border); background: var(--gs-btn-surface-bg); color: var(--gs-btn-primary-ink); box-shadow: var(--gs-btn-primary-shadow); font-weight: var(--gs-weight-semibold); }
 .end-actions button:disabled { opacity: .5; cursor: default; }
+.chapter-end { border-radius: var(--gs-radius-panel); padding: var(--gs-space-4); }
+.chapter-end .end-copy { gap: var(--gs-space-2); }
+.chapter-end .end-copy strong { font-size: var(--gs-text-subtitle); }
+.chapter-end .end-copy small { font-size: var(--gs-text-ui); white-space: normal; overflow-wrap: anywhere; }
+.chapter-end .end-actions button { border-radius: var(--gs-radius-control); }
 .episode-complete.is-preview .end-actions button { display: inline-flex; align-items: center; gap: var(--gs-space-2); }
 .end-actions button:focus-visible, .audio-tap:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-.end-countdown { position: relative; flex: none; width: 28px; height: 28px; margin-left: calc(-1 * var(--gs-space-2)); }
-.end-countdown svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.end-countdown circle { fill: none; stroke-width: 2.5; stroke-dasharray: 62.83; }
-.end-countdown .track { stroke: var(--gs-line); }
-.end-countdown .fill { stroke: var(--gs-mint); transition: stroke-dashoffset .1s linear; }
 @media (max-width: 760px) {
   .episode-complete { gap: var(--gs-space-2); padding-left: var(--gs-space-4); }
   .end-actions button { padding: 0 var(--gs-space-3); }
+  .chapter-end { flex-wrap: wrap; padding: var(--gs-space-3); }
+  .chapter-end .end-copy { flex-basis: 100%; }
+  .chapter-end .end-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
 }
-@media (prefers-reduced-motion: reduce) { .end-countdown .fill { transition: none; } }
 /* Auto is on but this player's audio has not started: one tap starts it. */
 .audio-tap {
   position: absolute; z-index: 21; left: 50%; transform: translateX(-50%);

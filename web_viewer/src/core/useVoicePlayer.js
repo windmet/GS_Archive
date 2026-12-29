@@ -10,9 +10,32 @@ import { VoiceMediaOutput } from './VoiceMediaOutput.js'
 import { createVoiceLipStore } from './VoiceLipStore.js'
 import { tracePlayer } from './PlayerTrace.js'
 
+// Only the active story line retries. Keep the original overall deadline and
+// leave time for a second attempt even if the first connection stalls.
+async function fetchWithRecovery(load, signal, timeoutMs) {
+  try {
+    return await withLoadDeadline(load, { signal, timeoutMs: Math.ceil(timeoutMs / 2), label: 'voice-first-attempt' })
+  } catch (error) {
+    signal.throwIfAborted()
+    if (!(error instanceof TypeError || error.code === 'LOAD_TIMEOUT' ||
+      [408, 500, 502, 503, 504].includes(error.status))) throw error
+    tracePlayer('voice-retry', { reason: error.status || error.code || error.name })
+    await new Promise((resolve, reject) => {
+      const cancel = () => { clearTimeout(timer); reject(signal.reason) }
+      const timer = setTimeout(() => {
+        signal.removeEventListener('abort', cancel)
+        resolve()
+      }, Math.min(400, timeoutMs / 10))
+      signal.addEventListener('abort', cancel, { once: true })
+    })
+    signal.throwIfAborted()
+    return load(signal)
+  }
+}
+
 export function useVoicePlayer({ spineStageRef, currentStep, currentStepIndex, compiledData, isPlaying,
   noVoice = false, canAnimateStage = () => true, audioSession = null, onStateChange = () => {},
-  voiceTimeoutMs = 20000, lipTimeoutMs = 8000, decodeTimeoutMs = 6000,
+  recoverStoryVoice = false, voiceTimeoutMs = 20000, lipTimeoutMs = 8000, decodeTimeoutMs = 6000,
   backendMode = 'auto', createAudio, resolveVoiceUrls = getVoiceUrlCandidates, voiceCache = compressedVoiceCache, lipStore = createVoiceLipStore(),
 }) {
   const volumes = audioSession ? null : new PlayerPreferencesRepository().load().volumes
@@ -81,7 +104,7 @@ export function useVoicePlayer({ spineStageRef, currentStep, currentStepIndex, c
       lipRequest: startLip(step, includeLip), diagnostics: { voice, scenarioId, url, backend: 'media', sourceStarted: false } }
   }
   async function prepareVoice({ step = currentStep.value, scenarioId = compiledData.value?.scenario_id,
-    includeLip = true, signal, backend = mode } = {}) {
+    includeLip = true, signal, backend = mode, background = false, retry = false } = {}) {
     if (!requiresVoice(step, scenarioId) || signal?.aborted) return null
     if (backend === 'media') return makeMediaPrepared(step, scenarioId, includeLip)
     const context = ensureAudioCtx()
@@ -95,8 +118,7 @@ export function useVoicePlayer({ spineStageRef, currentStep, currentStepIndex, c
     const key = keyOf(step, scenarioId), voice = step.dialogue.voice
     const attempt = { voice, scenarioId, url: null, transport: null, decoded: null, sourceStarted: false,
       backend: 'webaudio', startedAt: performance.now(), timings: {} }
-    lastAttempt = attempt
-    lastFailure = null
+    if (!background) { lastAttempt = attempt; lastFailure = null }
     // Start optional lip alongside audio, never after source.start and never as a gate.
     const lipRequest = startLip(step, includeLip)
     let transferred = false
@@ -111,9 +133,10 @@ export function useVoicePlayer({ spineStageRef, currentStep, currentStepIndex, c
           for (let index = 0; index < urls.length; index++) {
             attempt.url = urls[index]
             try {
-              const data = await voiceCache.get(urls[index], { signal: requestSignal, onDiagnostics: value => {
+              const load = signal => voiceCache.get(urls[index], { signal, onDiagnostics: value => {
                 attempt.transport = value; attempt.url = value.url; attempt.cache = value.cache
               } })
+              const data = await (retry ? fetchWithRecovery(load, requestSignal, voiceTimeoutMs) : load(requestSignal))
               rememberUrl(key, urls[index])
               return data
             } catch (error) {
@@ -135,7 +158,7 @@ export function useVoicePlayer({ spineStageRef, currentStep, currentStepIndex, c
             signal: controller.signal, timeoutMs: decodeTimeoutMs, label: 'voice-decode',
           })
         } catch (error) {
-          if (!currentOwner()) return null
+          if (!currentOwner() || background) return null
           attempt.decodeError = { code: error.code || error.name, message: error.message }
           if (backend !== 'auto' || ['InvalidStateError', 'AbortError'].includes(error.name)) {
             fail(error, 'decode-audio', attempt); return null
@@ -155,13 +178,31 @@ export function useVoicePlayer({ spineStageRef, currentStep, currentStepIndex, c
       transferred = true
       return { voice, step, scenarioId, audioBuffer, backend: 'webaudio', url: attempt.url, diagnostics: attempt, lipRequest }
     } catch (error) {
-      if (currentOwner()) fail(error, 'fetch-or-prepare', attempt)
+      if (!background && currentOwner()) fail(error, 'fetch-or-prepare', attempt)
       return null
     } finally {
       if (!transferred) lipRequest?.cancel()
       signal?.removeEventListener('abort', abort)
       lifetime.signal.removeEventListener('abort', abort)
       preparations.delete(controller)
+    }
+  }
+  // Warm only the next reachable voice in the current playback window.
+  // Use the same candidate URLs, decoded LRU and optional lip store as playback.
+  async function warmNextVoice(endIndex, signal) {
+    if (mode === 'media' || voiceOff() || session.disabled || signal.aborted || disposed()) return
+    const steps = compiledData.value?.steps || []
+    const index = currentStepIndex.value
+    for (let i = index; i <= Math.min(index + 4, endIndex, steps.length - 1); i++) {
+      const step = steps[i]
+      if (step.type === 'choice' || step.flow?.advance === 'choice') break
+      if (i === index || !requiresVoice(step)) continue
+      if (hasDecodedVoice(step)) return
+      const prepared = await prepareVoice({ step, signal, background: true, includeLip: false })
+      if (prepared && !signal.aborted && canAnimateStage()) {
+        await lipStore.load(step, { signal, timeoutMs: lipTimeoutMs }).catch(() => {})
+      }
+      return
     }
   }
   function voiceElapsed() {
@@ -263,7 +304,7 @@ export function useVoicePlayer({ spineStageRef, currentStep, currentStepIndex, c
     lastVoiceUrl = voice; lastVoiceStepIndex = index
     const controller = foregroundPreparation = new AbortController()
     setVoiceState('preparing')
-    const prepared = await prepareVoice({ step, scenarioId, includeLip: canAnimateStage(), signal: controller.signal })
+    const prepared = await prepareVoice({ step, scenarioId, includeLip: canAnimateStage(), signal: controller.signal, retry: recoverStoryVoice })
     if (request !== generation || step !== currentStep.value || index !== currentStepIndex.value) {
       releasePreparedVoice(prepared); return false
     }
@@ -308,7 +349,7 @@ export function useVoicePlayer({ spineStageRef, currentStep, currentStepIndex, c
     if (ownsAudioSession) session.dispose().catch(() => {})
     resetVoiceDedup()
   }
-  return { playVoice, retryVoice, replayVoiceDetached, prepareVoice, playPreparedVoice, releasePreparedVoice,
+  return { playVoice, warmNextVoice, retryVoice, replayVoiceDetached, prepareVoice, playPreparedVoice, releasePreparedVoice,
     requiresVoice, hasDecodedVoice, stopCurrentVoice, resetVoiceDedup, setTalking, getVoiceVolume, getLipScale,
     ensureAudioCtx, unlockAudioContext, setBackendMode, getBackendMode: () => mode,
     getVoiceState: () => voiceState, getAudioSession: () => session, dispose,
