@@ -8,20 +8,11 @@
       @open-result="emit('open-result', $event)" @open-stage="emit('open-stage', $event)" @retry-overview="emit('retry-overview')"
       @select-scope="emit('select-scope', $event)" @save-preferred="emit('save-preferred', $event)" @expand-cards="emit('expand-cards')" @expand-stories="emit('expand-stories')" @load-mobile-comm="emit('load-mobile-comm')">
       <template #toolbar>
-        <label class="portal-producer-field" title="制作人名称（剧情、首页与卡面共用，不用加 P）">
-          <span class="portal-producer-prefix" aria-hidden="true">P名</span>
-          <input
-            :value="producerName"
-            type="text"
-            maxlength="100"
-            autocomplete="off"
-            placeholder="设置称呼"
-            aria-label="制作人名称（不用加 P）"
-            @input="saveProducerName($event.target.value)"
-          />
-        </label>
         <ArchiveLanguageSwitch />
-        <button class="portal-control" type="button" aria-label="制作人设置" title="制作人设置" data-archive-focus-id="portal-settings" @click="emit('settings')"><Settings2 :size="18" aria-hidden="true" /></button>
+        <button class="portal-control portal-settings-trigger" type="button" aria-label="制作人设置" title="制作人设置" data-archive-focus-id="portal-settings" @click="emit('settings')">
+          <Settings2 :size="17" aria-hidden="true" />
+          <span class="portal-settings-label">{{ producerName ? producerDisplayName : '设置称呼' }}</span>
+        </button>
       </template>
       <template #notices>
         <p v-if="loadingSection" class="portal-notice" role="status">{{ loadingSection }}<button v-if="retrySection" type="button" @click="emit('navigate', retrySection)">重试</button></p>
@@ -34,7 +25,7 @@
 <script setup>
 import ArchiveLanguageSwitch from './ArchiveLanguageSwitch.vue'
 import ArchivePortalOverview from './ArchivePortalOverview.vue'
-import { producerName, saveProducerName } from '../../utils/LanguageStore.js'
+import { producerName } from '../../utils/LanguageStore.js'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
 import { PRODUCER_NAME_WITH_P_TOKEN } from '../../localization/story/ProducerAddressing.js'
 import { normalizeIdolAccentColor } from '../../presentation/idolAccentColor.js'
@@ -75,15 +66,10 @@ onMounted(async () => {
 
 <style scoped>
 .archive-portal { position: relative; height: 100%; min-height: 0; overflow: hidden; background: var(--gs-paper); color: var(--gs-ink); font-family: var(--gs-font-body); }
-.portal-producer-field { display: inline-flex; align-items: center; gap: var(--gs-space-2); min-width: 0; width: clamp(104px, 28vw, 152px); height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); transition: border-color var(--gs-motion-feedback) var(--gs-ease-out), box-shadow var(--gs-motion-feedback) var(--gs-ease-out); }
-.portal-producer-field:focus-within { border-color: var(--gs-mint); box-shadow: var(--gs-focus-paper-shadow); }
-.portal-producer-prefix { flex: none; color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); user-select: none; }
-.portal-producer-field input { width: 100%; min-width: 0; border: 0; padding: 0; background: transparent; color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); outline: none; }
-.portal-producer-field input::placeholder { color: var(--gs-ink-3); }
-@media (max-width: 760px) { .portal-producer-field { width: clamp(92px, 32vw, 132px); padding: 0 var(--gs-space-2); } }
-@media (pointer: coarse) { .portal-producer-field { height: var(--gs-control-normal); } .portal-producer-field input { font-size: var(--gs-text-subtitle); } }
-@media (prefers-reduced-motion: reduce) { .portal-producer-field { transition: none; } }
 .portal-control { display: grid; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); cursor: pointer; }
+.portal-settings-trigger { display: inline-flex; align-items: center; gap: var(--gs-space-2); width: auto; min-width: var(--gs-control-touch); max-width: 168px; height: var(--gs-control-touch); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); background: var(--gs-surface); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); }
+.portal-settings-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .portal-settings-trigger { width: var(--gs-control-touch); padding: 0; border-color: transparent; background: transparent; } .portal-settings-label { display: none; } }
 @media (hover: hover) { .portal-control:hover { background: var(--gs-hover); color: var(--gs-ink); } }
 .portal-control:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
 .portal-notice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3); margin: 0 0 var(--gs-space-4); color: var(--gs-ink-2); font-size: var(--gs-text-body); }

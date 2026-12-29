@@ -177,46 +177,48 @@
         <button v-if="nextTarget?.available" :disabled="transitioning" @click="requestNextEpisode()"><SkipForward :size="19" /><span>{{ nextLabel }}</span></button>
         <button v-if="queueStatus === 'error'" @click="emit('retry-queue')">{{ uiText('player.queue.retry') }}</button>
         <p v-else-if="queueStatus === 'loading' || queueStatus === 'idle'" role="status">{{ uiText('player.queue.loading') }}</p>
-        <label v-if="!previewOnly" class="menu-toggle">
-          <span>{{ uiText('player.settings.continuous') }}</span>
-          <input type="checkbox" :checked="continuousPlayback" @change="emit('update:continuous-playback', $event.target.checked)" />
-        </label>
         <button :class="{ active: autoEnabled }" @click="toggleAuto"><Play :size="19" /><span>{{ uiText('player.settings.auto') }}</span><b>{{ autoEnabled ? 'ON' : 'OFF' }}</b></button>
         <button @click="openBacklog"><BookOpenText :size="19" /><span>{{ uiText('player.settings.backlog') }}</span></button>
-        <button @click="emit('back')"><LogOut :size="19" /><span>{{ returnLabel }}</span></button>
-        <h3>播放</h3>
-        <template v-if="immersiveEligible">
-          <button v-if="!immersive.active.value" :disabled="immersive.pending.value" @click="enterImmersive"><span>{{ uiText('player.immersive.enter') }}</span></button>
-          <button v-else @click="immersive.leave()"><span>{{ uiText('player.immersive.leave') }}</span></button>
-          <label class="menu-setting"><span>{{ uiText('player.immersive.mode') }}</span><select v-model="mobileViewMode" @change="saveMobileViewMode"><option value="ask">{{ uiText('player.immersive.ask') }}</option><option value="landscape">{{ uiText('player.immersive.landscape') }}</option><option value="portrait">{{ uiText('player.immersive.portrait') }}</option></select></label>
-        </template>
         <button @click="cycleLanguage"><span>{{ uiText('player.immersive.language') }}</span><b>{{ langLabel }}</b></button>
         <button v-if="storyLocalization.retryAvailable.value" :disabled="storyLocalization.loading.value" @click="storyLocalization.retryTranslation()">译文暂时无法载入 · 重试译文</button>
-        <label class="menu-setting">
-          <span>{{ uiText('player.settings.autoDelay') }}</span>
-          <input v-model.number="autoDelayMs" type="number" min="0" max="10000" step="100" @change="saveAutoDelay" />
-          <small>ms</small>
-        </label>
         <button data-testid="player-speed" @click="cycleStorySpeed"><Gauge :size="19" /><span>{{ uiText('player.settings.speed') }}</span><b>×{{ storySpeed.toFixed(1) }}</b></button>
         <button :class="{ active: skipEnabled }" @click="toggleSkip"><FastForward :size="19" /><span>{{ uiText('player.settings.skip') }}</span><b>{{ skipEnabled ? 'ON' : 'OFF' }}</b></button>
-        <label class="menu-setting">
-          <span>{{ uiText('player.settings.skipRange') }}</span>
-          <select v-model="skipMode" @change="saveSkipMode"><option value="readOnly">{{ uiText('player.settings.readOnly') }}</option><option value="all">{{ uiText('player.settings.all') }}</option></select>
-        </label>
-        <div v-if="$slots['language-switch']" class="menu-setting">
-          <span>{{ uiText('player.settings.uiLanguage') }}</span>
-          <slot name="language-switch" />
-        </div>
-        <label class="menu-setting"><span>{{ uiText('player.settings.producerName') }}</span><input class="producer-name-input" :value="producerName" type="text" autocomplete="off" :placeholder="uiText('player.settings.producerNamePlaceholder')" @input="saveProducerName($event.target.value)" /></label>
         <button @click="uiHidden = true; menuOpen = false"><EyeOff :size="19" /><span>{{ uiText('player.settings.hideUi') }}</span></button>
-        <label class="menu-setting"><span>{{ uiText('player.voice.backend') }}</span>
-          <select v-model="voiceBackend" @change="changeVoiceBackend">
-            <option value="auto">{{ uiText('player.voice.auto') }}</option>
-            <option value="webaudio">Web Audio</option>
-            <option value="media">{{ uiText('player.voice.compat') }}</option>
-          </select>
-        </label>
         <button @click="menuOpen = false; retryCurrentVoice()">{{ uiText('backlog.replayVoice') }}</button>
+        <button @click="emit('back')"><LogOut :size="19" /><span>{{ returnLabel }}</span></button>
+        <details class="menu-advanced">
+          <summary>更多播放与显示设置</summary>
+          <label v-if="!previewOnly" class="menu-toggle">
+            <span>{{ uiText('player.settings.continuous') }}</span>
+            <input type="checkbox" :checked="continuousPlayback" @change="emit('update:continuous-playback', $event.target.checked)" />
+          </label>
+          <template v-if="immersiveEligible">
+            <button v-if="!immersive.active.value" :disabled="immersive.pending.value" @click="enterImmersive"><span>{{ uiText('player.immersive.enter') }}</span></button>
+            <button v-else @click="immersive.leave()"><span>{{ uiText('player.immersive.leave') }}</span></button>
+            <label class="menu-setting"><span>{{ uiText('player.immersive.mode') }}</span><select v-model="mobileViewMode" @change="saveMobileViewMode"><option value="ask">{{ uiText('player.immersive.ask') }}</option><option value="landscape">{{ uiText('player.immersive.landscape') }}</option><option value="portrait">{{ uiText('player.immersive.portrait') }}</option></select></label>
+          </template>
+          <label class="menu-setting">
+            <span>{{ uiText('player.settings.autoDelay') }}</span>
+            <input v-model.number="autoDelayMs" type="number" min="0" max="10000" step="100" @change="saveAutoDelay" />
+            <small>ms</small>
+          </label>
+          <label class="menu-setting">
+            <span>{{ uiText('player.settings.skipRange') }}</span>
+            <select v-model="skipMode" @change="saveSkipMode"><option value="readOnly">{{ uiText('player.settings.readOnly') }}</option><option value="all">{{ uiText('player.settings.all') }}</option></select>
+          </label>
+          <div v-if="$slots['language-switch']" class="menu-setting">
+            <span>{{ uiText('player.settings.uiLanguage') }}</span>
+            <slot name="language-switch" />
+          </div>
+          <label class="menu-setting"><span>{{ uiText('player.settings.producerName') }}</span><input class="producer-name-input" :value="producerName" type="text" autocomplete="off" :placeholder="uiText('player.settings.producerNamePlaceholder')" @input="saveProducerName($event.target.value)" /></label>
+          <label class="menu-setting"><span>{{ uiText('player.voice.backend') }}</span>
+            <select v-model="voiceBackend" @change="changeVoiceBackend">
+              <option value="auto">{{ uiText('player.voice.auto') }}</option>
+              <option value="webaudio">Web Audio</option>
+              <option value="media">{{ uiText('player.voice.compat') }}</option>
+            </select>
+          </label>
+        </details>
         </template>
     </PlayerMenuPanel>
 
@@ -1567,6 +1569,13 @@ defineExpose({ goNext, goPrev, goToStep, currentStepIndex, freezeScene, setPlayb
   --player-content-bottom: calc(var(--player-dock-bottom) + var(--player-dock-height) + var(--player-dock-gap) + env(safe-area-inset-bottom));
 }
 .playback-menu h3, .menu-position { padding: 8px 16px; margin: 0; font-size: 14px; }
+.menu-advanced { margin-top: 8px; }
+.menu-advanced > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 8px 4px; border-bottom: 1px solid var(--gs-line); color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; list-style: none; }
+.menu-advanced > summary::-webkit-details-marker { display: none; }
+.menu-advanced > summary::after { content: "▾"; color: var(--gs-ink-3); font-size: var(--gs-text-meta); transition: transform var(--gs-motion-feedback) var(--gs-ease-out); }
+.menu-advanced[open] > summary::after { transform: rotate(180deg); }
+.menu-advanced > summary:focus-visible { outline: 2px solid var(--gs-mint-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .menu-advanced > summary::after { transition: none; } }
 .viewer-stage {
   position: relative;
   width: 100%; height: 100%;

@@ -44,7 +44,7 @@
           <div ref="canvasRef" class="stage-canvas"></div>
 
           <div v-if="loading" class="stage-state stage-state--loading">
-            <GsLoadingIndicator :message="statusText" tone="light" />
+            <GsLoadingIndicator :message="statusText" tone="dark" />
           </div>
           <div v-else-if="errorText" class="stage-state error-state">
             <CircleAlert :size="26" aria-hidden="true" />
@@ -165,14 +165,14 @@
                 </div>
                 <small>{{ selectedPositionIsSinging ? `${selectedPosition} 号位正在演唱` : `${selectedPosition} 号位伴舞中` }}</small>
               </div>
-              <div class="lip-sync-status">
+              <div v-if="maintainer" class="lip-sync-status">
                 <span>官方口型曲线</span>
                 <strong>{{ selectedSong.lipSync ? `${selectedSong.lipSync.frames} 帧 · 60 Hz` : '无对应数据' }}</strong>
                 <small>{{ lipSyncState.attachment || 'mouth_close' }} · {{ lipSyncState.value.toFixed(3) }} · ×{{ lipSyncState.scale.toFixed(2) }}</small>
               </div>
               <div class="lip-sync-status song-audio-status">
                 <span>歌曲音频</span>
-                <strong>{{ selectedSongAudio ? (audioReady ? '已加载 · 音频主时钟' : '正在加载') : '无对应音频' }}</strong>
+                <strong>{{ selectedSongAudio ? (audioReady ? (maintainer ? '已加载 · 音频主时钟' : '音频已就绪') : '正在加载') : '无对应音频' }}</strong>
                 <small v-if="selectedSongAudio">{{ formatTime(selectedSongAudio.duration) }}</small>
               </div>
               <ArchiveErrorNote v-if="audioError" tag="small" class="audio-error">{{ audioError }}</ArchiveErrorNote>

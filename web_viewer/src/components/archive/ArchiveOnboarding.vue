@@ -94,7 +94,8 @@ onMounted(() => { dialog.value?.showModal(); heading.value?.focus({ preventScrol
 .onboarding-actions { display: flex; justify-content: flex-end; gap: var(--gs-space-3); padding: var(--gs-space-5) var(--gs-space-7); border-top: 1px solid var(--gs-line); }
 .onboarding-actions button { min-height: var(--gs-control-normal); padding: 0 var(--gs-space-6); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-weight: var(--gs-weight-semibold); cursor: pointer; }
 .onboarding-actions .onboarding-back { margin-right: auto; border-color: transparent; background: none; color: var(--gs-ink-3); }
-.onboarding-actions .onboarding-primary { border-color: var(--gs-mint-ink); background: var(--gs-mint-ink); color: var(--gs-surface); }
+.onboarding-actions .onboarding-primary { border-color: var(--gs-btn-primary-border); background: var(--gs-btn-primary-bg); color: var(--gs-btn-primary-ink); box-shadow: var(--gs-btn-primary-shadow); }
+@media (hover: hover) { .onboarding-actions .onboarding-primary:hover { background: var(--gs-btn-primary-hover-bg); } }
 .onboarding button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: 2px; }
 
 /* The shared name field, restated in the archive's quieter voice. */

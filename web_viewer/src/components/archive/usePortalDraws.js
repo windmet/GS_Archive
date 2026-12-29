@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { getCardPortraitThumbUrl, getCardPortraitUrl } from '../../utils/CardAssetResolver.js'
 import { createDraw, storyGroup } from '../../presentation/PortalDraw.js'
 import index from '../../presentation/portalDrawIndex.json' with { type: 'json' }
@@ -13,6 +13,7 @@ const stories = index.ranges.flatMap(({ group, page, start, count }) =>
 export function usePortalDraws(props) {
   const globalCardFan = shallowRef([])
   const drawnStory = shallowRef(null)
+  const storyLoading = ref(false)
   const pickCards = createDraw(12)
   const pickStory = createDraw(16)
   const active = computed(() => props.mode === 'global' && props.previewStories.length > 0)
@@ -27,6 +28,7 @@ export function usePortalDraws(props) {
   function cancelStory() {
     clearTimeout(timer)
     owner?.abort()
+    storyLoading.value = false
   }
 
   async function draw(group) {
@@ -34,6 +36,7 @@ export function usePortalDraws(props) {
     const [pick] = pickStory(group ? stories.filter(row => row.group === group) : stories)
     owner = new AbortController()
     const { signal } = owner
+    storyLoading.value = true
     try {
       const story = await props.loadStoryPreview(pick.page, pick.offset, signal)
       if (signal.aborted) return
@@ -45,11 +48,14 @@ export function usePortalDraws(props) {
       const fallback = props.previewStories.filter(row =>
         (!group || storyGroup(row) === group) && row.id !== drawnStory.value?.id)
       if (fallback.length) drawnStory.value = fallback[Math.floor(Math.random() * fallback.length)]
+    } finally {
+      if (!signal.aborted) storyLoading.value = false
     }
   }
 
   function shuffleStory(group = '') {
     cancelStory()
+    if (active.value && !document.hidden) storyLoading.value = true
     timer = setTimeout(() => draw(group), 150)
   }
 
@@ -78,5 +84,5 @@ export function usePortalDraws(props) {
     cancelStory()
     document.removeEventListener('visibilitychange', syncDraws)
   })
-  return { globalCardFan, shuffleCards, drawnStory, shuffleStory }
+  return { globalCardFan, shuffleCards, drawnStory, storyLoading, shuffleStory }
 }

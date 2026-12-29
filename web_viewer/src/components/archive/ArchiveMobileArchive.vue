@@ -46,17 +46,16 @@
         <label
           v-if="contentCount && mode !== 'random'"
           class="unlock-toggle"
+          title="原游戏开放条件仅作资料记录，不影响站内播放"
         >
           <span>显示开放条件</span>
           <GsSwitch v-model="showUnlockConditions" aria-label="显示开放条件" />
         </label>
       </div>
-      <p v-if="contentCount && mode !== 'random' && showUnlockConditions" class="unlock-helper">原游戏开放条件仅作资料记录，不影响资料馆内已收录内容的浏览与播放。</p>
 
-      <aside v-if="contentCount && mode === 'random'" class="random-explainer archive-note">
-        <strong>随机话题：按官方「开场语 → 话题」结构收录</strong>
-        <p>共收录 {{ randomIntroCount }} 句开场语与 {{ randomTopicCount }} 个话题。点「随机组合播放」或下方任一话题都会先播 1 句按时段匹配的开场语再进入正文；底部可展开单独查看全部开场语。</p>
-      </aside>
+      <p v-if="contentCount && mode === 'random'" class="random-explainer">
+        共 {{ randomIntroCount }} 句开场语 · {{ randomTopicCount }} 个话题，点任一项将先播时段开场语再进入正文
+      </p>
 
       <div v-if="mode !== 'random'" class="conversation-list">
         <article
@@ -539,7 +538,6 @@ function timeWindow(topic) {
 .content-heading .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .content-heading > strong { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
 .unlock-toggle { display: inline-flex; align-items: center; gap: var(--gs-space-3); color: var(--gs-ink-3); font-size: var(--gs-text-meta); cursor: pointer; user-select: none; }
-.unlock-helper { margin: 0 0 var(--gs-space-4); color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
 @container mobile-archive (max-width: 390px) {
   .unlock-toggle { margin-left: auto; }
 }
@@ -573,9 +571,7 @@ function timeWindow(topic) {
 .conversation-play:not(:disabled) svg { margin-left: 1.5px; }
 @media (pointer: coarse) { .conversation-play { width: var(--gs-control-touch); height: var(--gs-control-touch); } }
 .conversation-play:disabled, .random-combo-action:disabled { opacity: .38; cursor: default; }
-.random-explainer { margin: var(--gs-space-3) 0 var(--gs-space-5); }
-.random-explainer strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
-.random-explainer p { margin: var(--gs-space-2) 0 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.7; }
+.random-explainer { margin: 0 0 var(--gs-space-4); color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
 .random-bundle { border-bottom: 1px solid var(--gs-line); }
 .random-bundle > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs-space-3) var(--gs-space-4); padding: var(--gs-space-4) 0; }
 .random-bundle header > div { flex: 1 1 240px; min-width: 0; }

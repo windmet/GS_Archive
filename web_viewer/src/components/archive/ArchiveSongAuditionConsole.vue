@@ -135,11 +135,11 @@ async function handleExport() {
 .audition-console :deep(.media-music-extra) { display: flex; }
 .audition-export { font-size: var(--gs-text-ui); }
 .audition-export :deep(.song-balance-panel) { justify-items: stretch; }
-.audition-export-btn { display: inline-flex; justify-content: center; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-chrome); color: var(--gs-surface); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
+.audition-export-btn { display: inline-flex; justify-content: center; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-btn-primary-border); border-radius: var(--gs-radius-control); background: var(--gs-btn-surface-bg); color: var(--gs-btn-primary-ink); box-shadow: var(--gs-btn-primary-shadow); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
 .audition-export-btn:is(:disabled, [aria-disabled=true]) { opacity: .52; cursor: default; }
 .audition-export-note { color: var(--gs-mint-ink); font-size: var(--gs-text-meta); }
 @media (hover: hover) {
-  .audition-export-btn:not(:disabled, [aria-disabled=true]):hover { background: var(--gs-action-bg); }
+  .audition-export-btn:not(:disabled, [aria-disabled=true]):hover { background: var(--gs-btn-surface-hover-bg); }
 }
 .audition-error { margin: var(--gs-space-2) 0 0; color: var(--gs-critical); font-size: var(--gs-text-ui); }
 .audition-evidence { margin: var(--gs-space-3) 0 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.6; }

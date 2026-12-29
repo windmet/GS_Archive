@@ -39,13 +39,13 @@
   --gs-selected-line: var(--gs-rule);      /* quiet neutral hairline; tab underlines use --gs-mint */
   --gs-action-bg: #2e4166;                 /* dark surfaces, count chips, badges */
   --gs-action-ink: var(--gs-paper);
-  --gs-btn-primary-bg: var(--gs-surface);  /* raised paper primary button on light/paper grounds */
-  --gs-btn-primary-hover-bg: var(--gs-paper);
-  --gs-btn-primary-border: var(--gs-rule);
-  --gs-btn-primary-ink: var(--gs-ink);
-  --gs-btn-primary-shadow: 0 1px 2px rgb(19 33 58 / 8%);
-  --gs-btn-surface-bg: var(--gs-paper);    /* primary button inside white (--gs-surface) panels/drawers */
-  --gs-btn-surface-hover-bg: var(--gs-hover);
+  --gs-btn-primary-bg: var(--gs-action-bg);  /* high-contrast primary button on light/paper grounds */
+  --gs-btn-primary-hover-bg: color-mix(in srgb, var(--gs-action-bg) 82%, var(--gs-chrome));
+  --gs-btn-primary-border: var(--gs-action-bg);
+  --gs-btn-primary-ink: var(--gs-action-ink);
+  --gs-btn-primary-shadow: 0 1px 2px rgb(19 33 58 / 14%);
+  --gs-btn-surface-bg: var(--gs-action-bg);  /* primary button inside white (--gs-surface) panels/drawers */
+  --gs-btn-surface-hover-bg: color-mix(in srgb, var(--gs-action-bg) 82%, var(--gs-chrome));
   --gs-play-bg: var(--gs-mint);            /* play / pause: the stage light itself */
   --gs-play-ink: var(--gs-ink);
   --gs-rule: #c9ced8;                      /* section rules: one step above a hairline */

@@ -926,6 +926,10 @@ function birthdayDateLabel(birthday) {
   .spotlight-banner { width: 88px; height: 48px; }
 }
 
+@media (pointer: coarse) {
+  .almanac-today-btn, .spotlight-tab { min-height: var(--gs-control-touch); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .almanac-today-btn, .scrub-btn, .scrubber-step-btn, .birthday-chip, .spotlight-tab, .spotlight-title, .spotlight-card, .almanac-expand-btn { transition: none; }
   .scrub-btn:active, .scrubber-step-btn:active, .spotlight-tab:active, .birthday-chip:active, .almanac-expand-btn:active, .spotlight-card:active { transform: none; }
