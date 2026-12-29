@@ -59,8 +59,10 @@ defineEmits(['previous', 'auto', 'backlog', 'skip', 'next'])
   box-shadow: none;
 }
 
-.player-control-dock :deep(.player-icon-btn:hover:not(:disabled)) {
-  background: rgba(24, 36, 43, 0.07);
+@media (hover: hover) {
+  .player-control-dock :deep(.player-icon-btn:hover:not(:disabled)) {
+    background: rgba(24, 36, 43, 0.07);
+  }
 }
 
 .player-control-dock :deep(.player-icon-btn.is-active) {

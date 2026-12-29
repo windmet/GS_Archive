@@ -42,6 +42,6 @@ const emit = defineEmits(['back'])
   background: var(--archive-back-fill, transparent);
 }
 .archive-back-action.is-icon-only { width: 44px; padding: 0; }
-.archive-back-action:hover { background: var(--archive-back-hover, var(--gs-hover)); }
+@media (hover: hover) { .archive-back-action:hover { background: var(--archive-back-hover, var(--gs-hover)); } }
 .archive-back-action:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: 2px; }
 </style>

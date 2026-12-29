@@ -624,9 +624,6 @@ button.episode-main { cursor: pointer; }
   .event-material-card:hover .event-material-go { color: var(--gs-ink); }
   .event-time-original:hover, .event-cast-unit-head:hover, .event-cast-unit:hover { color: var(--gs-ink); }
 }
-@media (hover: none), (pointer: coarse) {
-  .detail-section :deep(.relation-row:hover) { border-color: var(--gs-line); background: var(--gs-surface); }
-}
 @media (max-width: 760px), (pointer: coarse) {
   .story-action, .wiki-exchange-table > summary, .event-material-card, .event-cast-unit, .event-cast-unit-head, .episode-more,
   .event-info :deep(.archive-source-link), .wiki-exchange-table :deep(.archive-source-link),

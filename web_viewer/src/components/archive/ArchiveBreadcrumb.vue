@@ -47,7 +47,7 @@ function follow(event, item) {
 .archive-breadcrumb li::after { content: "/"; flex: 0 0 auto; margin: 0 var(--gs-space-3); color: var(--gs-rule); }
 .archive-breadcrumb a, .archive-breadcrumb span { display: block; overflow: hidden; color: inherit; text-overflow: ellipsis; white-space: nowrap; }
 .archive-breadcrumb a { text-decoration: none; }
-.archive-breadcrumb a:hover { color: var(--gs-ink); }
+@media (hover: hover) { .archive-breadcrumb a:hover { color: var(--gs-ink); } }
 .archive-breadcrumb a:focus-visible { border-radius: var(--gs-radius-control); outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: 2px; }
 @media (max-width: 760px) { .archive-breadcrumb { font-size: 12px; } }
 </style>

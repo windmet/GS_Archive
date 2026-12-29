@@ -1646,9 +1646,11 @@ defineExpose({ goNext, goPrev, goToStep, currentStepIndex, freezeScene, setPlayb
     background var(--player-motion-fast) var(--player-ease-standard),
     transform var(--player-motion-fast) var(--player-ease-standard);
 }
-.restore-ui:hover {
-  background: var(--player-control-surface-hover);
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .restore-ui:hover {
+    background: var(--player-control-surface-hover);
+    transform: translateY(-2px);
+  }
 }
 .restore-ui:focus-visible {
   outline: 2px solid var(--player-focus-outer);

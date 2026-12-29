@@ -41,8 +41,10 @@ button { min-height: var(--gs-control-touch); padding: 0 var(--gs-space-4); bord
 .media-toggle { border-color: var(--gs-rule); background: transparent; color: var(--gs-mint-ink); }
 .media-toggle-play { margin-left: 2px; }
 .media-restart { border-color: transparent; background: transparent; color: var(--gs-ink-3); }
-.media-toggle:not(:disabled):hover { border-color: var(--gs-mint); background: var(--gs-hover); }
-.media-restart:not(:disabled):hover { background: var(--gs-hover); color: var(--gs-ink-2); }
+@media (hover: hover) {
+  .media-toggle:not(:disabled):hover { border-color: var(--gs-mint); background: var(--gs-hover); }
+  .media-restart:not(:disabled):hover { background: var(--gs-hover); color: var(--gs-ink-2); }
+}
 button:disabled, input:disabled { opacity: .45; cursor: default; }
 input { flex: 1 1 80px; min-width: 80px; min-height: var(--gs-control-touch); accent-color: var(--gs-mint); }
 button:focus-visible, input:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
@@ -58,7 +60,7 @@ button:focus-visible, input:focus-visible { outline: var(--gs-focus-ring) solid 
 .media-music-progress input { display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 28px; margin: 0; padding: 0; }
 .media-music-time { display: flex; justify-content: space-between; gap: var(--gs-space-3); color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .media-music-restart { display: grid; flex: none; place-items: center; box-sizing: border-box; width: var(--gs-control-touch); height: var(--gs-control-touch); padding: 0; border-color: transparent; border-radius: var(--gs-radius-pill); background: transparent; color: var(--gs-ink-3); }
-.media-music-restart:not(:disabled):hover { background: var(--gs-hover); color: var(--gs-ink-2); }
+@media (hover: hover) { .media-music-restart:not(:disabled):hover { background: var(--gs-hover); color: var(--gs-ink-2); } }
 .media-music-extra { flex: none; }
 .media-music-status { flex-basis: 100%; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .media-music-progress input {

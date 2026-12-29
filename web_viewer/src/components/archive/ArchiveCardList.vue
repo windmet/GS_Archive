@@ -193,7 +193,7 @@ function fallbackCardIcon(event, resourceId) {
 .card-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gs-space-3); max-width: var(--gs-content-width); margin: 0 auto; padding: var(--gs-space-9) var(--gs-space-8); text-align: center; }
 .card-empty-title { margin: 0; color: var(--gs-ink); font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-bold); }
 .card-empty-desc { max-width: 420px; margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-ui); line-height: 1.5; }
-.card-empty-reset { display: inline-flex; align-items: center; justify-content: center; min-height: var(--gs-control-normal); margin-top: var(--gs-space-2); padding: 0 var(--gs-space-5); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
+.card-empty-reset { display: inline-flex; align-items: center; justify-content: center; min-height: var(--gs-control-normal); margin-top: var(--gs-space-2); padding: 0 var(--gs-space-5); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
 .card-empty-reset:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 
 /* Grid: the card icon carries the tile; no frame around it. */

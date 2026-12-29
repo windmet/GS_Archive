@@ -164,8 +164,10 @@ const progressScale = computed(() => {
     background var(--player-motion-fast) var(--player-ease-standard),
     transform var(--player-motion-fast) var(--player-ease-standard);
 }
-.lang-btn:hover {
-  background: var(--player-control-surface-hover);
+@media (hover: hover) {
+  .lang-btn:hover {
+    background: var(--player-control-surface-hover);
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .lang-btn:hover {
@@ -176,8 +178,12 @@ const progressScale = computed(() => {
   transform: scale(0.98);
 }
 @media (prefers-reduced-motion: reduce) {
-  .lang-btn:hover,
   .lang-btn:active {
+    transform: none;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .lang-btn:hover {
     transform: none;
   }
 }

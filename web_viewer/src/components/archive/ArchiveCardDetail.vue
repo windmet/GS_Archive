@@ -64,7 +64,7 @@
       </section>
 
       <section v-if="voiceOptions[0].count" class="card-detail-section">
-        <h4>台词与语音 <small>VOICE ARCHIVE · {{ voiceOptions[0].count }}</small></h4>
+        <h4>台词与语音 <small>{{ voiceOptions[0].count }}</small></h4>
         <div class="voice-archive">
           <GsTabs v-model="voiceTab" size="panel" aria-label="语音分类" :options="voiceOptions" />
           <section v-if="voiceTab === 'all' || voiceTab === 'card'" class="voice-group">
@@ -142,7 +142,7 @@
       </section>
 
       <section v-if="visibleCostumes.length" class="card-detail-section">
-        <h4>关联衣装 <small>COSTUME</small></h4>
+        <h4>关联衣装</h4>
         <div class="costume-list">
           <div v-for="group in visibleCostumes" :key="group.key" class="costume-group archive-note">
             <div class="costume-group-header">
@@ -174,7 +174,7 @@
       </section>
 
       <section v-if="communicationRows.length" class="card-detail-section">
-        <h4>关联通信 <small>COMMUNICATION</small></h4>
+        <h4>关联通信</h4>
         <div class="scenario-link-list">
           <button
             v-for="row in communicationRows"
@@ -200,7 +200,7 @@
       </section>
 
       <section v-if="card.release_series" class="card-detail-section">
-        <h4>同系列偶像 <small>SERIES</small></h4>
+        <h4>同系列偶像</h4>
         <div class="release-series">
           <div class="series-heading">
             <strong>共通系列 · {{ card.release_series.title }}</strong>
@@ -226,7 +226,7 @@
 
       <details v-if="card.gameplay" :key="card.resource_id" class="game-archive" data-restore-disclosure>
         <summary>
-          <span><strong>游戏规格留档</strong> <small>GAME DATA</small>
+          <span><strong>游戏规格留档</strong>
             <span class="game-digest">
               <span v-if="card.gameplay.appeal?.max_limitbreak">满凸 Appeal <b>{{ formatNumber(card.gameplay.appeal.max_limitbreak) }}</b></span>
               <span v-if="Number.isFinite(card.gameplay.life)">Life <b>{{ card.gameplay.life }}</b></span>
@@ -837,7 +837,8 @@ function openRelation(item) {
 .card-stage-frame :deep(img) { display: block; width: 100%; height: 100%; object-fit: contain; }
 .card-stage-art.is-landscape .card-stage-frame { aspect-ratio: 15 / 8; }
 .card-stage-frame > svg { position: absolute; right: var(--gs-space-3); bottom: var(--gs-space-3); padding: 6px; width: 30px; height: 30px; border-radius: var(--gs-radius-control); background: rgb(19 33 58 / 64%); color: var(--gs-chrome-ink-active); opacity: 0; transition: opacity var(--gs-motion-feedback) var(--gs-motion-ease); }
-.card-stage-art:hover .card-stage-frame > svg, .card-stage-art:focus-visible .card-stage-frame > svg { opacity: 1; }
+.card-stage-art:focus-visible .card-stage-frame > svg { opacity: 1; }
+@media (hover: hover) { .card-stage-art:hover .card-stage-frame > svg { opacity: 1; } }
 @media (hover: none) { .card-stage-frame > svg { opacity: .82; } }
 .card-stage-caption { position: absolute; top: 10px; left: 10px; background: rgb(19 33 58 / 76%); padding: 4px 8px; color: var(--gs-chrome-ink-active); border-radius: var(--gs-radius-control); font-size: var(--gs-text-meta); }
 .card-stage-swap-enter-active { transition: opacity var(--gs-motion-feedback) var(--gs-ease-out); }

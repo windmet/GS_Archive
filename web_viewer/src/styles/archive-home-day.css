@@ -19,7 +19,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: var(-
 .idol-heading { display: block; border: 0; border-left: 4px solid var(--idol-color); padding: 5px 0 5px 15px; background: transparent; color: var(--gs-surface); font: inherit; text-align: left; text-shadow: 0 2px 8px rgb(6 24 37 / 82%), 0 1px 2px rgb(6 24 37 / 92%); }
 /* The name is the link to this idol's archive; the cue line says so. */
 .idol-heading-cta { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; color: var(--gs-surface); font-size: var(--gs-text-ui); font-style: normal; font-weight: var(--gs-weight-semibold); }
-.idol-heading:hover .idol-heading-cta { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .idol-heading:hover .idol-heading-cta { text-decoration: underline; text-underline-offset: 3px; } }
 .home-return { display: inline-flex; align-items: center; gap: 4px; min-height: var(--gs-control-compact); margin-bottom: 8px; padding: 0 10px; border: 0; border-radius: var(--gs-radius-pill); background: var(--chrome-bg); color: var(--chrome-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); box-shadow: var(--gs-shadow-float); }
 .idol-heading span, .idol-heading small { display: block; color: var(--gs-surface); font-size: var(--gs-text-meta); }
 .idol-heading h2 { margin: 5px 0; font-size: var(--gs-text-title); font-weight: var(--gs-weight-bold); line-height: 1.25; color: var(--gs-surface); }

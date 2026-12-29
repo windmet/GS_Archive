@@ -75,7 +75,8 @@
             <p v-if="!filteredSpots.length" class="studio-status">没有匹配的地点。</p>
           </template>
           <template v-else-if="libraryTab === 'actors'">
-            <p class="studio-status" role="status">{{ personBusy ? '正在读取人物资料…' : `点头像加入画面；同一位可以加多次。画面中 ${draft.actors.length} / ${STUDIO_LIMITS.actors} 人` }}</p>
+            <GsLoadingIndicator v-if="personBusy" class="studio-status" variant="text" message="正在读取人物资料…" />
+            <p v-else class="studio-status" role="status">点头像加入画面；同一位可以加多次。画面中 {{ draft.actors.length }} / {{ STUDIO_LIMITS.actors }} 人</p>
             <ArchiveIdolPickerPanel class="studio-idol-picker" :idols="pickerIdols" :idol-name="idolName" :idol-search="idolSearch" :counts="actorCounts" :disabled="busy || personBusy || draft.actors.length >= STUDIO_LIMITS.actors" model-value="" @update:model-value="addPerson" />
           </template>
           <template v-else-if="libraryTab === 'stickers'">
