@@ -14,9 +14,10 @@
       <div class="dialog" :class="{ 'is-bilingual': isBilingual }">
         <LocalizedTextBlock class="dialog-text" :display="display" />
         <small v-if="voiceStatus === 'preparing'" class="voice-status voice-preparing" role="status"><span aria-hidden="true">···</span><span class="voice-loading-label">语音加载中</span></small>
-        <div v-else-if="voiceStatus === 'unavailable'" class="voice-recovery-actions">
+        <div v-else-if="voiceStatus === 'unavailable'" class="voice-recovery-actions" aria-live="polite">
           <button type="button" @click.stop="emit('retry-voice')">{{ uiText('player.voice.retry') }}</button>
           <button type="button" @click.stop="emit('retry-voice', { backend: 'media' })">{{ uiText('player.voice.compat') }}</button>
+          <button v-if="canSkipVoice" type="button" @click.stop="emit('skip-voice')">{{ uiText('player.voice.skipLine') }}</button>
         </div>
         <!-- Native SetStopAutoIcon: a tap held the running auto on this line. -->
         <div v-if="autoHeld" class="dialog-next held" role="img" :aria-label="uiText('player.autoHeld')" :title="uiText('player.autoHeld')" />
@@ -34,11 +35,12 @@ import LocalizedTextBlock from './LocalizedTextBlock.vue'
 import { resolveText } from '../utils/TextHelper.js'
 import { useStoryLocalization } from '../localization/story/StoryLocalizationContext.js'
 
-const emit = defineEmits(['retry-voice'])
+const emit = defineEmits(['retry-voice', 'skip-voice'])
 const props = defineProps({
   dialogue: { type: Object, default: null },
   step: { type: Object, default: null },
   playing: { type: Boolean, default: false },
+  canSkipVoice: Boolean,
   voiceStatus: { type: String, default: 'idle' },
   autoHeld: { type: Boolean, default: false },
 })
@@ -52,7 +54,11 @@ const isBilingual = computed(() => Boolean(display.value?.view?.secondary?.text)
 .voice-status { position: absolute; bottom: 9px; left: 24px; color: #65747b; font: 11px/1.3 system-ui, sans-serif; pointer-events: none; }
 .voice-recovery-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; flex-shrink: 0; margin-top: 4px; padding-right: 20px; }
 .voice-recovery-actions button { min-height: 44px; border: 0; padding: 6px 0; background: transparent; color: #176f69; font: 12px/1.4 system-ui; text-decoration: underline; cursor: pointer; }
-.voice-recovery-actions button:focus-visible { outline: 2px solid #168f87; outline-offset: 2px; }
+.voice-recovery-actions button:focus-visible { outline: 2px solid var(--gs-mint); outline-offset: 2px; }
+.voice-recovery-actions button:active { color: var(--gs-mint-ink); }
+@media (hover: hover) {
+  .voice-recovery-actions button:hover { text-decoration-thickness: 2px; }
+}
 .voice-preparing { visibility: hidden; animation: reveal-voice-status 0s 350ms forwards; }
 .voice-loading-label { margin-left: 5px; visibility: hidden; animation: reveal-voice-status 0s 1500ms forwards; }
 @keyframes reveal-voice-status { to { visibility: visible; } }
@@ -178,6 +184,8 @@ const isBilingual = computed(() => Boolean(display.value?.view?.secondary?.text)
   .nameplate-outer { top: -15px; left: 20px; }
   .nameplate { height: 28px; padding: 0 16px; font-size: 12px; }
   .dialog { min-height: 84px; max-height: 30vh; padding: 20px 24px 16px; border-radius: 14px; }
+  /* Reserve at least two lines above the retry actions on short screens. */
+  .dialog:has(.voice-recovery-actions) { max-height: max(130px, 42vh); }
   .dialog-text { font-size: 14px; --localized-primary-line-height: 1.4; }
   .dialog-next { right: 16px; bottom: 10px; font-size: 12px; }
   .voice-status { bottom: 3px; font-size: 10px; }

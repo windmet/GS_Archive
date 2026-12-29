@@ -237,8 +237,11 @@ export function useReaderNavigation({
         const revision = route ? (route.readingRev || entry?.sha256) : (readingRevision.value || entry?.sha256)
         // An initial index of 1 denotes the full episode; row remains the return location.
         let target
-        if (route && ['segment','chapter'].includes(route.playMode) &&
-            (route.scenario !== readingState.value.document?.source.file || !route.initialStep)) {
+        // A full-document session inherits the site preference and omits
+        // play_mode. Picking another segment also drops at_step at its boundary.
+        const queueBoundary = route && !route.initialStep
+        if (queueBoundary || (route && ['segment','chapter'].includes(route.playMode) &&
+            route.scenario !== readingState.value.document?.source.file)) {
           // A picker URL keeps the original Reader locator while identifying a
           // different full segment. Validate both identities independently.
           if (!entry || revision !== entry.sha256) throw Error('阅读版本已变化，请重新打开本篇正文后再演出。')
@@ -279,7 +282,8 @@ export function useReaderNavigation({
         const languagePreferences = new PlayerPreferencesRepository().update(
           playbackPreferencesForReadingMode(readingMode.value))
         setStoryLanguagePreferences(languagePreferences)
-        const loaded = await playbackController.load(target.file, 'reader', { ...target, intent, syncRoute: !route, lazyQueue: true, entryIntent: route?.playMode || 'segment' })
+        const entryIntent = route?.playMode || (fullDocument || queueBoundary || route?.initialStep === 1 ? '' : 'segment')
+        const loaded = await playbackController.load(target.file, 'reader', { ...target, intent, syncRoute: !route, lazyQueue: true, entryIntent })
         if (!loaded && intent.isCurrent()) readingPlaybackNotice.value = playbackError.value
       } catch (error) {
         if (intent.isCurrent()) readingPlaybackNotice.value = error.message

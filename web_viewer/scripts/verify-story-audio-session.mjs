@@ -104,9 +104,18 @@ assert.equal(seSource.playbackRate.value, 2)
 await session.pause('overlay')
 await session.pause('visibility')
 assert.equal(context.state, 'suspended')
+let resumedVoice = false
+const awaitingVoice = session.waitUntilRunning().then(() => { resumedVoice = true })
+const cancelledVoice = new AbortController()
+const abandoned = session.waitUntilRunning({ signal: cancelledVoice.signal })
+cancelledVoice.abort()
+await assert.rejects(abandoned, { name: 'AbortError' })
 await session.resume('overlay')
+assert.equal(resumedVoice, false, 'a voice that finished loading waits for all pause reasons')
 assert.equal(context.state, 'suspended', 'remaining pause reasons must keep the context suspended')
 await session.resume('visibility')
+await awaitingVoice
+assert.equal(resumedVoice, true)
 assert.equal(context.state, 'running')
 
 releaseVoice()

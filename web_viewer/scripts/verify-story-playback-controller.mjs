@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { buildIdolStoryPage } from '../src/data/idolCommunicationSelectors.js'
 import { buildStoryCatalog } from '../src/data/archiveSelectors.js'
 import { useStoryPlaybackController } from '../src/core/useStoryPlaybackController.js'
+import { selectCollectionContinuation } from '../src/core/PlayerEntryRequest.js'
 import { useEpisodeQueue } from '../src/core/useEpisodeQueue.js'
 import { queueEpisodeLabel, playerEpisodeLabel } from '../src/presentation/idolEpisodeLabel.js'
 import { useArchiveNavigationState } from '../src/core/useArchiveNavigationState.js'
@@ -282,3 +283,67 @@ console.log('Navigation competition, failure/retry, manual canonical chapter and
   assert.equal(t.state.playerEntryRoute.value.readingRow, 'kept')
 }
 console.log('Reader continuation rejects source mismatch, retries with the guard and retains its original return anchor')
+
+{
+  const read = name => JSON.parse(readFileSync(new URL(`../public/data/masterdata/${name}.json`, import.meta.url), 'utf8'))
+  const page = buildIdolStoryPage(read('idol_episode_index'), {},
+    buildStoryCatalog(read('story_catalog'), read('story_presentation_index')), {}, '038tak')
+  const [first, second] = page.sections
+  const last = first.episodes.at(-1)
+  const continuation = selectCollectionContinuation(page, last.file, last)
+  const warmed = []
+  const t = setup({ warmEntry: async (entry, options) => warmed.push({ entry, options }),
+    resolveQueue: (_, range) => selectCollectionContinuation(page, range.file, range) })
+  const c = t.controller
+  const initial = c.startQueue(first.episodes, first.episodes.length - 1, 'idol_story_archive',
+    { entryIntent: 'chapter', continuation, returnRoute: { view: 'idol_story_archive', idol: '038tak', storySection: '23801' } })
+  t.reply(); await initial
+  const instance = c.currentScenarioInstance.value
+  const ready = stepIndex => c.readinessChanged({ instance, status: 'playable', stepIndex })
+  ready(0)
+  assert.equal(warmed.length, 0)
+  ready(18); ready(19)
+  assert.equal(warmed.length, 0, 'do not fetch another chapter before consent')
+  assert.equal(c.nextTarget.value.kind, 'chapter')
+  assert.equal(await c.next(instance, { chapter: true, automatic: true }), false)
+  assert.equal(await c.next(instance, { automatic: true }), false)
+  assert.equal(t.requests.length, 1, 'even explicit continuous playback stops at the chapter boundary')
+  const next = c.next(instance, { chapter: true })
+  assert.equal(c.next(instance, { chapter: true }), next, 'double click starts only one chapter')
+  assert.equal(ready(20), false, 'old renderer cannot release the pending transition')
+  assert.equal(t.requests[1].file, 'episodes/1_2_038_12_a.json')
+  assert.equal(c.queue.current.value.id, 2380105)
+  t.reply(); await next
+  assert.equal(c.next(instance, { chapter: true }), false)
+  assert.equal(t.state.playerEntryRoute.value.storySection, '23802')
+  const talk = c.currentScenarioInstance.value
+  c.readinessChanged({ instance: talk, status: 'playable', stepIndex: 1 })
+  await c.ensureQueue()
+  assert.equal(c.continuationOverride.value, true)
+  assert.deepEqual(c.queue.snapshot.value.entries.slice(0, 4).map(e => e.label),
+    ['SMALL TALK 01', 'SMALL TALK 02', 'SMALL TALK 03', 'EPISODE 01'])
+  assert.equal(c.continuation.value.nextChapter, null)
+  c.readinessChanged({ instance: talk, status: 'playable', stepIndex: 6 })
+  assert.equal(warmed.length, 1)
+  assert.equal(warmed[0].entry.id, 2380202)
+  c.setContinuous(false)
+  assert.ok(warmed[0].options.signal.aborted)
+  assert.equal(await c.next(talk, { automatic: true }), false)
+  c.setContinuous(true)
+  const bytes = new ArrayBuffer(10)
+  warmed[1].options.onBytes(bytes)
+  const within = c.next(talk, { automatic: true })
+  assert.equal(c.inHandoff.value, true)
+  assert.equal(t.requests[2].options.sourceBytes, bytes)
+  t.reply(); await within
+  assert.equal(c.queue.current.value.id, 2380202)
+  for (const status of ['idle', 'waiting']) {
+    c.readinessChanged({ instance: talk + 1, status })
+    assert.equal(c.inHandoff.value, true, 'only a playable frame or a recovery state can release the cut')
+  }
+  c.readinessChanged({ instance: talk + 1, status: 'playable', stepIndex: 0 })
+  assert.equal(c.inHandoff.value, false)
+  second.episodes[0].exists = false
+  assert.equal(selectCollectionContinuation(page, last.file, last).nextChapter.available, false)
+  c.dispose()
+}

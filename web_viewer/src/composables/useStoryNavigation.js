@@ -327,7 +327,7 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
     selectStoryCollectionChapter(chapter, { sync: false })
     const queue = chapter?.episodes || []
     const index = queue.findIndex(candidate => candidate.id === episode?.id)
-    if (index >= 0) startEpisodeQueue(queue, index, 'story_collection', { entryIntent:'segment' })
+    if (index >= 0) startEpisodeQueue(queue, index, 'story_collection')
   }
 
   function goBackFromStoryCatalog() {

@@ -88,14 +88,14 @@ export function useEventNavigation({
   }
 
   function playCurrentEvent() {
-    const queue = currentEventEpisodes.value.filter(episode => episode.file)
+    const queue = currentEventEpisodes.value
     if (queue.length) startEpisodeQueue(queue, 0, 'event_detail')
     else if (currentEvent.value?.file && currentEvent.value.exists) loadScenario(currentEvent.value.file, 'event_detail')
   }
 
   function playCurrentEventEpisode(episode) {
-    const queue = currentEventEpisodes.value.filter(candidate => candidate.file)
-    const index = queue.findIndex(candidate => candidate.id === episode?.id)
+    const queue = currentEventEpisodes.value
+    const index = queue.findIndex(candidate => candidate.id === episode?.id && candidate.exists !== false && candidate.file)
     if (index >= 0) startEpisodeQueue(queue, index, 'event_detail')
   }
 
