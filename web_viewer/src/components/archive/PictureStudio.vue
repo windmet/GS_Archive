@@ -170,8 +170,7 @@
         <div class="studio-empty-guide-head">
           <button type="button" aria-label="关闭开拍引导" @click="emptyGuideDismissed = true"><X :size="15" /></button>
         </div>
-        <p class="studio-desktop">选地点与人物 → 调服装表情 → 导出</p>
-        <p class="studio-phone">① 在下方「素材」选地点与人物 → ② 切到「属性」调服装表情 → ③ 右上角导出</p>
+        <p>选人物或套用参考构图即可开始</p>
         <div class="studio-empty-guide-actions">
           <button v-if="preferredIdol" type="button" class="is-primary" :disabled="personBusy" @click="addPerson(preferredIdol.id)">添加{{ preferredDisplayName }}</button>
           <button v-else type="button" class="is-primary" @click="showMaterials('actors')">选一位偶像</button>

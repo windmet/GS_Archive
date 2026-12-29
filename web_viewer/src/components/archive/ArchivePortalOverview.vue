@@ -9,6 +9,7 @@
               <template #default="{ option }"><ArchiveIdolAvatar v-if="option.code" :idol-code="option.code" :size="20" :ring-width="0" :gap="0" decorative /><span class="overview-lens-name">{{ option.label }}</span></template>
             </GsTabs>
             <button
+              v-if="lensIdolCode"
               type="button"
               class="overview-lens-switch"
               aria-haspopup="dialog"
@@ -913,18 +914,21 @@ function mainChapterArt(chapter, index) {
   return index < 2 ? `/assets/stories/main/image_story_main_button_${String(index + 1).padStart(2, '0')}.png` : (chapter.image?.url || '')
 }
 
+function scrollWorkspaceIntoView(el) {
+  if (!el) return
+  if (!compact.value && el.getBoundingClientRect().top <= window.innerHeight * 0.72) return
+  const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  el.scrollIntoView({ behavior, block: 'start' })
+}
+
 function selectIdolPanel(panelId) {
   idolPanel.value = panelId
-  if (compact.value) {
-    nextTick(() => idolWorkspaceRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-  }
+  nextTick(() => scrollWorkspaceIntoView(idolWorkspaceRef.value))
 }
 
 function selectGlobalPanel(panelId) {
   globalPanel.value = panelId
-  if (compact.value) {
-    nextTick(() => globalShowcaseRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-  }
+  nextTick(() => scrollWorkspaceIntoView(globalShowcaseRef.value))
 }
 
 function selectIdolStoryGroup(groupId) {
@@ -1848,6 +1852,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 }
 @media (pointer:coarse) {
   .workspace-inline-search input { font-size:var(--gs-text-subtitle); }
+  .overview-hero-pill, .workspace-sub-pill-btn { min-height:var(--gs-control-touch); }
 }
 @media (prefers-reduced-motion:reduce) {
   .portal-overview :where(button, a) { transform:none !important; }

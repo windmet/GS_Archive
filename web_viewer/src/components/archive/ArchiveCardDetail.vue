@@ -355,12 +355,6 @@
       </ArchiveTechnicalDetails>
     </div>
 
-    <dialog ref="previewDialog" class="preview-confirm" aria-label="动态演出确认" @close="pendingPreview = null">
-      <strong>前往查看动态演出？</strong>
-      <p>将离开卡片详情，打开这段语音对应的演出。</p>
-      <form method="dialog"><button autofocus>取消</button><button @click.prevent="confirmPreview">查看演出</button></form>
-    </dialog>
-
     <ArchiveImageLightbox
       :open="lightboxOpen"
       :items="lightboxItems"
@@ -579,15 +573,7 @@ const voiceOptions = computed(() => {
   ].filter(group => group.count)
   return [{ value: 'all', label: '全部', count: groups.reduce((n, group) => n + group.count, 0) }, ...groups]
 })
-const previewDialog = ref(null)
-const pendingPreview = ref(null)
 function requestPreview(cue) {
-  pendingPreview.value = cue
-  previewDialog.value.showModal()
-}
-function confirmPreview() {
-  const cue = pendingPreview.value
-  previewDialog.value.close()
   if (cue) emit('preview-voice', cue)
 }
 
@@ -642,7 +628,6 @@ watch(() => props.card?.resource_id, () => {
   voiceTab.value = 'all'
   portraitIndex.value = 0
   seriesExpanded.value = false
-  if (previewDialog.value?.open) previewDialog.value.close()
   selectedSkillLevel.value = props.card?.gameplay?.skill?.levels?.[0]?.level || 1
   heroState.value = props.card?.single_state ? 'awakened' : 'normal'
   heroFrame.value = 'landscape'
@@ -853,6 +838,7 @@ function openRelation(item) {
 .card-stage-art.is-landscape .card-stage-frame { aspect-ratio: 15 / 8; }
 .card-stage-frame > svg { position: absolute; right: var(--gs-space-3); bottom: var(--gs-space-3); padding: 6px; width: 30px; height: 30px; border-radius: var(--gs-radius-control); background: rgb(19 33 58 / 64%); color: var(--gs-chrome-ink-active); opacity: 0; transition: opacity var(--gs-motion-feedback) var(--gs-motion-ease); }
 .card-stage-art:hover .card-stage-frame > svg, .card-stage-art:focus-visible .card-stage-frame > svg { opacity: 1; }
+@media (hover: none) { .card-stage-frame > svg { opacity: .82; } }
 .card-stage-caption { position: absolute; top: 10px; left: 10px; background: rgb(19 33 58 / 76%); padding: 4px 8px; color: var(--gs-chrome-ink-active); border-radius: var(--gs-radius-control); font-size: var(--gs-text-meta); }
 .card-stage-swap-enter-active { transition: opacity var(--gs-motion-feedback) var(--gs-ease-out); }
 .card-stage-swap-leave-active { transition: opacity var(--gs-motion-page) var(--gs-ease-in); }
@@ -1057,11 +1043,6 @@ button.costume-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-
 .limitbreak-item-row .no-skill { grid-column: 1 / -1; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .limitbreak-item-open { --ticket-paper: var(--gs-paper); }
 .card-colophon { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; border-top: 1px solid var(--gs-line); padding-top: 14px; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.preview-confirm { width: min(400px, 90vw); padding: var(--gs-space-6); border: 0; border-radius: var(--gs-radius-panel); color: var(--gs-ink); background: var(--gs-surface); }
-.preview-confirm::backdrop { background: rgb(19 33 58 / 40%); }
-.preview-confirm form { display: flex; justify-content: end; gap: 10px; }
-.preview-confirm button { min-height: var(--gs-control-touch); border: 0; border-radius: var(--gs-radius-control); padding: 0 14px; background: var(--gs-paper-2); color: var(--gs-ink); cursor: pointer; }
-.preview-confirm button:last-child { background: var(--gs-action-bg); color: var(--gs-action-ink); }
 @container card-detail (max-width: 760px) {
   .gameplay-layout { grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-4); }
   .skill-panel:has(.skill-row) { grid-column: auto; grid-row: auto; padding: 0; border: 0; }

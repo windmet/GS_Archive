@@ -57,11 +57,6 @@
       </div>
     </section>
 
-    <!-- First visit only: where the controls went. Dismissed for good by any tap on it. -->
-    <div v-if="showIntro && !open" class="console-intro" role="status">
-      <p>人物、衣装和显示方式都在这里切换。</p>
-      <button type="button" @click="dismissIntro">知道了</button>
-    </div>
   </div>
 </template>
 <script setup>
@@ -73,7 +68,6 @@ import { costumeImage } from '../../presentation/CostumeCollection.js'
 import { costumeCategoryCounts } from '../../presentation/CostumeCategories.js'
 import { groupConsoleIdols } from '../../presentation/HomeConsole.js'
 
-const INTRO_KEY = 'sidem:home-console-intro-seen'
 const MODES = [{ value: 'spine', label: '立绘' }, { value: 'card', label: '卡面' }]
 const props = defineProps({
   idols: { type: Array, default: () => [] }, activeIdol: { type: Object, required: true },
@@ -101,11 +95,6 @@ function openPanel() { open.value = true; tab.value = 'idol'; query.value = '' }
 function close(restoreFocus = false) { open.value = false; if (restoreFocus) capsuleRef.value?.focus({ preventScroll: true }) }
 function pickIdol(idol) { emit('update:selectedId', idol.id); tab.value = 'subject' }
 function outside(event) { if (open.value && !root.value?.contains(event.target)) open.value = false }
-
-let seen = true
-try { seen = globalThis.localStorage?.getItem(INTRO_KEY) === '1' } catch { /* private mode: show once per visit */ seen = false }
-const showIntro = ref(!seen)
-function dismissIntro() { showIntro.value = false; try { globalThis.localStorage?.setItem(INTRO_KEY, '1') } catch { /* unsaved, shows again next visit */ } }
 
 onMounted(() => document.addEventListener('pointerdown', outside))
 onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
@@ -154,9 +143,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
 .console-costume span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: var(--gs-leading-ui); }
 .console-empty { margin: 0; padding: var(--gs-space-4); color: var(--gs-ink-3); font-size: var(--gs-text-ui); }
 .console-idol:focus-visible, .console-card:focus-visible, .console-costume:focus-visible, .console-chips button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
-.console-intro { position: absolute; top: calc(100% + var(--gs-space-3)); right: 0; display: flex; align-items: center; gap: var(--gs-space-4); width: max-content; max-width: 280px; padding: var(--gs-space-3) var(--gs-space-4); border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-shadow-console); color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
-.console-intro p { margin: 0; }
-.console-intro button { flex: none; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-mint-ink); font: inherit; font-weight: var(--gs-weight-semibold); cursor: pointer; }
 @media (max-width: 1100px) { .home-console { right: 16px; } .console-capsule { max-width: 200px; } }
 @media (max-width: 760px) {
   .home-console { top: 14px; right: 12px; }
@@ -168,7 +154,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
   .console-capsule { justify-content: center; padding: 0; }
   .console-capsule .console-copy, .console-capsule > svg { display: none; }
   .console-mode :deep(.gs-segmented-option) { padding: 0 var(--gs-space-3); }
-  .console-intro { right: 0; max-width: 220px; }
   /* A bottom sheet with an idol tab and a costume tab, standing on the shell's mobile nav (it was
      drawn under the nav, so the last rows could not be reached). */
   .console-scrim { position: fixed; z-index: 7; inset: 0; display: block; border: 0; background: rgb(11 20 36 / 25%); }

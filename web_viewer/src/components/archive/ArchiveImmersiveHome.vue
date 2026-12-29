@@ -147,7 +147,7 @@
       </div>
     </dialog>
 
-    <dialog v-if="settingsMounted" ref="sceneSettingsRef" class="scene-settings gs-dialog-motion" aria-labelledby="scene-settings-title" @cancel.prevent="closeSettings" @close="closeSettings">
+    <dialog v-if="settingsMounted" ref="sceneSettingsRef" class="scene-settings gs-dialog-motion" aria-labelledby="scene-settings-title" @cancel.prevent="closeSettings" @close="closeSettings" @click="$event.target === sceneSettingsRef && closeSettings()">
       <header>
         <div>
           <h3 id="scene-settings-title">场景设置</h3>
@@ -216,9 +216,9 @@
       </div>
 
       <footer>
-        <button class="settings-reset" type="button" @click="resetPreferences">
+        <button class="settings-reset" :class="{ 'is-confirming': resetConfirming }" type="button" @click="handleResetClick">
           <RotateCcw :size="15" />
-          恢复默认
+          {{ resetConfirming ? '再次点击确认重置' : '恢复默认' }}
         </button>
         <button class="settings-done" type="button" @click="closeSettings">
           <Check :size="16" />
@@ -317,11 +317,19 @@ let settingsReturnFocus = null
 const EXIT_MS = 160
 const settingsMounted = ref(false), cueIndexMounted = ref(false)
 let settingsReleaseTimer = 0, cueIndexReleaseTimer = 0
+const resetConfirming = ref(false)
+let resetConfirmTimer = 0
+function clearResetConfirm() {
+  clearTimeout(resetConfirmTimer)
+  resetConfirmTimer = 0
+  resetConfirming.value = false
+}
 function restoreSettingsFocus() {
   if (settingsReturnFocus?.isConnected) settingsReturnFocus.focus({ preventScroll: true })
   settingsReturnFocus = null
 }
 function closeSettings() {
+  clearResetConfirm()
   sceneSettingsRef.value?.close()
   settingsOpen.value = false
   restoreSettingsFocus()
@@ -777,6 +785,16 @@ async function replayCompatibilityVoice() {
 function resetPreferences() {
   Object.assign(preferences, resetArchiveHomePreferences())
 }
+function handleResetClick() {
+  if (!resetConfirming.value) {
+    resetConfirming.value = true
+    clearTimeout(resetConfirmTimer)
+    resetConfirmTimer = setTimeout(clearResetConfirm, 4000)
+    return
+  }
+  clearResetConfirm()
+  resetPreferences()
+}
 
 function handleKeydown(event) {
   if (event.key !== 'Escape') return
@@ -807,6 +825,7 @@ onBeforeUnmount(() => {
   homeDisposed = true
   emit('focus-change', false)
   clearTimeout(autoVoiceTimer)
+  clearResetConfirm()
   sceneSettingsRef.value?.close()
   cueIndexRef.value?.close()
   restoreSettingsFocus()

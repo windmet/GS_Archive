@@ -26,6 +26,8 @@
             v-if="hasStorySnippets"
             type="button"
             class="tile-icon-btn"
+            :class="{ 'is-loading': storyLoading }"
+            :aria-busy="storyLoading"
             aria-label="换一条故事节选"
             title="换一条故事节选"
             @click="shuffleStorySnippet"
@@ -76,7 +78,8 @@
         :class="{ 'overview-stat': mode === 'idol', 'is-active': mode === 'idol' && activePanel === 'cards' }"
         role="button"
         tabindex="0"
-        :aria-label="mode === 'idol' ? `卡片 ${cardPrimary}` : `全站卡片 ${cardPrimary}`"
+        :aria-label="mode === 'idol' ? `卡片 ${cardPrimary}` : `前往全站卡片图鉴 ${cardPrimary}`"
+        :title="mode === 'idol' ? '查看偶像卡片' : '前往全站卡片图鉴'"
         :data-archive-focus-id="mode === 'idol' ? 'portal-stat:cards' : 'portal-global:cards'"
         @click="mode === 'idol' ? emit('select-panel', 'cards') : emit('open-directory', 'cards')"
         @keydown.enter.prevent="mode === 'idol' ? emit('select-panel', 'cards') : emit('open-directory', 'cards')"
@@ -327,7 +330,7 @@ const storySegments = computed(() => {
   })
 })
 
-const { globalCardFan, shuffleCards, drawnStory, shuffleStory } = usePortalDraws(props)
+const { globalCardFan, shuffleCards, drawnStory, storyLoading, shuffleStory } = usePortalDraws(props)
 const fan = computed(() => props.mode === 'global' ? globalCardFan.value : props.cardFan)
 
 // Interactive Story Spine & Excerpt state
@@ -403,9 +406,40 @@ const snippetTextPending = computed(() => {
   if (!s) return false
   return s.excerpt ? s.excerptPending : s.titlePending
 })
-const storyShuffleStyle = computed(() => storyShuffleTurn.value
-  ? { transform: `rotate(${storyShuffleTurn.value * 180}deg)` }
-  : undefined)
+const storySpinDeg = ref(0)
+let storySpinLastTs = 0
+let storySpinRaf = 0
+
+function stopStorySpin() {
+  if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(storySpinRaf)
+  storySpinRaf = 0
+  storySpinLastTs = 0
+}
+
+function stepStorySpin(ts) {
+  if (!storyLoading.value || isReducedMotion()) {
+    stopStorySpin()
+    return
+  }
+  const dt = storySpinLastTs ? Math.min(48, ts - storySpinLastTs) : 16
+  storySpinLastTs = ts
+  storySpinDeg.value = (storySpinDeg.value + (dt / 1000) * 360) % 36000
+  storySpinRaf = requestAnimationFrame(stepStorySpin)
+}
+
+watch(storyLoading, loading => {
+  if (loading && !isReducedMotion() && typeof requestAnimationFrame === 'function') {
+    stopStorySpin()
+    storySpinRaf = requestAnimationFrame(stepStorySpin)
+  } else {
+    stopStorySpin()
+  }
+})
+
+const storyShuffleStyle = computed(() => {
+  const deg = storyLoading.value ? storySpinDeg.value : storyShuffleTurn.value * 180
+  return deg ? { transform: `rotate(${deg}deg)` } : undefined
+})
 
 function selectStoryGroup(groupId) {
   localStoryGroup.value = groupId
@@ -636,6 +670,7 @@ function syncVisibility() {
   clearInterval(cycleTimer)
   if (document.hidden) {
     stopShuffleSpinImmediate()
+    stopStorySpin()
     return
   }
   warmCardQueue()
@@ -659,6 +694,7 @@ onBeforeUnmount(() => {
   if (cycleTimer) clearInterval(cycleTimer)
   clearTransitionTimers()
   stopShuffleSpinImmediate()
+  stopStorySpin()
 })
 
 function cycleOrShuffleCard() {
@@ -771,6 +807,7 @@ function cycleOrShuffleCard() {
   min-width: 0;
 }
 .tile-icon-btn {
+  position: relative;
   display: grid;
   place-items: center;
   width: 24px;
@@ -781,7 +818,16 @@ function cycleOrShuffleCard() {
   background: var(--gs-paper);
   color: var(--gs-ink-2);
   cursor: pointer;
-  transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease);
+  transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease), box-shadow var(--gs-motion-feedback) var(--gs-motion-ease);
+}
+.tile-icon-btn::after, .shuffle-icon-btn::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+.tile-icon-btn.is-loading {
+  color: var(--gs-mint-ink);
+  box-shadow: 0 0 0 1.5px var(--gs-mint);
 }
 .tile-icon-btn :deep(svg) { transition: transform var(--gs-current-motion); }
 .story-overview-link:focus-visible, .tile-icon-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
@@ -866,6 +912,7 @@ function cycleOrShuffleCard() {
   height: 10px;
 }
 .b-stacked-seg {
+  position: relative;
   min-width: 10px;
   height: 7px;
   padding: 0;
@@ -874,6 +921,11 @@ function cycleOrShuffleCard() {
   opacity: 0.38;
   cursor: pointer;
   transition: opacity var(--gs-motion-feedback) var(--gs-motion-ease), transform var(--gs-motion-feedback) var(--gs-motion-ease);
+}
+.b-stacked-seg::after {
+  content: "";
+  position: absolute;
+  inset: -14px 0;
 }
 .b-stacked-seg.is-active {
   opacity: 1;
@@ -946,6 +998,7 @@ function cycleOrShuffleCard() {
   gap: var(--gs-space-1);
 }
 .shuffle-icon-btn, .card-corner-arrow {
+  position: relative;
   display: grid;
   place-items: center;
   width: 24px;
@@ -958,6 +1011,7 @@ function cycleOrShuffleCard() {
   -webkit-backdrop-filter: blur(6px);
   color: var(--gs-ink-2);
 }
+.card-corner-arrow { pointer-events: none; }
 .shuffle-icon-btn {
   cursor: pointer;
   transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease), box-shadow var(--gs-motion-feedback) var(--gs-motion-ease);
@@ -1213,6 +1267,11 @@ function cycleOrShuffleCard() {
   .b-tile-comm, .b-tile-song { min-height: 108px; }
   .attr-dots { gap: var(--gs-space-1); }
   .attr-icon { width: 13px; height: 13px; }
+}
+
+@media (pointer: coarse) {
+  .b-stacked-seg::after { inset: -18px 0; }
+  .hub-chip { min-height: var(--gs-control-touch); }
 }
 
 @media (prefers-reduced-motion: reduce) {
