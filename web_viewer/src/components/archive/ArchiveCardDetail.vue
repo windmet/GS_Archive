@@ -5,7 +5,7 @@
     </ArchivePageChrome>
     <div v-if="card" class="card-detail">
       <section class="card-hero" :class="`is-${stage.layout}`">
-        <figure class="card-stage">
+        <figure class="card-stage" :aria-busy="frameSwitching ? 'true' : undefined">
           <div v-if="activeHeroFrame === 'video' && skillMovie" class="stage-film">
             <ArchiveVideoPlayer class="skill-movie-player" :src="skillMovie.url" :poster="skillMovie.poster" :width="skillMovie.width" :height="skillMovie.height" label="技能演出" :size-label="`约 ${skillMovieMegabytes} MB`" />
             <small>技能演出 · {{ (skillMovie.durationMs / 1000).toFixed(1) }} 秒 · {{ skillMovie.width }} × {{ skillMovie.height }} · 无声 · 约 {{ skillMovieMegabytes }} MB</small>
@@ -23,6 +23,9 @@
             </div>
             <span v-else key="missing" class="card-stage-missing"><ImageOff :size="24" aria-hidden="true" /><span>暂无卡面图像</span></span>
           </Transition>
+          <div v-if="frameSwitching" class="card-stage-pending">
+            <GsLoadingIndicator variant="inline" message="正在切换卡面…" />
+          </div>
           <figcaption v-if="heroFrames.length > 1 || landscapeStates.length > 1 || stage.layout !== 'landscape' || hasAnimatedCard" class="card-stage-controls">
             <GsSegmented :options="heroFrames" v-if="heroFrames.length > 1" compact aria-label="画幅"
               :model-value="requestedHeroFrame" @update:model-value="switchHeroFrame" />
@@ -373,6 +376,7 @@ import animatedCardResources from '../../content/animated-card-resources.json'
 import { reflowArchiveText } from '../../presentation/ArchiveText.js'
 import { ANY_CARD_LINE, archiveLineText } from './useArchiveNamedText.js'
 import ArchiveVoiceRow from './ArchiveVoiceRow.vue'
+import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 // Card lines, touch voices and operational voices: the shared spoken-line path (archiveLineText).
@@ -511,7 +515,7 @@ const awakenedLandscapeUrl = computed(() => getCardLandscapeUrl(props.card?.reso
 
 // The stage shows the card's artwork at once: both portraits side by side (普通 / 特训后), a
 // single-state portrait beside the title, or — for SSR — the landscape of the chosen state.
-const heroState = ref('normal'), heroFrame = ref('landscape'), requestedFrame = ref('landscape'), frameReady = ref(false)
+const heroState = ref('normal'), heroFrame = ref('landscape'), requestedFrame = ref('landscape'), frameReady = ref(false), frameSwitching = ref(false)
 let frameSwitchSeq = 0
 const landscapeStates = computed(() => [
   props.assetStatus?.normal_landscape && { value: 'normal', label: '普通' },
@@ -533,7 +537,11 @@ async function switchHeroFrame(frameId) {
   const urls = frameId === 'video' ? [] : frameId === 'landscape'
     ? [activeLandscapeState.value === 'awakened' ? awakenedLandscapeUrl.value : normalLandscapeUrl.value].filter(Boolean)
     : [!single && status.normal_portrait && normalPortraitUrl.value, status.awakened_portrait && awakenedPortraitUrl.value].filter(Boolean)
-  if (urls.length) await Promise.all(urls.map(preloadImage))
+  if (urls.length) {
+    frameSwitching.value = true
+    try { await Promise.all(urls.map(preloadImage)) }
+    finally { if (token === frameSwitchSeq) frameSwitching.value = false }
+  }
   if (token !== frameSwitchSeq) return
   frameReady.value = true
   heroFrame.value = frameId
@@ -590,7 +598,7 @@ const FOCUS_HOLD_MS = 2400
 const arrivedVoice = ref('')
 let arrivedTimer = 0
 let stopCardPrefetch = () => {}
-onBeforeUnmount(() => { frameSwitchSeq += 1; clearTimeout(arrivedTimer); stopCardPrefetch() })
+onBeforeUnmount(() => { frameSwitchSeq += 1; frameSwitching.value = false; clearTimeout(arrivedTimer); stopCardPrefetch() })
 watch(() => [props.card?.resource_id, props.assetStatus, framedPortrait.value, activeHeroFrame.value, activeLandscapeState.value], () => {
   stopCardPrefetch()
   const id = props.card?.resource_id
@@ -629,6 +637,7 @@ watch(() => [props.card?.resource_id, props.focusVoice], async ([, voice]) => {
 const skillMovieMegabytes = computed(() => ((props.skillMovie?.bytes || 0) / 1e6).toFixed(1))
 watch(() => props.card?.resource_id, () => {
   frameSwitchSeq += 1
+  frameSwitching.value = false
   frameReady.value = false
   voiceTab.value = 'all'
   portraitIndex.value = 0
@@ -830,7 +839,9 @@ function openRelation(item) {
 /* Hero: a stage that shows the artwork at once, then the identity beneath it.
    Use the native 4:5 portrait and 15:8 landscape proportions without cropping. */
 .card-hero { display: grid; gap: var(--gs-space-5); min-width: 0; }
-.card-stage { display: grid; gap: 12px; min-width: 0; margin: 0; }
+.card-stage { position: relative; display: grid; gap: 12px; min-width: 0; margin: 0; }
+.card-stage-pending { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; animation: gs-fade-in var(--gs-motion-exit) var(--gs-ease-out) var(--gs-pending-delay) both; }
+@media (prefers-reduced-motion: reduce) { .card-stage-pending { animation: none; } }
 .card-stage-rail { display: grid; grid-template-columns: repeat(var(--stage-count, 1), minmax(0, 1fr)); gap: 12px; min-width: 0; }
 /* Fit the mount to one portrait. Keep the controls outside the artwork. */
 .is-single .card-stage { width: min(100%, clamp(360px, 52svh, 512px)); justify-self: center; }

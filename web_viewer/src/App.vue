@@ -141,7 +141,7 @@
       />
       <ArchiveUnusedVoices v-if="view === 'unused_archive'" :idol-name="idolDisplayName" :shelf="currentVoiceShelf" @shelf="currentVoiceShelf = $event; syncArchiveRoute({ replace: true })" @preview-office-voice="previewOfficeVoice" />
       <ArchiveScoreArchive v-if="view === 'score_archive'" :shelf="currentSoundShelf" :load-stories="loadStoryReadModelCatalog" @shelf="currentSoundShelf = $event; syncArchiveRoute({ replace: true })" @open-story="openStoryDetail($event, 'score_archive')" @open-song="openSong" />
-      <ArchiveToolLanding v-if="view === 'live' || view === 'studio'" :kind="view" :songs="stageSongDirectory" :preferred-idol="preferredArchiveIdol" :preferred-name="preferredArchiveIdol ? idolDisplayName(preferredArchiveIdol.id) || preferredArchiveIdol.name : ''" :idols="archiveBootstrap.idols" :idol-name="idolDisplayName"
+      <ArchiveToolLanding v-if="view === 'live' || view === 'studio'" :kind="view" :busy="routePending" :songs="stageSongDirectory" :preferred-idol="preferredArchiveIdol" :preferred-name="preferredArchiveIdol ? idolDisplayName(preferredArchiveIdol.id) || preferredArchiveIdol.name : ''" :idols="archiveBootstrap.idols" :idol-name="idolDisplayName"
         @charts="openChartTool" @chart-song="openChartSong" @stage="openChibiStage()" @stage-song="openChibiStage({ songCode: $event })" @photo="startPictureStudio" />
       <ArchiveIdolGrid
         v-if="view === 'idols'"
@@ -352,6 +352,10 @@
         :main-domain="mainStoryDomain"
         :extra-domain="extraStoryDomain"
         :birthday-domain="birthdayStoryDomain"
+        :catalog-loading="storyCatalogLoading"
+        :catalog-loaded="Boolean(storyReadModelCatalog)"
+        :catalog-error="storyReadModelStatus"
+        @retry-catalog="retryStoryCatalog"
         @select="openCatalogStory" @read-event="readEventStory"
         @open-event="openEventDetail($event,'story_catalog')"
         @browse="browseStoryCollection"
@@ -589,7 +593,7 @@
 
     <!-- ====== PRELOADER LOADING SCREEN ====== -->
     <GsLoadingIndicator v-if="routePending && !archiveShellVisible" class="archive-route-pending-fallback"
-      variant="inline" message="正在准备下一页…" />
+      variant="inline" :message="routePendingMessage" />
     <LoadingScreen v-if="!playerSessionOpen" :can-cancel="Boolean(playbackController.pendingEntry.value) || playbackBuffering" @cancel="playbackController.close()" :visible="!pickerPreparing && (hardLoading || playbackBuffering) && view !== 'reader' && !(view === 'player' && !loading && playbackReadiness?.status === 'waiting' && playbackReadiness?.hasFrame)" :status="preloadStatus" :readiness="playbackReadiness" :message="loadingMessage"
       :surface="loadingPurpose === 'stage' ? 'stage' : (playbackBuffering || view === 'player' || loadingPurpose === 'story-playback' ? 'player' : 'archive')" />
 
@@ -799,7 +803,51 @@ const ArchiveIdolGrid = defineArchivePage(archiveRouteLoaders.idols)
 const ArchiveIdolDetail = defineArchivePage(archiveRouteLoaders.idol_detail)
 const ArchiveStatus = defineArchivePage(archiveRouteLoaders.archive_status)
 const ArchiveExternalStoryResources = defineArchivePage(archiveRouteLoaders.external_story_resources)
+const ROUTE_PENDING_LABELS = Object.freeze({
+  portal: sectionLabel('portal'),
+  home: sectionLabel('home'),
+  welcome: '欢迎设置',
+  idol_picker: '偶像选择',
+  idols: sectionLabel('idols'),
+  idol_detail: '偶像详情',
+  unit_catalog: sectionLabel('units'),
+  unit_detail: '组合详情',
+  cards: sectionLabel('cards'),
+  card_detail: '卡片详情',
+  gashas: sectionLabel('gashas'),
+  gasha_detail: '卡池详情',
+  song_catalog: sectionLabel('songs'),
+  song_detail: '歌曲详情',
+  score_archive: sectionLabel('scores'),
+  event_catalog: sectionLabel('events'),
+  event_detail: '活动详情',
+  collection_catalog: '图鉴',
+  photo_catalog: sectionLabel('photos'),
+  unused_archive: sectionLabel('unused'),
+  story_catalog: sectionLabel('stories'),
+  story_collection: '故事章节',
+  story_detail: '故事',
+  seasonal_campaign: '季节企划',
+  work_archive: '工作剧情',
+  idol_story_archive: '个人剧情',
+  mobile_archive: sectionLabel('interactions'),
+  external_story_resources: '外部剧情资源',
+  reader: '阅读器',
+  player: '演出播放器',
+  live: sectionLabel('live'),
+  studio: sectionLabel('studio'),
+  picture_studio: sectionLabel('studio'),
+  chart_lab: '谱面预览',
+  spine_lab: 'Spine 实验室',
+  chibi_stage: '2D 舞台',
+  search: '全站搜索',
+  about: sectionLabel('about'),
+  archive_status: sectionLabel('resources'),
+})
 function prepareArchivePage(routeView, data) {
+  if (typeof routePendingMessage !== 'undefined') {
+    routePendingMessage.value = `正在打开${ROUTE_PENDING_LABELS[routeView] || '下一页'}…`
+  }
   // The shared pending notice owns progress; discard notices from superseded routes.
   for (const status of [mobileReadModelStatus, songReadModelStatus, idolReadModelStatus,
     unitReadModelStatus, gashaReadModelStatus, cardReadModelStatus, eventReadModelStatus,
@@ -808,15 +856,17 @@ function prepareArchivePage(routeView, data) {
   return prepareArchiveRoute(archiveRouteLoaders, routeView, data)
 }
 
+function beginPendingRoute(routeView, message = '') {
+  routePendingMessage.value = message || `正在打开${ROUTE_PENDING_LABELS[routeView] || '下一页'}…`
+  loading.value = true
+}
+
 const archiveComponentPending = ref(false)
 const routePendingMessage = ref('正在准备下一页…')
 let componentLoadRevision = 0
 function primeArchiveRouteComponent(routeView) {
   const revision = ++componentLoadRevision
-  const labels = {reader:'阅读器',cards:sectionLabel('cards'),card_detail:'卡片详情',idol_picker:'偶像选择',
-    portal:sectionLabel('portal'),event_catalog:sectionLabel('events'),event_detail:'活动详情',collection_catalog:'图鉴',
-    picture_studio:sectionLabel('studio'),photo_catalog:sectionLabel('photos'),story_catalog:sectionLabel('stories')}
-  routePendingMessage.value = `正在打开${labels[routeView] || '下一页'}…`
+  routePendingMessage.value = `正在打开${ROUTE_PENDING_LABELS[routeView] || '下一页'}…`
   const load = archiveRouteLoaders[routeView]
   archiveComponentPending.value = Boolean(load)
   if (load) load().catch(error => console.error(`[ArchiveRoute] Could not load ${routeView}:`, error))
@@ -984,6 +1034,7 @@ const loadNotice = computed(() => {
   ].filter(([applies]) => applies).map(([, message]) => message)
   const ambient = loading.value ? [] : [
     cardReadModelStatus.value,
+    current === 'song_catalog' || songReadModelStatus.value.startsWith('正在') ? '' : songReadModelStatus.value,
     ['portal', 'gashas'].includes(current) ? '' : gashaReadModelStatus.value,
     eventReadModelStatus.value, seasonalReadModelStatus.value, workReadModelStatus.value,
     idolStoryReadModelStatus.value, collectionReadModelStatus.value, storyReadModelStatus.value,
@@ -1048,6 +1099,7 @@ const {
   bootstrapMembership, navigation, readModelClient, idolDisplayName,
   openIdolPicker, captureDetailSource, commitView, commitArchiveSelection,
   goHome, loadScenario, loadCardDetail: (...args) => loadCardDetail(...args),
+  loading, prepareArchivePage,
 })
 
 // Story costume labels merge into Home profiles. They load beside the Home index instead of in the startup chunk.
@@ -1091,7 +1143,7 @@ const {
   portalFrom, detailSourceRoute, navigation, archiveBootstrap,
   readModelClient, currentArchiveRoute, openIdolPicker, commitView,
   captureActiveArchiveView, restoreRoute, syncArchiveRoute, window,
-  loadHomeSupplements: loadStoryCostumes,
+  loadHomeSupplements: loadStoryCostumes, prepareArchivePage,
 })
 const onboardingVisible = computed(() => view.value === 'portal' && !userPreferences.value.onboardingComplete && archivePickerIdols.value.length > 0)
 // The sheet's main line (producerNameSample.js) is requested with the decision to show the sheet.
@@ -1286,6 +1338,7 @@ const {
   openProjectedCollection, openCatalogStory, readEventStory, openStoryDetail, resolveStoryOwner, openStoryOwner, selectStoryCollectionChapter, openStoryIdol,
   playStoryCollectionChapter, playStoryCollectionEpisode,
   loadCollectionCatalog, loadCollectionDetail, loadStoryReadModelCatalog, loadStoryReadModelLanding, loadStoryReadModelDetail,
+  storyCatalogLoading, retryStoryCatalog,
   goBackFromStoryCatalog, goBackFromStoryCollection,
   invalidateStoryNavigation, normalizeStoryRoute, prepareStoryRoute,
 } = useStoryNavigation({
@@ -1387,6 +1440,7 @@ const {
   workReadModelDetail, idolStoryReadModelDetail, currentStoryCollection, currentEventProjection,
   currentWorkIdol, currentIdolStoryPage, navigation, archiveBootstrap, readModelClient, playbackController, playbackError,
   applyArchiveRoute, syncArchiveRoute, currentArchiveRoute, restoreDetailSource, openStoryCatalog, loadCollectionDetail, loadPlayerQueue,
+  prepareArchivePage,
   prepareReturnRoute: prepareRouteData,
   loadSeasonalLedger: () => loadSeasonalLedgerOnly(),
   seasonalParticipantName: participant => (participant.participant_type === 'idol' && idolDisplayName(participant.participant_code, participant.display_name)) || participant.display_name,
@@ -1412,6 +1466,7 @@ const {
   view, currentSongId, currentSongScope, songParentView, currentCharacterId, currentCategoryId, filterQuery, detailSourceRoute,
   songReadModelCatalog, songReadModelDetail, songReadModelStatus, currentArchiveUnit, archiveBootstrap, readModelClient, navigation,
   captureDetailSource, commitView, restoreDetailSource, goHome, openArchiveUnit, openPrimaryIdol, openProjectedCollection,
+  loading, prepareArchivePage,
 })
 const { stageAudioExperiments, stageOriginalSlotOrdered, stageOriginalPerformers, stageSongDirectory } = useStageSongProjection({
   songReadModelDetail, currentSongId, view, songReadModelCatalog,
@@ -2102,15 +2157,28 @@ async function startPictureStudio({ idolCode = '', idolCodes = [], reference = '
   currentPhotoEntity.value = ''
   studioPhotoIdols.value = []
   const requestedCodes = Array.isArray(idolCodes) && idolCodes.length ? idolCodes : idolCode ? [idolCode] : []
+  let handedOff = false
+  const sourceRevision = navigation.getRevision()
   if (requestedCodes.length) {
+    beginPendingRoute('picture_studio')
     try {
       const catalog = await new DomainRepository(readModelClient, archiveBootstrap).catalog('photos')
+      if (sourceRevision !== navigation.getRevision() || navigation.isDisposed()) return
       const byCode = new Map(catalog.filter(row => row.idolCode).map(row => [row.idolCode, row.id]))
       const ids = requestedCodes.map(code => byCode.get(code)).filter(Boolean)
       if (Array.isArray(idolCodes) && idolCodes.length) studioPhotoIdols.value = ids
       else currentPhotoIdol.value = ids[0] || ''
-    } catch (error) { console.error('[Studio] Could not resolve the photo actor of the 担当:', error) }
+    } catch (error) {
+      if (sourceRevision !== navigation.getRevision() || navigation.isDisposed()) return
+      console.error('[Studio] Could not resolve the photo actor of the 担当:', error)
+    } finally {
+      if (!handedOff && sourceRevision === navigation.getRevision() && !navigation.isDisposed()) {
+        // openPictureStudio runs immediately after unless we exited early above.
+      }
+    }
   }
+  if (requestedCodes.length && (sourceRevision !== navigation.getRevision() || navigation.isDisposed())) return
+  handedOff = true
   openPictureStudio()
 }
 
@@ -2233,7 +2301,7 @@ function openPreferredDestination(request) {
 
 const { openArchivePortal, closeArchivePortal } = usePortalNavigation({
   view, homeSelectedId, homeVisits, currentArchiveRoute, archiveShellVisible, legacyEntryStatus, archiveBootstrap,
-  portalScope, portalFrom, commitView, navigation, applyArchiveRoute, syncArchiveRoute,
+  portalScope, portalFrom, commitView, navigation, applyArchiveRoute, syncArchiveRoute, loading, beginPendingRoute,
   loadHomeIdol, loadIdolDetail, idolReadModelDetail, loadUnitCatalog, loadUnitDetail, unitReadModelDetail,
   loadGashaCatalog, loadGashaDetail, gashaReadModelDetail, loadCardCatalog, loadCardDetail, cardReadModelDetail,
   loadEventDetail, eventReadModelDetail, loadSeasonalDetail, seasonalReadModelDetail, loadWorkDetail, workReadModelDetail,
@@ -2384,30 +2452,54 @@ async function restoreDetailSource(fallback) {
   }
   let route = readArchiveSourceRoute(source)
   const beforeLoad = navigation.getRevision()
-  if (route.view === 'home' && route.homeIdol) await loadHomeIdol(route.homeIdol)
-  if (route.view === 'idol_detail' && route.idol) idolReadModelDetail.value = await loadIdolDetail(route.idol)
-  if (route.view === 'unit_catalog') await loadUnitCatalog()
-  if (route.view === 'unit_detail' && route.unit) unitReadModelDetail.value = await loadUnitDetail(route.unit)
-  if (route.view === 'gashas') await loadGashaCatalog()
-  if (route.view === 'gasha_detail' && route.gasha) gashaReadModelDetail.value = await loadGashaDetail(route.gasha)
-  if (route.view === 'cards') await loadCardCatalog()
-  if (route.view === 'card_detail' && route.card) cardReadModelDetail.value = await loadCardDetail(route.card)
-  if (route.view === 'event_detail' && route.event) eventReadModelDetail.value = await loadEventDetail(String(route.event))
-  if (route.view === 'seasonal_campaign') {
-    seasonalReadModelDetail.value = await loadSeasonalDetail(route.storySection)
-    route = { ...route, storySection: seasonalReadModelDetail.value.id }
+  const needsPreload = (route.view === 'home' && Boolean(route.homeIdol))
+    || (route.view === 'idol_detail' && Boolean(route.idol))
+    || route.view === 'unit_catalog'
+    || (route.view === 'unit_detail' && Boolean(route.unit))
+    || route.view === 'gashas'
+    || (route.view === 'gasha_detail' && Boolean(route.gasha))
+    || route.view === 'cards'
+    || (route.view === 'card_detail' && Boolean(route.card))
+    || (route.view === 'event_detail' && Boolean(route.event))
+    || route.view === 'seasonal_campaign'
+    || (route.view === 'work_archive' && Boolean(route.idol))
+    || (route.view === 'idol_story_archive' && Boolean(route.idol))
+    || (route.view === 'story_collection' && Boolean(route.storyType && route.storySection))
+    || route.view === 'song_catalog'
+    || (['song_detail', 'chart_lab'].includes(route.view) && Boolean(route.song))
+  let handedOff = false
+  if (needsPreload) beginPendingRoute(route.view)
+  try {
+    if (route.view === 'home' && route.homeIdol) await loadHomeIdol(route.homeIdol)
+    if (route.view === 'idol_detail' && route.idol) idolReadModelDetail.value = await loadIdolDetail(route.idol)
+    if (route.view === 'unit_catalog') await loadUnitCatalog()
+    if (route.view === 'unit_detail' && route.unit) unitReadModelDetail.value = await loadUnitDetail(route.unit)
+    if (route.view === 'gashas') await loadGashaCatalog()
+    if (route.view === 'gasha_detail' && route.gasha) gashaReadModelDetail.value = await loadGashaDetail(route.gasha)
+    if (route.view === 'cards') await loadCardCatalog()
+    if (route.view === 'card_detail' && route.card) cardReadModelDetail.value = await loadCardDetail(route.card)
+    if (route.view === 'event_detail' && route.event) eventReadModelDetail.value = await loadEventDetail(String(route.event))
+    if (route.view === 'seasonal_campaign') {
+      seasonalReadModelDetail.value = await loadSeasonalDetail(route.storySection)
+      route = { ...route, storySection: seasonalReadModelDetail.value.id }
+    }
+    if (route.view === 'work_archive' && route.idol) workReadModelDetail.value = await loadWorkDetail(route.idol)
+    if (route.view === 'idol_story_archive' && route.idol) idolStoryReadModelDetail.value = await loadIdolStoryDetail(route.idol)
+    if (route.view === 'story_collection' && route.storyType && route.storySection) collectionReadModelDetail.value = await loadCollectionDetail(route.storyType, route.storySection)
+    if (route.view === 'song_catalog') await ensureSongCatalog()
+    if (['song_detail', 'chart_lab'].includes(route.view) && route.song) songReadModelDetail.value = await loadSongDetail(route.song)
+    if (navigation.isDisposed() || beforeLoad !== navigation.getRevision()) return
+    handedOff = true
+    const pending = applyArchiveRoute(route, { restoring: false })
+    const revision = navigation.getRevision()
+    return pending.then(() => {
+      if (navigation.getRevision() === revision) syncArchiveRoute()
+    })
+  } finally {
+    if (needsPreload && !handedOff && !navigation.isDisposed() && beforeLoad === navigation.getRevision()) {
+      loading.value = false
+    }
   }
-  if (route.view === 'work_archive' && route.idol) workReadModelDetail.value = await loadWorkDetail(route.idol)
-  if (route.view === 'idol_story_archive' && route.idol) idolStoryReadModelDetail.value = await loadIdolStoryDetail(route.idol)
-  if (route.view === 'story_collection' && route.storyType && route.storySection) collectionReadModelDetail.value = await loadCollectionDetail(route.storyType, route.storySection)
-  if (route.view === 'song_catalog') await ensureSongCatalog()
-  if (['song_detail', 'chart_lab'].includes(route.view) && route.song) songReadModelDetail.value = await loadSongDetail(route.song)
-  if (navigation.isDisposed() || beforeLoad !== navigation.getRevision()) return
-  const pending = applyArchiveRoute(route, { restoring: false })
-  const revision = navigation.getRevision()
-  return pending.then(() => {
-    if (navigation.getRevision() === revision) syncArchiveRoute()
-  })
 }
 
 function openGlobalSearch(payload = '') {
@@ -2424,6 +2516,7 @@ async function openPortalResult(result) {
   const originView = view.value
   const target = result.target, sourceRevision = navigation.getRevision()
   const stillHere = () => view.value === originView && sourceRevision === navigation.getRevision() && !navigation.isDisposed()
+  let pendingStarted = false, handedOff = false
   try {
     if (target.domain === 'collection' && target.view === 'collection_entity' && target.entityKey) {
       return openCollectionEntity(target.entityKey)
@@ -2439,23 +2532,43 @@ async function openPortalResult(result) {
         return openStoryCatalog({domain:target.gateway})
       }
     } else if (target.domain === 'collections' && target.view === 'story_collection') {
+      pendingStarted = true
+      beginPendingRoute('story_collection')
       const rows = await loadCollectionCatalog()
-      if (stillHere() && rows.some(row => row.id === target.collectionId && row.chapterCount > 0)) return openProjectedCollection({domain: target.storyDomain, section: target.sectionId})
+      if (stillHere() && rows.some(row => row.id === target.collectionId && row.chapterCount > 0)) {
+        handedOff = true
+        return openProjectedCollection({domain: target.storyDomain, section: target.sectionId})
+      }
     } else if (target.domain === 'cards' && target.view === 'card_detail') {
+      pendingStarted = true
+      beginPendingRoute('card_detail')
       const rows = await loadCardCatalog()
       if (!stillHere()) return
       const card = rows.find(row => row.resource_id === target.cardId && row.character_id === target.idolCode)
-      if (card) return openCard(card, { resetContext: true, captureSource: true, clearEventContext: true })
+      if (card) {
+        handedOff = true
+        return openCard(card, { resetContext: true, captureSource: true, clearEventContext: true })
+      }
     } else if (target.domain === 'songs' && target.view === 'song_detail') {
+      pendingStarted = true
+      beginPendingRoute('song_detail')
       const catalog = await loadSongCatalog()
-      if (stillHere() && catalog.songs[target.songCode]) return openSong(target.songCode)
+      if (stillHere() && catalog.songs[target.songCode]) {
+        handedOff = true
+        return openSong(target.songCode)
+      }
     } else if (target.domain === 'idols' && target.view === 'idol_detail' && archiveBootstrap.idols.some(row => row.id === target.idolCode)) {
       return openIdolReadModel(target.idolCode, { captureSource: true, resetContext: true, clearEventContext: true })
     } else if (target.domain === 'stories' && target.view === 'story_detail') {
       if (stillHere()) return openStoryDetail({ file: target.file, domain: target.storyDomain, sectionId: target.sectionId }, originView)
     } else if (target.domain === 'events' && target.view === 'event_detail') {
+      pendingStarted = true
+      beginPendingRoute('event_detail')
       const rows = await loadEventCatalog()
-      if (stillHere() && rows.some(row => String(row.id) === target.eventId)) return openEventDetail({ event_id: target.eventId }, originView)
+      if (stillHere() && rows.some(row => String(row.id) === target.eventId)) {
+        handedOff = true
+        return openEventDetail({ event_id: target.eventId }, originView)
+      }
     } else if (target.domain === 'gashas' && target.view === 'gasha_detail') {
       if (stillHere()) return openGasha({ id: target.gashaId })
     } else if (target.domain === 'mobile' && target.view === 'mobile_archive') {
@@ -2468,19 +2581,28 @@ async function openPortalResult(result) {
     }
   } catch (error) {
     if (stillHere()) userPreferenceNotice.value = '该资料暂时无法打开，请重试。'
+  } finally {
+    if (pendingStarted && !handedOff && stillHere()) loading.value = false
   }
 }
 
 async function openPortalStage(target) {
   if (view.value !== 'portal' || !target?.songCode || !target?.choreographyId) return
   const sourceRevision = navigation.getRevision()
+  let handedOff = false
+  beginPendingRoute('chibi_stage')
   try {
     const [catalog, manifest] = await Promise.all([loadSongCatalog(), fetchSongTimelineManifest()])
     if (view.value !== 'portal' || sourceRevision !== navigation.getRevision() || navigation.isDisposed()) return
     const entry = manifest.songs[target.songCode]?.find(row => row.id === target.choreographyId && ['choreography_candidate', 'special_single'].includes(row.stageKind))
-    if (catalog.songs[target.songCode] && entry) return openChibiStage({ songCode: target.songCode, choreographyId: entry.id })
+    if (catalog.songs[target.songCode] && entry) {
+      handedOff = true
+      return openChibiStage({ songCode: target.songCode, choreographyId: entry.id })
+    }
   } catch (error) {
     if (view.value === 'portal' && sourceRevision === navigation.getRevision()) userPreferenceNotice.value = '舞台资料暂时无法打开，请重试。'
+  } finally {
+    if (!handedOff && view.value === 'portal' && sourceRevision === navigation.getRevision() && !navigation.isDisposed()) loading.value = false
   }
 }
 

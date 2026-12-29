@@ -22,6 +22,7 @@ export function useReaderNavigation({
   workReadModelDetail, idolStoryReadModelDetail, currentStoryCollection, currentEventProjection,
   currentWorkIdol, currentIdolStoryPage, navigation, archiveBootstrap, readModelClient, playbackController, playbackError,
   applyArchiveRoute, syncArchiveRoute, currentArchiveRoute, restoreDetailSource, openStoryCatalog, loadCollectionDetail, loadPlayerQueue,
+  prepareArchivePage = (_view, data) => data,
   prepareReturnRoute = async route => route, loadSeasonalLedger = null, seasonalParticipantName = undefined,
 }) {
   const readingState = ref({ status: 'idle', document: null, entries: [], error: '' })
@@ -183,11 +184,18 @@ export function useReaderNavigation({
     if (decision.action === 'catalog') return openStoryCatalog()
     // The target page's data may not be loaded (refresh or a shared link opened straight into the Reader).
     const entryRevision = navigation.getRevision()
-    return prepareReturnRoute(decision.route, () => navigation.getRevision() === entryRevision).then(route => {
-      if (!route || navigation.getRevision() !== entryRevision) return
+    loading.value = true
+    return prepareArchivePage(decision.route.view, prepareReturnRoute(decision.route, () => navigation.getRevision() === entryRevision)).then(route => {
+      if (!route || navigation.getRevision() !== entryRevision) {
+        if (navigation.getRevision() === entryRevision) loading.value = false
+        return
+      }
       const pending = applyArchiveRoute(route, { restoring: false })
       const revision = navigation.getRevision()
       return pending.then(() => { if (navigation.getRevision() === revision) syncArchiveRoute() })
+    }).catch(error => {
+      if (navigation.getRevision() === entryRevision) loading.value = false
+      throw error
     })
   }
 
@@ -231,6 +239,7 @@ export function useReaderNavigation({
   async function openReaderPlayback(rowId, { intent: inherited, route, fullDocument = false } = {}) {
     return navigation.run(async intent => {
       readingPlaybackNotice.value = ''
+      loading.value = true
       try {
         const entry = readingState.value.entries.find(e => e.document_id === readingDocumentId.value)
         // A link without reading_rev plays the current text; a pinned one must still match it.

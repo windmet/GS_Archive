@@ -11,6 +11,7 @@ export function useMobileNavigation({
   bootstrapMembership, navigation, readModelClient, idolDisplayName,
   openIdolPicker, captureDetailSource, commitView, commitArchiveSelection,
   goHome, loadScenario, loadCardDetail,
+  loading = { value: false }, prepareArchivePage = (_view, data) => data,
 }) {
   const mobileIdolOptions = computed(() => archiveBootstrap.idols.map(idol => ({ idol_code: idol.id, display_name: idolDisplayName(idol.id), color: idol.color })))
 
@@ -24,8 +25,9 @@ export function useMobileNavigation({
     return navigation.run(async intent => {
       if (!archiveBootstrap.idols.some(idol => idol.id === idolCode)) return openIdolPicker('mobile')
       const selectedMode = ['personal', 'phone', 'unit', 'random'].includes(mode) ? mode : 'personal'
+      loading.value = true
       let mobile
-      try { mobile = await loadMobileRoute(idolCode, selectedMode) }
+      try { mobile = await prepareArchivePage('mobile_archive', loadMobileRoute(idolCode, selectedMode)) }
       catch (error) {
         if (intent.isCurrent()) {
           console.error('[MobileReadModel] Failed to open archive:', error)
@@ -66,10 +68,12 @@ export function useMobileNavigation({
     if (!archiveBootstrap.idols.some(idol => idol.id === idolCode)) return
     const request = ++pendingMobileNavigation
     const revision = navigation.getRevision()
+    loading.value = true
     let mobile
-    try { mobile = await loadMobileRoute(idolCode, currentMobileMode.value) }
+    try { mobile = await prepareArchivePage('mobile_archive', loadMobileRoute(idolCode, currentMobileMode.value)) }
     catch (error) {
       if (request === pendingMobileNavigation && revision === navigation.getRevision()) {
+        loading.value = false
         console.error('[MobileReadModel] Failed to switch idol:', error)
         mobileReadModelStatus.value = '偶像通信暂时无法读取，请重试。'
       }
@@ -89,10 +93,12 @@ export function useMobileNavigation({
     if (!mobileUnitOptions.value.some(unit => unit.unit_code === unitCode)) return
     const request = ++pendingMobileNavigation
     const revision = navigation.getRevision()
+    loading.value = true
     let detail
-    try { detail = await loadMobileDetail('mobile-units', unitCode) }
+    try { detail = await prepareArchivePage('mobile_archive', loadMobileDetail('mobile-units', unitCode)) }
     catch (error) {
       if (request === pendingMobileNavigation && revision === navigation.getRevision()) {
+        loading.value = false
         console.error('[MobileReadModel] Failed to switch unit:', error)
         mobileReadModelStatus.value = '组合通信暂时无法读取，请重试。'
       }
@@ -110,10 +116,12 @@ export function useMobileNavigation({
     if (!['personal', 'phone', 'unit', 'random'].includes(mode)) return
     const request = ++pendingMobileNavigation
     const revision = navigation.getRevision()
+    loading.value = true
     let mobile
-    try { mobile = await loadMobileRoute(currentCharacterId.value, mode, currentArchiveUnitCode.value) }
+    try { mobile = await prepareArchivePage('mobile_archive', loadMobileRoute(currentCharacterId.value, mode, currentArchiveUnitCode.value)) }
     catch (error) {
       if (request === pendingMobileNavigation && revision === navigation.getRevision()) {
+        loading.value = false
         console.error('[MobileReadModel] Failed to switch mode:', error)
         mobileReadModelStatus.value = '通信分类暂时无法读取，请重试。'
       }
@@ -148,9 +156,14 @@ export function useMobileNavigation({
     const card = (refs || []).find(entry => Number(entry.card_id) === Number(cardId))
     if (!card) return
     const revision = navigation.getRevision()
+    loading.value = true
     let detail
-    try { detail = await loadCardDetail(card.resource_id) }
-    catch (error) { console.error('[CardReadModel] Failed to open mobile relation:', error); return }
+    try { detail = await prepareArchivePage('card_detail', loadCardDetail(card.resource_id)) }
+    catch (error) {
+      if (revision === navigation.getRevision()) loading.value = false
+      console.error('[CardReadModel] Failed to open mobile relation:', error)
+      return
+    }
     if (revision !== navigation.getRevision() || navigation.isDisposed()) return
     cardReadModelDetail.value = detail
     captureDetailSource()

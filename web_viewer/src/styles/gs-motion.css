@@ -35,6 +35,12 @@
     transition-duration: 0s;
   }
 }
+@media (hover: hover) {
+  :where(button, a[href], summary, [role="button"], [role="tab"], [role="option"]):where(:active:not(:disabled, [aria-disabled="true"])) {
+    transform: scale(.98);
+    transition-duration: 0s;
+  }
+}
 
 /* Default focus ring for anything a keyboard can reach. :where() keeps it at zero specificity, so the focus rules components
    already carry (inset rings on scrolling rails, a ring on dark chrome) still win; a component that forgot one gets this
@@ -97,4 +103,5 @@
 @media (prefers-reduced-motion: reduce) {
   .gs-enter-panel, .gs-enter-popover, .gs-enter-drawer, .gs-enter-sheet { --gs-enter-from: none; }
   .gs-dialog-motion { --gs-dialog-from: none; }
+  :where(button, a[href], summary, [role="button"], [role="tab"], [role="option"]):where(:active:not(:disabled, [aria-disabled="true"])) { transform: none; }
 }

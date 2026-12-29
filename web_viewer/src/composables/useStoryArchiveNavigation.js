@@ -328,7 +328,8 @@ export function useStoryArchiveNavigation({
   async function openBirthdayIdolStory(relation) {
     if (!relation?.idolCode || !archiveBootstrap.idols.some(idol => idol.id === relation.idolCode)) return
     return navigation.run(async intent => {
-      const detail = await loadIdolStoryDetail(relation.idolCode)
+      loading.value = true
+      const detail = await prepareArchivePage('idol_story_archive', loadIdolStoryDetail(relation.idolCode))
       if (!intent.isCurrent()) return
       if (!detail.view.page) return
       // A catalog link knows the chapter only by its compiled file.
@@ -370,10 +371,12 @@ export function useStoryArchiveNavigation({
     if (!relation) return
     if (!relation.idolCode) return
     const revision = navigation.getRevision()
+    loading.value = true
     let detail
-    try { detail = await loadIdolStoryDetail(relation.idolCode) }
+    try { detail = await prepareArchivePage('idol_story_archive', loadIdolStoryDetail(relation.idolCode)) }
     catch (error) {
       if (revision !== navigation.getRevision()) return
+      loading.value = false
       console.error('[IdolStoryReadModel] Failed to open mobile relation:', error)
       idolStoryReadModelStatus.value = '个人剧情暂时无法读取，请重试。'
       return

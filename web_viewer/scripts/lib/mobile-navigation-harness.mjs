@@ -17,7 +17,8 @@ export function bindMobileNavigation(app, context = {}) {
   assert.equal(imported?.source.value, './composables/useMobileNavigation.js')
   const unexpected = name => () => { throw new Error(`Unexpected mobile fixture boundary: ${name}`) }
   const defaults = {
-    ...useArchiveNavigationState(), archiveBootstrap: { idols: [], domains: {} }, bootstrapMembership: {},
+    ...useArchiveNavigationState(), loading: ref(false), prepareArchivePage: (_view, data) => data,
+    archiveBootstrap: { idols: [], domains: {} }, bootstrapMembership: {},
     navigation: createArchiveNavigationCoordinator(), readModelClient: { load: unexpected('readModelClient.load') },
     idolDisplayName: id => id,
   }

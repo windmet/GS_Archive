@@ -87,7 +87,7 @@
         <button type="button" aria-label="上一句台词" title="上一句台词" :disabled="activeIdol.cues.length < 2" @click="stepCue(-1)">
           <ChevronLeft :size="20" />
         </button>
-        <button type="button" class="dialogue-play" :aria-label="playing ? '停止语音' : '播放语音'" :title="playing ? '停止语音' : '播放语音'" @click="toggleVoice">
+        <button type="button" class="dialogue-play" :class="{ 'is-loading': dialogueVoicePending }" :aria-busy="dialogueVoicePending ? 'true' : undefined" :aria-label="playing ? '停止语音' : '播放语音'" :title="playing ? '停止语音' : '播放语音'" @click="toggleVoice">
           <Square v-if="playing" :size="14" fill="currentColor" />
           <Play v-else :size="16" fill="currentColor" />
         </button>
@@ -99,6 +99,7 @@
           <span>{{ cueIndex + 1 }}<small> / {{ activeIdol.cues.length }}</small></span><List :size="17" aria-hidden="true" />
         </button>
       </div>
+      <GsLoadingIndicator v-if="dialogueVoicePending" class="dialogue-pending" variant="text" message="正在载入语音…" />
       <button v-if="voiceError" type="button" class="voice-error" @click="replayCompatibilityVoice">语音资源暂时不可用 · 兼容播放</button>
     </section>
 
@@ -296,10 +297,12 @@ const selectedId = computed({
   set: value => emit('update:selectedId', value),
 })
 const playing = ref(false)
+const voicePending = ref(false)
 const voiceError = ref(false)
 const lastStartedVoice = ref('')
 const stageReady = ref(false)
 const stageError = ref(false)
+const dialogueVoicePending = computed(() => stageTapPending.value || voicePending.value)
 const focusMode = ref(false)
 watch(focusMode, value => { emit('focus-change', value); if (value) { costumePickerOpen.value = false; closeSettings(); closeCueIndex() } })
 const spineStageRef = ref(null)
@@ -718,6 +721,7 @@ function stopVoice() {
   voicePlayer.stopCurrentVoice('archive-home')
   voicePlayer.resetVoiceDedup()
   playing.value = false
+  voicePending.value = false
 }
 
 async function toggleVoice() {
@@ -728,35 +732,45 @@ async function toggleVoice() {
   const revision = ++homePlaybackRevision
   const cue = activeCue.value
   voiceError.value = false
-  voicePlayer.unlockAudioContext()
-  voicePlayer.resetVoiceDedup()
-  homeCueRuntime.cancelCurrentStep('home-replay')
-  // The replay reprojects the same step: without this the entry neck pose and the
-  // timed neck reset keep their first-play keys and are skipped.
-  spineStageRef.value?.manager?.beginSpinePerformance?.()
-  performanceRevision.value++
-  await nextTick()
-  if (homeDisposed || revision !== homePlaybackRevision || activeCue.value !== cue) return
-  const started = await voicePlayer.playVoice()
-  if (homeDisposed || revision !== homePlaybackRevision || activeCue.value !== cue) return
-  if (started) {
-    lastStartedVoice.value = activeCue.value?.voice || ''
-    props.homeMode === 'spine' && homeCueRuntime.handleStepChange()
+  voicePending.value = true
+  try {
+    voicePlayer.unlockAudioContext()
+    voicePlayer.resetVoiceDedup()
+    homeCueRuntime.cancelCurrentStep('home-replay')
+    // The replay reprojects the same step: without this the entry neck pose and the
+    // timed neck reset keep their first-play keys and are skipped.
+    spineStageRef.value?.manager?.beginSpinePerformance?.()
+    performanceRevision.value++
+    await nextTick()
+    if (homeDisposed || revision !== homePlaybackRevision || activeCue.value !== cue) return
+    const started = await voicePlayer.playVoice()
+    if (homeDisposed || revision !== homePlaybackRevision || activeCue.value !== cue) return
+    if (started) {
+      lastStartedVoice.value = activeCue.value?.voice || ''
+      props.homeMode === 'spine' && homeCueRuntime.handleStepChange()
+    }
+    voiceError.value = !started
+  } finally {
+    if (revision === homePlaybackRevision) voicePending.value = false
   }
-  voiceError.value = !started
 }
 
 async function replayCompatibilityVoice() {
   const revision = ++homePlaybackRevision
   const cue = activeCue.value
-  voicePlayer.unlockAudioContext()
-  homeCueRuntime.cancelCurrentStep('home-compat-replay')
-  const started = await voicePlayer.retryVoice({ backend: 'media' })
-  if (homeDisposed || revision !== homePlaybackRevision || activeCue.value !== cue) return
-  voiceError.value = !started
-  if (started) {
-    lastStartedVoice.value = activeCue.value?.voice || ''
-    props.homeMode === 'spine' && homeCueRuntime.handleStepChange()
+  voicePending.value = true
+  try {
+    voicePlayer.unlockAudioContext()
+    homeCueRuntime.cancelCurrentStep('home-compat-replay')
+    const started = await voicePlayer.retryVoice({ backend: 'media' })
+    if (homeDisposed || revision !== homePlaybackRevision || activeCue.value !== cue) return
+    voiceError.value = !started
+    if (started) {
+      lastStartedVoice.value = activeCue.value?.voice || ''
+      props.homeMode === 'spine' && homeCueRuntime.handleStepChange()
+    }
+  } finally {
+    if (revision === homePlaybackRevision) voicePending.value = false
   }
 }
 
@@ -836,6 +850,9 @@ button.dialogue-card { cursor:pointer; }
 @media (hover: hover) and (pointer: fine) { .home-dialogue .dialogue-actions button:hover:not(:disabled) { background:var(--gs-selected-bg);color:var(--gs-selected-ink); } }
 .home-dialogue .dialogue-actions button:disabled { opacity:.35; }
 .home-dialogue .dialogue-actions .dialogue-play { color:var(--gs-mint-ink); }
+.home-dialogue .dialogue-actions .dialogue-play.is-loading { opacity:.7; }
+.dialogue-pending { margin-top:var(--gs-space-2); animation:gs-fade-in var(--gs-motion-exit) var(--gs-ease-out) var(--gs-pending-delay) both; }
+@media (prefers-reduced-motion:reduce) { .dialogue-pending { animation:none; } }
 .home-dialogue .dialogue-actions .cue-index-trigger { display:inline-flex;gap:6px;width:auto;margin-left:auto;padding:0 8px;font-size:var(--gs-text-ui);font-variant-numeric:tabular-nums; }
 .cue-index-trigger small { font-size:var(--gs-text-meta);color:var(--gs-ink-3); }
 @media (pointer:coarse) { .home-dialogue .dialogue-actions button { width:44px;height:44px; } }

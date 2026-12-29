@@ -18,7 +18,8 @@ export function bindSongNavigation(app, context = {}) {
   const imported = body.find(node => node.type === 'ImportDeclaration' && node.specifiers.some(specifier => specifier.local.name === 'useSongNavigation'))
   assert.equal(imported?.source.value, './composables/useSongNavigation.js')
   const unexpected = name => () => { throw new Error(`Unexpected song fixture boundary: ${name}`) }
-  const defaults = { ...useArchiveNavigationState(),
+  const defaults = { ...useArchiveNavigationState(), loading: ref(false),
+    prepareArchivePage: (_view, data) => data,
     songReadModelCatalog: ref(null), songReadModelDetail: ref(null), songReadModelStatus: ref(''), currentArchiveUnit: ref(null),
     archiveBootstrap: { idols: [], domains: {} }, navigation: createArchiveNavigationCoordinator(),
     readModelClient: { load: unexpected('readModelClient.load') },
