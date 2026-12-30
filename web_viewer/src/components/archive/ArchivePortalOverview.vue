@@ -1839,7 +1839,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .workspace-tab { font-size:var(--gs-text-meta); }
   .workspace-body { padding:var(--gs-space-4); }
   .overview-unit-hub { padding:var(--gs-space-4); }
-  .overview-toolbar { position:static;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(var(--gs-control-touch),auto);row-gap:0;align-items:center;height:auto;padding:var(--gs-space-3) var(--gs-space-5) 0;border-bottom:0; }
+  .overview-toolbar { position:static;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(var(--gs-control-touch),auto);row-gap:0;align-items:center;height:auto;padding:calc(var(--gs-space-3) + var(--gs-safe-top)) var(--gs-space-5) 0;border-bottom:0; }
   .overview-brand { display:contents; }
   .overview-brand h1 { align-self:center; }
   .overview-toolbar-actions { grid-column:2 / -1;grid-row:1;justify-self:end;min-width:0;max-width:100%; }

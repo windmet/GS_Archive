@@ -90,7 +90,7 @@ const emit = defineEmits(['select'])
   .unit-grid { grid-template-columns:1fr; }
 }
 @container unit-catalog (max-width:560px){
-  .unit-grid { gap:var(--gs-space-3,8px);padding:var(--gs-space-4,12px); }
+  .unit-grid { gap:var(--gs-space-3,8px);padding:var(--gs-space-4,12px) var(--gs-space-4,12px) var(--gs-space-7,24px); }
   .unit-entry,.unit-entry.without-background { grid-template-columns:4px minmax(0,1fr) auto auto;column-gap:var(--gs-space-3,8px);row-gap:var(--gs-space-1,2px);min-height:max(84px,var(--gs-control-touch,44px));padding:var(--gs-space-3,8px); }
   .unit-media { display:contents; }
   .unit-bg,.unit-media-scrim { display:none; }

@@ -491,7 +491,7 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 }
 @media (max-width: 760px) {
   .song-detail { padding-inline: 0; scrollbar-gutter: auto; scrollbar-width: none; }
-  .song-detail-layout { padding-top: 0; gap: var(--gs-space-5); }
+  .song-detail-layout { padding-top: 0; padding-bottom: calc(var(--gs-space-7) + var(--gs-safe-bottom)); gap: var(--gs-space-5); }
   .song-record-column { margin-inline: 14px; }
   .sound-stage { --inset: 14px; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--gs-line); }
   .stage-hero { padding-block: 14px 10px; }

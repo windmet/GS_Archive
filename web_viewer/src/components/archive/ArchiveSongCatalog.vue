@@ -349,7 +349,7 @@ const filteredSongs = computed(() => {
 }
 
 @media (max-width: 760px) {
-  .song-catalog { padding: 0 var(--gs-space-4) calc(76px + env(safe-area-inset-bottom)); }
+  .song-catalog { padding: 0 var(--gs-space-4) var(--gs-space-7); }
   .song-grid { gap: 0; }
   .song-card { grid-template-columns: 60px minmax(0, 1fr); gap: var(--gs-space-3); padding: var(--gs-space-3) 0; }
   .song-card-jacket, .song-card-code { width: 60px; height: 60px; border-radius: var(--gs-radius-control); }

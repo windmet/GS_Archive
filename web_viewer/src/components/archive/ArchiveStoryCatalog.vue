@@ -788,8 +788,8 @@ function formatExtraDate(timestamp) {
 
 .search-view { isolation: isolate; }
 
-/* Clear the bottom navigation the shell shows on phones. */
-@media (max-width: 760px) { .story-catalog { padding-bottom: 70px; } }
+/* Bottom navigation occupies its own shell grid row on phones. */
+@media (max-width: 760px) { .story-catalog { padding-bottom: var(--gs-space-7); } }
 @container story-page (max-width: 900px) {
   /* The start column drops below; the two covers share the width. Events and logos go 2 × 2 and 4 to a row. */
   .main-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }

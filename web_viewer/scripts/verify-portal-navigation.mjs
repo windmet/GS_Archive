@@ -287,7 +287,7 @@ assert.match(shellSource, /<span class="archive-switch-label">\{\{ drawerCell\.l
 assert.match(shellSource, /\.archive-switch-caret \{ position: absolute;/, 'the caret does not push the label off centre')
 assert.match(shellSource, /if \(drawerOpen\.value\) return \{ label: '收起'/, 'the open drawer turns the third cell into 收起')
 assert.match(shellSource, /section !== 'home' && section !== 'portal' && sectionLabel\(section\)\)[\s\S]{0,40}return \{ label: sectionLabel\(section\), icon: archiveNavigationIcons\[section\]/, 'away from the homes the third cell names the current section')
-assert.match(shellSource, /return \{ label: '导航', icon: Menu/, 'on the homes the third cell says 导航')
+assert.match(shellSource, /return \{ label: '栏目', icon: Menu/, 'on the homes the third cell says 栏目')
 assert.match(shellSource, /:aria-expanded="drawerOpen"/, 'the third cell reports the drawer state')
 // The drawer loads on first open and shows the sidebar's own destination groups.
 assert.match(shellSource, /defineAsyncComponent\(\(\) => import\('\.\/ArchiveNavigationDrawer\.vue'\)\)/, 'the drawer is a lazy chunk')

@@ -1,4 +1,4 @@
-import { BookOpen, FlaskConical, FolderOpen, Home, Images, MessageCircle, Music, Search, Sparkles, Users, CalendarDays, Box, Camera, Medal, MicVocal, Aperture, Coins, Shirt, AudioLines, LayoutGrid, Headphones, IdCard } from '@lucide/vue'
+import { BookOpen, FlaskConical, FolderOpen, Home, Images, MessageCircle, Music, Search, SlidersHorizontal, Sparkles, Users, CalendarDays, Box, Camera, Medal, MicVocal, Aperture, Coins, Shirt, AudioLines, LayoutGrid, Headphones, IdCard } from '@lucide/vue'
 
 // Shared visual vocabulary, keyed by the section ids of core/archiveSections.js (which owns the names).
 export const archiveNavigationIcons = {
@@ -6,4 +6,5 @@ export const archiveNavigationIcons = {
   home: Home, portal: LayoutGrid, search: Search, stories: BookOpen, songs: Music, scores: Headphones, idols: IdCard, units: Users,
   cards: Images, gashas: Sparkles, interactions: MessageCircle, resources: FolderOpen, spine_lab: FlaskConical,
   events:CalendarDays, collections:Box, honors:Medal, currencies:Coins, costumes:Shirt, photos:Camera, live:MicVocal, studio:Aperture, unused:AudioLines,
+  settings: SlidersHorizontal, picker: Users,
 }

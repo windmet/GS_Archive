@@ -1513,6 +1513,8 @@ const archiveTitle = computed(() => {
   if (view.value === 'studio') return sectionLabel('studio')
   if (view.value === 'about') return sectionLabel('about')
   if (view.value === 'search') return sectionLabel('search')
+  if (view.value === 'welcome') return '制作人设置'
+  if (view.value === 'idol_picker') return '选择偶像'
   if (view.value === 'unused_archive') return COLLECTION_PAGE_TITLE
   if (view.value === 'score_archive') return sectionLabel('scores')
   if (view.value === 'archive_status') return '数据状态'
