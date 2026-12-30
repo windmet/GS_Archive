@@ -77,6 +77,13 @@ assert.throws(() => evaluateJourneys(contract, { ...results, results: rows.map((
 // 4. Indexing: only production drops noindex, publishes a sitemap and names its receipt.
 const preview = renderHeaders({ target: 'preview', shellSections: ['cards'] })
 const live = renderHeaders({ target: 'production', shellSections: ['cards'] })
+// Pages matches paths, including bare URLs. Keep the mutable manifest outside the one-day rule.
+for (const headers of [preview, live]) {
+  assert.deepEqual(headers.split(/\n(?=\/)/).filter(rule => rule.startsWith('/translations/')), [
+    '/translations/manifest.json\n  Cache-Control: no-cache',
+    '/translations/zh-CN/*\n  Cache-Control: public, max-age=86400',
+  ])
+}
 assert.match(preview, /^\/\*\n  X-Robots-Tag: noindex, nofollow\n/)
 assert.ok(preview.includes('/preview-receipt.json\n  Cache-Control: no-store') && preview.includes('/cards/*\n  Cache-Control: no-cache'))
 assert.ok(!live.includes('X-Robots-Tag') && live.includes('/production-receipt.json\n  Cache-Control: no-store'))
