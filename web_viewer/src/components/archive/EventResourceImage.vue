@@ -1,12 +1,13 @@
 <template>
   <span class="resource-image" :style="{aspectRatio:binding?.width&&binding?.height?`${binding.width}/${binding.height}`:'940/510'}">
-    <img v-if="binding?.url&&!failed" :src="binding.url" :alt="name" :width="binding.width" :height="binding.height" loading="lazy" decoding="async" @error="failed=true" />
+    <CatalogImage :thumbnail="thumbnail" v-if="binding?.url&&!failed" :src="binding.url" :alt="name" :width="binding.width" :height="binding.height" loading="lazy" decoding="async" @error="failed=true" />
     <span v-else class="resource-placeholder">{{ name }}<small>图片暂不可用</small></span>
   </span>
 </template>
 <script setup>
+import CatalogImage from './CatalogImage.vue'
 import {ref,watch} from 'vue'
-const props=defineProps({binding:Object,name:String})
+const props=defineProps({binding:Object,name:String,thumbnail:Boolean})
 const failed=ref(false)
 watch(()=>props.binding?.url,()=>{failed.value=false})
 </script>

@@ -1,3 +1,4 @@
+import { catalogThumbKey, catalogSourceKey } from '../shared/portal/CatalogThumbnails.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import { onRequest as assets } from '../functions/assets/[[path]].js'
@@ -23,6 +24,22 @@ const bucket = {
   },
 }
 const call = (handler, path, method = 'GET', headers = {}) => handler({ request: new Request(`https://preview.pages.dev${path}`, { method, headers }), env: { ARCHIVE_ASSETS: bucket } })
+for (const source of [
+  'assets/events/banners/image_home_announce_event_10002_01.png',
+  'assets/domain-images/event/collection/20017/temporary/image_event_kv_top_20017.png',
+  'assets/gasha/image_home_announce_gasha_300091_01.png',
+  'assets/gasha-pool/10001-bg.webp',
+]) {
+  const thumb = catalogThumbKey(source)
+  assert.equal(catalogSourceKey(thumb), source)
+  assert.equal(catalogSourceKey(thumb + '?rev=1'), null)
+  assert.equal(catalogThumbKey('../' + source), null)
+  objects.set(thumb, webpBytes)
+  const result = await call(assets, '/' + thumb)
+  assert.equal(result.headers.get('Content-Type'), 'image/webp')
+  assert.deepEqual(new Uint8Array(await result.arrayBuffer()), webpBytes)
+}
+assert.equal(catalogThumbKey('assets/gasha-pool/10001-logo.png'), null)
 let response = await call(assets, '/assets/test.ogg')
 assert.equal(response.status, 200)
 assert.equal(response.headers.get('Content-Type'), 'audio/ogg')
