@@ -113,6 +113,10 @@ export function renderHeaders({ target, shellSections }) {
   Cache-Control: public, max-age=31536000, immutable
 /_catalog/bootstrap.json
   Cache-Control: no-cache
+/translations/manifest.json
+  Cache-Control: no-cache
+/translations/zh-CN/*
+  Cache-Control: public, max-age=86400
 /${RECEIPT_BY_TARGET[target]}
   Cache-Control: no-store
 /index.html
