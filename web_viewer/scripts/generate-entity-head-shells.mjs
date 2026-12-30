@@ -21,7 +21,7 @@ import { eventTitle } from '../src/presentation/EventTitle.js'
 import { translatedGashaName } from '../src/data/gashaTicketCatalog.js'
 import { SONG_PERFORMER_SCOPES } from '../src/presentation/SongPresentation.js'
 import { eventKindLabels, historicalDate } from '../src/presentation/DomainPresentation.mjs'
-import { PORTAL_PRELOAD } from './lib/portal-preload.mjs'
+import { PORTAL_PRELOAD, readModelPreloadLink } from './lib/portal-preload.mjs'
 import { STORY_KINDS } from '../src/core/archiveSections.js'
 import { STORY_DOMAIN_LABELS } from '../src/data/storyCatalog.js'
 import { storyCollectionTitle, seasonalCampaignTitle } from '../src/presentation/StoryPageTitle.js'
@@ -89,14 +89,16 @@ function headTags({ title, description, url, image, type }) {
   ].map(tag => `    ${tag}`).join('\n')
 }
 
-function withHead(template, tags) {
+function withHead(template, tags, preloads = [], release = '') {
   const titles = template.match(/<title>[\s\S]*?<\/title>/g) || []
   if (titles.length !== 1) throw new Error(`index.html must have exactly one <title>, found ${titles.length}`)
   if ((template.match(/<\/head>/g) || []).length !== 1) throw new Error('index.html must have exactly one </head>')
+  const preloadTags = [...new Set(preloads)].map(url => `    ${readModelPreloadLink(url, release)}`).join('\n')
+  const block = preloadTags ? `${tags}\n${preloadTags}` : tags
   // An entity page never opens on the Portal, so it preloads none of the Portal's files.
   return template.replace(/[ \t]*<title>[\s\S]*?<\/title>\r?\n?/, '')
     .replace(PORTAL_PRELOAD, '')
-    .replace('</head>', `${tags}\n  </head>`)
+    .replace('</head>', `${block}\n  </head>`)
 }
 
 // idols: bootstrap `idols[]` ({ id, name, kana, unitCode, unitName }); idolNames: { [id]: zh-CN display name };
@@ -104,27 +106,32 @@ function withHead(template, tags) {
 // songs: song catalog rows ({ song_code, title, jacket_url, performance_mapping });
 // events: publishedEvents() rows ({ id, code, title, kind, openAt, image }).
 // gashas: publishedGashas() rows ({ id, name, openAt, image }); sections: include the section root shells.
-export function renderEntityHeadShells({ template, idols, idolNames = {}, cards = [], cardTitles = {}, songs = [], stageSongCodes = [], events = [], gashas = [], storySources = null, sections = false, origin = DEFAULT_ORIGIN }) {
+// entityPreloads: optional { [shellPath]: string[] } of pinned /_catalog/v/<release>/...json URLs.
+export function renderEntityHeadShells({ template, idols, idolNames = {}, cards = [], cardTitles = {}, songs = [], stageSongCodes = [], events = [], gashas = [], storySources = null, sections = false, origin = DEFAULT_ORIGIN, entityPreloads = null, release = '' }) {
   const base = origin.replace(/\/$/, '')
   const display = idol => idolNames[idol.id] || idol.name
   const shells = []
   const units = new Map()
+  const preloadsFor = shellPath => (entityPreloads && Array.isArray(entityPreloads[shellPath])) ? entityPreloads[shellPath] : []
+  const pushShell = (shell) => {
+    shells.push({ ...shell, html: withHead(template, headTags(shell.tags), preloadsFor(shell.path), release) })
+  }
   if (stageSongCodes.some(code => !songs.some(song => song.song_code === code))) throw new Error('Stage song is not published')
   for (const idol of idols) {
     if (!accepts('idol_detail', idol.id)) throw new Error(`Unexpected idol id ${idol.id}`)
     const name = display(idol)
     const aside = [idol.name && idol.name.replace(/\s+/g, '') !== name.replace(/\s+/g, '') ? idol.name : '', idol.unitName || ''].filter(Boolean)
     const location = `/idols/${idol.id}/`
-    shells.push({
+    pushShell({
       path: `idols/${idol.id}/index.html`,
       kind: 'idol', id: idol.id, url: base + location,
-      html: withHead(template, headTags({
+      tags: {
         title: archiveEntityTitle(name),
         description: `${name}${aside.length ? `（${aside.join('，')}）` : ''}的卡牌、剧情、歌曲与相关档案。`,
         url: base + location,
         image: `${base}/assets/idols/icons/image_chara_icon_${idol.id}.png`,
         type: 'profile',
-      })),
+      },
     })
     // The idol's 事务所 (only idols the home lists) and 通信 (every idol), named as their tabs (archiveIdolPlaceName).
     for (const place of [
@@ -132,16 +139,16 @@ export function renderEntityHeadShells({ template, idols, idolNames = {}, cards 
       { kind: 'mobile', view: 'mobile_archive', description: `${name}的通信：个人聊天、电话通信、组合聊天与随机话题。` },
     ].filter(Boolean)) {
       const placeLocation = `/${place.kind}/${idol.id}/`
-      shells.push({
+      pushShell({
         path: `${place.kind}/${idol.id}/index.html`,
         kind: place.kind, id: idol.id, url: base + placeLocation,
-        html: withHead(template, headTags({
+        tags: {
           title: archiveEntityTitle(archiveIdolPlaceName(place.view, name)),
           description: place.description,
           url: base + placeLocation,
           image: `${base}/assets/idols/icons/image_chara_icon_${idol.id}.png`,
           type: 'website',
-        })),
+        },
       })
     }
     if (idol.unitCode) {
@@ -152,16 +159,16 @@ export function renderEntityHeadShells({ template, idols, idolNames = {}, cards 
   for (const unit of units.values()) {
     if (!accepts('unit_detail', unit.code)) throw new Error(`Unexpected unit code ${unit.code}`)
     const location = `/units/${unit.code}/`
-    shells.push({
+    pushShell({
       path: `units/${unit.code}/index.html`,
       kind: 'unit', id: unit.code, url: base + location,
-      html: withHead(template, headTags({
+      tags: {
         title: archiveEntityTitle(unit.name),
         description: `${unit.name}（${unit.members.join('、')}）的成员、卡牌、剧情与歌曲档案。`,
         url: base + location,
         image: `${base}/assets/units/logos/image_unit_logo_${unit.code}.png`,
         type: 'website',
-      })),
+      },
     })
   }
   const idolById = new Map(idols.map(idol => [idol.id, idol]))
@@ -172,16 +179,16 @@ export function renderEntityHeadShells({ template, idols, idolNames = {}, cards 
     const title = cardTitles[card.title] || card.title
     const name = archiveCardName(title, display(idol))
     const location = `/cards/${card.resource_id}/`
-    shells.push({
+    pushShell({
       path: `cards/${card.resource_id}/index.html`,
       kind: 'card', id: card.resource_id, url: base + location,
-      html: withHead(template, headTags({
+      tags: {
         title: archiveEntityTitle(name),
         description: `${display(idol)}的${card.rarity}卡片「${title}」${title !== card.title ? `（${card.title}）` : ''}：卡面、技能、语音与相关剧情。`,
         url: base + location,
         image: `${base}/assets/cards/icons/image_card_icon_${card.resource_id}.png`,
         type: 'website',
-      })),
+      },
     })
   }
   for (const song of songs) {
@@ -193,35 +200,35 @@ export function renderEntityHeadShells({ template, idols, idolNames = {}, cards 
     const unit = mapping.confirmed_unit?.unit_name || ''
     const scope = unit ? '' : SONG_PERFORMER_SCOPES[mapping.performer_scope]?.[0] || ''
     const location = `/songs/${song.song_code}/`
-    shells.push({
+    pushShell({
       path: `songs/${song.song_code}/index.html`,
       kind: 'song', id: song.song_code, url: base + location,
-      html: withHead(template, headTags({
+      tags: {
         title: archiveEntityTitle(song.title),
         description: `${unit ? `${unit}演唱的` : ''}歌曲「${song.title}」${scope ? `（${scope}）` : ''}：演唱成员、试听、谱面与相关剧情。`,
         url: base + location,
         image: base + song.jacket_url,
         type: 'website',
-      })),
+      },
     })
     const chartLocation = publicRoutePath(routeFor('chart_lab'), { song: song.song_code })
     if (!chartLocation) throw new Error(`Unexpected chart song code ${song.song_code}`)
-    shells.push({
+    pushShell({
       path: `${chartLocation.slice(1)}index.html`, kind: 'chart', id: song.song_code, url: base + chartLocation,
-      html: withHead(template, headTags({
+      tags: {
         title: archiveEntityTitle(archiveSongChartName(song.title)),
         description: `歌曲「${song.title}」的谱面预览：难度、透视轨道与长轨图、声音和自动演示。`,
         url: base + chartLocation, image: base + song.jacket_url, type: 'website',
-      })),
+      },
     })
     if (stageSongCodes.includes(song.song_code)) {
       const stageLocation = publicRoutePath(routeFor('chibi_stage'), { song: song.song_code })
-      shells.push({ path: `${stageLocation.slice(1)}index.html`, kind: 'stage', id: song.song_code, url: base + stageLocation,
-        html: withHead(template, headTags({
+      pushShell({ path: `${stageLocation.slice(1)}index.html`, kind: 'stage', id: song.song_code, url: base + stageLocation,
+        tags: {
           title: archiveEntityTitle(archiveSongStageName(song.title)),
           description: `歌曲「${song.title}」的2D舞台：编舞版本、出演成员、衣装与画面设置。`,
           url: base + stageLocation, image: base + song.jacket_url, type: 'website',
-        })),
+        },
       })
     }
   }
@@ -230,17 +237,17 @@ export function renderEntityHeadShells({ template, idols, idolNames = {}, cards 
     if (!event.title) throw new Error(`Event ${event.id} has no title`)
     if (!/^\/assets\/domain-images\/event\/[a-z0-9_/]+\.png$/.test(event.image || '')) throw new Error(`Event ${event.id} has no image`)
     const location = `/events/${eventPathSegment(event.id)}/`
-    shells.push({
+    pushShell({
       path: `events/${eventPathSegment(event.id)}/index.html`,
       kind: 'event', id: event.id, url: base + location,
-      html: withHead(template, headTags({
+      tags: {
         title: archiveEntityTitle(event.title),
         // Seventeen 315 CARNIVAL events share one title; the start date tells them apart. Reprints say 復刻 in the title.
         description: `${eventKindLabels[event.kind] || ''}活动「${event.title}」，${historicalDate(event.openAt)}开始：活动剧情、报酬卡与参加偶像。`,
         url: base + location,
         image: base + event.image,
         type: 'website',
-      })),
+      },
     })
   }
   for (const gasha of gashas) {
@@ -248,25 +255,25 @@ export function renderEntityHeadShells({ template, idols, idolNames = {}, cards 
     if (!gasha.name) throw new Error(`Gasha ${gasha.id} has no name`)
     if (!/^\/assets\/[a-z0-9_/.-]+\.(png|jpg|webp)$/i.test(gasha.image || '')) throw new Error(`Gasha ${gasha.id} has no image`)
     const location = `/gashas/${gasha.id}/`
-    shells.push({
+    pushShell({
       path: `gashas/${gasha.id}/index.html`,
       kind: 'gasha', id: gasha.id, url: base + location,
-      html: withHead(template, headTags({
+      tags: {
         title: archiveEntityTitle(gasha.name),
         description: `卡池「${gasha.name}」${gasha.openAt ? `，${historicalDate(gasha.openAt)}开放` : ''}：Pickup 卡片、开放时间与抽取道具。`,
         url: base + location,
         image: base + gasha.image,
         type: 'website',
-      })),
+      },
     })
   }
   if (storySources) {
     const addStory = (view, params, id, title, description, image = '') => {
       const location = PUBLIC_PATH_ROUTES.filter(route => route.view === view).map(route => publicRoutePath(route, params)).find(Boolean)
       if (!location || !title) throw new Error(`Invalid story head identity or title: ${view} ${id}`)
-      shells.push({ path: `${location.slice(1)}index.html`, kind: view, id, url: base + location,
-        html: withHead(template, headTags({ title: archiveEntityTitle(title), description, url: base + location,
-          image: base + (image.startsWith('/assets/') ? image : '/assets/brand/image_chara_icon_producer.png'), type: 'website' })) })
+      pushShell({ path: `${location.slice(1)}index.html`, kind: view, id, url: base + location,
+        tags: { title: archiveEntityTitle(title), description, url: base + location,
+          image: base + (image.startsWith('/assets/') ? image : '/assets/brand/image_chara_icon_producer.png'), type: 'website' } })
     }
     for (const collection of storySources.collections) {
       const title = storyCollectionTitle(collection, code => idolNames[code] || '')
@@ -286,16 +293,16 @@ export function renderEntityHeadShells({ template, idols, idolNames = {}, cards 
     const section = SECTION_SHELLS[prefix]
     if (!section) throw new Error(`Section ${prefix} has no head shell`)
     const location = `/${prefix}/`
-    shells.push({
+    pushShell({
       path: `${prefix}/index.html`,
       kind: 'section', id: prefix, url: base + location,
-      html: withHead(template, headTags({
+      tags: {
         title: archiveEntityTitle(section.title),
         description: section.description,
         url: base + location,
         image: `${base}/assets/brand/image_chara_icon_producer.png`,  // the site icon, as index.html
         type: 'website',
-      })),
+      },
     })
   }
   return shells
@@ -397,6 +404,86 @@ export function publishedStageSongCodes(timeline, choreography, songs) {
   return codes
 }
 
+// Preload URLs for each entity shell so deep links fetch their pinned read-model JSONs alongside the entry script.
+// Large catalog domains (e.g. cards with 13 pages) only preload their tiny index + the entity's own detail JSON.
+export function loadEntityPreloads(candidate, bootstrap) {
+  const actual = JSON.parse(readFileSync(path.join(candidate, 'bootstrap.inline.json'), 'utf8'))
+  if (actual.release !== bootstrap.release) throw new Error('Entity preload candidate release mismatch')
+  const release = bootstrap.release
+  const load = descriptor => {
+    if (!descriptor?.url?.startsWith(`/_catalog/v/${release}/`) || descriptor.url.includes('..')) throw new Error('Invalid entity preload descriptor')
+    const bytes = readFileSync(path.join(candidate, 'pages', descriptor.url.slice(1)))
+    if (createHash('sha256').update(bytes).digest('hex') !== descriptor.sha256) throw new Error(`Entity preload checksum mismatch: ${descriptor.url}`)
+    const envelope = JSON.parse(bytes)
+    if (envelope.release !== release || envelope.kind !== descriptor.kind || envelope.schema_version !== 1) throw new Error('Entity preload envelope mismatch')
+    return envelope.data
+  }
+  const domainBundle = domain => {
+    const descriptor = actual.domains[domain]
+    if (!descriptor?.url) return null
+    const index = load(descriptor)
+    const pageDescriptors = Array.isArray(index.pages) ? index.pages : []
+    const rows = pageDescriptors.flatMap(page => load(page).rows || [])
+    return { indexUrl: descriptor.url, pageUrls: pageDescriptors.map(page => page.url), rows }
+  }
+  const preloads = {}
+  const set = (shellPath, urls) => {
+    const unique = [...new Set(urls.filter(Boolean))]
+    for (const url of unique) readModelPreloadLink(url, release)
+    preloads[shellPath] = unique
+  }
+  const storyPath = (view, params) => {
+    const location = PUBLIC_PATH_ROUTES.filter(route => route.view === view).map(route => publicRoutePath(route, params)).find(Boolean)
+    return location ? `${location.slice(1)}index.html` : null
+  }
+
+  // Single/double-page compact domains: index + catalog page(s) + entity detail.
+  for (const [domain, shellPathOf, sectionPrefix] of [
+    ['idols', row => `idols/${row.id}/index.html`, 'idols'],
+    ['units', row => row.catalog?.unit?.unit_code ? `units/${row.catalog.unit.unit_code}/index.html` : null, 'units'],
+    ['events', row => `events/${eventPathSegment(String(row.event_id ?? row.id))}/index.html`, 'events'],
+    ['songs', row => row.song_code ? `songs/${row.song_code}/index.html` : null, 'songs'],
+    ['gashas', row => row.id ? `gashas/${row.id}/index.html` : null, 'gashas'],
+    ['mobile-idols', row => `mobile/${row.idolCode || row.id}/index.html`, null],
+    ['idol-stories', row => storyPath('idol_story_archive', { idol: row.idolCode || row.id }), null],
+    ['work', row => storyPath('work_archive', { idol: row.id }), null],
+    ['seasonal', row => storyPath('seasonal_campaign', { story_section: row.id }), null],
+    ['collections', row => storyPath('story_collection', { story_type: row.domain, story_section: row.sectionId }), null],
+  ]) {
+    const bundle = domainBundle(domain)
+    if (!bundle) continue
+    const baseUrls = [bundle.indexUrl, ...bundle.pageUrls]
+    if (sectionPrefix) set(`${sectionPrefix}/index.html`, baseUrls)
+    for (const row of bundle.rows) {
+      const shellPath = shellPathOf(row)
+      if (!shellPath) continue
+      set(shellPath, [...baseUrls, row.detail?.url])
+    }
+  }
+
+  // Office shells read only the single-file home domain index.
+  if (actual.domains.home?.url) {
+    load(actual.domains.home)
+    for (const idol of bootstrap.idols || []) {
+      if (idol.home_available !== false) set(`office/${idol.id}/index.html`, [actual.domains.home.url])
+    }
+  }
+
+  // Cards domain has 13 catalog pages (~1 MB): preload ONLY cards/index.json + the card's own detail JSON.
+  const cardsDescriptor = actual.domains.cards
+  if (cardsDescriptor?.url) {
+    const cardsIndex = load(cardsDescriptor)
+    for (const page of cardsIndex.pages || []) {
+      for (const row of load(page).rows || []) {
+        const cardId = row.resource_id || row.id
+        if (cardId && row.detail?.url) set(`cards/${cardId}/index.html`, [cardsDescriptor.url, row.detail.url])
+      }
+    }
+  }
+
+  return preloads
+}
+
 export function loadEntitySources(root, { candidate = null } = {}) {
   const bootstrap = JSON.parse(readFileSync(path.join(root, 'readmodels/bootstrap.inline.json'), 'utf8'))
   const translations = JSON.parse(readFileSync(path.join(root, 'public/translations/zh-CN/entities/idols.json'), 'utf8'))
@@ -410,7 +497,7 @@ export function loadEntitySources(root, { candidate = null } = {}) {
   const events = publishedEvents(json('masterdata/domains/event_supplement_index.json'), json('masterdata/domains/event_media.json'), json('archive_manifest.json'))
   const gashas = publishedGashas(json('masterdata/gasha_index.json'), json('editorial/gasha-ticket-evidence.json'))
   return { idols: bootstrap.idols, idolNames, cards, cardTitles, songs, stageSongCodes: publishedStageSongCodes(json('song_timelines/manifest.json'), json('stage-choreography-shards.json'), songs), primarySongs: bootstrap.counts?.primary_songs, events, gashas,
-    ...(candidate ? { storySources: loadStoryHeadSources(candidate, bootstrap) } : {}), sections: true, release: bootstrap.release }
+    ...(candidate ? { storySources: loadStoryHeadSources(candidate, bootstrap), entityPreloads: loadEntityPreloads(candidate, bootstrap) } : {}), sections: true, release: bootstrap.release }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
