@@ -636,7 +636,6 @@ import GsLoadingIndicator from './components/GsLoadingIndicator.vue'
 import ArchiveShell from './components/archive/ArchiveShell.vue'
 import ArchiveCollectionTabs from './components/archive/ArchiveCollectionTabs.vue'
 import ArchiveStageIdolSwitch from './components/archive/ArchiveStageIdolSwitch.vue'
-import ArchivePortalLauncher from './components/archive/ArchivePortalLauncher.vue'
 import { useArchivePortalData } from './components/archive/useArchivePortalData.js'
 import { buildIdolReference } from './presentation/IdolReferencePresentation.js'
 import { IDOL_THEME_TOKENS, STAGE_LIGHT_TOKENS, idolStageLightProperties, idolThemeProperties } from './presentation/idolStageLight.js'
@@ -734,6 +733,7 @@ const chibiStageViewerLoader = () => import('./components/ChibiStageViewer.vue')
 // A tab left open across a deploy asks for chunk hashes that no longer exist; the error component lets the viewer reload
 // instead of showing nothing (the page-level components below do the same).
 const defineArchivePage = loader => defineAsyncComponent({ loader, errorComponent: ArchivePageLoadError })
+const ArchivePortalLauncher = defineArchivePage(() => import('./components/archive/ArchivePortalLauncher.vue'))
 const StoryViewer = defineArchivePage(storyViewerLoader)
 // Only a first visit or explicit picker/settings open needs it.
 const ArchiveOnboarding = defineArchivePage(() => import('./components/archive/ArchiveOnboarding.vue'))

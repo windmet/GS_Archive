@@ -1,4 +1,4 @@
-import { PORTAL_PRELOAD } from './lib/portal-preload.mjs'
+import { PORTAL_PRELOAD, withPortalAssets } from './lib/portal-preload.mjs'
 // Entity head shells: one shell per bootstrap idol, unit, published card, song, event, gasha and section root, each with exactly one title/description/canonical/OG
 // set pointing at its path locator, escaped text, and a body byte-identical to index.html.
 //   node scripts/verify-entity-head-shells.mjs              pure checks against a synthetic template (CI)
@@ -68,6 +68,7 @@ function checkShells(shells, { idols, cards = [], songs = [], stageSongCodes = [
     assert.equal(readArchiveRoute(shell.url).stageId, `${code}_live_effect`)
   }
   assert.ok(shells.every(s => !(s.html.match(PORTAL_PRELOAD) || []).length), 'entity pages do not preload the Portal index')
+  assert.ok(shells.every(s => !s.html.includes('data-portal-asset')), 'no portal chunks on entity pages')
   for (const shell of shells) {
     const { html } = shell
     const location = `${origin}/${shell.path.replace(/index\.html$/, '')}`
@@ -95,6 +96,18 @@ function checkShells(shells, { idols, cards = [], songs = [], stageSongCodes = [
   ]
   const shells = renderEntityHeadShells({ template, idols, idolNames: { '001tom': '天濑冬马' }, origin: 'https://example.test/' })
   checkShells(shells, { idols, origin: 'https://example.test', sourceTemplate: template })
+  const manifest = {
+    index: { isEntry: true, file: '_app/index.js' },
+    view: { isDynamicEntry: true, name: 'ArchivePortalLauncher', file: '_app/view.js',
+      imports: ['index', 'shared', 'shared'], dynamicImports: ['optional'], css: ['_app/view.css'] },
+    shared: { file: '_app/shared.js', imports: ['index'], css: ['_app/shared.css'] },
+  }
+  const rootPage = withPortalAssets(template, manifest)
+  assert.equal(count(rootPage, /data-portal-asset/g), 4)
+  assert.equal(count(rootPage, /rel="modulepreload"/g), 2)
+  assert.throws(() => withPortalAssets(template, {}), /launcher/)
+  const deepLinks = renderEntityHeadShells({ template: rootPage, idols, origin: 'https://example.test' })
+  assert.ok(deepLinks.every(shell => !shell.html.includes('data-portal-asset')))
   const tom = shells.find(s => s.id === '001tom').html
   assert.ok(tom.includes('<title>天濑冬马 · GROWING STARS 资料馆</title>'), 'the zh-CN display name leads the title')
   assert.ok(tom.includes('天濑冬马（天ヶ瀬 冬馬，Jupiter）的卡牌'), 'the description keeps the source name and unit')
