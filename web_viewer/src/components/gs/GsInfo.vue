@@ -69,7 +69,7 @@ onBeforeUnmount(stop)
 @media (hover: hover) and (pointer: fine) { .gs-info-button:hover { background: var(--gs-hover); color: var(--gs-ink-2); } }
 .gs-info-button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 /* 24px glyph, 44px target on touch: the extension is invisible and does not change layout. Neighbours sit at least 10px away. */
-@media (pointer: coarse) { .gs-info-button::before { content: ''; position: absolute; inset: -10px; } }
+@media (max-width: 760px), (pointer: coarse) { .gs-info-button::before { content: ''; position: absolute; inset: -10px; } }
 /* inset / margin / border reset the popover UA box; left / top come from follow(). */
 .gs-info-bubble { position: fixed; inset: auto; z-index: 1100; box-sizing: border-box; width: max-content; max-width: min(260px, calc(100vw - 2 * var(--gs-space-4))); margin: 0; padding: var(--gs-space-3) var(--gs-space-4); overflow: visible; overflow-wrap: anywhere; white-space: normal; border: 0; border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink-2); box-shadow: var(--gs-shadow-console); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); line-height: var(--gs-leading-ui); text-align: left; pointer-events: none; }
 </style>

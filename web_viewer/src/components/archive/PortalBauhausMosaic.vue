@@ -1269,7 +1269,7 @@ function cycleOrShuffleCard() {
   .attr-icon { width: 13px; height: 13px; }
 }
 
-@media (pointer: coarse) {
+@media (max-width: 760px), (pointer: coarse) {
   .b-stacked-seg::after { inset: -18px 0; }
   .hub-chip { min-height: var(--gs-control-touch); }
 }

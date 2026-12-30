@@ -589,7 +589,7 @@ function birthdayDateLabel(birthday) {
   border-radius: 50%;
   background: var(--gs-surface);
   color: var(--gs-ink);
-  box-shadow: var(--gs-shadow-pill);
+  box-shadow: var(--gs-shadow-1);
   pointer-events: none;
   cursor: pointer;
   transition: border-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease);
@@ -938,7 +938,7 @@ function birthdayDateLabel(birthday) {
   .spotlight-banner { width: 88px; height: 48px; }
 }
 
-@media (pointer: coarse) {
+@media (max-width: 760px), (pointer: coarse) {
   .almanac-today-btn, .spotlight-tab { min-height: var(--gs-control-touch); }
 }
 

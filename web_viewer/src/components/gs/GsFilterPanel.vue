@@ -114,7 +114,7 @@ useSheetDrag(panel, { handle: '.gs-filter-panel-head', onClose: () => close(true
   .gs-filter-panel-trigger:not([aria-expanded=true]):not(.is-filtered):hover { box-shadow: var(--gs-current-shadow-hover); color: var(--gs-ink); }
   .gs-filter-panel-option:not([aria-pressed=true]):hover, .gs-filter-panel-clear:not(:disabled):hover { background: var(--gs-mint-wash); }
 }
-@media (pointer: coarse) { .gs-filter-panel-trigger { min-height: var(--gs-control-touch); } }
+@media (max-width: 760px), (pointer: coarse) { .gs-filter-panel-trigger { min-height: var(--gs-control-touch); } }
 .gs-filter-panel-layer { position: fixed; inset: 0; z-index: 1200; }
 .gs-filter-panel-surface { position: fixed; display: flex; flex-direction: column; box-sizing: border-box; max-height: min(70vh, 560px); border-radius: var(--gs-radius-panel); background: var(--gs-surface); box-shadow: var(--gs-shadow-float); color: var(--gs-ink); font-family: var(--gs-font-body); }
 .gs-filter-panel-head { display: flex; align-items: center; justify-content: space-between; padding: var(--gs-space-2) var(--gs-space-2) 0 var(--gs-space-5); }

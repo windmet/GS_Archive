@@ -48,7 +48,7 @@ button { min-height: var(--gs-control-touch); padding: 0 var(--gs-space-4); bord
 button:disabled, input:disabled { opacity: .45; cursor: default; }
 input { flex: 1 1 80px; min-width: 80px; min-height: var(--gs-control-touch); accent-color: var(--gs-mint); }
 button:focus-visible, input:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-@media (pointer: coarse) { .media-toggle, .media-restart { width: var(--gs-control-touch); height: var(--gs-control-touch); min-height: var(--gs-control-touch); } }
+@media (max-width: 760px), (pointer: coarse) { .media-toggle, .media-restart { width: var(--gs-control-touch); height: var(--gs-control-touch); min-height: var(--gs-control-touch); } }
 .media-transport.is-compact { flex-wrap: nowrap; padding: 0; }
 .media-time { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .media-transport-music { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; column-gap: var(--gs-space-3); font-family: var(--gs-font-body); }

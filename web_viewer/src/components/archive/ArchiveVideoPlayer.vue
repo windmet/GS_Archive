@@ -206,7 +206,7 @@ onBeforeUnmount(() => {
 .video-rates { display: inline-flex; gap: var(--gs-space-1); }
 @media (hover: hover) and (pointer: fine) {
   .video-poster:hover .video-poster-play { background: var(--gs-mint-ink); }
-  .video-control:hover, .video-rates button:hover { background: var(--gs-mint-wash); }
+  .video-control:hover, .video-rates button:hover { background: var(--gs-hover); }
 }
 
 /* Theater and fullscreen: the video fills what the window leaves after the bars. */

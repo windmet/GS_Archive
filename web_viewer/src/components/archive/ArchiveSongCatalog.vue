@@ -79,7 +79,7 @@
         </span>
       </button>
     </div>
-    <p v-if="!status && !filteredSongs.length" class="song-empty">没有匹配的曲目。</p>
+    <p v-if="!status && !filteredSongs.length" class="song-empty">没有匹配的曲目。<button v-if="query || activeTech !== 'all' || activeLineup !== 'all'" type="button" class="empty-reset" @click="clearSongFilters(); query = ''">重置筛选</button></p>
   </section>
 </template>
 
@@ -313,7 +313,7 @@ const filteredSongs = computed(() => {
   place-items: center;
   width: 72px;
   height: 72px;
-  border-radius: var(--gs-radius-control);
+  border-radius: var(--gs-radius-media);
   background: var(--gs-paper-2);
   color: var(--gs-ink-2);
   font-size: var(--gs-text-caption);
@@ -326,9 +326,9 @@ const filteredSongs = computed(() => {
 .song-card-jacket {
   width: 72px;
   height: 72px;
-  border-radius: var(--gs-radius-control);
+  border-radius: var(--gs-radius-media);
   overflow: hidden;
-  background: var(--gs-line);
+  background: var(--gs-paper-2);
   flex: none;
 }
 .song-card-jacket img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -343,6 +343,7 @@ const filteredSongs = computed(() => {
 .badge + .badge::before { content: "·"; margin-right: var(--gs-space-2); color: var(--gs-ink-3); }
 .badge-muted { color: var(--gs-ink-3); }
 .song-empty { color: var(--gs-ink-3); font-size: var(--gs-text-ui); padding: 22px 4px; font-weight: var(--gs-weight-regular); }
+.empty-reset { margin-left: var(--gs-space-3); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-meta); cursor: pointer; }
 
 @media (max-width: 980px) {
   .song-grid { grid-template-columns: 1fr; }
@@ -352,7 +353,7 @@ const filteredSongs = computed(() => {
   .song-catalog { padding: 0 var(--gs-space-4) var(--gs-space-7); }
   .song-grid { gap: 0; }
   .song-card { grid-template-columns: 60px minmax(0, 1fr); gap: var(--gs-space-3); padding: var(--gs-space-3) 0; }
-  .song-card-jacket, .song-card-code { width: 60px; height: 60px; border-radius: var(--gs-radius-control); }
+  .song-card-jacket, .song-card-code { width: 60px; height: 60px; border-radius: var(--gs-radius-media); }
   .song-card-copy { gap: 2px; }
   .song-credits { display: none; }
   .song-performers { font-size: var(--gs-text-meta); line-height: 15px; }

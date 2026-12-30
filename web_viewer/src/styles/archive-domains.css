@@ -23,7 +23,7 @@
 
 .domain-list { display:grid; gap:1px; }
 .domain-list>button { display:flex; align-items:center; gap:var(--gs-space-4); min-width:0; padding:var(--gs-space-4); border:0; border-bottom:1px solid var(--gs-line); border-radius:var(--gs-radius-segment); background:var(--gs-surface); color:inherit; text-align:left; }
-.domain-list>button[aria-pressed=true] { background:var(--gs-mint-wash); }
+.domain-list>button[aria-pressed=true] { background:var(--gs-selected-bg); color:var(--gs-selected-ink); }
 .domain-list strong { display:block; font-size:var(--gs-text-body); line-height:1.55; overflow-wrap:anywhere; }
 .domain-list small { display:block; margin-top:var(--gs-space-2); color:var(--gs-ink-3); font-size:var(--gs-text-meta); }
 .domain-pagination { display:flex; align-items:center; justify-content:center; gap:var(--gs-space-5); margin-top:var(--gs-space-5); }
@@ -52,11 +52,12 @@
 .domain-media-preview img { display:block; width:auto; max-width:100%; height:auto; max-height:280px; min-height:80px; margin:auto; object-fit:contain; }
 .domain-media-preview figcaption { margin-top:var(--gs-space-4); color:var(--gs-ink-3); font-size:var(--gs-text-meta); line-height:1.7; }
 .domain-media-preview .domain-resource-empty { flex-wrap:wrap; margin:0; }
-.domain-media-preview button { padding:var(--gs-space-3) var(--gs-space-4); border:1px solid var(--gs-line); border-radius:var(--gs-radius-segment); background:var(--gs-mint-wash); color:var(--gs-mint-ink); }
-.domain-action { display:inline-flex; align-items:center; gap:var(--gs-space-3); min-height:var(--gs-control-touch); margin:0 0 var(--gs-space-4); padding:var(--gs-space-3) var(--gs-space-4); border:1px solid var(--gs-line); border-radius:var(--gs-radius-control); background:var(--gs-mint-wash); color:var(--gs-mint-ink); }
+.domain-media-preview button { padding:var(--gs-space-3) var(--gs-space-4); border:1px solid var(--gs-line); border-radius:var(--gs-radius-segment); background:var(--gs-surface); color:var(--gs-ink); }
+.domain-action { display:inline-flex; align-items:center; gap:var(--gs-space-3); min-height:var(--gs-control-touch); margin:0 0 var(--gs-space-4); padding:var(--gs-space-3) var(--gs-space-4); border:1px solid var(--gs-line); border-radius:var(--gs-radius-control); background:var(--gs-surface); color:var(--gs-ink); }
 
 @media (hover:hover) and (pointer:fine) {
   .domain-list>button:hover { background:var(--gs-hover); }
+  .domain-media-preview button:hover, .domain-action:hover { background:var(--gs-hover); }
 }
 @media (max-width:1100px) {
   .domain-page { padding:var(--gs-space-5); }

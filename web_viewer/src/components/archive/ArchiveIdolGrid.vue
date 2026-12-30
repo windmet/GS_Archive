@@ -5,7 +5,7 @@
       <GsFilterMenu v-if="browseMode==='roster'" label="组合" neutral="" :model-value="currentUnit" :options="[{ value: '', label: '全部偶像', count: idolsBeforeUnitFilter }, ...unitOptions.map(unit => ({ value: unit.id, label: unit.name, count: unit.count }))]" @update:model-value="emit('select-unit', $event)" />
       <GsSegmented v-model="browseMode" aria-label="偶像浏览方式" :options="[{ value: 'groups', label: '按组合' }, { value: 'roster', label: '全员名册' }]" />
     </ArchiveCatalogToolbar>
-    <p v-if="!idols.length" class="empty-state">没有符合当前条件的偶像</p>
+    <p v-if="!idols.length" class="empty-state">没有符合当前条件的偶像<button v-if="modelValue || currentUnit" type="button" class="empty-reset" @click="emit('update:modelValue', ''); emit('select-unit', '')">重置筛选</button></p>
     <div class="idol-sections" :class="{'is-roster':browseMode==='roster'}">
       <section v-for="unit in displayedGroups" :key="unit.id" class="idol-unit-section" :aria-label="unit.name">
         <header v-if="browseMode==='groups'" class="idol-unit-heading">
@@ -60,6 +60,7 @@ const displayName=entry=>props.idolName(entry.id)||entry.name
 .idol-name { overflow: hidden; font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
 .idol-unit { overflow: hidden; color: var(--gs-ink-3); font-size: var(--gs-text-meta); text-overflow: ellipsis; white-space: nowrap; }
 .empty-state { padding-block: var(--gs-space-6); color: var(--gs-ink-3); text-align: center; }
+.empty-reset { margin-left: var(--gs-space-3); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-meta); cursor: pointer; }
 .list-screen :is(button, select):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @media (hover: hover) { .idol-card:hover { background: var(--gs-hover); } }
 @container idol-directory (max-width: 560px) {
