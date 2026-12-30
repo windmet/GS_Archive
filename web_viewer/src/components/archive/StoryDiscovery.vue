@@ -231,7 +231,6 @@ const compact = ref(viewport?.matches || false)
 const sheetOpen = ref(false)
 const toolbar = ref(null)
 const mobileRailRef = ref(null)
-useHorizontalEdgeFade(mobileRailRef, [() => activeTokens.value.length])
 const narrow = ref(false)
 const foldFilters = computed(() => compact.value || narrow.value)
 let observer
@@ -341,6 +340,7 @@ const activeTokens = computed(() => {
 })
 
 const activeFilterCount = computed(() => activeTokens.value.length)
+useHorizontalEdgeFade(mobileRailRef, [() => activeTokens.value.length])
 const localizedTitle = entry => storyText.title(entry.file||entry.id, entry.title, entry.domain)
 const filtered = computed(() => props.entries.filter(entry => {
   const codes = cast(entry)
