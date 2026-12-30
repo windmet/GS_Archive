@@ -29,6 +29,8 @@ export const ARCHIVE_SECTIONS = Object.freeze(Object.fromEntries([
   { id: 'studio', label: '摄影工作台', groupId: 'studio', blurb: '图层拼贴' },
   { id: 'resources', label: '资源', groupId: 'resources' },
   { id: 'about', label: '关于本站' },
+  { id: 'settings', label: '设置' },
+  { id: 'picker', label: '选择偶像' },
 ].map(section => [section.id, Object.freeze(section)])))
 
 // Sidebar groups, in sidebar order. A group with one section renders as a direct link.

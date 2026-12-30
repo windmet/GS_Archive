@@ -131,6 +131,9 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
 @media (pointer: coarse) {
   .settings-row select { height: var(--gs-control-touch); min-height: var(--gs-control-touch); font-size: var(--gs-text-subtitle); }
 }
+@media (max-width: 760px) {
+  .settings-head { display: none; }
+}
 @container producer-settings (max-width: 560px) {
   .settings-body { padding: var(--gs-space-5) var(--gs-space-5) var(--gs-space-8); }
   .settings-head h1 { font-size: var(--gs-text-section); }

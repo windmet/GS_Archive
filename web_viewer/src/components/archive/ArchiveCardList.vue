@@ -214,7 +214,7 @@ function fallbackCardIcon(event, resourceId) {
 @media (max-width: 760px) {
   .card-empty-state { padding: var(--gs-space-8) var(--gs-space-5); }
   .card-empty-reset { min-height: var(--gs-control-touch); }
-  .card-archive-list { grid-template-columns: minmax(0, 1fr); padding: var(--gs-space-2) var(--gs-space-5) calc(var(--gs-space-8) + env(safe-area-inset-bottom)); }
+  .card-archive-list { grid-template-columns: minmax(0, 1fr); padding: var(--gs-space-2) var(--gs-space-5) var(--gs-space-8); }
   .card-archive-row { grid-template-columns: 56px minmax(0, 1fr) 18px; grid-template-rows: auto auto; gap: var(--gs-space-1) var(--gs-space-4); }
   .card-thumb { grid-column: 1; grid-row: 1 / 3; align-self: center; }
   .card-rarity { display: none; }

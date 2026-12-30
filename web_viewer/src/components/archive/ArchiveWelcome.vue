@@ -74,10 +74,13 @@ function chooseIdol() {
 @media (hover: hover) { .idol-select-buttons .idol-select-primary:not(:disabled):hover { background: var(--gs-btn-surface-hover-bg); } }
 .idol-select-buttons button:disabled { opacity: .45; cursor: default; }
 .idol-select :is(button, input):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+@media (max-width: 760px) {
+  .idol-select-head { display: none; }
+}
 @container idol-select (max-width: 560px) {
   .idol-select-body { padding: var(--gs-space-5) var(--gs-space-5) var(--gs-space-4); }
   .idol-select-head h1 { font-size: var(--gs-text-section); }
-  .idol-select-actions { padding: var(--gs-space-3) var(--gs-space-5) calc(var(--gs-space-3) + var(--gs-safe-bottom)); }
+  .idol-select-actions { padding: var(--gs-space-3) var(--gs-space-5); }
   .idol-select-remember { flex-basis: 100%; order: 2; }
   .idol-select-buttons { flex-basis: 100%; order: 3; }
   .idol-select-buttons button { flex: 1; min-height: var(--gs-control-touch); }

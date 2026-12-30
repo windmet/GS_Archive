@@ -125,8 +125,8 @@ const VALID_SEARCH_DOMAINS = new Set(['all', 'idols', 'units', 'cards', 'songs',
 const VALID_RETURN_VIEWS = new Set([...VALID_VIEWS].filter(view => !['player', 'spine_lab', 'chibi_stage', 'story_detail'].includes(view)))
 
 const ARCHIVE_ROUTE_CONTRACTS = Object.freeze({
-  welcome: { section: 'home', required: [] },
-  idol_picker: { section: 'home', required: ['pickTarget'], fallback: 'welcome' },
+  welcome: { section: 'settings', required: [] },
+  idol_picker: { section: 'picker', required: ['pickTarget'], fallback: 'welcome' },
   reader: { section: 'reader', required: [], fallback: 'story_catalog' },
   portal: { section: 'portal', required: [] },
   home: { section: 'home', required: [] },

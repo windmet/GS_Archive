@@ -613,6 +613,6 @@ function timeWindow(topic) {
   .mobile-hero { height: 280px; }
   .mobile-identity { top: var(--gs-space-5); }
   .mobile-tabs { padding: 0 var(--gs-space-3); }
-  .mobile-content { padding: var(--gs-space-5) var(--gs-space-5) calc(var(--gs-space-7) + var(--gs-safe-bottom)); }
+  .mobile-content { padding: var(--gs-space-5) var(--gs-space-5) var(--gs-space-7); }
 }
 </style>

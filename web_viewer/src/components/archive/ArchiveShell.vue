@@ -105,14 +105,13 @@
         ref="drawerToggle"
         type="button"
         class="archive-mobile-switch"
-        :class="{ active: drawerCell.active, 'is-open': drawerOpen, 'is-cue': drawerCell.cue }"
+        :class="{ active: drawerCell.active, 'is-open': drawerOpen }"
         :aria-expanded="drawerOpen"
         aria-controls="archive-navigation-drawer"
         @click="drawerOpen ? closeDrawer(false) : openNavigationDrawer($event)"
       >
         <span class="archive-switch-icon-wrap" aria-hidden="true">
           <component :is="drawerCell.icon" :size="21" :stroke-width="1.8" />
-          <span v-if="drawerCell.cue" class="archive-switch-cue-dot"></span>
         </span>
         <span class="archive-switch-label">{{ drawerCell.label }}<component :is="drawerOpen ? ChevronDown : ChevronUp" class="archive-switch-caret" :size="12" :stroke-width="2.4" aria-hidden="true" /></span>
       </button>
@@ -168,7 +167,7 @@ function writeStored(key, value) { try { localStorage.setItem(key, value) } catc
 
 // Back appears below a section's own page, where a parent exists; phones always keep it (their bar has no sidebar).
 const parentCrumbs = computed(() => props.breadcrumbs.slice(1, -1))
-const backVisible = computed(() => props.showBack && (isPhone.value || parentCrumbs.value.length > 0))
+const backVisible = computed(() => props.showBack && (isPhone.value || parentCrumbs.value.length > 0 || ['settings', 'picker'].includes(props.activeSection)))
 const backLabel = computed(() => parentCrumbs.value.length ? `返回${parentCrumbs.value[parentCrumbs.value.length - 1].label}` : '返回')
 
 // The sidebar: one entry per destination. 图鉴 is one entry that opens a menu of its categories instead of navigating
@@ -262,9 +261,9 @@ const drawerCell = computed(() => {
     return { label: 'Spine 实验室', icon: archiveNavigationIcons[section] || Info, active: true }
   }
   if (section === 'portal' && portalScrolled.value) {
-    return { label: '搜索·栏目', icon: Search, active: false, cue: true }
+    return { label: '搜索·栏目', icon: Search, active: false }
   }
-  return { label: '导航', icon: Menu, active: false }
+  return { label: '栏目', icon: Menu, active: false }
 })
 // The bar's cell and the archive home's 全部栏目 cell open the same drawer (线框减法册 L2). A keyboard click
 // (detail 0) puts focus on the current cell; Esc returns focus to whichever control opened it.
@@ -584,6 +583,7 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
     z-index: 20;
   }
   .archive-mobile-nav button {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -598,12 +598,20 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
     min-height: 44px;
     cursor: pointer;
   }
-  .archive-mobile-nav button.active { color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
-  .archive-mobile-nav button.active svg { color: var(--gs-ink); }
+  .archive-mobile-nav button.active { color: var(--gs-mint-ink); font-weight: var(--gs-weight-semibold); }
+  .archive-mobile-nav button.active svg { color: var(--gs-mint-ink); }
+  .archive-mobile-nav button.active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28px;
+    height: 2px;
+    background: var(--gs-mint);
+  }
   .archive-mobile-switch { transition: color var(--gs-motion-feedback) var(--gs-motion-ease); }
-  .archive-mobile-switch.is-cue { color: var(--gs-ink); }
   .archive-switch-icon-wrap { position: relative; display: inline-flex; }
-  .archive-switch-cue-dot { position: absolute; top: -1px; right: -4px; width: 6px; height: 6px; border-radius: 50%; background: var(--gs-mint); pointer-events: none; }
   .archive-mobile-nav button:active { background: var(--gs-hover); }
   .archive-mobile-nav button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -4px; }
   /* The caret hangs off the label, so the label stays centred under its icon like the two tabs. */
