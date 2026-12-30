@@ -55,12 +55,11 @@ onBeforeUnmount(() => observer?.disconnect())
 
 <style scoped>
 .gs-tabs { display: flex; align-items: stretch; gap: var(--gs-space-6); box-sizing: border-box; height: 44px; min-width: 0; border-bottom: 1px solid var(--gs-line); overflow-x: auto; scrollbar-width: none; }
-@media (max-width: 760px) {
-  .gs-tabs:is([data-fade="left"], [data-fade="both"]) { --fade-left: 24px; }
-  .gs-tabs:is([data-fade="right"], [data-fade="both"]) { --fade-right: 24px; }
-  .gs-tabs:not([data-fade="none"]):not(:has(:focus-visible)) {
-    mask-image: linear-gradient(to right, transparent, black var(--fade-left, 0px), black calc(100% - var(--fade-right, 0px)), transparent);
-  }
+.gs-tabs:is([data-fade="left"], [data-fade="both"]) { --fade-left: 24px; }
+.gs-tabs:is([data-fade="right"], [data-fade="both"]) { --fade-right: 24px; }
+.gs-tabs:not([data-fade="none"]):not(:has(:focus-visible)) {
+  -webkit-mask-image: linear-gradient(to right, transparent, black var(--fade-left, 0px), black calc(100% - var(--fade-right, 0px)), transparent);
+  mask-image: linear-gradient(to right, transparent, black var(--fade-left, 0px), black calc(100% - var(--fade-right, 0px)), transparent);
 }
 .gs-tabs::-webkit-scrollbar { display: none; }
 .gs-tabs.is-panel { gap: var(--gs-space-5); height: 36px; }

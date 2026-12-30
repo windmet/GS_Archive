@@ -2,7 +2,7 @@
   <div v-if="lead" ref="root" class="card-bento" :class="{'is-global':global,'has-portrait-lead':!lead.landscape?.url}">
     <button class="bento-lead" type="button" :data-archive-focus-id="`portal-card-art:${lead.id}`" :aria-label="`打开卡片 ${lead.title}`" @click="emit('open',lead)">
       <ArchiveSmoothImage class="bento-media" :src="near ? leadSrc : ''" :alt="lead.title" @error="artFailed" />
-      <span class="bento-caption"><small>{{ lead.rarity }} · {{ lead.idolName }}</small><strong>{{ lead.title }}</strong><ArrowUpRight :size="16" /></span>
+      <span class="bento-caption"><small>{{ lead.rarity }} · {{ lead.idolName }}</small><strong>{{ lead.title }}</strong><ChevronRight :size="16" /></span>
     </button>
     <button v-for="(card, index) in shownPortraits" :key="index" class="bento-portrait" type="button" :data-archive-focus-id="`portal-card-art:${card.id}`" :aria-label="`打开卡片 ${card.title}`" @click="emit('open',card)"><ArchiveSmoothImage class="bento-media" :src="near ? artUrl(card.image) : ''" alt="" @error="artFailed" /><span class="bento-tile-caption"><small v-if="cardCaption(card).eyebrow">{{ cardCaption(card).eyebrow }}</small><strong>{{ cardCaption(card).title }}</strong></span></button>
   </div>
@@ -10,7 +10,7 @@
 </template>
 <script setup>
 import {computed,onBeforeUnmount,reactive,ref,watch} from 'vue'
-import {ArrowUpRight} from '@lucide/vue'
+import {ChevronRight} from '@lucide/vue'
 import {portalDailyCard,portalCardCaption} from '../../presentation/PortalBento.js'
 import {useNearViewport} from './useNearViewport.js'
 import ArchiveSmoothImage from './ArchiveSmoothImage.vue'

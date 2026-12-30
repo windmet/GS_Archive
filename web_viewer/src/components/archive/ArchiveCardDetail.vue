@@ -58,7 +58,7 @@
             :data-archive-focus-id="item.actionable === false ? undefined : 'relation:' + item.id"
             @click="openRelation(item)">
             <span>{{ item.label }}</span><strong>{{ item.title }}</strong><span>{{ item.meta }}</span>
-            <small>{{ item.statusLabel }}</small><span v-if="item.actionable !== false" aria-hidden="true">↗</span>
+            <small>{{ item.statusLabel }}</small><ChevronRight v-if="item.actionable !== false" :size="15" aria-hidden="true" />
           </component>
         </div>
       </section>
@@ -234,7 +234,7 @@
               <span v-if="materialName">{{ materialName }}</span>
             </span>
           </span>
-          <span class="drawer-action"><span>展开明细</span><span>收起明细</span> <ChevronRight :size="15" aria-hidden="true" /></span>
+          <span class="drawer-action"><span>展开明细</span><span>收起明细</span> <ChevronDown :size="15" aria-hidden="true" /></span>
         </summary>
         <div class="gameplay-layout">
           <div class="parameter-panel">
@@ -380,7 +380,7 @@ const maintainer = useDeveloperMode()
 const lineView = ({ text, lang, pending }) => ({ text, attrs: { lang, ...(pending ? { class: 'is-pending' } : {}) } })
 const cardLine = (kind, field, source) => lineView(archiveLineText('card-lines', [[kind, field]], source))
 const operationalLine = source => lineView(archiveLineText('card-lines', ANY_CARD_LINE, source))
-import { CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, Expand, ImageOff, MessageCircle, MonitorPlay, PackageOpen, Phone, Shirt } from '@lucide/vue'
+import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleSlash, Expand, ImageOff, MessageCircle, MonitorPlay, PackageOpen, Phone, Shirt } from '@lucide/vue'
 import { useDeveloperMode } from '../../core/maintainerMode.js'
 import { skillCategoryIconUrl } from '../../presentation/skillCategoryIcons.js'
 import ArchiveImageLightbox from './ArchiveImageLightbox.vue'
@@ -1036,7 +1036,7 @@ button.costume-row:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-
 .game-digest b { color: var(--gs-ink-2); }
 .drawer-action { display: flex; align-items: center; gap: 4px; flex: none; color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
 .game-archive:not([open]) .drawer-action span:last-of-type, .game-archive[open] .drawer-action span:first-child { display: none; }
-.game-archive[open] .drawer-action svg { transform: rotate(90deg); }
+.game-archive[open] .drawer-action svg { transform: rotate(180deg); }
 .gameplay-layout { padding: var(--gs-space-5); border-top: 1px solid var(--gs-line); }
 .stat-heading { display: flex; justify-content: space-between; color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
 .skill-panel:has(.skill-row) { grid-column: 2; grid-row: 1 / 3; padding-left: 20px; border-left: 1px solid var(--gs-line); }

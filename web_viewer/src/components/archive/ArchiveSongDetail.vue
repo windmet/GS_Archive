@@ -146,7 +146,7 @@
             </button>
             <button class="archive-ticket gs-ticket-card" v-for="variant in song.variants" :key="variant.id" :data-archive-focus-id="`song-variant:${variant.id}`" @click="emit('open-song', variant.id)"><strong>{{ variant.title }}</strong><b>VER</b></button>
             <a v-for="album in albums" :key="album.url" class="archive-ticket gs-ticket-card" :href="album.url" target="_blank" rel="noopener noreferrer external">
-              <span><strong>{{ album.displayTitle }}</strong><small>{{ album.catalogNumber ? album.catalogNumber + ' · ' : '' }}专辑页面 ↗</small></span><b>LANTIS</b>
+              <span><strong>{{ album.displayTitle }}</strong><small>{{ album.catalogNumber ? album.catalogNumber + ' · ' : '' }}专辑页面 <ExternalLink :size="12" aria-hidden="true" /></small></span><b>LANTIS</b>
             </a>
           </div>
         </section>

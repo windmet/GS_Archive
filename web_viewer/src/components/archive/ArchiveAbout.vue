@@ -86,7 +86,7 @@
 
 <script setup>
 import { h, onUnmounted, ref } from 'vue'
-import { ArrowUpRight, Bug, Check, Copy, Mail, Users, Video } from '@lucide/vue'
+import { Bug, Check, Copy, ExternalLink, Mail, Users, Video } from '@lucide/vue'
 import ArchiveBrandLockup from './ArchiveBrandLockup.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import { ABOUT_CONTENT } from '../../content/aboutContent.js'
@@ -142,7 +142,7 @@ const AboutLink = {
         props.link.description ? h('span', { class: 'about-link-description' }, props.link.description) : null,
         h('span', { class: 'about-link-host' }, hostOf(props.link.url)),
       ]),
-      h(ArrowUpRight, { size: 15, 'aria-hidden': 'true' }),
+      h(ExternalLink, { size: 15, 'aria-hidden': 'true' }),
     ])
     : h('span', { class: 'about-link-pending' }, [h('span', props.link.label), h('small', props.link.note || '待补充')]),
 }

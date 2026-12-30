@@ -156,6 +156,7 @@ async function component(file) {
   return module.namespace.default
 }
 modules['../gs/GsTabs.vue'] = { default: await component('src/components/gs/GsTabs.vue') }
+modules['../gs/GsSegmented.vue'] = { default: emptyComponent }
 modules['../gs/GsFilterMenu.vue'] = { default: emptyComponent }
 modules['../gs/GsActiveToken.vue'] = { default: emptyComponent }
 modules['../gs/GsSearchField.vue'] = { default: {

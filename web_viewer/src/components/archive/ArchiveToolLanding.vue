@@ -178,7 +178,7 @@
       <template #tools>
         <div class="tool-pair">
           <button v-for="tool in TOOLS" :key="tool.id" type="button" class="tool" :title="tool.summary + ' · ' + tool.sizeNote" @click="emit(tool.id)">
-            {{ tool.heading }} <small>首次约 {{ tool.size }}</small><ArrowUpRight :size="16" aria-hidden="true" />
+            {{ tool.heading }} <small>首次约 {{ tool.size }}</small><ChevronRight :size="16" aria-hidden="true" />
           </button>
         </div>
       </template>
@@ -188,7 +188,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from 'vue'
-import { ArrowUpRight, ChevronRight, History, Images, UserRound } from '@lucide/vue'
+import { ChevronRight, History, Images, UserRound } from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import studioImage from '../../assets/tools/studio.webp'
 import studioRefA from '../../assets/tools/studio-ref-a.webp'

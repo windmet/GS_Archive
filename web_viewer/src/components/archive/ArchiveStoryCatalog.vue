@@ -241,7 +241,7 @@
       <section class="story-section main-story-section" aria-labelledby="main-story-title">
         <div class="story-section-head">
           <h2 id="main-story-title">主线剧情 <small>{{ domainCount('main') }} 篇</small></h2>
-          <button class="story-more" @click="openDomain('main')">查看全部 <ArrowRight :size="15" /></button>
+          <button class="story-more" @click="openDomain('main')">查看全部 <ChevronRight :size="15" aria-hidden="true" /></button>
         </div>
         <!-- A chapter band: two 250-wide covers, then where to start reading. -->
         <div class="main-band">
@@ -273,7 +273,7 @@
         <!-- The year tabs' rule is this section's line; the heading above carries none (线框减法册 rule 2). -->
         <div class="story-section-head has-tabs">
           <h2 id="event-story-title">活动剧情 <small>{{ eventCount }} 部</small></h2>
-          <button class="story-more" @click="openDomain('event')">查看全部 {{ eventCount }} 部 <ArrowRight :size="15" /></button>
+          <button class="story-more" @click="openDomain('event')">查看全部 {{ eventCount }} 部 <ChevronRight :size="15" aria-hidden="true" /></button>
         </div>
         <GsTabs v-model="eventYear" class="event-year-chips" aria-label="年份"
           :options="[{value:'',label:'全部'}, ...recentEventYears.map(year => ({value:year,label:year}))]" />
@@ -291,7 +291,7 @@
       <section class="story-section unit-section" aria-labelledby="unit-story-title">
         <div class="story-section-head">
           <h2 id="unit-story-title">组合前传 <small>{{ unitGateways.length }} 组</small></h2>
-          <button class="story-more" @click="openDomain('unit_story')">查看全部 <ArrowRight :size="15" /></button>
+          <button class="story-more" @click="openDomain('unit_story')">查看全部 <ChevronRight :size="15" aria-hidden="true" /></button>
         </div>
         <!-- Logos only, in hairline cells; the member banners wait on each unit's own page. -->
         <div class="unit-logos" aria-label="组合前传">
@@ -427,7 +427,7 @@ import { computed, ref } from 'vue'
 import GsChoice from '../gs/GsChoice.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
-import { ArrowRight, BookOpen, Cake, ChevronRight } from '@lucide/vue'
+import { BookOpen, Cake, ChevronRight } from '@lucide/vue'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
 import EventStoryRow from './EventStoryRow.vue'
 import EventResourceImage from './EventResourceImage.vue'
