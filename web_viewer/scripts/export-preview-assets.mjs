@@ -8,6 +8,8 @@ import { createStoryAssetPlan } from '../shared/story/StoryAssetPlan.js'
 import { resolvePreviewObjectKey, previewTransformKind, COPY_TRANSFORM, LOSSY_WEBP_TRANSFORM } from '../shared/deploy/PreviewAssetTransform.js'
 import { encodeLosslessWebp, runPool, shutdownEncoderPool } from './lib/lossless-webp.mjs'
 import { createArchiveAssetResolver } from './lib/archive-assets.mjs'
+import { ensureCatalogThumb } from './lib/catalog-thumbs.mjs'
+import { catalogThumbKey } from '../shared/portal/CatalogThumbnails.js'
 import { ensureCardArtThumb } from './lib/card-thumbs.mjs'
 import { cardArtThumbKey, cardArtThumbSourceKey } from '../shared/portal/CardArtThumbnails.js'
 import { getBgmUrl, getSeUrl, getAmbientUrl, getLipSyncUrl } from '../src/utils/AssetResolver.js'
@@ -173,6 +175,12 @@ if (argument('--models')) {
 if (mode === '--export' || mode === '--inventory') {
   const thumbKeys = [...files.keys()].map(key => cardArtThumbKey(key)).filter(Boolean).sort()
   const thumbConcurrency = Number(process.env.SIDEM_THUMB_CONCURRENCY || 4)
+  const banners = [...files.keys()].filter(key => catalogThumbKey(key))
+  await runPool(banners, thumbConcurrency, async key => {
+    const thumb = catalogThumbKey(key)
+    const target = await ensureCatalogThumb(root, thumb, files.get(key).source)
+    await add('/' + thumb, target, 'catalog-thumbnail')
+  })
   await runPool(thumbKeys, thumbConcurrency, async thumbKey => {
     const sourceKey = cardArtThumbSourceKey(thumbKey)
     const item = files.get(sourceKey)
