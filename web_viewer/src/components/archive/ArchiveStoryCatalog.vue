@@ -765,6 +765,7 @@ function formatExtraDate(timestamp) {
 .event-section .story-section-head { justify-content: flex-start; }
 .event-section .story-more { margin-left: auto; }
 .story-section-head.has-tabs { margin-bottom: 0; border-bottom: 0; }
+.event-year-chips + .event-four { margin-top: var(--gs-space-5); }
 .event-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gs-space-5); }
 .event-four-item { display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; color: var(--gs-ink); cursor: pointer; font: inherit; text-align: left; }
 .event-four-item :deep(.resource-image) { aspect-ratio: 940 / 510 !important; }
