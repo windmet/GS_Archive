@@ -10,7 +10,7 @@
     </ArchiveCatalogToolbar>
     <div class="event-grid">
       <button v-for="row in visible" :key="row.id" type="button" class="event-item" :data-archive-focus-id="`event:${row.id}`" @click="select(row)">
-        <EventResourceImage :binding="row.resources?.hero || row.image" :name="eventText(row.title)" />
+        <EventResourceImage thumbnail :binding="row.resources?.hero || row.image" :name="eventText(row.title)" />
         <span class="event-copy"><strong>{{ eventText(row.title) }}</strong>
           <span v-if="row.eventKind !== 'collection'" class="event-meta">{{ eventKindLabels[row.eventKind] }}<template v-if="row.isReprint"> · 复刻</template></span>
           <span class="event-meta">{{ historicalDate(row.release_at) }}<template v-if="row.resources?.endAt"> — {{ historicalDate(row.resources.endAt) }}</template></span>

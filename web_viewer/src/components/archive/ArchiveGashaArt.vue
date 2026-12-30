@@ -2,14 +2,16 @@
   <!-- The client's gasha screen art: the key visual with its title logo, or, for pools without one, the list banner
        softened behind the logo. Fills the frame its parent sizes. -->
   <span class="gasha-art" :class="{ 'has-bg': art.bg }">
-    <img v-if="art.bg" class="gasha-art-bg" :src="art.bg.url" :width="art.bg.width" :height="art.bg.height" alt="" :loading="loading" decoding="async" />
+    <CatalogImage :thumbnail="thumbnail" v-if="art.bg" class="gasha-art-bg" :src="art.bg.url" :width="art.bg.width" :height="art.bg.height" alt="" :loading="loading" decoding="async" />
     <img v-else-if="art.banner" class="gasha-art-backdrop" :src="art.banner.url" alt="" :loading="loading" decoding="async" />
     <img v-if="art.logo" class="gasha-art-logo" :src="art.logo.url" :width="art.logo.width" :height="art.logo.height" :alt="alt" :loading="loading" decoding="async" />
   </span>
 </template>
 
 <script setup>
+import CatalogImage from './CatalogImage.vue'
 defineProps({
+  thumbnail: Boolean,
   art: { type: Object, required: true },
   alt: { type: String, default: '' },
   loading: { type: String, default: 'lazy' },

@@ -4,6 +4,8 @@ import vue from '@vitejs/plugin-vue'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createArchiveAssetResolver } from './scripts/lib/archive-assets.mjs'
+import { catalogSourceKey } from './shared/portal/CatalogThumbnails.js'
+import { ensureCatalogThumb } from './scripts/lib/catalog-thumbs.mjs'
 import { ensureCardArtThumb } from './scripts/lib/card-thumbs.mjs'
 import { cardArtThumbSourceKey } from './shared/portal/CardArtThumbnails.js'
 import { archiveBootstrapPlugin } from './scripts/lib/archive-bootstrap-plugin.mjs'
@@ -451,6 +453,24 @@ export default defineConfig({
     externalPublicationPolicyPlugin(),
     lipsyncStaticPlugin(),
     audioPlugin(),
+    {
+      name: 'sidem-catalog-thumbnails',
+      configureServer(server) {
+        server.middlewares.use('/assets/catalog-thumbs', async (req, res, next) => {
+          const key = 'assets/catalog-thumbs' + req.url.split('?')[0]
+          const source = catalogSourceKey(key)
+          if (!source) return next()
+          const file = source.startsWith('assets/domain-images/')
+            ? assetResolver.domainImagePath(source.slice('assets/domain-images/'.length))
+            : path.join(loadArchiveSources().publishRoot, source)
+          try {
+            const target = await ensureCatalogThumb(import.meta.dirname, key, file)
+            res.setHeader('Content-Type', 'image/webp')
+            fs.createReadStream(target).on('error', next).pipe(res)
+          } catch (error) { next(error) }
+        })
+      },
+    },
     cardArtPlugin(),
     domainImagePlugin(),
     rawStoryCandidatePlugin(),
