@@ -12,11 +12,11 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DEFAULT_ORIGIN, SECTION_SHELLS, escapeHtml, eventPathSegment, loadEntitySources, loadStoryHeadSources, storyHeadCandidate, publishedStageSongCodes, publishedEvents, renderEntityHeadShells } from './generate-entity-head-shells.mjs'
+import { DEFAULT_ORIGIN, SECTION_SHELLS, escapeHtml, eventPathSegment, loadEntitySources, loadEntityPreloads, loadStoryHeadSources, storyHeadCandidate, publishedStageSongCodes, publishedEvents, renderEntityHeadShells } from './generate-entity-head-shells.mjs'
 import { ARCHIVE_SITE_TITLE, archiveCardName, archiveSongChartName, archiveSongStageName, archiveDocumentTitle, archiveIdolPlaceName, archiveSectionTitle, archiveTabSectionTitle } from '../src/presentation/ArchiveDocumentTitle.js'
 import { ARCHIVE_SECTION_PATHS, readArchiveRoute } from '../src/core/archiveRoute.js'
 import { archiveBootstrapPlugin } from './lib/archive-bootstrap-plugin.mjs'
-import { portalPreloadLink, withPortalScopePreload } from './lib/portal-preload.mjs'
+import { portalPreloadLink, readModelPreloadLink, withPortalScopePreload } from './lib/portal-preload.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const template = `<!DOCTYPE html>
@@ -370,6 +370,21 @@ const sources = loadEntitySources(root)
   writeFileSync(pageFile, 'changed')
   assert.throws(() => loadStoryHeadSources(fixture, expected), /checksum mismatch/)
   writeFileSync(pageFile, original)
+
+  // Entity preload checks (synthetic fixture + negative cases).
+  const loadedPreloads = loadEntityPreloads(fixture, expected)
+  assert.equal(loadedPreloads['stories/main/101/index.html'].length, 3, 'collections shell preloads index + page + detail')
+  assert.equal(loadedPreloads['stories/seasonal_campaign/valentine_2022/index.html'].length, 3)
+  const injected = renderEntityHeadShells({ template, idols, idolNames: { '001tom': '天濑冬马' }, storySources, sections: true, entityPreloads: loadedPreloads, release })
+  checkShells(injected, { idols, storySources, sections: true, origin: DEFAULT_ORIGIN, sourceTemplate: template })
+  const mainShell = injected.find(s => s.path === 'stories/main/101/index.html').html
+  for (const url of loadedPreloads['stories/main/101/index.html']) {
+    assert.ok(mainShell.includes(readModelPreloadLink(url, release)), `missing preload ${url}`)
+  }
+  assert.throws(() => readModelPreloadLink(`/_catalog/v/${release}/portal/index.json`, release), /Invalid entity/)
+  assert.throws(() => readModelPreloadLink(`/_catalog/v/${'b'.repeat(64)}/idols/index.json`, release), /Invalid entity/)
+  assert.throws(() => readModelPreloadLink('https://evil.test/foo.json', release), /Invalid entity/)
+  assert.throws(() => renderEntityHeadShells({ template, idols, entityPreloads: { 'idols/001tom/index.html': [`/_catalog/v/${release}/portal/index.json`] }, release }), /Invalid entity/)
 }
 
 // Built output: the written shells match a fresh render of that build's index.html.
@@ -389,6 +404,14 @@ if (distOption) {
     assert.equal(readFileSync(file, 'utf8'), shell.html, `${shell.path} is current`)
   }
   assert.ok(!existsSync(path.join(dist, '404.html')), 'no 404.html, so Cloudflare Pages keeps the SPA fallback for other paths')
+  const countPreloads = shellPath => (readFileSync(path.join(dist, shellPath), 'utf8').match(/as="fetch" crossorigin>/g) || []).length
+  assert.equal(countPreloads('idols/001tom/index.html'), 3, 'idol shell preloads index + page + detail')
+  assert.equal(countPreloads('units/01jup/index.html'), 3, 'unit shell preloads index + page + detail')
+  assert.equal(countPreloads('office/001tom/index.html'), 1, 'office shell preloads single-file home index')
+  assert.equal(countPreloads('cards/001tom_n01/index.html'), 2, 'card shell preloads ONLY index + own detail (no 13 catalog pages)')
+  assert.equal(countPreloads('events/410001/index.html'), 3, 'event shell preloads index + page + detail')
+  assert.equal(countPreloads('songs/drvalv/index.html'), 3, 'song shell preloads index + page + detail')
+  assert.equal(countPreloads('gashas/13000911/index.html'), 3, 'gasha shell preloads index + page + detail')
   built = `; ${shells.length} built shells in ${distOption} are current for ${distOrigin}`
 }
 
