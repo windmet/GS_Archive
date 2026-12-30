@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { loadTermAmendments, catalogueBeforeTermAmendments, memoryBeforeTermAmendments } from './lib/term-amendments.mjs'
-import { loadStoryAdditionAmendments, catalogueBeforeStoryAdditions } from './lib/story-addition-amendments.mjs'
+import { loadStoryAdditionAmendments } from './lib/story-addition-amendments.mjs'
 import { readMemory } from './lib/translation-memory.mjs'
 import { loadTermRegistry, matchable } from './lib/term-registry.mjs'
 import { validateStoryTranslationOverlay } from '../src/localization/story/TranslationRepository.js'
@@ -85,10 +85,11 @@ let compiledChecked = 0
 let compiledSkipped = 0
 for (const [index, amendment] of additions.entries()) {
   const chain = [amendment, ...additions.slice(index + 1)]
+  const newerTerms = amendments.filter(item => item.file > amendment.file)
   for (const record of amendment.catalogues) {
     const bytes = fs.readFileSync(`public/translations/zh-CN/scenarios/${record.scenario_id}.json`)
-    catalogueBeforeStoryAdditions(record.scenario_id, bytes, chain)
-    assert.throws(() => catalogueBeforeStoryAdditions(record.scenario_id, Buffer.from(`${bytes} `), chain), `drifted addition bytes accepted ${record.scenario_id}`)
+    catalogueBeforeTermAmendments(record.scenario_id, bytes, newerTerms, chain)
+    assert.throws(() => catalogueBeforeTermAmendments(record.scenario_id, Buffer.from(`${bytes} `), newerTerms, chain), `drifted addition bytes accepted ${record.scenario_id}`)
     const overlay = JSON.parse(bytes)
     const validation = validateStoryTranslationOverlay(overlay, { scenarioId: record.scenario_id, locale: 'zh-CN' })
     assert(validation.valid, `Invalid overlay ${record.scenario_id}: ${validation.errors.join('; ')}`)

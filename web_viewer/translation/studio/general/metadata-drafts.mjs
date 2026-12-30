@@ -87,7 +87,7 @@ const materialTypes = {'フィジカル': ['Physical','充满活力'], 'イン�
 const materialShapes = {'ピンバッジ':'徽章','リング':'戒指','アンクレット':'脚链'};
 export function itemMaterialDescriptionDraft(source) {
   const match = source.replace(/\n/g,'').match(/^(みなぎる活力|冴えわたる知性|折れない意志)を感じさせる(ピンバッジ|リング|アンクレット)。((?:フィジカル|インテリ|メンタル))タイプのアイドルがチェンジ！するために必要。$/);
-  return match ? `让人感受到${materialTypes[match[3]][1]}的${materialShapes[match[2]]}。\n用于${materialTypes[match[3]][0]}偶像的觉醒。` : null;
+  return match ? `让人感受到${materialTypes[match[3]][1]}的${materialShapes[match[2]]}。\n用于${materialTypes[match[3]][0]}属性偶像变身！的必需道具。` : null;
 }
 
 export const skillNames = {
