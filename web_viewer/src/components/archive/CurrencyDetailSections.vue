@@ -83,6 +83,6 @@ function gashaLineLabel(line){
 .currency-links button svg { grid-column:3; color:var(--gs-mint-ink); }
 .currency-links button > span:first-child + svg { grid-column:3; }
 .currency-links button:focus-visible,.currency-group summary:focus-visible { outline:var(--gs-focus-ring,3px) solid var(--gs-mint); outline-offset:var(--gs-focus-offset,2px); }
-@media (hover:hover) and (pointer:fine) { .currency-links button:hover { background:var(--gs-mint-wash); } .currency-group summary:hover .currency-toggle { background:var(--gs-hover); color:var(--gs-ink); } }
+@media (hover:hover) and (pointer:fine) { .currency-links button:hover { background:var(--gs-hover); } .currency-group summary:hover .currency-toggle { background:var(--gs-hover); color:var(--gs-ink); } }
 @media (prefers-reduced-motion: reduce) { .currency-toggle svg { transition:none; } }
 </style>

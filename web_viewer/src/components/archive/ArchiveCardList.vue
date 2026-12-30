@@ -1,7 +1,7 @@
 <template>
   <section class="screen list-screen" data-archive-scroll-container>
     <ArchiveCatalogToolbar ref="searchInput" :model-value="modelValue" placeholder="搜索卡名、偶像或稀有度"
-      title="筛选卡片" :inline-width="960" :tokens="tokens" :active-count="tokens.length + (selectedIdol ? 1 : 0)"
+      title="筛选卡片" :count="cards.length" :inline-width="960" :tokens="tokens" :active-count="tokens.length + (selectedIdol ? 1 : 0)"
       @update:model-value="emit('update:modelValue', $event)">
       <template #tabs>
         <GsTabs aria-label="稀有度" :options="rarityTabs.map(tab => ({ ...tab, value: tab.id }))"

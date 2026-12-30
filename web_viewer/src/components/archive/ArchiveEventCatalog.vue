@@ -18,7 +18,7 @@
         </span><ChevronRight :size="16" />
       </button>
     </div>
-    <p v-if="!busy&&!error&&!filtered.length" class="empty">没有匹配的活动。</p>
+    <p v-if="!busy&&!error&&!filtered.length" class="empty">没有匹配的活动。<button v-if="query || eventKind" type="button" class="empty-reset" @click="eventKind = ''; emit('query', '')">重置筛选</button></p>
     <nav v-if="pages>1" class="pagination" aria-label="活动目录分页"><button :disabled="page===0" @click="page--">上一页</button><span>{{ page+1 }} / {{ pages }}</span><button :disabled="page+1>=pages" @click="page++">下一页</button></nav>
   </article>
 </template>
@@ -96,6 +96,7 @@ watch(()=>props.scopeIdol?.id,load,{immediate:true})
 .pagination button, .event-catalog > p[role] button { min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
 .pagination button:disabled { opacity: .45; cursor: default; }
 .event-catalog > p[role], .empty { margin-block: 0; padding-block: var(--gs-space-4); color: var(--gs-ink-2); }
+.empty-reset { margin-left: var(--gs-space-3); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-meta); cursor: pointer; }
 .event-catalog :is(button, select):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @container event-catalog (max-width: 560px) {
   .event-grid, .pagination, .event-catalog > p[role], .empty { padding-inline: var(--gs-space-5); }

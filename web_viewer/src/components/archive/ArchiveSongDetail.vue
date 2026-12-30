@@ -40,7 +40,7 @@
           :track="song.playback.track"
         />
         <div v-else class="song-playback-unavailable-card">
-          <div class="song-block-heading"><h3>歌曲播放</h3></div>
+          <div class="song-block-heading"><h2>歌曲播放</h2></div>
           <p class="song-block-note song-playback-unavailable" role="status">{{ song.playbackLabel || '暂未提供试听' }}</p>
         </div>
         <div v-if="song.stageCandidate || lineupStageTarget || (song.gameplay && !song.gameplay.difficulties.length)" class="stage-action-row">
@@ -59,7 +59,7 @@
       </section>
       <div class="song-record-column">
         <section v-if="song.unit || song.performers.length" class="song-block song-performers">
-          <div class="song-block-heading"><h3>演唱阵容</h3><small v-if="song.unit?.displayName" class="sec-code">{{ song.unit.displayName }}</small></div>
+          <div class="song-block-heading"><h2>演唱阵容</h2><small v-if="song.unit?.displayName" class="sec-code">{{ song.unit.displayName }}</small></div>
           <div v-if="song.unit" class="song-subsection">
             <ul class="unit-links"><li><button :disabled="!song.unit.actionable" :data-archive-focus-id="`song-unit:${song.unit.id}`" @click="emit('open-unit', song.unit.id)">{{ song.unit.displayName }} <ChevronRight v-if="song.unit.actionable" :size="16" aria-hidden="true" /></button></li></ul>
           </div>
@@ -71,7 +71,7 @@
           </div>
         </section>
         <section v-if="experiment || centerGroup" class="song-block song-sources">
-          <div class="song-block-heading"><h3>音源收录</h3></div>
+          <div class="song-block-heading"><h2>音源收录</h2></div>
           <dl class="source-summary">
             <div v-if="recordings.length"><dt>{{ centerGroup ? '歌曲' : '成品音轨' }}</dt><dd>{{ recordings.join(' · ') }}</dd></div>
             <div v-for="track in experiment?.special_tracks" :key="track.song_code"><dt>特别版</dt><dd>{{ track.label }}</dd></div>
@@ -93,12 +93,12 @@
             <summary>{{ centerGroup ? '查看台词名单' : experimentUnitCount ? '查看组合录音与成员' : '查看可编成成员' }}</summary>
             <div v-if="audioArchiveOpen" class="unit-matrix">
               <section v-for="unit in sourceUnits" :key="unit.key" class="source-unit">
-                <h4>
+                <h3>
                   <button v-if="unit.entry?.actionable" type="button" class="source-unit-link"
                     :aria-label="'查看组合档案 · ' + unit.name" :data-archive-focus-id="audioFocusId(unitAudioGroup, unit.entry)"
                     @click="emit('open-unit', unit.entry.id)">{{ unit.name }}</button>
                   <template v-else>{{ unit.name }}</template>
-                </h4>
+                </h3>
                 <ul class="source-idols">
                   <li v-for="entry in unit.idols" :key="entry.id">
                     <ArchiveIdolReference :reference="performerReference(entry.reference)" :show-image="false"
@@ -110,12 +110,12 @@
           </details>
         </section>
         <section v-else-if="song.audioGroups.length" class="song-block song-sources">
-          <div class="song-block-heading"><h3>音源收录</h3></div>
+          <div class="song-block-heading"><h2>音源收录</h2></div>
           <details class="song-subsection" :open="audioArchiveOpen" @toggle="audioArchiveOpen = $event.target.open">
             <summary>{{ song.audioGroups.map(group => `${group.title}（${group.entries.length}）`).join(' · ') }}</summary>
             <div v-if="audioArchiveOpen">
             <div v-for="group in song.audioGroups" :key="group.title" class="song-subsection">
-              <h4 v-if="song.audioGroups.length > 1">{{ group.title }}（{{ group.entries.length }}）</h4><p v-if="group.note" class="song-block-note">{{ group.note }}</p>
+              <h3 v-if="song.audioGroups.length > 1">{{ group.title }}（{{ group.entries.length }}）</h3><p v-if="group.note" class="song-block-note">{{ group.note }}</p>
               <ul v-if="group.kind === 'unit'" class="unit-links"><li v-for="entry in group.entries" :key="entry.id"><button :disabled="!entry.actionable" :data-archive-focus-id="audioFocusId(group, entry)" @click="emit('open-unit', entry.id)">查看组合 · {{ entry.displayName }} <ChevronRight :size="14" aria-hidden="true" /></button></li></ul>
               <ul v-else class="audio-idol-list"><li v-for="entry in group.entries" :key="entry.id"><ArchiveIdolReference :reference="performerReference(entry.reference)" :show-image="false" :data-archive-focus-id="audioFocusId(group, entry)" @open="emit('open-idol', $event)" /></li></ul>
             </div>
@@ -123,7 +123,7 @@
           </details>
         </section>
         <section v-if="song.gameplay" class="song-block song-gameplay">
-          <div class="song-block-heading"><h3>难度与谱面</h3></div>
+          <div class="song-block-heading"><h2>难度与谱面</h2></div>
           <!-- One column per difficulty; the whole column opens that difficulty's chart. -->
           <ul class="song-difficulty-grid" role="list" aria-label="谱面难度与最大 Combo">
             <li v-for="d in song.gameplay.difficulties" :key="d.id" class="difficulty-card" :data-difficulty="d.label.toLowerCase()">
@@ -137,7 +137,7 @@
           <p class="song-block-note">解锁条件：<button v-if="song.unlockStory" type="button" class="song-unlock-link" :data-archive-focus-id="`song-unlock:${song.id}`" @click="openUnlockStory">{{ song.unlockStory.label }}</button><template v-else>{{ releaseConditionLabel }}</template></p>
         </section>
         <section v-if="eventRelationItems.length || song.variants.length || albums.length" class="song-block">
-          <div class="song-block-heading"><h3>关联脉络与收录专辑</h3></div>
+          <div class="song-block-heading"><h2>关联脉络与收录专辑</h2></div>
           <div class="ticket-grid">
             <button v-for="item in eventRelationItems" :key="item.id" class="archive-ticket gs-ticket-card"
               :data-archive-focus-id="'relation:' + item.id" @click="emit('open-event', item.payload)">
@@ -151,11 +151,11 @@
           </div>
         </section>
         <section v-if="song.related.length" class="song-block">
-          <div class="song-block-heading"><h3>关联档案</h3></div>
+          <div class="song-block-heading"><h2>关联档案</h2></div>
           <div class="variant-list"><button v-for="(entry, index) in song.related" :key="index" :data-archive-focus-id="`song-related:${song.id}:${index}`" @click="emit('open-related-story', entry.payload)"><strong>{{ entry.title }}</strong><ChevronRight :size="16" /></button></div>
         </section>
         <section v-if="officialVideos.length || song.movies.length" class="song-block song-videos">
-          <div class="song-block-heading"><h3>影像资料</h3></div>
+          <div class="song-block-heading"><h2>影像资料</h2></div>
           <figure v-for="video in officialVideos" :key="video.youtubeId" class="official-video">
             <div class="video-frame">
               <iframe v-if="playingVideo === video.youtubeId" :src="`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1&rel=0`" :title="video.title" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -390,10 +390,10 @@ function openChart(difficulty = null) { songPlayer.value?.pause(); audition.paus
 .song-block { min-width: 0; }
 /* :deep so the player components' own block headings take the same role as the record blocks. */
 .song-block :deep(.song-block-heading) { display: flex; align-items: center; gap: var(--gs-space-3); padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); }
-.song-block :deep(.song-block-heading h3) { margin: 0; font-size: var(--gs-text-section); font-weight: var(--gs-weight-bold); }
+.song-block :deep(.song-block-heading :is(h2, h3)) { margin: 0; font-size: var(--gs-text-section); font-weight: var(--gs-weight-bold); }
 .song-block :deep(.song-block-note) { margin: var(--gs-space-4) 0 0; color: var(--gs-ink-3); font-size: var(--gs-text-body); line-height: 1.7; }
 .song-subsection { margin-top: var(--gs-space-6); }
-.song-subsection h4, .song-subsection > summary { margin: 0 0 var(--gs-space-3); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
+.song-subsection :is(h3, h4), .song-subsection > summary { margin: 0 0 var(--gs-space-3); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
 summary { display: flex; align-items: center; min-height: var(--gs-control-touch); color: var(--gs-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
 summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } details[open] > summary::after { content: '⌃'; }
 
@@ -435,7 +435,7 @@ summary::after { content: '⌄'; margin-left: auto; color: var(--gs-ink-3); } de
 .source-summary dd { margin: 0; font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
 .source-summary small { display: block; margin-top: var(--gs-space-1); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); line-height: 1.65; }
 .source-unit { min-width: 0; border-top: 1px solid var(--gs-line); padding-top: var(--gs-space-3); }
-.source-unit h4 { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
+.source-unit :is(h3, h4) { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); overflow-wrap: anywhere; }
 .source-unit-link { color: inherit; padding: 0; min-height: var(--gs-control-compact); border: 0; background: none; font: inherit; cursor: pointer; }
 .source-idols :deep(.idol-reference-copy small), .source-idols :deep(.idol-reference-arrow) { display: none; }
 .song-record-column .source-idols :deep(.idol-reference-copy strong) { color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-regular); }

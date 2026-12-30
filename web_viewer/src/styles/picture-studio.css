@@ -90,7 +90,7 @@
 .studio-chips small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
 .studio-page .studio-chips button[aria-pressed=true] { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); }
 .studio-chips button[aria-pressed=true] small { color: inherit; }
-@media (pointer: coarse) { .studio-page .studio-chips button { min-height: var(--gs-control-toolbar); } }
+@media (max-width: 760px), (pointer: coarse) { .studio-page .studio-chips button { min-height: var(--gs-control-toolbar); } }
 
 .studio-spot-grid, .studio-preview-grid { display: grid; gap: var(--gs-space-4) var(--gs-space-3); }
 .studio-spot-grid { grid-template-columns: repeat(var(--studio-spot-columns, 2), minmax(0, 1fr)); }
@@ -247,7 +247,7 @@
 .studio-framing button[aria-pressed=true] { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
 .studio-editor-actions { display: flex; gap: var(--gs-space-2); }
 .studio-page .studio-editor-actions button.studio-delete { color: var(--gs-critical); }
-@media (pointer: coarse) { .studio-framing button, .studio-order-tools button, .studio-editor-actions button { min-height: var(--gs-control-touch); } }
+@media (max-width: 760px), (pointer: coarse) { .studio-framing button, .studio-order-tools button, .studio-editor-actions button { min-height: var(--gs-control-touch); } }
 .studio-fine-adjust summary { padding: var(--gs-space-3) 0; color: var(--gs-ink-2); cursor: pointer; }
 .studio-transform { display: grid; grid-template-columns: 76px minmax(0, 1fr) 60px; align-items: center; gap: var(--gs-space-3); min-height: var(--gs-control-toolbar); color: var(--gs-ink-2); font-size: var(--gs-text-meta); }
 .studio-transform input[type=range] { width: 100%; min-width: 0; accent-color: var(--gs-mint); }
@@ -342,7 +342,7 @@
   .studio-header-language { margin-left: var(--gs-space-1); }
 }
 /* iOS zooms the page when a focused input is under 16px (RR-03); iPad is wider than the phone tier, so this follows the pointer. */
-@media (pointer: coarse) { .studio-page input:not([type=range], [type=checkbox], [type=radio], [type=color], [type=file]), .studio-page select, .studio-page textarea, .studio-transform input[type=number] { font-size: var(--gs-text-subtitle); } }
+@media (max-width: 760px), (pointer: coarse) { .studio-page input:not([type=range], [type=checkbox], [type=radio], [type=color], [type=file]), .studio-page select, .studio-page textarea, .studio-transform input[type=number] { font-size: var(--gs-text-subtitle); } }
 
 @media (max-width: 760px) {
   .studio-page .studio-bar .studio-desktop, .studio-canvas-selection button.studio-desktop,

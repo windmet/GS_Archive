@@ -123,7 +123,7 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
 .score-play[aria-pressed='true'] { background: var(--gs-mint); color: var(--gs-ink); }
 .score-play[aria-pressed='true'] svg { fill: currentColor; }
 .score-row:has(.score-play[aria-pressed='true']) { background: color-mix(in srgb, var(--gs-mint) 7%, transparent); border-radius: var(--gs-radius-control); }
-.score-play:disabled { color: var(--gs-ink-4, var(--gs-ink-3)); opacity: .45; cursor: default; }
+.score-play:disabled { color: var(--gs-ink-3); opacity: .45; cursor: default; }
 .score-name { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; font-size: var(--gs-text-ui); }
 .score-name strong { color: var(--gs-ink); font-weight: var(--gs-weight-semibold); }
 .score-name code { color: var(--gs-ink-3); font-size: var(--gs-text-meta); overflow-wrap: anywhere; }

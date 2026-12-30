@@ -1,6 +1,6 @@
 <template>
   <article class="unused-page" data-archive-scroll-container>
-    <ArchiveCatalogToolbar v-model="query" placeholder="搜索人物、台词或语音编号" title="选择语音分组" :tokens="shelfTokens">
+    <ArchiveCatalogToolbar v-model="query" placeholder="搜索人物、台词或语音编号" title="选择语音分组" :count="families.reduce((sum, f) => sum + f.count, 0)" :tokens="shelfTokens">
       <template #tabs>
         <GsTabs size="panel" aria-label="语音分类" :model-value="place.id" :options="placeOptions" @update:model-value="choosePlace" />
       </template>
@@ -11,7 +11,7 @@
         <GsInfo label="语音收录说明">共 {{ total }} 条语音，按场所和用途分类。没有文字的语音也可以直接试听。</GsInfo>
       </template>
     </ArchiveCatalogToolbar>
-    <p v-if="!families.length" role="status">没有匹配的语音。</p>
+    <p v-if="!families.length" class="unused-empty" role="status">没有匹配的语音。<button v-if="query" type="button" class="unused-clear" @click="query = ''">清除搜索</button></p>
     <section class="unused-shelf" :data-unused-shelf-view="shelf.id" :aria-label="`${place.label} · ${shelf.label}`">
       <template v-for="(family, index) in families" :key="family.id">
         <header class="unused-family" :data-unused-family="family.id">
@@ -164,13 +164,15 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
 <style scoped>
 .unused-page { display: grid; align-content: start; gap: var(--gs-space-5); height: 100%; padding: var(--gs-space-8); overflow-y: auto; box-sizing: border-box; background: var(--gs-paper); color: var(--gs-ink-2); }
 .unused-note { margin: 0; max-width: 72ch; color: var(--gs-ink-3); font-size: var(--gs-text-ui); line-height: 1.7; }
-.unused-shelf { display: grid; gap: var(--gs-space-4); padding: var(--gs-space-6); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-surface); background: var(--gs-surface); }
+.unused-empty { margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-ui); }
+.unused-clear { margin-left: var(--gs-space-3); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-meta); cursor: pointer; }
+.unused-shelf { display: grid; gap: var(--gs-space-4); padding: 0; border: 0; border-radius: 0; background: transparent; }
 .unused-family { display: grid; gap: var(--gs-space-2); }
 .unused-family:not(:first-child) { margin-top: var(--gs-space-3); padding-top: var(--gs-space-5); border-top: 1px solid var(--gs-line); }
 .unused-family h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3); margin: 0; font-size: var(--gs-text-subtitle); color: var(--gs-ink); }
 .unused-meta { margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
 .unused-status-tag { padding: 1px var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
-.unused-status-tag[data-status='used'] { border-color: transparent; background: var(--gs-mint-wash); color: var(--gs-mint-ink); }
+.unused-status-tag[data-status='used'] { border-color: var(--gs-line); background: var(--gs-paper-2); color: var(--gs-ink-2); }
 .office-scenes { display: grid; gap: var(--gs-space-3); }
 .office-scene { display: grid; gap: 6px; padding-top: var(--gs-space-3); }
 .office-scene h4 { margin: 0; color: var(--gs-ink); font-size: var(--gs-text-ui); }
@@ -178,12 +180,12 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
 /* Play and stage preview are 44px icons on the line row, not boxes on its rule. */
 .voice-preview-btn { flex: none; display: grid; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); margin: -6px 0; padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); cursor: pointer; }
 .unused-speakers { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.unused-speakers > li { display: grid; align-content: start; gap: 8px; padding: 10px; border-radius: var(--gs-radius-control); background: var(--gs-paper); }
+.unused-speakers > li { display: grid; align-content: start; gap: 8px; padding: var(--gs-space-3) 0; border-bottom: 1px solid var(--gs-line); border-radius: 0; background: transparent; }
 .unused-speaker { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--gs-text-ui); }
 .unused-speaker strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .unused-cues { display: flex; flex-wrap: wrap; gap: 6px; }
 .unused-chip { display: inline-flex; align-items: center; gap: 4px; min-width: 44px; min-height: 30px; padding: 0 8px; border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; cursor: pointer; }
-.unused-chip[aria-pressed='true'], .unused-play[aria-pressed='true'] { border-color: var(--gs-mint-ink); background: var(--gs-mint-wash); color: var(--gs-mint-ink); }
+.unused-chip[aria-pressed='true'], .unused-play[aria-pressed='true'] { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
 .unused-lines { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .unused-lines li { display: flex; align-items: flex-start; gap: 10px; padding: 6px 4px; border-top: 1px solid var(--gs-line); }
 .unused-play { flex: none; display: grid; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); margin: -6px 0; border: 0; border-radius: 50%; background: transparent; color: var(--gs-mint-ink); cursor: pointer; }
@@ -193,10 +195,9 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
 .unused-status { min-height: 1em; margin: 0; color: var(--gs-critical); font-size: var(--gs-text-ui); }
 @media (max-width: 760px) {
   .unused-page { gap: var(--gs-space-4); padding: var(--gs-space-5) var(--gs-space-4); }
-  .unused-shelf { padding: var(--gs-space-4); }
   /* One idol per row: the numbered buttons of a family fit on one or two lines instead of a tall column. */
   .unused-speakers { grid-template-columns: 1fr; gap: 6px; }
-  .unused-speakers > li { gap: 6px; padding: 8px 10px; }
+  .unused-speakers > li { gap: 6px; padding: var(--gs-space-2) 0; }
   .unused-cues { gap: 4px; }
   /* Numbered calls (at most 7 per idol) share one row of equal columns, so every idol's 01–07 line up. */
   .is-numbered .unused-cues { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }

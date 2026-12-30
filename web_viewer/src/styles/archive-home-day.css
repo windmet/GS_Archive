@@ -46,7 +46,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: var(-
 .settings-field, .settings-range { display: flex; flex-direction: column; gap: 7px; font-size: var(--gs-text-ui); color: var(--gs-ink-2); }
 .settings-field select, .settings-field input { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--gs-line); border-radius: var(--gs-radius-field); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); }
 /* Touch keeps 16px so iOS does not zoom the page into a focused field. */
-@media (pointer: coarse) { .settings-field select, .settings-field input { font-size: var(--gs-text-subtitle); } }
+@media (max-width: 760px), (pointer: coarse) { .settings-field select, .settings-field input { font-size: var(--gs-text-subtitle); } }
 .home-producer-settings { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); text-align: left; cursor: pointer; }
 .home-producer-settings span { font-weight: var(--gs-weight-semibold); }
 .home-producer-settings small { overflow: hidden; color: var(--gs-ink-3); font-size: var(--gs-text-meta); text-overflow: ellipsis; white-space: nowrap; }
@@ -61,7 +61,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: var(-
 .background-current small { flex: none; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .background-current button { flex: none; min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-mint-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
 .background-search { box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 12px; padding: 8px 10px; border: 1px solid var(--gs-line); border-radius: var(--gs-radius-field); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); }
-@media (pointer: coarse) { .background-search { font-size: var(--gs-text-subtitle); } }
+@media (max-width: 760px), (pointer: coarse) { .background-search { font-size: var(--gs-text-subtitle); } }
 /* More: a quiet full-width text row set apart from the grid, saying how many are left. */
 .background-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; margin-top: 12px; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
 .background-more small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }

@@ -126,6 +126,6 @@ const sceneName = scene => sceneNames.value.get(scene.id) || baseSceneName(scene
 .photo-detail-source { margin-top:12px;color:var(--gs-ink-3); }
 .photo-detail-source summary { min-height:44px;padding:10px 0;font-size:13px;cursor:pointer; }
 .photo-detail-source .domain-meta { margin:0 0 8px; }
-@media(hover:hover) and (pointer:fine){.photo-scene-grid button:hover{border-color:var(--gs-selected-line);background:var(--gs-mint-wash);}}
+@media(hover:hover) and (pointer:fine){.photo-scene-grid button:hover{border-color:var(--gs-selected-line);background:var(--gs-hover);}}
 @media(max-width:760px){.photo-detail-dialog{width:calc(100% - 16px);max-width:calc(100% - 16px);max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));}.photo-detail-dialog :deep(.terminal-dialog-header),.photo-detail-dialog :deep(.terminal-dialog-body){padding:12px;}.photo-detail-dialog :deep(.terminal-dialog-header h2){font-size:18px;}.photo-scene-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}}
 </style>

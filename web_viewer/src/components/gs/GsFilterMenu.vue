@@ -96,7 +96,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKey, tru
 @media (hover: hover) {
   .is-chip .gs-filter-trigger:not(.is-filtered):hover { background: var(--gs-surface); box-shadow: var(--gs-current-shadow-hover); color: var(--gs-ink); }
 }
-@media (pointer: coarse) { .gs-filter-trigger { min-height: var(--gs-control-touch); } }
+@media (max-width: 760px), (pointer: coarse) { .gs-filter-trigger { min-height: var(--gs-control-touch); } }
 /* Row: the label column, the value, ›; no frame and no fill, the row's hairline belongs to the parent. */
 .gs-filter-menu.is-row { display: flex; }
 .is-row .gs-filter-trigger { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--gs-ink); text-align: left; white-space: normal; }

@@ -1410,7 +1410,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 
 .overview-search-summary-bar { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--gs-space-2) var(--gs-space-4);margin-bottom:var(--gs-space-3); }
 .overview-search-summary-bar .overview-search-total { margin:0; }
-.overview-search-full-link { display:inline-flex;align-items:center;gap:var(--gs-space-1);min-height:var(--gs-control-compact);padding:0 var(--gs-space-3);border:0;border-radius:var(--gs-radius-control);background:var(--gs-mint-wash);color:var(--gs-mint-ink);font:inherit;font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);cursor:pointer; }
+.overview-search-full-link { display:inline-flex;align-items:center;gap:var(--gs-space-1);min-height:var(--gs-control-compact);padding:0 var(--gs-space-3);border:1px solid var(--gs-line);border-radius:var(--gs-radius-control);background:var(--gs-paper);color:var(--gs-ink);font:inherit;font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);cursor:pointer; }
 .overview-search-empty-box { display:grid;justify-items:start;gap:var(--gs-space-2);padding:var(--gs-space-2) 0; }
 .overview-status, .overview-empty { margin:0;padding:var(--gs-space-4) 0;color:var(--gs-ink-3);font-size:var(--gs-text-ui); }
 .overview-error { margin:0;padding:var(--gs-space-4) 0;font-size:var(--gs-text-ui); }
@@ -1666,7 +1666,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 /* Relation labels are meta, not badges. */
 .overview-relation { color:var(--gs-ink-2) !important; }
 .overview-stage-button { display:grid;flex:none;place-items:center;width:var(--gs-control-touch);height:var(--gs-control-touch);padding:0;border:0;border-radius:var(--gs-radius-control);background:transparent;color:var(--gs-ink-2); }
-.overview-song-image, .overview-story-image, .overview-event-image { position:relative;display:flex;flex:none;align-items:center;justify-content:center;margin:0;padding:0;border:0;border-radius:var(--gs-radius-media);overflow:hidden;background:var(--gs-line); }
+.overview-song-image, .overview-story-image, .overview-event-image { position:relative;display:flex;flex:none;align-items:center;justify-content:center;margin:0;padding:0;border:0;border-radius:var(--gs-radius-media);overflow:hidden;background:var(--gs-paper-2); }
 .overview-song-image { width:56px;height:56px; }
 .overview-story-visual { display:grid;place-items:center;flex:none;width:64px;color:var(--gs-ink-3); }
 .overview-story-image { width:64px;height:36px; }
@@ -1729,7 +1729,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-hero-pill.is-accent:hover { background:var(--gs-action-bg); }
   .overview-lens-switch:hover { border-color:var(--gs-rule);color:var(--gs-ink); }
   .workspace-tab:hover { color:var(--gs-ink); }
-  .showcase-cat-btn:hover, .workspace-expand-btn:hover, .workspace-collapse-btn:hover, .workspace-dir-btn:hover, .showcase-songs-all-card:hover { background:var(--gs-hover);color:var(--gs-ink); }
+  .showcase-cat-btn:hover, .workspace-expand-btn:hover, .workspace-collapse-btn:hover, .workspace-dir-btn:hover, .showcase-songs-all-card:hover, .overview-search-full-link:hover { background:var(--gs-hover);color:var(--gs-ink); }
   .almanac-showcase-row:hover { background:var(--gs-hover); }
   .showcase-chapter-card:hover .showcase-chapter-info strong, .almanac-showcase-row:hover .almanac-showcase-copy strong, .workspace-card-tile:hover .workspace-card-title { color:var(--gs-mint-ink); }
   .workspace-card-tile:hover .workspace-card-art img { transform:scale(1.03); }
@@ -1780,6 +1780,10 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-lens-group { grid-column:1;grid-row:2;height:var(--gs-control-normal); }
   .overview-toolbar > .overview-search { grid-column:2;grid-row:2;justify-self:end;max-width:260px; }
 }
+@media (max-width:760px), (pointer:coarse) {
+  .workspace-inline-search input { font-size:var(--gs-text-subtitle); }
+  .overview-hero-pill { min-height:var(--gs-control-touch); }
+}
 /* Phones have no sidebar: 资料馆 and tools on row 1, underline lens on row 2, floating search on row 3. */
 @media (max-width:760px) {
   .portal-overview { padding:var(--gs-space-3) var(--gs-space-5) var(--gs-space-8); } /* the same 16px side margin as the other pages */
@@ -1807,10 +1811,6 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-unit-logo img { max-width:92px; }
   .overview-unit-members { display:none; }
   .overview-story-tabs button, .overview-search-shortcuts > button, .overview-section-heading button { min-height:var(--gs-control-touch); }
-}
-@media (pointer:coarse) {
-  .workspace-inline-search input { font-size:var(--gs-text-subtitle); }
-  .overview-hero-pill { min-height:var(--gs-control-touch); }
 }
 @media (prefers-reduced-motion:reduce) {
   .portal-overview :where(button, a) { transform:none !important; }

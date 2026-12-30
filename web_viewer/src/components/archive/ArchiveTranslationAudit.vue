@@ -323,7 +323,7 @@ function exportSummary() {
   background: var(--tone);
   margin-right: var(--gs-space-1);
 }
-.draft { --tone: var(--gs-attr-passion); }
+.draft { --tone: var(--gs-attr-mental); }
 .reviewed,
 .final { --tone: var(--gs-mint); }
 .missing { --tone: var(--gs-line); }

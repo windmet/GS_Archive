@@ -568,7 +568,7 @@ function timeWindow(topic) {
 .conversation-play { position: relative; display: grid; flex: none; place-items: center; justify-self: end; box-sizing: border-box; width: var(--gs-control-normal); height: var(--gs-control-normal); padding: 0; border: 1px solid var(--gs-rule); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-mint-ink); cursor: pointer; transition: background var(--gs-motion-feedback), border-color var(--gs-motion-feedback); }
 .conversation-play::after { content: ""; position: absolute; top: 50%; left: 50%; width: var(--gs-control-touch); height: var(--gs-control-touch); transform: translate(-50%, -50%); }
 .conversation-play:not(:disabled) svg { margin-left: 1.5px; }
-@media (pointer: coarse) { .conversation-play { width: var(--gs-control-touch); height: var(--gs-control-touch); } }
+@media (max-width: 760px), (pointer: coarse) { .conversation-play { width: var(--gs-control-touch); height: var(--gs-control-touch); } }
 .conversation-play:disabled, .random-combo-action:disabled { opacity: .38; cursor: default; }
 .random-explainer { margin: 0 0 var(--gs-space-4); color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
 .random-bundle { border-bottom: 1px solid var(--gs-line); }

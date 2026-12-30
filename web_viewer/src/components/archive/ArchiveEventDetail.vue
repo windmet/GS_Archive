@@ -555,7 +555,7 @@ button.episode-main { cursor: pointer; }
 .episode-play::after { content: ""; position: absolute; top: 50%; left: 50%; width: var(--gs-control-touch); height: var(--gs-control-touch); transform: translate(-50%, -50%); }
 .episode-play svg { margin-left: 1.5px; }
 .episode-play:disabled { cursor: not-allowed; opacity: .35; }
-@media (pointer: coarse) { .episode-play { width: var(--gs-control-touch); height: var(--gs-control-touch); } }
+@media (max-width: 760px), (pointer: coarse) { .episode-play { width: var(--gs-control-touch); height: var(--gs-control-touch); } }
 
 /* Rewards. */
 .reward-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--gs-space-6); }

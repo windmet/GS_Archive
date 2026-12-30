@@ -876,7 +876,7 @@ button.dialogue-card { cursor:pointer; }
 @media (prefers-reduced-motion:reduce) { .dialogue-pending { animation:none; } }
 .home-dialogue .dialogue-actions .cue-index-trigger { display:inline-flex;gap:6px;width:auto;margin-left:auto;padding:0 8px;font-size:var(--gs-text-ui);font-variant-numeric:tabular-nums; }
 .cue-index-trigger small { font-size:var(--gs-text-meta);color:var(--gs-ink-3); }
-@media (pointer:coarse) { .home-dialogue .dialogue-actions button { width:44px;height:44px; } }
+@media (max-width:760px), (pointer:coarse) { .home-dialogue .dialogue-actions button { width:44px;height:44px; } }
 @media (max-width:760px) { .home-dialogue { padding:10px 12px 6px; } .home-dialogue .dialogue-text { height:calc(4 * 1.7em + 6px);font-size:var(--gs-text-body); } }
 /* A line keeps its clause breaks (flowVoiceText) where the box has room for them; a short landscape screen has two rows, so it
    shows the line joined instead (the same authored/reflowed pair as the card page). */

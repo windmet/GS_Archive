@@ -76,7 +76,8 @@ defineExpose({ focus: options => search.value?.focus(options) })
 .catalog-clear { color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-meta); background: none; border: 0; cursor: pointer; }
 @media (max-width: 760px) {
   .catalog-tools { padding-inline: var(--gs-space-5); }
-  .catalog-count { display: none; }
+  .catalog-controls { flex-wrap: wrap; row-gap: var(--gs-space-2); }
+  .catalog-count { flex-basis: 100%; }
   .catalog-tabs { display: block; }
   .catalog-tabs :deep(.catalog-scope-label) { display: none; }
   .catalog-tabs :deep(.catalog-idol-scope) { flex-wrap: nowrap; }
