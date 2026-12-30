@@ -98,6 +98,7 @@ function withHead(template, tags, preloads = [], release = '') {
   // An entity page never opens on the Portal, so it preloads none of the Portal's files.
   return template.replace(/[ \t]*<title>[\s\S]*?<\/title>\r?\n?/, '')
     .replace(PORTAL_PRELOAD, '')
+    .replace(/<link data-portal-asset [^>]+>\r?\n?/g, '')
     .replace('</head>', `${block}\n  </head>`)
 }
 

@@ -6,7 +6,7 @@ import { assert, createOutput, listFiles, safeRead, sha256 } from '../readmodels
 import { verifyArtifacts } from '../readmodels/tools/verify_artifacts.mjs'
 import { readBuildAudit } from './lib/archive-build-audit.mjs'
 import { copyPreviewTranslations } from './lib/preview-translations.mjs'
-import { withPortalScopePreload } from './lib/portal-preload.mjs'
+import { withPortalScopePreload, withPortalAssets } from './lib/portal-preload.mjs'
 import { STARTUP_POLICY, RECEIPT_BY_TARGET, buildReceipt, checkStartupBudget, deployCommand, evaluateJourneys,
   manifestDigest, parsePackageArgs, renderHeaders, renderRobots, renderSitemap } from './lib/pages-package.mjs'
 import { SEASONAL_READING_PATH } from '../functions/data/[[path]].js'
@@ -68,7 +68,9 @@ for (const file of modelFiles) await copy(path.join(models, 'pages'), file, dist
 await copyPreviewTranslations(root, dist)
 // The all-idols Portal scope is preloaded beside the Portal index; its URL is in this candidate's index.
 const portalIndex = JSON.parse(await fs.readFile(path.join(dist, ...boot.domains.portal.url.slice(1).split('/')), 'utf8'))
-await fs.writeFile(path.join(dist, 'index.html'), withPortalScopePreload(await fs.readFile(path.join(dist, 'index.html'), 'utf8'), boot, portalIndex))
+const viteManifest = JSON.parse(await fs.readFile(path.join(bundle, '.vite/manifest.json'), 'utf8'))
+const portalTemplate = withPortalScopePreload(html, boot, portalIndex)
+await fs.writeFile(path.join(dist, 'index.html'), withPortalAssets(portalTemplate, viteManifest))
 // Idol, unit, card, song and event head shells (docs/GS_ARCHIVE_PORTAL_STATIC_ROUTE_L2_20261013.md): rendered from this package's
 // final index.html, which already carries the inline bootstrap, so they boot exactly like the root page.
 const entitySources = loadEntitySources(root, { candidate: models })
