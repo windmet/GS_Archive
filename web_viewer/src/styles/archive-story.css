@@ -4,6 +4,7 @@
 .story-page { height:100%;overflow-x:hidden;overflow-y:auto;container:story-page / inline-size;background:var(--gs-paper);color:var(--gs-ink);font-family:var(--gs-font-body);font-size:var(--gs-text-body); }
 .story-page .story-head,.story-page .story-section,.story-page > .archive-technical { padding-inline:max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)); }
 .story-page .story-head { padding-block:var(--gs-space-8) var(--gs-space-6); }
+.story-page .story-head:has(> h2.shell-named) { padding-block:var(--gs-space-2) var(--gs-space-3); }
 .story-page .story-head h2 { margin:0;font-size:var(--gs-text-title);font-weight:var(--gs-weight-bold);line-height:1.3; }
 /* The shell's top bar already names a landing page; its heading stays for screen readers only. */
 .story-page .story-head h2.shell-named { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
@@ -47,6 +48,9 @@
 .story-page .story-row-copy p { display:-webkit-box;overflow:hidden;margin:0;color:var(--gs-ink-2);font-size:var(--gs-text-meta);line-height:1.6;white-space:pre-line;-webkit-box-orient:vertical;-webkit-line-clamp:2; }
 .story-page .story-row > svg { color:var(--gs-ink-3); }
 .story-page .event-year + .event-year { margin-top:var(--gs-space-7); }
+.story-page .gs-tabs + .event-year { margin-top:var(--gs-space-6); }
+.story-page .gs-segmented + .story-rows,
+.story-page .gs-segmented + .birthday-group { margin-top:var(--gs-space-5); }
 
 /* Actions inside a row: a quiet text button and a bare icon button. */
 .story-page .story-action { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--gs-control-normal);padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-control);background:transparent;color:var(--gs-ink-2);cursor:pointer;font:inherit;font-size:var(--gs-text-ui);text-decoration:none;white-space:nowrap; }
@@ -69,6 +73,7 @@
 @container story-page (max-width: 560px) {
   .story-page .story-head,.story-page .story-section,.story-page > .archive-technical { padding-inline:var(--gs-space-5); }
   .story-page .story-head { padding-block:var(--gs-space-6) var(--gs-space-4); }
+  .story-page .story-head:has(> h2.shell-named) { padding-block:var(--gs-space-2) var(--gs-space-3); }
   .story-page .story-head h2 { font-size:var(--gs-text-section); }
   .story-page .story-tiles { grid-template-columns:1fr; }
   .story-page .story-rows { grid-template-columns:1fr; }

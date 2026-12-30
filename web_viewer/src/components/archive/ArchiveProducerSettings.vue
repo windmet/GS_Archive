@@ -21,12 +21,19 @@
 
       <section class="settings-group" aria-labelledby="settings-startup">
         <h2 id="settings-startup">启动与显示</h2>
-        <label class="settings-row"><span>默认启动页面</span><select aria-label="默认启动页面" :value="preferences.startupPage" @change="emit('save-startup',{startupPage:$event.target.value,onboardingComplete:true})"><option value="unset" disabled>尚未设置</option><option value="home">事务所</option><option value="portal">资料馆</option></select></label>
-        <label class="settings-row"><span>事务所展示方式</span><select aria-label="事务所展示方式" :value="preferences.homeMode" @change="emit('save-startup',{homeMode:$event.target.value})"><option value="card">卡面</option><option value="spine">立绘</option></select></label>
-        <label class="settings-row"><span>事务所默认偶像</span><select aria-label="事务所默认偶像" :value="preferences.startupIdol || ''" @change="emit('save-startup',{startupIdol:$event.target.value || null})"><option value="">打开时选择</option><option v-for="idol in idols" :key="idol.id" :value="idol.id">{{ displayName(idol) }}</option></select></label>
-        <label class="settings-row"><span>资料馆默认视角</span><select aria-label="资料馆默认视角" :value="preferences.portalDefaultScope || 'favorite'" @change="emit('save-startup',{portalDefaultScope:$event.target.value})"><option value="favorite">我的担当档案</option><option value="all">全站档案大厅</option></select></label>
-        <label class="settings-row"><span>资料语言</span><select aria-label="资料语言" :value="uiLocale" @change="saveArchiveLocale($event.target.value)"><option value="zh-CN">中文译文</option><option value="ja-JP">日本語原文</option></select></label>
-        <label class="settings-row"><span>剧情正文</span><select aria-label="剧情正文" :value="player.story_content_mode" @change="savePlayer({story_content_mode:$event.target.value})"><option value="original">原文</option><option value="translation">中文译文</option><option value="bilingual">双语</option></select></label>
+        <div class="settings-row"><span>默认启动页面</span><GsSegmented aria-label="默认启动页面" :model-value="preferences.startupPage === 'unset' ? null : preferences.startupPage" :options="STARTUP_PAGE_OPTIONS" @update:model-value="emit('save-startup',{startupPage:$event,onboardingComplete:true})" /></div>
+        <div class="settings-row"><span>事务所展示方式</span><GsSegmented aria-label="事务所展示方式" :model-value="preferences.homeMode" :options="HOME_MODE_OPTIONS" @update:model-value="emit('save-startup',{homeMode:$event})" /></div>
+        <div class="settings-row">
+          <span>事务所默认偶像</span>
+          <button type="button" class="settings-picker-trigger" aria-haspopup="dialog" :aria-expanded="startupIdolOpen" @click="startupIdolOpen = true">
+            <ArchiveIdolAvatar v-if="startupIdolObj" :idol-code="startupIdolObj.id" :size="24" :accent-color="startupIdolObj.color" :ring-width="0" :gap="0" decorative />
+            <span class="settings-picker-label">{{ startupIdolObj ? displayName(startupIdolObj) : '打开时选择' }}</span>
+            <ChevronRight :size="16" aria-hidden="true" />
+          </button>
+        </div>
+        <div class="settings-row"><span>资料馆默认视角</span><GsSegmented aria-label="资料馆默认视角" :model-value="preferences.portalDefaultScope || 'favorite'" :options="PORTAL_SCOPE_OPTIONS" @update:model-value="emit('save-startup',{portalDefaultScope:$event})" /></div>
+        <div class="settings-row"><span>资料语言</span><GsSegmented aria-label="资料语言" :model-value="uiLocale" :options="UI_LOCALE_OPTIONS" @update:model-value="saveArchiveLocale($event)" /></div>
+        <div class="settings-row"><span>剧情正文</span><GsSegmented aria-label="剧情正文" :model-value="player.story_content_mode" :options="STORY_CONTENT_OPTIONS" @update:model-value="savePlayer({story_content_mode:$event})" /></div>
         <p class="settings-note">首页人物与担当分开保存。资料语言只影响界面与资料，剧情正文单独设置。</p>
       </section>
 
@@ -61,14 +68,16 @@
       </section>
     </div>
     <ArchiveTerminalDialog :open="favoriteOpen" title="选择担当" title-id="settings-favorite-title" @close="favoriteOpen=false"><ArchiveIdolPickerPanel :idols="preferredIdols" :idol-name="idolName" :idol-search="idolSearch" :model-value="preferences.preferredIdol || ''" @update:model-value="emit('save-preferred',$event);favoriteOpen=false" /><button type="button" class="settings-text-button" @click="emit('save-preferred','');favoriteOpen=false">暂不设置担当</button></ArchiveTerminalDialog>
-    <ArchiveTerminalDialog :open="Boolean(pendingImport)" title="恢复配置" title-id="settings-import-title" @close="pendingImport=null"><p>将恢复姓名、担当、启动、事务所、语言与声音偏好，替换当前对应设置。</p><p>制作人：{{ pendingImport?.player.producer_name || '未设置' }} · 担当：{{ displayName(preferredIdols.find(row=>row.id===pendingImport?.startup.preferredIdol)) || '未设置' }}</p><button class="settings-button settings-primary" type="button" @click="restore(pendingImport)">确认恢复</button></ArchiveTerminalDialog>
-    <ArchiveTerminalDialog :open="resetOpen" title="重置本站偏好" title-id="settings-reset-title" @close="resetOpen=false"><p>姓名、担当、启动、语言、声音和事务所偏好将恢复默认。阅读进度、收藏和缓存不受影响。</p><button class="settings-button settings-primary" type="button" @click="restore(defaultArchiveSettings())">确认重置偏好</button></ArchiveTerminalDialog>
+    <ArchiveTerminalDialog :open="startupIdolOpen" title="选择事务所默认偶像" title-id="settings-startup-idol-title" @close="startupIdolOpen=false"><ArchiveIdolPickerPanel :idols="idols" :idol-name="idolName" :idol-search="idolSearch" :model-value="preferences.startupIdol || ''" @update:model-value="emit('save-startup',{startupIdol:$event || null});startupIdolOpen=false" /><button type="button" class="settings-text-button" @click="emit('save-startup',{startupIdol:null});startupIdolOpen=false">改为打开时选择</button></ArchiveTerminalDialog>
+    <ArchiveTerminalDialog :open="Boolean(pendingImport)" title="恢复配置" title-id="settings-import-title" @close="pendingImport=null"><p>将恢复姓名、担当、启动、事务所、语言与声音偏好，替换当前对应设置。</p><p>制作人：{{ pendingImport?.player.producer_name || '未设置' }} · 担当：{{ displayName(preferredIdols.find(row=>row.id===pendingImport?.startup.preferredIdol)) || '未设置' }}</p><div class="settings-dialog-actions"><button type="button" class="settings-button" @click="pendingImport=null">取消</button><button class="settings-button settings-primary" type="button" @click="restore(pendingImport)">确认恢复</button></div></ArchiveTerminalDialog>
+    <ArchiveTerminalDialog :open="resetOpen" title="重置本站偏好" title-id="settings-reset-title" @close="resetOpen=false"><p>姓名、担当、启动、语言、声音和事务所偏好将恢复默认。阅读进度、收藏和缓存不受影响。</p><div class="settings-dialog-actions"><button type="button" class="settings-button" @click="resetOpen=false">取消</button><button class="settings-button settings-primary" type="button" @click="restore(defaultArchiveSettings())">确认重置偏好</button></div></ArchiveTerminalDialog>
   </section>
 </template>
 <script setup>
 import {computed,onBeforeUnmount,onMounted,ref} from 'vue'
-import {ArrowLeft,Download,Upload,UserRound} from '@lucide/vue'
+import {ArrowLeft,ChevronRight,Download,Upload,UserRound} from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
+import GsSegmented from '../gs/GsSegmented.vue'
 import GsSwitch from '../gs/GsSwitch.vue'
 import ProducerNameSetting from './ProducerNameSetting.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
@@ -80,13 +89,19 @@ import {applyArchiveSettings,defaultArchiveSettings,exportArchiveSettings,valida
 import {setDeveloperMode,unlockDeveloperMode,useDeveloperMode,useDeveloperSettingVisible} from '../../core/maintainerMode.js'
 const props=defineProps({preferences:{type:Object,required:true},idols:{type:Array,default:()=>[]},preferredIdols:{type:Array,default:()=>[]},idolName:{type:Function,default:()=>''},idolSearch:{type:Function,default:()=>''},notice:String})
 const emit=defineEmits(['cancel','save-startup','save-preferred','settings-applied'])
-const heading=ref(null),favoriteOpen=ref(false),resetOpen=ref(false),pendingImport=ref(null),status=ref(''),home=ref(loadArchiveHomePreferences()),repository=new PlayerPreferencesRepository(),player=ref(repository.load())
+const STARTUP_PAGE_OPTIONS = [{ value: 'home', label: '事务所' }, { value: 'portal', label: '资料馆' }]
+const HOME_MODE_OPTIONS = [{ value: 'spine', label: '立绘' }, { value: 'card', label: '卡面' }]
+const PORTAL_SCOPE_OPTIONS = [{ value: 'favorite', label: '我的担当' }, { value: 'all', label: '全站大厅' }]
+const UI_LOCALE_OPTIONS = [{ value: 'zh-CN', label: '中文' }, { value: 'ja-JP', label: '日本語', lang: 'ja' }]
+const STORY_CONTENT_OPTIONS = [{ value: 'original', label: '原文' }, { value: 'translation', label: '译文' }, { value: 'bilingual', label: '双语' }]
+const heading=ref(null),favoriteOpen=ref(false),startupIdolOpen=ref(false),resetOpen=ref(false),pendingImport=ref(null),status=ref(''),home=ref(loadArchiveHomePreferences()),repository=new PlayerPreferencesRepository(),player=ref(repository.load())
 const devMode=useDeveloperMode(),devSettingVisible=useDeveloperSettingVisible()
 let titleTapCount=0,titleTapTimer=0
 function onTitleTap(){clearTimeout(titleTapTimer);titleTapCount+=1;if(titleTapCount>=5){titleTapCount=0;unlockDeveloperMode();status.value='已解锁开发者模式开关。';return}titleTapTimer=setTimeout(()=>{titleTapCount=0},1500)}
 function toggleDevMode(next){setDeveloperMode(next);status.value=next?'已开启开发者模式。':'已关闭开发者模式。'}
 onBeforeUnmount(()=>clearTimeout(titleTapTimer))
 const favorite=computed(()=>props.preferredIdols.find(row=>row.id===props.preferences.preferredIdol))
+const startupIdolObj=computed(()=>props.idols.find(row=>row.id===props.preferences.startupIdol)||null)
 const displayName=idol=>idol?(props.idolName(idol.id)||idol.name):''
 function savePlayer(patch){player.value=repository.update(patch);setStoryLanguagePreferences(player.value)}
 function download(){try{const url=URL.createObjectURL(new Blob([JSON.stringify(exportArchiveSettings(),null,2)],{type:'application/json'}));const anchor=document.createElement('a');anchor.href=url;anchor.download='sidem-producer-settings.json';document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status.value='已请求下载配置文件。'}catch{status.value='无法导出配置，请检查浏览器存储权限。'}}
@@ -105,7 +120,11 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
 .settings-group { margin-top: var(--gs-space-9); }
 .settings-group h2 { margin: 0; padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); font-size: var(--gs-text-section); font-weight: var(--gs-weight-semibold); }
 .settings-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); align-items: center; gap: var(--gs-space-5); min-height: 56px; padding: var(--gs-space-3) 0; border-bottom: 1px solid var(--gs-line); }
-.settings-row select { width: 100%; min-width: 0; height: var(--gs-control-normal); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-field); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); }
+.settings-row :deep(.gs-segmented) { justify-self: end; }
+.settings-picker-trigger { justify-self: end; display: inline-flex; align-items: center; gap: var(--gs-space-2); max-width: 100%; min-width: 0; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
+.settings-picker-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-picker-trigger > svg { flex: none; margin-left: auto; color: var(--gs-ink-3); }
+@media (hover: hover) { .settings-picker-trigger:hover { background: var(--gs-hover); } }
 .settings-row .gs-switch { justify-self: end; }
 .settings-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--gs-mint-ink); }
 .volume-control { display: flex; align-items: center; gap: var(--gs-space-3); }
@@ -127,10 +146,8 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
 .settings-reset { margin-left: auto; border-color: transparent; background: none; color: var(--gs-critical); }
 .import-control input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .settings-text-button { min-height: var(--gs-control-touch); margin-top: var(--gs-space-4); padding: 0; border: 0; background: none; color: var(--gs-mint-ink); font: inherit; cursor: pointer; }
-.producer-settings :is(button, select, input):focus-visible, .import-control:focus-within { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-@media (pointer: coarse) {
-  .settings-row select { height: var(--gs-control-touch); min-height: var(--gs-control-touch); font-size: var(--gs-text-subtitle); }
-}
+.settings-dialog-actions { display: flex; justify-content: flex-end; gap: var(--gs-space-3); margin-top: var(--gs-space-5); }
+.producer-settings :is(button, input):focus-visible, .import-control:focus-within { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @media (max-width: 760px) {
   .settings-head { display: none; }
 }
@@ -140,7 +157,8 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
   .settings-group { margin-top: var(--gs-space-8); }
   .settings-row { grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-2); }
   .settings-row:has(> .gs-switch) { grid-template-columns: minmax(0, 1fr) auto; }
-  .settings-row select { height: var(--gs-control-touch); min-height: var(--gs-control-touch); font-size: var(--gs-text-subtitle); }
+  .settings-row :deep(.gs-segmented) { justify-self: stretch; width: 100%; }
+  .settings-picker-trigger { justify-self: stretch; justify-content: space-between; width: 100%; min-height: var(--gs-control-touch); }
   .settings-favorite { grid-template-columns: auto minmax(0, 1fr); }
   .settings-favorite .settings-button { grid-column: 1 / -1; }
   .settings-button { min-height: var(--gs-control-touch); }

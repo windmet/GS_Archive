@@ -67,7 +67,7 @@
               </span>
               <DomainMediaPreview v-else-if="result.image?.url" class="overview-result-image" :binding="result.image" :name="result.label" compact />
               <span v-else class="overview-result-kind" aria-hidden="true"><component :is="archiveNavigationIcons[result.domain] || Search" :size="21" /></span>
-              <button type="button" :disabled="!result.target" :data-archive-focus-id="`portal-search:${result.key}`" @click="setSearchCollapsed(false); emit('open-result', result)"><span class="overview-result-copy"><small>{{ domainLabel(result.domain) }}</small><strong>{{ result.domain === 'stories' ? portalStoryTitle(result.storyFile || result.target?.file, result.label, result.storyDomain) : result.label }}</strong><span v-if="result.subtitle">{{ result.domain === 'stories' ? searchStorySubtitle(result) : result.subtitle }}</span></span><ArrowUpRight :size="18" aria-hidden="true" /></button>
+              <button type="button" :disabled="!result.target" :data-archive-focus-id="`portal-search:${result.key}`" @click="setSearchCollapsed(false); emit('open-result', result)"><span class="overview-result-copy"><small>{{ domainLabel(result.domain) }}</small><strong>{{ result.domain === 'stories' ? portalStoryTitle(result.storyFile || result.target?.file, result.label, result.storyDomain) : result.label }}</strong><span v-if="result.subtitle">{{ result.domain === 'stories' ? searchStorySubtitle(result) : result.subtitle }}</span></span><ChevronRight :size="18" aria-hidden="true" /></button>
             </li>
               </ul>
               <ArchiveContinuation :remaining="group.total - group.rows.length" unit="条" @click="openFullSearch(group.domain)" />
@@ -116,11 +116,11 @@
                 <div class="overview-hero-quick-links">
                   <button type="button" class="overview-hero-pill" data-archive-focus-id="portal-preferred:profile" @click="emit('open-preferred', { action: 'profile', idolCode: preferredReference.idolCode })">
                     <span>个人资料</span>
-                    <ArrowUpRight :size="12" aria-hidden="true" />
+                    <ChevronRight :size="12" aria-hidden="true" />
                   </button>
                   <button type="button" class="overview-hero-pill" data-archive-focus-id="portal-preferred:work" @click="emit('open-preferred', { action: 'work', idolCode: preferredReference.idolCode })">
                     <span>工作剧情</span>
-                    <ArrowUpRight :size="12" aria-hidden="true" />
+                    <ChevronRight :size="12" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -193,7 +193,6 @@
               @click="globalPanel = tab.id"
             >
               <span>{{ tab.label }}</span>
-              <small v-if="tab.count">{{ tab.count }}</small>
             </button>
           </div>
         </div>
@@ -201,44 +200,65 @@
         <div class="workspace-body" role="tabpanel">
           <!-- Global Story Showcase -->
           <template v-if="globalPanel === 'story'">
-            <div v-if="readableMainCollections.length" class="showcase-chapters-grid">
-              <button
-                v-for="(chapter, index) in readableMainCollections.slice(0, 2)"
-                :key="chapter.id"
-                type="button"
-                class="showcase-chapter-card"
-                @click="emit('open-result', chapter)"
-              >
-                <div class="showcase-chapter-cover">
-                  <img v-if="mainChapterArt(chapter, index)" :src="mainChapterArt(chapter, index)" alt="" :style="index < 2 ? mainArtStyle(index) : undefined" width="1456" height="553" loading="lazy" decoding="async" />
-                  <div v-else class="showcase-chapter-fallback">MAIN STORY</div>
-                </div>
-                <div class="showcase-chapter-info">
-                  <strong>{{ chapter.title }}</strong>
-                  <div class="showcase-chapter-foot">
-                    <span>{{ chapter.chapterCount }} 节 · {{ chapter.episodeCount }} 话</span>
-                    <span class="showcase-chapter-cta">开始阅读 →</span>
+            <div v-if="readableMainCollections.length" class="showcase-section">
+              <h3 class="showcase-catalog-title">主线剧情</h3>
+              <div class="showcase-chapters-grid">
+                <button
+                  v-for="(chapter, index) in readableMainCollections.slice(0, 2)"
+                  :key="chapter.id"
+                  type="button"
+                  class="showcase-chapter-card"
+                  @click="emit('open-result', chapter)"
+                >
+                  <div class="showcase-chapter-cover">
+                    <img v-if="mainChapterArt(chapter, index)" :src="mainChapterArt(chapter, index)" alt="" :style="index < 2 ? mainArtStyle(index) : undefined" width="1456" height="553" loading="lazy" decoding="async" />
+                    <div v-else class="showcase-chapter-fallback">MAIN STORY</div>
                   </div>
-                </div>
-              </button>
+                  <div class="showcase-chapter-info">
+                    <strong>{{ chapter.title }}</strong>
+                    <div class="showcase-chapter-foot">
+                      <span>{{ chapter.chapterCount }} 节 · {{ chapter.episodeCount }} 话</span>
+                      <span class="showcase-chapter-cta">开始阅读 <ChevronRight :size="14" aria-hidden="true" /></span>
+                    </div>
+                  </div>
+                </button>
+              </div>
             </div>
-            <div class="showcase-cat-grid">
-              <button
-                v-for="cat in globalStoryCategories"
-                :key="cat.id"
-                type="button"
-                class="showcase-cat-btn"
-                @click="emit('open-result', { target: { view: 'story_gateway', gateway: cat.id } })"
-              >
-                <span class="showcase-cat-name">{{ cat.label }}</span>
-                <span class="showcase-cat-meta">{{ cat.count !== null ? `${formatCount(cat.count)} ${cat.unit}` : '进入' }} <ArrowUpRight :size="13" aria-hidden="true" /></span>
-              </button>
+            <div class="showcase-section">
+              <h3 class="showcase-catalog-title">分类剧情</h3>
+              <div class="showcase-cat-grid">
+                <button
+                  v-for="cat in globalStoryCategories"
+                  :key="cat.id"
+                  type="button"
+                  class="showcase-cat-btn"
+                  @click="emit('open-result', { target: { view: 'story_gateway', gateway: cat.id } })"
+                >
+                  <span class="showcase-cat-name">{{ cat.label }}</span>
+                  <span class="showcase-cat-meta">{{ cat.count !== null ? `${formatCount(cat.count)} ${cat.unit}` : '进入' }} <ChevronRight :size="14" aria-hidden="true" /></span>
+                </button>
+              </div>
+            </div>
+            <div v-if="globalInteractionsGroup?.entries?.length" class="showcase-section">
+              <h3 class="showcase-catalog-title">{{ globalInteractionsGroup.label }}</h3>
+              <div class="showcase-cat-grid">
+                <button
+                  v-for="entry in globalInteractionsGroup.entries"
+                  :key="entry.id"
+                  type="button"
+                  class="showcase-cat-btn"
+                  @click="emit('navigate', entry.target)"
+                >
+                  <span class="showcase-cat-name">{{ entry.label }}</span>
+                  <span class="showcase-cat-meta">{{ entry.count !== null ? formatCount(entry.count) : '进入' }} <ChevronRight :size="14" aria-hidden="true" /></span>
+                </button>
+              </div>
             </div>
             <div class="workspace-progressive-foot">
               <div class="workspace-foot-actions">
                 <button type="button" class="workspace-dir-btn" @click="openDirectory('stories')">
                   <span>浏览全部剧情目录</span>
-                  <ArrowUpRight :size="14" aria-hidden="true" />
+                  <ChevronRight :size="14" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -246,21 +266,14 @@
 
           <!-- Global Songs Showcase -->
           <template v-else-if="globalPanel === 'songs'">
-            <div v-if="globalSongLineupTabs.length" class="workspace-sub-pills" role="tablist" aria-label="歌曲编制筛选">
-              <button
-                v-for="tab in globalSongLineupTabs"
-                :key="tab.id"
-                type="button"
-                role="tab"
-                class="workspace-sub-pill-btn"
-                :class="{ 'is-active': globalSongTab === tab.id }"
-                :aria-selected="globalSongTab === tab.id"
-                @click="globalSongTab = tab.id"
-              >
-                <span>{{ tab.label }}</span>
-                <small>{{ formatCount(tab.count) }}</small>
-              </button>
-            </div>
+            <GsTabs
+              v-if="globalSongLineupTabs.length"
+              v-model="globalSongTab"
+              class="workspace-sub-tabs"
+              size="panel"
+              aria-label="歌曲编制筛选"
+              :options="globalSongLineupTabs.map(t => ({ value: t.id, label: t.label, count: formatCount(t.count) }))"
+            />
             <div class="showcase-songs-grid">
               <article v-for="song in globalFilteredSongs" :key="song.id" class="showcase-song-card">
                 <div class="overview-song-cover"><DomainMediaPreview class="overview-song-image" :binding="song.image" :name="song.title" deferred /></div>
@@ -281,114 +294,120 @@
                   <strong>进入完整曲库</strong>
                   <small>查看全部 {{ formatCount(globalSummary.songCount) }} 首歌曲与舞台</small>
                 </span>
-                <ArrowUpRight :size="16" aria-hidden="true" />
+                <ChevronRight :size="16" aria-hidden="true" />
               </button>
             </div>
           </template>
 
-          <!-- Global Events & Gashas Showcase (Backed by Almanac Readmodels) -->
+          <!-- Global Events Showcase (Backed by Almanac Readmodels) -->
           <template v-else-if="globalPanel === 'events'">
-            <div class="workspace-sub-pills" role="tablist" aria-label="活动与卡池分类">
+            <div v-if="visibleGlobalAlmanacEvents.length" class="almanac-showcase-list">
               <button
-                type="button"
-                role="tab"
-                class="workspace-sub-pill-btn"
-                :class="{ 'is-active': globalEventTab === 'all' }"
-                :aria-selected="globalEventTab === 'all'"
-                @click="globalEventTab = 'all'; globalEventsVisible = 6"
-              >
-                <span>全部</span>
-                <small>{{ formatCount(globalAlmanacAll.length) }}</small>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                class="workspace-sub-pill-btn"
-                :class="{ 'is-active': globalEventTab === 'events' }"
-                :aria-selected="globalEventTab === 'events'"
-                @click="globalEventTab = 'events'; globalEventsVisible = 6"
-              >
-                <span>活动</span>
-                <small>{{ formatCount(globalAlmanacEvents.length) }}</small>
-              </button>
-              <button
-                v-if="globalGashaState !== 'unavailable'"
-                type="button"
-                role="tab"
-                class="workspace-sub-pill-btn"
-                :class="{ 'is-active': globalEventTab === 'gashas' }"
-                :aria-selected="globalEventTab === 'gashas'"
-                @click="globalEventTab = 'gashas'; globalEventsVisible = 6"
-              >
-                <span>卡池</span>
-                <small v-if="globalGashaState === 'ready'">{{ formatCount(globalAlmanacGashas.length) }}</small>
-              </button>
-            </div>
-            <div v-if="visibleGlobalAlmanacItems.length" class="almanac-showcase-list">
-              <button
-                v-for="item in visibleGlobalAlmanacItems"
-                :key="`${item.kindType}:${item.id}:${item.sortAt}`"
+                v-for="item in visibleGlobalAlmanacEvents"
+                :key="`event:${item.id}:${item.sortAt}`"
                 type="button"
                 class="almanac-showcase-row"
-                :data-archive-focus-id="`portal-almanac-${item.kindType}:${item.id}`"
+                :data-archive-focus-id="`portal-almanac-event:${item.id}`"
                 @click="openGlobalAlmanacItem(item)"
               >
                 <div class="almanac-showcase-banner">
                   <img v-if="item.image?.url" :src="item.image.url" alt="" loading="lazy" decoding="async" />
-                  <div v-else class="almanac-showcase-fallback">{{ item.kindType === 'gasha' ? '卡池' : '活动' }}</div>
+                  <div v-else class="almanac-showcase-fallback">活动</div>
                 </div>
                 <div class="almanac-showcase-copy">
                   <div class="almanac-showcase-meta">
-                    <span class="almanac-showcase-kind">{{ item.kindType === 'gasha' ? '卡池' : '活动' }}</span>
                     <span>{{ almanacEventDate(item.sortAt) }}</span>
                     <span v-if="item.isReprint" class="almanac-showcase-flag">复刻</span>
                   </div>
                   <strong>{{ item.title }}</strong>
                 </div>
+                <ChevronRight :size="16" class="almanac-showcase-chevron" aria-hidden="true" />
               </button>
             </div>
-            <GsLoadingIndicator v-else-if="desktopOverview.loading || (globalEventTab === 'gashas' && globalGashaState === 'loading')" class="overview-empty" variant="text" message="正在读取活动与卡池档案…" />
+            <GsLoadingIndicator v-else-if="desktopOverview.loading" class="overview-empty" variant="text" message="正在读取活动档案…" />
             <p v-else class="overview-empty">暂无可展示的记录，可前往目录查阅。</p>
-            <div v-if="activeGlobalAlmanacItems.length > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
+            <div v-if="globalAlmanacEvents.length > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
               <div class="workspace-progress-row">
-                <span>已展示 <strong>{{ visibleGlobalAlmanacItems.length }}</strong> / {{ formatCount(activeGlobalAlmanacItems.length) }} 项</span>
-                <div class="workspace-progress-track" aria-hidden="true"><div class="workspace-progress-fill" :style="{ width: `${Math.min(100, Math.round((visibleGlobalAlmanacItems.length / activeGlobalAlmanacItems.length) * 100))}%` }"></div></div>
+                <span>已展示 <strong>{{ visibleGlobalAlmanacEvents.length }}</strong> / {{ formatCount(globalAlmanacEvents.length) }} 项</span>
               </div>
               <div class="workspace-foot-actions">
-                <button v-if="visibleGlobalAlmanacItems.length < activeGlobalAlmanacItems.length" type="button" class="workspace-expand-btn" @click="globalEventsVisible += 6">
-                  <span>展开更多（+{{ Math.min(6, activeGlobalAlmanacItems.length - visibleGlobalAlmanacItems.length) }}，剩余 {{ activeGlobalAlmanacItems.length - visibleGlobalAlmanacItems.length }} 项）</span>
+                <button v-if="visibleGlobalAlmanacEvents.length < globalAlmanacEvents.length" type="button" class="workspace-expand-btn" @click="globalEventsVisible += 6">
+                  <span>展开更多（+{{ Math.min(6, globalAlmanacEvents.length - visibleGlobalAlmanacEvents.length) }}，剩余 {{ globalAlmanacEvents.length - visibleGlobalAlmanacEvents.length }} 项）</span>
                   <ChevronDown :size="14" aria-hidden="true" />
                 </button>
                 <button v-else type="button" class="workspace-collapse-btn" @click="globalEventsVisible = 6">
                   <span>收起列表</span>
                   <ChevronUp :size="14" aria-hidden="true" />
                 </button>
-                <button type="button" class="workspace-dir-btn" @click="openGlobalEventsDirectory">
-                  <span>{{ globalEventTab === 'gashas' ? '卡池目录' : '活动目录' }}</span>
-                  <ArrowUpRight :size="14" aria-hidden="true" />
+                <button type="button" class="workspace-dir-btn" @click="openDirectory('events')">
+                  <span>活动目录</span>
+                  <ChevronRight :size="14" aria-hidden="true" />
                 </button>
               </div>
             </div>
           </template>
 
-          <!-- Global Catalog & Communication Showcase -->
-          <template v-else-if="globalPanel === 'catalog'">
-            <div class="showcase-catalog-groups">
-              <div v-for="group in globalHubGroups" :key="group.id" class="showcase-catalog-group">
-                <h3 class="showcase-catalog-title">{{ group.label }}</h3>
-                <div class="showcase-cat-grid">
-                  <button
-                    v-for="entry in group.entries"
-                    :key="entry.id"
-                    type="button"
-                    class="showcase-cat-btn"
-                    @click="emit('navigate', entry.target)"
-                  >
-                    <span class="showcase-cat-name">{{ entry.label }}</span>
-                    <span class="showcase-cat-meta">{{ entry.count !== null ? formatCount(entry.count) : '进入' }} <ArrowUpRight :size="13" aria-hidden="true" /></span>
-                  </button>
+          <!-- Global Gashas Showcase (Backed by Almanac Readmodels) -->
+          <template v-else-if="globalPanel === 'gashas'">
+            <div v-if="visibleGlobalAlmanacGashas.length" class="almanac-showcase-list">
+              <button
+                v-for="item in visibleGlobalAlmanacGashas"
+                :key="`gasha:${item.id}:${item.sortAt}`"
+                type="button"
+                class="almanac-showcase-row"
+                :data-archive-focus-id="`portal-almanac-gasha:${item.id}`"
+                @click="openGlobalAlmanacItem(item)"
+              >
+                <div class="almanac-showcase-banner">
+                  <img v-if="item.image?.url" :src="item.image.url" alt="" loading="lazy" decoding="async" />
+                  <div v-else class="almanac-showcase-fallback">卡池</div>
                 </div>
+                <div class="almanac-showcase-copy">
+                  <div class="almanac-showcase-meta">
+                    <span>{{ almanacEventDate(item.sortAt) }}</span>
+                    <span v-if="item.isReprint" class="almanac-showcase-flag">复刻</span>
+                  </div>
+                  <strong>{{ item.title }}</strong>
+                </div>
+                <ChevronRight :size="16" class="almanac-showcase-chevron" aria-hidden="true" />
+              </button>
+            </div>
+            <GsLoadingIndicator v-else-if="desktopOverview.loading || globalGashaState === 'loading'" class="overview-empty" variant="text" message="正在读取卡池档案…" />
+            <p v-else class="overview-empty">暂无可展示的记录，可前往目录查阅。</p>
+            <div v-if="globalAlmanacGashas.length > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
+              <div class="workspace-progress-row">
+                <span>已展示 <strong>{{ visibleGlobalAlmanacGashas.length }}</strong> / {{ formatCount(globalAlmanacGashas.length) }} 项</span>
               </div>
+              <div class="workspace-foot-actions">
+                <button v-if="visibleGlobalAlmanacGashas.length < globalAlmanacGashas.length" type="button" class="workspace-expand-btn" @click="globalGashasVisible += 6">
+                  <span>展开更多（+{{ Math.min(6, globalAlmanacGashas.length - visibleGlobalAlmanacGashas.length) }}，剩余 {{ globalAlmanacGashas.length - visibleGlobalAlmanacGashas.length }} 项）</span>
+                  <ChevronDown :size="14" aria-hidden="true" />
+                </button>
+                <button v-else type="button" class="workspace-collapse-btn" @click="globalGashasVisible = 6">
+                  <span>收起列表</span>
+                  <ChevronUp :size="14" aria-hidden="true" />
+                </button>
+                <button type="button" class="workspace-dir-btn" @click="emit('navigate', 'gashas')">
+                  <span>卡池目录</span>
+                  <ChevronRight :size="14" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <!-- Global Catalog Showcase (Pure 6 Collection Entries) -->
+          <template v-else-if="globalPanel === 'catalog'">
+            <div v-if="globalCollectionGroup?.entries?.length" class="showcase-cat-grid">
+              <button
+                v-for="entry in globalCollectionGroup.entries"
+                :key="entry.id"
+                type="button"
+                class="showcase-cat-btn"
+                @click="emit('navigate', entry.target)"
+              >
+                <span class="showcase-cat-name">{{ entry.label }}</span>
+                <span class="showcase-cat-meta">{{ entry.count !== null ? formatCount(entry.count) : '进入' }} <ChevronRight :size="14" aria-hidden="true" /></span>
+              </button>
             </div>
           </template>
         </div>
@@ -417,7 +436,6 @@
               @click="idolPanel = tab.id"
             >
               <span>{{ tab.label }}</span>
-              <small v-if="tab.count !== '—'">{{ tab.count }}</small>
             </button>
           </div>
         </div>
@@ -425,21 +443,14 @@
         <div class="workspace-body" role="tabpanel">
           <!-- Idol Stories Panel -->
           <template v-if="idolPanel === 'story'">
-            <div class="workspace-sub-pills" role="tablist" aria-label="故事分类">
-              <button
-                v-for="tab in storyTabs"
-                :key="tab.id"
-                type="button"
-                role="tab"
-                class="workspace-sub-pill-btn"
-                :class="{ 'is-active': storyTab === tab.id }"
-                :aria-selected="storyTab === tab.id"
-                @click="selectIdolStoryGroup(tab.id)"
-              >
-                <span>{{ tab.label }}</span>
-                <small v-if="tab.id !== 'all'">{{ formatCount(tab.count) }}</small>
-              </button>
-            </div>
+            <GsTabs
+              class="workspace-sub-tabs"
+              size="panel"
+              aria-label="故事分类"
+              :model-value="storyTab"
+              :options="storyTabs.map(t => ({ value: t.id, label: t.label, count: t.id === 'all' ? undefined : formatCount(t.count) }))"
+              @update:model-value="selectIdolStoryGroup($event)"
+            />
 
             <div v-if="idolStoryCatTotal > SHORT_LIST_THRESHOLD" class="workspace-inline-search">
               <Search :size="14" aria-hidden="true" />
@@ -464,7 +475,7 @@
                     <ArchiveIdolAvatar v-for="idol in story.cast.slice(0, 3)" :key="idol.id" :idol-code="idol.id" ring="group" :size="24" :gap="0" decorative />
                     <small v-if="story.cast.length > 3">+{{ story.cast.length - 3 }}</small>
                   </span>
-                  <ArrowUpRight :size="16" aria-hidden="true" />
+                  <ChevronRight :size="16" aria-hidden="true" />
                 </button>
               </article>
             </div>
@@ -474,7 +485,6 @@
             <div v-if="idolStoryEffectiveTotal > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
               <div class="workspace-progress-row">
                 <span>已展示 <strong>{{ visibleIdolStoryRows.length }}</strong> / {{ formatCount(idolStoryEffectiveTotal) }} 篇</span>
-                <div class="workspace-progress-track" aria-hidden="true"><div class="workspace-progress-fill" :style="{ width: `${Math.min(100, Math.round((visibleIdolStoryRows.length / idolStoryEffectiveTotal) * 100))}%` }"></div></div>
               </div>
               <div class="workspace-foot-actions">
                 <button v-if="visibleIdolStoryRows.length < idolStoryEffectiveTotal" type="button" class="workspace-expand-btn" :disabled="desktopOverview.expandingStories" @click="expandMoreIdolStories">
@@ -487,7 +497,7 @@
                 </button>
                 <button type="button" class="workspace-dir-btn" data-archive-focus-id="portal-stories-all" @click="openIdolPanelDirectory">
                   <span>完整目录</span>
-                  <ArrowUpRight :size="14" aria-hidden="true" />
+                  <ChevronRight :size="14" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -516,7 +526,7 @@
                 </button>
                 <button type="button" class="workspace-dir-btn" data-archive-focus-id="portal-songs-all" @click="openDirectory('songs')">
                   <span>完整目录</span>
-                  <ArrowUpRight :size="14" aria-hidden="true" />
+                  <ChevronRight :size="14" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -533,7 +543,7 @@
                     <small v-if="event.subtitle">{{ event.subtitle }}</small>
                     <small v-if="event.relationLabel" class="overview-relation">{{ event.relationLabel }}</small>
                   </span>
-                  <ArrowUpRight :size="16" aria-hidden="true" />
+                  <ChevronRight :size="16" aria-hidden="true" />
                 </button>
               </article>
             </div>
@@ -551,7 +561,7 @@
                 </button>
                 <button type="button" class="workspace-dir-btn" data-archive-focus-id="portal-events-all" @click="openDirectory('events')">
                   <span>完整目录</span>
-                  <ArrowUpRight :size="14" aria-hidden="true" />
+                  <ChevronRight :size="14" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -559,21 +569,15 @@
 
           <!-- Idol Cards Panel -->
           <template v-else-if="idolPanel === 'cards'">
-            <div v-if="idolCardRarityTabs.length > 1" class="workspace-sub-pills" role="tablist" aria-label="卡片稀有度筛选">
-              <button
-                v-for="tab in idolCardRarityTabs"
-                :key="tab.id"
-                type="button"
-                role="tab"
-                class="workspace-sub-pill-btn"
-                :class="{ 'is-active': cardRarityTab === tab.id }"
-                :aria-selected="cardRarityTab === tab.id"
-                @click="cardRarityTab = tab.id; cardsVisible = 8"
-              >
-                <span>{{ tab.label }}</span>
-                <small v-if="tab.id !== 'all'">{{ formatCount(tab.count) }}</small>
-              </button>
-            </div>
+            <GsTabs
+              v-if="idolCardRarityTabs.length > 1"
+              class="workspace-sub-tabs"
+              size="panel"
+              aria-label="卡片稀有度筛选"
+              :model-value="cardRarityTab"
+              :options="idolCardRarityTabs.map(t => ({ value: t.id, label: t.label, count: t.id === 'all' ? undefined : formatCount(t.count) }))"
+              @update:model-value="cardRarityTab = $event; cardsVisible = 8"
+            />
             <div v-if="desktopOverview.expandingCards" class="workspace-short-meta">
               <span>正在载入全部卡片…</span>
             </div>
@@ -599,7 +603,6 @@
             <div v-if="idolCardEffectiveTotal > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
               <div class="workspace-progress-row">
                 <span>已展示 <strong>{{ visibleIdolCards.length }}</strong> / {{ formatCount(idolCardEffectiveTotal) }} 张</span>
-                <div class="workspace-progress-track" aria-hidden="true"><div class="workspace-progress-fill" :style="{ width: `${Math.min(100, Math.round((visibleIdolCards.length / idolCardEffectiveTotal) * 100))}%` }"></div></div>
               </div>
               <div class="workspace-foot-actions">
                 <button v-if="visibleIdolCards.length < idolCardEffectiveTotal" type="button" class="workspace-expand-btn" :disabled="desktopOverview.expandingCards" @click="expandMoreIdolCards">
@@ -612,7 +615,7 @@
                 </button>
                 <button type="button" class="workspace-dir-btn" @click="openIdolPanelDirectory">
                   <span>完整目录</span>
-                  <ArrowUpRight :size="14" aria-hidden="true" />
+                  <ChevronRight :size="14" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -620,21 +623,14 @@
 
           <!-- Idol Communication Panel -->
           <template v-else-if="idolPanel === 'chat'">
-            <div class="workspace-sub-pills" role="tablist" aria-label="通信分类">
-              <button
-                v-for="tab in idolCommTabs"
-                :key="tab.id"
-                type="button"
-                role="tab"
-                class="workspace-sub-pill-btn"
-                :class="{ 'is-active': chatTab === tab.id }"
-                :aria-selected="chatTab === tab.id"
-                @click="chatTab = tab.id; chatVisible = 6"
-              >
-                <span>{{ tab.label }}</span>
-                <small>{{ formatCount(tab.count) }}</small>
-              </button>
-            </div>
+            <GsSegmented
+              class="workspace-sub-segmented"
+              compact
+              aria-label="通信分类"
+              :model-value="chatTab"
+              :options="idolCommOptions"
+              @update:model-value="chatTab = $event; chatVisible = 6"
+            />
             <div v-if="visibleIdolCommRows.length" class="overview-story-list">
               <article v-for="item in visibleIdolCommRows" :key="item.key" class="overview-story">
                 <span class="overview-story-visual">
@@ -648,7 +644,7 @@
                     <small>{{ item.meta }}</small>
                     <strong :lang="item.lang" :class="{ 'is-title-pending': item.pending }"><template v-for="(part, index) in item.parts" :key="`${part.type}:${index}`"><span v-if="part.type === 'text'">{{ part.text }}</span><img v-else class="comm-inline-emoji" :src="getEmojiUrl(part.id)" :alt="part.alt" /></template></strong>
                   </span>
-                  <ArrowUpRight :size="16" aria-hidden="true" />
+                  <ChevronRight :size="16" aria-hidden="true" />
                 </button>
               </article>
             </div>
@@ -657,7 +653,6 @@
             <div class="workspace-progressive-foot">
               <div v-if="activeIdolCommBundles.length > SHORT_LIST_THRESHOLD" class="workspace-progress-row">
                 <span>已展示 <strong>{{ visibleIdolCommRows.length }}</strong> / {{ formatCount(activeIdolCommBundles.length) }} 条</span>
-                <div class="workspace-progress-track" aria-hidden="true"><div class="workspace-progress-fill" :style="{ width: `${Math.min(100, Math.round((visibleIdolCommRows.length / activeIdolCommBundles.length) * 100))}%` }"></div></div>
               </div>
               <div class="workspace-foot-actions">
                 <button v-if="activeIdolCommBundles.length > SHORT_LIST_THRESHOLD && visibleIdolCommRows.length < activeIdolCommBundles.length" type="button" class="workspace-expand-btn" @click="chatVisible += PAGE_STEP_LIST">
@@ -670,7 +665,7 @@
                 </button>
                 <button type="button" class="workspace-dir-btn" @click="emit('open-preferred', { action: 'mobile', idolCode: preferredReference.idolCode, mobileMode: chatTab })">
                   <span>进入完整通信档案</span>
-                  <ArrowUpRight :size="14" aria-hidden="true" />
+                  <ChevronRight :size="14" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -692,7 +687,7 @@ import { eventText } from './useArchiveEventText.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
 import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { ArrowUpRight, BookOpen, Cake, ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp, MessageSquareText, Phone, Play, Search, Sparkles, Users, X } from '@lucide/vue'
+import { BookOpen, Cake, ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp, MessageSquareText, Phone, Play, Search, Sparkles, Users, X } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
@@ -703,6 +698,7 @@ import { archiveNavigationIcons } from './archiveNavigationIcons.js'
 import { ARCHIVE_BRAND, sectionLabel } from '../../core/archiveSections.js'
 import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import GsSearchField from '../gs/GsSearchField.vue'
+import GsSegmented from '../gs/GsSegmented.vue'
 import GsTabs from '../gs/GsTabs.vue'
 import { useNearViewportKeys } from './useNearViewport.js'
 import { ALMANAC_MONTHS, almanacEventDate, almanacEventTarget, almanacGashaTarget, currentJapanMonth, portalAlmanacMonth } from '../../presentation/PortalAlmanac.js'
@@ -908,8 +904,8 @@ const cardRarityTab = ref('all')
 const chatTab = ref('personal')
 const chatVisible = ref(6)
 const globalSongTab = ref('configurable_formation')
-const globalEventTab = ref('all')
 const globalEventsVisible = ref(6)
+const globalGashasVisible = ref(6)
 
 const MAIN_ART = [[178, 1138], [226, 1005]]
 function mainArtStyle(index) {
@@ -961,8 +957,8 @@ watch(() => props.desktopOverview.scopeId, () => {
   idolPanel.value = 'story'
   globalPanel.value = 'story'
   globalSongTab.value = 'configurable_formation'
-  globalEventTab.value = 'all'
   globalEventsVisible.value = 6
+  globalGashasVisible.value = 6
   portraitFailed.value = false
 })
 const idolCardFan = computed(() => {
@@ -1071,19 +1067,11 @@ const globalAlmanacGashas = computed(() => {
   return rows.sort((a, b) => b.sortAt - a.sortAt || String(a.id).localeCompare(String(b.id)))
 })
 
-const globalAlmanacAll = computed(() => [...globalAlmanacEvents.value, ...globalAlmanacGashas.value]
-  .sort((a, b) => b.sortAt - a.sortAt || (a.kindType === b.kindType ? String(a.id).localeCompare(String(b.id)) : a.kindType === 'event' ? -1 : 1)))
-
-const activeGlobalAlmanacItems = computed(() => {
-  if (globalEventTab.value === 'events') return globalAlmanacEvents.value
-  if (globalEventTab.value === 'gashas') return globalAlmanacGashas.value
-  return globalAlmanacAll.value
-})
-
-const visibleGlobalAlmanacItems = computed(() => activeGlobalAlmanacItems.value.slice(0, globalEventsVisible.value))
+const visibleGlobalAlmanacEvents = computed(() => globalAlmanacEvents.value.slice(0, globalEventsVisible.value))
+const visibleGlobalAlmanacGashas = computed(() => globalAlmanacGashas.value.slice(0, globalGashasVisible.value))
 
 watch(globalGashaState, state => {
-  if (state === 'unavailable' && globalEventTab.value === 'gashas') globalEventTab.value = 'all'
+  if (state === 'unavailable' && globalPanel.value === 'gashas') globalPanel.value = 'events'
 })
 
 function openGlobalAlmanacItem(item) {
@@ -1091,17 +1079,16 @@ function openGlobalAlmanacItem(item) {
   emit('open-result', { target })
 }
 
-function openGlobalEventsDirectory() {
-  if (globalEventTab.value === 'gashas') emit('navigate', 'gashas')
-  else openDirectory('events')
-}
-
-const globalShowcaseTabs = computed(() => [
-  { id: 'story', label: '主线与剧情', count: formatCount(globalSummary.value.storyCount) },
-  { id: 'songs', label: '歌曲与舞台', count: formatCount(globalSummary.value.songCount) },
-  { id: 'events', label: '活动与卡池', count: formatCount(globalAlmanacAll.value.length || globalSummary.value.eventCount) },
-  { id: 'catalog', label: '通信与图鉴', count: '' },
-])
+const globalShowcaseTabs = computed(() => {
+  const tabs = [
+    { id: 'story', label: '剧情' },
+    { id: 'songs', label: '歌曲' },
+    { id: 'events', label: '活动' },
+  ]
+  if (globalGashaState.value !== 'unavailable') tabs.push({ id: 'gashas', label: '卡池' })
+  tabs.push({ id: 'catalog', label: '图鉴' })
+  return tabs
+})
 
 const globalStoryCategories = computed(() => {
   const gw = props.desktopOverview.gatewayCountsByAction || {}
@@ -1135,19 +1122,17 @@ watch(globalSongLineupTabs, tabs => {
 }, { immediate: true })
 
 const globalHubGroups = computed(() => portalHubGroups(props.desktopOverview.collectionCounts))
-
+const globalInteractionsGroup = computed(() => globalHubGroups.value.find(g => g.id === 'interactions') || null)
+const globalCollectionGroup = computed(() => globalHubGroups.value.find(g => g.id === 'collection') || null)
 
 // Idol Unified Detail Workspace computed data
-const idolWorkspaceTabs = computed(() => {
-  const commTile = statTiles.value.find(t => t.id === 'communication')
-  return [
-    { id: 'story', label: '出场故事', count: collectionCount('stories') },
-    { id: 'songs', label: '相关歌曲', count: collectionCount('songs') },
-    { id: 'events', label: '活动足迹', count: collectionCount('events') },
-    { id: 'cards', label: '卡片', count: collectionCount('cards') },
-    { id: 'chat', label: '通信', count: commTile ? formatCount(commTile.value) : '—' },
-  ]
-})
+const idolWorkspaceTabs = computed(() => [
+  { id: 'story', label: '剧情' },
+  { id: 'songs', label: '歌曲' },
+  { id: 'events', label: '活动' },
+  { id: 'cards', label: '卡片' },
+  { id: 'chat', label: '通信' },
+])
 
 const idolStoriesByCat = computed(() => (collections.value.stories || []).filter(row => storyTab.value === 'all' || storyGroup(row) === storyTab.value))
 const idolStoryCatTotal = computed(() => props.desktopOverview.storyCounts?.[storyTab.value] ?? idolStoriesByCat.value.length)
@@ -1236,9 +1221,9 @@ const idolCommParts = computed(() => statTiles.value.find(t => t.id === 'communi
 const idolPhoneStories = computed(() => (collections.value.stories || []).filter(row => row.domain === 'card_scenarios'))
 const idolPersonalBundles = computed(() => props.desktopOverview.mobileComm?.personalBundles || [])
 const idolPhoneBundles = computed(() => props.desktopOverview.mobileComm?.phoneBundles || [])
-const idolCommTabs = computed(() => [
-  { id: 'personal', label: '个人聊天', count: props.desktopOverview.mobileComm ? idolPersonalBundles.value.length : (idolCommParts.value.find(p => p.id === 'chats')?.count ?? 0) },
-  { id: 'phone', label: '电话', count: props.desktopOverview.mobileComm ? idolPhoneBundles.value.length : (idolCommParts.value.find(p => p.id === 'phones')?.count ?? idolPhoneStories.value.length) },
+const idolCommOptions = computed(() => [
+  { value: 'personal', label: `个人聊天 ${formatCount(props.desktopOverview.mobileComm ? idolPersonalBundles.value.length : (idolCommParts.value.find(p => p.id === 'chats')?.count ?? 0))}`, short: '个人聊天' },
+  { value: 'phone', label: `电话 ${formatCount(props.desktopOverview.mobileComm ? idolPhoneBundles.value.length : (idolCommParts.value.find(p => p.id === 'phones')?.count ?? idolPhoneStories.value.length))}`, short: '电话' },
 ])
 const CHAT_KEYS = [['chat-line', 'text'], ['chat-choice', 'text'], ['chat-choice', 'detail']]
 const joinPreviewLines = (text, lang) => /^(ja|zh)/i.test(lang || 'ja') ? text.replace(/\s*\n\s*/g, '') : text.replace(/\s*\n\s*/g, ' ')
@@ -1571,43 +1556,9 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   border-block-end: 2px solid var(--gs-mint);
 }
 .workspace-body { padding: var(--gs-space-5); }
-.workspace-story-subtabs { margin-bottom: var(--gs-space-3); }
-.workspace-sub-pills {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--gs-space-1);
-  max-width: 100%;
-  overflow-x: auto;
-  scroll-padding-inline: var(--gs-space-2);
-  scrollbar-width: none;
-  padding: 3px;
-  margin-bottom: var(--gs-space-4);
-  border-radius: var(--gs-radius-control);
-  background: var(--gs-mode-track);
-}
-.workspace-sub-pills::-webkit-scrollbar { display: none; }
-.workspace-sub-pill-btn {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--gs-space-1);
-  min-height: 28px;
-  padding: 0 var(--gs-space-3);
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  color: var(--gs-ink-2);
-  font: inherit;
-  font-size: var(--gs-text-meta);
-  font-weight: var(--gs-weight-medium);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out), box-shadow var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out);
-}
-.workspace-sub-pill-btn small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-variant-numeric: tabular-nums; font-weight: var(--gs-weight-regular); }
-.workspace-sub-pill-btn.is-active { background: var(--gs-mode-thumb); color: var(--gs-mode-ink); font-weight: var(--gs-weight-semibold); box-shadow: var(--gs-current-shadow); }
-.workspace-sub-pill-btn.is-active small { color: var(--gs-ink-3); }
+.workspace-sub-tabs { margin-bottom: var(--gs-space-4); }
+.workspace-sub-segmented { margin-bottom: var(--gs-space-4); }
+.showcase-section + .showcase-section { margin-top: var(--gs-space-6); }
 .workspace-inline-search {
   display: flex;
   align-items: center;
@@ -1626,8 +1577,6 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .workspace-progressive-foot { margin-top: var(--gs-space-4); padding-top: var(--gs-space-3); border-top: 1px solid var(--gs-line); display: grid; gap: var(--gs-space-3); }
 .workspace-progress-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-3); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .workspace-progress-row strong { color: var(--gs-ink); }
-.workspace-progress-track { width: 96px; height: 6px; border-radius: var(--gs-radius-control); background: var(--gs-paper); overflow: hidden; }
-.workspace-progress-fill { height: 100%; border-radius: var(--gs-radius-control); background: var(--gs-mint); transition: width var(--gs-motion-feedback) var(--gs-ease-out); }
 .workspace-foot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2); }
 .workspace-expand-btn, .workspace-collapse-btn, .workspace-dir-btn {
   display: inline-flex;
@@ -1636,20 +1585,22 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   gap: var(--gs-space-1);
   min-height: var(--gs-control-compact);
   padding: var(--gs-space-2) var(--gs-space-4);
-  border: 0;
+  border: 1px solid var(--gs-line);
   border-radius: var(--gs-radius-control);
+  background: transparent;
+  color: var(--gs-ink-2);
   font: inherit;
   font-size: var(--gs-text-meta);
-  font-weight: var(--gs-weight-bold);
+  font-weight: var(--gs-weight-semibold);
   cursor: pointer;
   transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out);
 }
-.workspace-expand-btn { flex: 1; background: var(--gs-mint-wash); color: var(--gs-mint-ink); }
-.workspace-collapse-btn { flex: 1; background: var(--gs-paper); color: var(--gs-ink-2); }
-.workspace-dir-btn { flex: none; background: var(--gs-paper); color: var(--gs-ink-2); }
+.workspace-expand-btn { flex: 1; }
+.workspace-collapse-btn { flex: 1; }
+.workspace-dir-btn { flex: none; }
 
-/* Global Showcase Grids (de-boxed: media-first or quiet paper tiles without double borders) */
-.showcase-chapters-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-5); margin-bottom: var(--gs-space-5); }
+/* Global Showcase Grids (de-boxed: media-first or quiet paper hairline rows) */
+.showcase-chapters-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-5); }
 .showcase-chapter-card { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: transform var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
 .showcase-chapter-cover { position: relative; width: 100%; aspect-ratio: 1138 / 553; overflow: hidden; border-radius: var(--gs-radius-media); background: var(--gs-paper-2); }
 .showcase-chapter-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1657,33 +1608,32 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .showcase-chapter-info { display: grid; gap: var(--gs-space-1); padding: var(--gs-space-3) 0 0; }
 .showcase-chapter-info strong { font-size: var(--gs-text-ui); font-weight: var(--gs-weight-bold); line-height: 1.35; color: var(--gs-ink); }
 .showcase-chapter-foot { display: flex; align-items: center; justify-content: space-between; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.showcase-chapter-cta { color: var(--gs-mint-ink); font-weight: var(--gs-weight-bold); }
+.showcase-chapter-cta { display: inline-flex; align-items: center; gap: 2px; color: var(--gs-mint-ink); font-weight: var(--gs-weight-semibold); }
 
 .almanac-showcase-list { display: grid; grid-template-columns: minmax(0, 1fr); }
-.almanac-showcase-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: var(--gs-space-3); padding: var(--gs-space-3) var(--gs-space-2); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
-.almanac-showcase-banner { width: 96px; aspect-ratio: 940 / 510; overflow: hidden; border-radius: var(--gs-radius-control); background: var(--gs-paper-2); flex: 0 0 auto; }
+.almanac-showcase-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-3); padding: var(--gs-space-3) var(--gs-space-2); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
+.almanac-showcase-chevron { flex: none; color: var(--gs-ink-3); }
+.almanac-showcase-banner { width: 96px; aspect-ratio: 940 / 510; overflow: hidden; border-radius: var(--gs-radius-media); background: var(--gs-paper-2); flex: 0 0 auto; }
 .almanac-showcase-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .almanac-showcase-fallback { display: grid; place-items: center; width: 100%; height: 100%; color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
 .almanac-showcase-copy { display: grid; gap: 2px; min-width: 0; }
 .almanac-showcase-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2); color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
-.almanac-showcase-kind { font-family: var(--gs-font-body); font-weight: var(--gs-weight-semibold); color: var(--gs-ink-2); }
 .almanac-showcase-flag { font-family: var(--gs-font-body); color: var(--gs-ink-3); }
 .almanac-showcase-copy strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); line-height: 1.35; }
 
-.showcase-cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gs-space-3); }
-.showcase-cat-btn { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-2); min-height: var(--gs-control-touch); padding: var(--gs-space-2) var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-paper); color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out); }
-.showcase-cat-name { font-size: var(--gs-text-meta); font-weight: var(--gs-weight-bold); }
-.showcase-cat-meta { display: inline-flex; align-items: center; gap: 3px; color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
+.showcase-cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--gs-space-5); }
+.showcase-cat-btn { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-2); min-height: var(--gs-control-touch); padding: var(--gs-space-2) var(--gs-space-2); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out); }
+.showcase-cat-name { font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
+.showcase-cat-meta { display: inline-flex; align-items: center; gap: 2px; color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; }
 
-.showcase-songs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-3); }
-.showcase-song-card { display: flex; align-items: center; gap: var(--gs-space-3); min-width: 0; padding: var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-paper); }
-.showcase-songs-all-card { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-3); padding: var(--gs-space-3) var(--gs-space-4); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-mint-wash); color: var(--gs-mint-ink); text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out); }
+.showcase-songs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-2) var(--gs-space-5); }
+.showcase-song-card { display: flex; align-items: center; gap: var(--gs-space-3); min-width: 0; padding: var(--gs-space-3) var(--gs-space-2); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; }
+.showcase-songs-all-card { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-3); padding: var(--gs-space-3) var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out); }
 .showcase-songs-all-copy { display: grid; gap: 2px; }
 .showcase-songs-all-copy strong { font-size: var(--gs-text-ui); }
 .showcase-songs-all-copy small { font-size: var(--gs-text-meta); color: var(--gs-ink-2); }
 
-.showcase-catalog-groups { display: grid; gap: var(--gs-space-5); }
-.showcase-catalog-title { margin: 0 0 var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-bold); }
+.showcase-catalog-title { margin: 0 0 var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
 
 /* Idol Workspace Cards (4:5 portrait framing, borderless) & Comm */
 .workspace-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: var(--gs-space-5) var(--gs-space-4); }
@@ -1700,7 +1650,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 /* Filter chips: stories by kind. One scrolling row. */
 .overview-story-tabs { display:flex;gap:var(--gs-space-5);overflow-x:auto;margin:0 0 var(--gs-space-2);padding:0;scrollbar-width:none; }
 .overview-story-tabs button { flex:none;min-height:var(--gs-control-compact);padding:0 var(--gs-space-1);border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--gs-ink-3);font-size:var(--gs-text-ui);white-space:nowrap; }
-.overview-story-tabs button[aria-pressed=true] { border-bottom-color:var(--gs-selected-line);color:var(--gs-ink);font-weight:var(--gs-weight-semibold); }
+.overview-story-tabs button[aria-pressed=true] { border-bottom-color:var(--gs-mint);color:var(--gs-ink);font-weight:var(--gs-weight-semibold); }
 .overview-story-tabs small { margin-left:var(--gs-space-2);color:var(--gs-ink-3);font-weight:var(--gs-weight-regular);font-variant-numeric:tabular-nums; }
 
 /* Rows: picture, title and one line of meta, split by hairlines; the whole row opens. */
@@ -1721,9 +1671,9 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-story-visual { display:grid;place-items:center;flex:none;width:64px;color:var(--gs-ink-3); }
 .overview-story-image { width:64px;height:36px; }
 .overview-story-image > img { display:block;width:100%;height:100%;margin:0;object-fit:cover; }
-.overview-story-unit-logo { display:grid;place-items:center;width:64px;height:36px;padding:var(--gs-space-1) var(--gs-space-2);border:1px solid var(--gs-line);border-radius:var(--gs-radius-media);background:var(--gs-surface);box-sizing:border-box; }
+.overview-story-unit-logo { display:grid;place-items:center;width:64px;height:36px;padding:var(--gs-space-1) var(--gs-space-2);border:1px solid var(--gs-line);border-radius:var(--gs-radius-media);background:var(--gs-paper);box-sizing:border-box; }
 .overview-story-unit-logo img { width:100%;height:100%;object-fit:contain; }
-.overview-story-badge { display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--gs-line);border-radius:50%;background:var(--gs-surface);color:var(--gs-ink-2); }
+.overview-story-badge { display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--gs-line);border-radius:50%;background:var(--gs-paper);color:var(--gs-ink-2); }
 .overview-event-image { width:132px;height:72px;background:var(--gs-paper); }
 .overview-song-image :deep(img) { display:block;width:100%;height:100%;min-height:0;max-height:none;margin:0;object-fit:cover; }
 /* Banners are about 47:25.5 with their text at the edge: show the whole picture instead of cropping it. */
@@ -1757,14 +1707,13 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .showcase-chapter-card:active:not(:disabled),
 .workspace-card-tile:active:not(:disabled),
 .showcase-songs-all-card:active:not(:disabled) { transform:scale(0.988);filter:none; }
-.showcase-cat-btn:active:not(:disabled) { transform:scale(0.988);background:var(--gs-paper-2);filter:none; }
+.showcase-cat-btn:active:not(:disabled) { transform:scale(0.988);background:var(--gs-hover);filter:none; }
 .overview-lens-switch:active:not(:disabled),
 .overview-hero-pill:active:not(:disabled),
 .overview-home-action:active:not(:disabled),
 .workspace-expand-btn:active:not(:disabled),
 .workspace-collapse-btn:active:not(:disabled),
 .workspace-dir-btn:active:not(:disabled),
-.workspace-sub-pill-btn:active:not(:disabled),
 .workspace-tab:active:not(:disabled) { transform:scale(0.97);filter:none; }
 .almanac-showcase-row:active:not(:disabled),
 .overview-story > button:active:not(:disabled),
@@ -1780,8 +1729,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-hero-pill.is-accent:hover { background:var(--gs-action-bg); }
   .overview-lens-switch:hover { border-color:var(--gs-rule);color:var(--gs-ink); }
   .workspace-tab:hover { color:var(--gs-ink); }
-  .workspace-sub-pill-btn:not(.is-active):hover { color:var(--gs-ink); }
-  .showcase-cat-btn:hover, .workspace-collapse-btn:hover, .workspace-dir-btn:hover { background:var(--gs-paper-2); }
+  .showcase-cat-btn:hover, .workspace-expand-btn:hover, .workspace-collapse-btn:hover, .workspace-dir-btn:hover, .showcase-songs-all-card:hover { background:var(--gs-hover);color:var(--gs-ink); }
   .almanac-showcase-row:hover { background:var(--gs-hover); }
   .showcase-chapter-card:hover .showcase-chapter-info strong, .almanac-showcase-row:hover .almanac-showcase-copy strong, .workspace-card-tile:hover .workspace-card-title { color:var(--gs-mint-ink); }
   .workspace-card-tile:hover .workspace-card-art img { transform:scale(1.03); }
@@ -1809,6 +1757,8 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-unit-matrix { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .overview-unit-tile { height:84px; }
   .overview-event-grid, .showcase-chapters-grid, .showcase-songs-grid { grid-template-columns:minmax(0,1fr); }
+  .showcase-chapters-grid { gap:var(--gs-space-5); }
+  .showcase-chapter-card + .showcase-chapter-card { padding-top:var(--gs-space-5);border-top:1px solid var(--gs-line); }
   .showcase-cat-grid, .workspace-cards-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .overview-event-image { width:116px;height:63px; }
   .overview-scope-actions { grid-template-columns:minmax(0,1fr); }
@@ -1834,11 +1784,12 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 @media (max-width:760px) {
   .portal-overview { padding:var(--gs-space-3) var(--gs-space-5) var(--gs-space-8); } /* the same 16px side margin as the other pages */
   .overview-personal { display:flex;align-items:stretch; }
-  .workspace-sticky-bar { top:0;padding:0 var(--gs-space-4); }
-  .workspace-tabs { gap:var(--gs-space-4); }
-  .workspace-tab { font-size:var(--gs-text-meta); }
-  .workspace-body { padding:var(--gs-space-4); }
-  .overview-unit-hub { padding:var(--gs-space-4); }
+  .overview-workspace { margin-inline:calc(-1 * var(--gs-space-5));border-radius:0;background:transparent;box-shadow:none; }
+  .workspace-sticky-bar { top:0;padding:0 var(--gs-space-5);border-radius:0;background:color-mix(in srgb,var(--gs-paper) 95%,transparent); }
+  .workspace-tabs { display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;overflow-x:visible; }
+  .workspace-tab { justify-content:center;padding:0;font-size:var(--gs-text-ui); }
+  .workspace-body { padding:var(--gs-space-4) var(--gs-space-5) var(--gs-space-5); }
+  .overview-unit-hub { margin-inline:calc(-1 * var(--gs-space-5));padding:var(--gs-space-4) var(--gs-space-5);border-radius:0;background:transparent;box-shadow:none; }
   .overview-toolbar { position:static;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(var(--gs-control-touch),auto);row-gap:0;align-items:center;height:auto;padding:calc(var(--gs-space-3) + var(--gs-safe-top)) var(--gs-space-5) 0;border-bottom:0; }
   .overview-brand { display:contents; }
   .overview-brand h1 { align-self:center; }
@@ -1859,10 +1810,10 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 }
 @media (pointer:coarse) {
   .workspace-inline-search input { font-size:var(--gs-text-subtitle); }
-  .overview-hero-pill, .workspace-sub-pill-btn { min-height:var(--gs-control-touch); }
+  .overview-hero-pill { min-height:var(--gs-control-touch); }
 }
 @media (prefers-reduced-motion:reduce) {
   .portal-overview :where(button, a) { transform:none !important; }
-  .showcase-chapter-card, .almanac-showcase-row, .workspace-card-tile, .workspace-card-art img, .showcase-cat-btn, .showcase-songs-all-card, .overview-lens-switch, .overview-hero-pill, .overview-home-action, .workspace-expand-btn, .workspace-collapse-btn, .workspace-dir-btn, .workspace-sub-pill-btn, .workspace-tab { transition:none; }
+  .showcase-chapter-card, .almanac-showcase-row, .workspace-card-tile, .workspace-card-art img, .showcase-cat-btn, .showcase-songs-all-card, .overview-lens-switch, .overview-hero-pill, .overview-home-action, .workspace-expand-btn, .workspace-collapse-btn, .workspace-dir-btn, .workspace-tab { transition:none; }
 }
 </style>

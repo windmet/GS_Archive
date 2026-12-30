@@ -390,7 +390,7 @@ function titleParts(title) {
 }
 .discovery-toolbar {
   position: sticky;
-  top: 44px;
+  top: 52px;
   z-index: 5;
   display: grid;
   gap: var(--gs-space-3);
@@ -905,7 +905,7 @@ td button {
 
 @media (max-width: 760px) {
   .discovery-toolbar {
-    top: 44px;
+    top: 52px;
     gap: var(--gs-space-2);
     padding: var(--gs-space-3) var(--gs-space-4);
   }

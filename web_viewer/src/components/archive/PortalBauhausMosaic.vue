@@ -12,12 +12,12 @@
           <button
             type="button"
             class="story-overview-link"
-            :aria-label="mode === 'idol' ? `查看出场剧情 ${storyPrimary}` : `查看故事档案 ${storyPrimary}`"
+            :aria-label="`查看剧情 ${storyPrimary}`"
             :data-archive-focus-id="mode === 'idol' ? 'portal-stat:stories' : 'portal-global:stories'"
             @click="emit('select-panel', 'story')"
           >
             <span class="story-title-group">
-              <span class="b-tile-label">{{ mode === 'idol' ? '出场剧情' : '故事档案' }}</span>
+              <span class="b-tile-label">剧情</span>
               <strong class="b-tile-num">{{ storyPrimary }}</strong>
             </span>
             <ArrowDownRight class="b-tile-arrow" :size="15" aria-hidden="true" />
@@ -128,7 +128,7 @@
               <RefreshCw :size="13" aria-hidden="true" :style="{ transform: `rotate(${shuffleSpinDeg}deg)` }" />
             </button>
             <span class="card-corner-arrow" aria-hidden="true">
-              <component :is="mode === 'idol' ? ArrowDownRight : ArrowUpRight" class="b-tile-arrow" :size="14" />
+              <component :is="mode === 'idol' ? ArrowDownRight : ChevronRight" class="b-tile-arrow" :size="14" />
             </span>
           </span>
         </span>
@@ -204,7 +204,7 @@
           <circle cx="50" cy="36" r="4" class="cal-dot-deep" />
         </svg>
         <span class="b-tile-head">
-          <span class="b-tile-label">活动 · 卡池</span>
+          <span class="b-tile-label">活动</span>
           <ArrowDownRight class="b-tile-arrow" :size="15" aria-hidden="true" />
         </span>
         <span class="b-tile-metric">
@@ -227,7 +227,7 @@
           <circle cx="49" cy="49" r="5" class="vinyl-spindle" />
         </svg>
         <span class="b-tile-head">
-          <span class="b-tile-label">{{ mode === 'idol' ? '参与歌曲' : '歌曲与舞台' }}</span>
+          <span class="b-tile-label">歌曲</span>
           <ArrowDownRight class="b-tile-arrow" :size="15" aria-hidden="true" />
         </span>
         <span class="b-tile-metric">
@@ -243,13 +243,13 @@
         :class="{ 'is-active': activePanel === 'catalog' }"
         role="button"
         tabindex="0"
-        aria-label="通信 · 图鉴 · 工具，点按联动展厅"
+        aria-label="图鉴与工具，点按联动展厅"
         @click="emit('select-panel', 'catalog')"
         @keydown.enter.prevent="emit('select-panel', 'catalog')"
         @keydown.space.prevent="emit('select-panel', 'catalog')"
       >
         <span class="b-tile-head">
-          <span class="b-tile-label">通信 · 图鉴 · 工具</span>
+          <span class="b-tile-label">图鉴 · 工具</span>
           <ArrowDownRight class="b-tile-arrow" :size="15" aria-hidden="true" />
         </span>
         <div class="hub-pill-cluster">
@@ -265,7 +265,7 @@
           >
             <span>{{ chip.label }}</span>
             <small v-if="chip.count !== null">{{ formatCount(chip.count) }}</small>
-            <ArrowUpRight v-else :size="13" aria-hidden="true" />
+            <ChevronRight v-else :size="13" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -276,7 +276,7 @@
 <script setup>
 import { usePortalDraws } from './usePortalDraws.js'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowDownRight, ArrowUpRight, RefreshCw } from '@lucide/vue'
+import { ArrowDownRight, ChevronRight, RefreshCw } from '@lucide/vue'
 
 const props = defineProps({
   mode: { type: String, required: true, validator: value => ['idol', 'global'].includes(value) },

@@ -6,8 +6,8 @@
       <span class="stage-idol-copy"><strong>{{ idol ? name : '设置我的担当' }}</strong><small>{{ idol ? '我的担当 · 点击更换' : '首页与门户优先呈现' }}</small></span>
     </button>
     <label v-if="idol" class="stage-idol-inline-light">
-      <span>舞台光</span>
-      <GsSwitch :model-value="stageLight" aria-label="舞台光跟随担当色" @update:model-value="emit('save-startup', { stageLight: $event ? 'idol' : 'mint' })" />
+      <span>跟随担当配色</span>
+      <GsSwitch :model-value="stageLight" aria-label="跟随担当配色" @update:model-value="emit('save-startup', { stageLight: $event ? 'idol' : 'mint' })" />
     </label>
   </div>
   <div v-else ref="root" class="stage-idol" @keydown.esc="open = false">
@@ -19,7 +19,7 @@
     </button>
     <Teleport to="body">
       <div v-if="open && idol" ref="popEl" class="stage-idol-pop" :style="popStyle" role="group" aria-label="担当设置" @keydown.esc="open = false">
-        <div class="stage-idol-light"><span>舞台光 · 担当色</span><GsSwitch :model-value="stageLight" aria-label="舞台光跟随担当色" @update:model-value="emit('save-startup', { stageLight: $event ? 'idol' : 'mint' })" /></div>
+        <div class="stage-idol-light"><span>跟随担当配色</span><GsSwitch :model-value="stageLight" aria-label="跟随担当配色" @update:model-value="emit('save-startup', { stageLight: $event ? 'idol' : 'mint' })" /></div>
         <button type="button" class="stage-idol-change" @click="pickerOpen = true; open = false">更换担当<ChevronRight :size="14" aria-hidden="true" /></button>
       </div>
     </Teleport>
