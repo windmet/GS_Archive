@@ -14,7 +14,7 @@
         >
           <component :is="item.icon" :size="22" :stroke-width="1.8" aria-hidden="true" />
           <span>{{ item.label }}</span>
-          <ArrowUpRight v-if="section.id === 'tools'" class="directory-go" :size="14" aria-hidden="true" />
+          <ChevronRight v-if="section.id === 'tools'" class="directory-go" :size="14" aria-hidden="true" />
         </button>
         <button v-if="section.more" type="button" class="directory-more" :data-archive-focus-id="focusPrefix ? `${focusPrefix}:all` : undefined" aria-haspopup="dialog" @click="emit('more')">
           <LayoutGrid :size="22" :stroke-width="1.8" aria-hidden="true" />
@@ -27,7 +27,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { ArrowUpRight, LayoutGrid } from '@lucide/vue'
+import { ChevronRight, LayoutGrid } from '@lucide/vue'
 import { archiveNavigationIcons } from './archiveNavigationIcons.js'
 
 // The archive's one table of contents (线框减法册 L2): four columns of icon cells, 66px tall, the icon above

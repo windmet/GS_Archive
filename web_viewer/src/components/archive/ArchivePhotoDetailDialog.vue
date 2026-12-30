@@ -6,10 +6,13 @@
         <img v-if="filterSampleImage && !filterImageFailed" :src="filterSampleImage" :alt="`${name}效果预览`" :style="{ filter: filterPreviewActive ? studioFilterCss(entry.resourceId, 'catalog-photo-filter') : 'none' }" @error="filterImageFailed = true" />
         <SlidersHorizontal v-else :size="28" aria-hidden="true" />
       </div>
-      <div class="photo-filter-compare" role="group" aria-label="滤镜对比">
-        <button type="button" :aria-pressed="filterPreviewActive" @click="filterPreviewActive = true">滤镜效果</button>
-        <button type="button" :aria-pressed="!filterPreviewActive" @click="filterPreviewActive = false">原图对比</button>
-      </div>
+      <GsSegmented
+        class="photo-filter-compare"
+        :model-value="filterPreviewActive"
+        aria-label="滤镜对比"
+        :options="[{ value: true, label: '滤镜效果' }, { value: false, label: '原图对比' }]"
+        @update:model-value="filterPreviewActive = $event"
+      />
     </div>
     <DomainMediaPreview v-else class="photo-detail-preview" :class="{ 'is-background': ['spots', 'scenes'].includes(kind), 'is-transparent': !['spots', 'scenes'].includes(kind) }" :binding="previewBinding" :name="name" />
     <p v-if="maintainer && activeBinding?.effectStatus === 'effect-not-rendered'" class="domain-muted">当前仅展示背景图，场景效果尚未重建。</p>
@@ -54,6 +57,7 @@ import { computed, getCurrentInstance, ref, watch } from 'vue';
 import { Camera, ImageOff, SlidersHorizontal } from '@lucide/vue';
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue';
 import DomainMediaPreview from './DomainMediaPreview.vue';
+import GsSegmented from '../gs/GsSegmented.vue';
 import { archiveText } from './useArchivePhotoText.js';
 import { photoSceneLabels } from '../../presentation/photoSpotScenes.js';
 import { useDeveloperMode } from '../../core/maintainerMode.js';
@@ -102,9 +106,7 @@ const sceneName = scene => sceneNames.value.get(scene.id) || baseSceneName(scene
 .photo-detail-preview.is-background :deep(img), .photo-filter-preview img { width:100%;height:100%;min-height:0;max-height:none;object-fit:contain; }
 .photo-filter-stage { display:grid;gap:var(--gs-space-3); }
 .photo-filter-preview { border:1px solid var(--gs-line); }
-.photo-filter-compare { display:inline-flex;gap:var(--gs-space-2); }
-.photo-filter-compare button { min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-pill);background:transparent;color:var(--gs-ink-2);font:inherit;font-size:var(--gs-text-ui);cursor:pointer; }
-.photo-filter-compare button[aria-pressed=true] { border-color:var(--gs-selected-line);background:var(--gs-selected-bg);color:var(--gs-selected-ink);font-weight:var(--gs-weight-semibold); }
+.photo-filter-compare { justify-self: start; }
 .photo-detail-dialog .is-transparent { background:repeating-conic-gradient(var(--gs-line) 0% 25%,var(--gs-surface) 0% 50%) 50%/16px 16px;border-color:var(--gs-line); }
 .photo-detail-preview.is-transparent :deep(img) { min-height:0;max-height:320px;object-fit:contain; }
 .photo-detail-dialog .domain-description { margin:12px 0; }

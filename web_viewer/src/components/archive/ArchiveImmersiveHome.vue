@@ -190,10 +190,12 @@
 
         <fieldset class="settings-segment">
           <legend>台词切换</legend>
-          <div class="settings-segment-options">
-            <button type="button" :class="{ active: preferences.dialogueOrder === 'sequential' }" :aria-pressed="preferences.dialogueOrder === 'sequential'" @click="preferences.dialogueOrder = 'sequential'">顺序</button>
-            <button type="button" :class="{ active: preferences.dialogueOrder === 'random' }" :aria-pressed="preferences.dialogueOrder === 'random'" @click="preferences.dialogueOrder = 'random'">随机</button>
-          </div>
+          <GsSegmented
+            :model-value="preferences.dialogueOrder"
+            aria-label="台词切换"
+            :options="[{ value: 'sequential', label: '顺序' }, { value: 'random', label: '随机' }]"
+            @update:model-value="preferences.dialogueOrder = $event"
+          />
         </fieldset>
 
         <label class="settings-toggle">

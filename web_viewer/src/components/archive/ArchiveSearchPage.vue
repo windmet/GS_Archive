@@ -73,7 +73,7 @@
                       <strong>{{ item.label }}</strong>
                       <small v-if="item.subtitle">{{ item.domain === 'stories' ? formatStorySubtitle(item) : item.subtitle }}</small>
                     </span>
-                    <ArrowUpRight class="search-row-arrow" :size="16" aria-hidden="true" />
+                    <ChevronRight class="search-row-arrow" :size="16" aria-hidden="true" />
                   </button>
                 </li>
               </ul>
@@ -117,7 +117,7 @@
                     <strong>{{ item.label }}</strong>
                     <small v-if="item.subtitle">{{ item.domain === 'stories' ? formatStorySubtitle(item) : item.subtitle }}</small>
                   </span>
-                  <ArrowUpRight class="search-row-arrow" :size="16" aria-hidden="true" />
+                  <ChevronRight class="search-row-arrow" :size="16" aria-hidden="true" />
                 </button>
               </li>
             </ul>
@@ -139,7 +139,7 @@ import { eventText } from './useArchiveEventText.js'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import GsTabs from '../gs/GsTabs.vue'
-import { ArrowUpRight, Box, ChevronRight, Search } from '@lucide/vue'
+import { Box, ChevronRight, Search } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'

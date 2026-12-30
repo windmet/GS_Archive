@@ -83,7 +83,7 @@
       <div class="birthday-ribbon-head">
         <strong>本月寿星 <small v-if="almanacMonth">{{ birthdayItems.length }}</small></strong>
       </div>
-      <div v-if="birthdayItems.length" class="birthday-list">
+      <div v-if="birthdayItems.length" ref="birthdayListRef" class="birthday-list">
         <button
           v-for="birthday in birthdayItems"
           :key="birthday.idolCode"
@@ -182,7 +182,7 @@
         @click="openFullArchive"
       >
         <span>展开 {{ pad2(monthNumber) }} 月{{ activeTab === 'events' ? '活动' : activeTab === 'gashas' ? '卡池' : '全部' }}档案（共 {{ monthItems(activeTab).length }} 项）</span>
-        <ArrowUpRight :size="14" aria-hidden="true" />
+        <ChevronRight :size="14" aria-hidden="true" />
       </button>
     </div>
 
@@ -263,7 +263,8 @@
 <script setup>
 import { eventText } from './useArchiveEventText.js'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowUpRight, ChevronLeft, ChevronRight } from '@lucide/vue'
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { useHorizontalEdgeFade } from '../../composables/useHorizontalEdgeFade.js'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
@@ -321,6 +322,8 @@ onBeforeUnmount(() => {
 })
 
 const scrubberRef = ref(null)
+const birthdayListRef = ref(null)
+useHorizontalEdgeFade(birthdayListRef, [() => props.monthNumber])
 const canScrubLeft = ref(false)
 const canScrubRight = ref(false)
 let scrubberResizeObserver = null
@@ -691,6 +694,12 @@ function birthdayDateLabel(birthday) {
   padding: 2px 0;
   scrollbar-width: none;
 }
+.birthday-list:is([data-fade="left"], [data-fade="both"]) { --fade-left: 24px; }
+.birthday-list:is([data-fade="right"], [data-fade="both"]) { --fade-right: 24px; }
+.birthday-list:not([data-fade="none"]):not(:has(:focus-visible)) {
+  -webkit-mask-image: linear-gradient(to right, transparent, black var(--fade-left, 0px), black calc(100% - var(--fade-right, 0px)), transparent);
+  mask-image: linear-gradient(to right, transparent, black var(--fade-left, 0px), black calc(100% - var(--fade-right, 0px)), transparent);
+}
 .birthday-list::-webkit-scrollbar { display: none; }
 .birthday-chip {
   display: inline-flex;
@@ -767,7 +776,7 @@ function birthdayDateLabel(birthday) {
 }
 .spotlight-tab small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-weight: var(--gs-weight-regular); font-variant-numeric: tabular-nums; }
 .spotlight-tab.is-active {
-  border-bottom-color: var(--gs-action-bg);
+  border-bottom-color: var(--gs-mint);
   color: var(--gs-ink);
 }
 .spotlight-tab:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }

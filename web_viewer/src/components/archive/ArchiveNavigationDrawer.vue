@@ -77,7 +77,7 @@
                 <strong>{{ item.label }}</strong>
                 <small v-if="item.hint">{{ item.hint }}</small>
               </span>
-              <ArrowUpRight class="drawer-tool-arrow" :size="15" aria-hidden="true" />
+              <ChevronRight class="drawer-tool-arrow" :size="15" aria-hidden="true" />
             </button>
           </div>
         </section>
@@ -96,7 +96,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { ArrowUpRight } from '@lucide/vue'
+import { ChevronRight } from '@lucide/vue'
 import GsSearchField from '../gs/GsSearchField.vue'
 import { ARCHIVE_SECTIONS, sectionLabel } from '../../core/archiveSections.js'
 import { archiveNavigationIcons } from './archiveNavigationIcons.js'

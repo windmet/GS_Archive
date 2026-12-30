@@ -62,7 +62,7 @@
       </div>
 
       <template v-if="compact">
-        <div v-if="activeTokens.length" class="mobile-active-rail" aria-label="已选筛选条件">
+        <div v-if="activeTokens.length" ref="mobileRailRef" class="mobile-active-rail" aria-label="已选筛选条件">
           <GsActiveToken
             v-for="token in activeTokens"
             :key="token.key"
@@ -151,7 +151,7 @@
           <ArchiveIdolAvatar v-for="code in cast(entry).slice(0,4)" :key="code" :idol-code="code" ring="group" :size="26" :gap="0" :alt="idolName(code)" :title="idolName(code)" />
           <small v-if="cast(entry).length>4">+{{ cast(entry).length-4 }}</small>
         </span>
-        <span class="read-action" :class="{ missing: !entry.exists }">{{ entry.exists ? '' : '未收录' }}<ArrowRight v-if="entry.exists" :size="15" aria-hidden="true" /></span>
+        <span class="read-action" :class="{ missing: !entry.exists }">{{ entry.exists ? '' : '未收录' }}<ChevronRight v-if="entry.exists" :size="15" aria-hidden="true" /></span>
       </button>
     </div>
 
@@ -165,7 +165,7 @@
             <td>{{ entry.domainLabel }}<small>{{ chapterLabel(entry.sectionLabel) }} {{ chapterLabel(entry.episodeLabel) }}</small></td>
             <td><button :data-archive-focus-id="`story:${entry.id}`" :disabled="!entry.exists&&!entry.eventRelation" @click="emit('select',entry)">{{ localizedTitle(entry) }}</button></td>
             <td :title="castNames(entry)">{{ castNames(entry) }}</td>
-            <td><button :data-archive-focus-id="`story:${entry.id}`" :disabled="!entry.exists&&!entry.eventRelation" :aria-label="`阅读 ${localizedTitle(entry)}`" @click="emit('select',entry)"><ArrowRight :size="15" /></button></td>
+            <td><button :data-archive-focus-id="`story:${entry.id}`" :disabled="!entry.exists&&!entry.eventRelation" :aria-label="`阅读 ${localizedTitle(entry)}`" @click="emit('select',entry)"><ChevronRight :size="15" aria-hidden="true" /></button></td>
           </tr>
         </tbody>
       </table>
@@ -187,7 +187,8 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowRight, BookOpen, Cake, List, Phone, SlidersHorizontal, Sparkles, Table2 } from '@lucide/vue'
+import { BookOpen, Cake, ChevronRight, List, Phone, SlidersHorizontal, Sparkles, Table2 } from '@lucide/vue'
+import { useHorizontalEdgeFade } from '../../composables/useHorizontalEdgeFade.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
@@ -229,6 +230,8 @@ const viewport = typeof window === 'undefined' ? null : window.matchMedia('(max-
 const compact = ref(viewport?.matches || false)
 const sheetOpen = ref(false)
 const toolbar = ref(null)
+const mobileRailRef = ref(null)
+useHorizontalEdgeFade(mobileRailRef, [() => activeTokens.value.length])
 const narrow = ref(false)
 const foldFilters = computed(() => compact.value || narrow.value)
 let observer
@@ -443,6 +446,12 @@ function titleParts(title) {
   scrollbar-width: none;
   padding-block: 6px;
   margin-block: -4px;
+}
+.mobile-active-rail:is([data-fade="left"], [data-fade="both"]) { --fade-left: 24px; }
+.mobile-active-rail:is([data-fade="right"], [data-fade="both"]) { --fade-right: 24px; }
+.mobile-active-rail:not([data-fade="none"]):not(:has(:focus-visible)) {
+  -webkit-mask-image: linear-gradient(to right, transparent, black var(--fade-left, 0px), black calc(100% - var(--fade-right, 0px)), transparent);
+  mask-image: linear-gradient(to right, transparent, black var(--fade-left, 0px), black calc(100% - var(--fade-right, 0px)), transparent);
 }
 .mobile-active-rail::-webkit-scrollbar {
   display: none;
