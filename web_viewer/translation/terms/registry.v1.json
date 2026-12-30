@@ -1,7 +1,7 @@
 {
   "schema": "GS-TERM-REGISTRY-V1",
   "locale": "zh-CN",
-  "revision": "2026-11-07",
+  "revision": "2026-12-30",
   "about": "唯一的项目术语来源。提示词、glossary 与检查器都应由本文件投影，不再手写各自的词表。项目译法不代表官方中文译名。status: approved=用户确认，检查器强制；project=现行试译词条，写入提示词，检查器只警告；pending=待审，不进提示词。",
   "name_table": {
     "file": "translation/studio/policy/idol-names.v1.json",
@@ -16,6 +16,11 @@
     "story_prompt": "translation/studio/policy/translation-r3.3.md"
   },
   "decisions": [
+    {
+      "id": "D-20261230-phase0-audit",
+      "date": "2026-12-30",
+      "evidence": "用户审阅外部 Phase 0 翻译审计（GS_ARCHIVE_REVIEW_PHASE0.md）与主数据/语料比对结果后确认：トップアイドル→顶级偶像；一番星→最亮的星；レッスン→练习、トレーニング→训练；衣装→服装；ライブ→演唱会（口语/广义场合可留演出，清理非专名生硬 Live/LIVE，专名与舞田英文 live 保留）；组合名统一 Café Parade；#17 顺句「用于 Physical/Intelli/Mental 属性偶像变身！的必需道具」；#28 统一「最强大天才」；#29 脱口秀改「谈话」（仅非 トークショー）；大吾 ワシ→俺 保留并入表；精製術→精制术、精製術の間→精制术室；同步完成全部零争议硬伤、同句分裂与标点回填。"
+    },
     {
       "id": "D-20261107-recheck",
       "date": "2026-11-07",
@@ -253,7 +258,9 @@
       "audit": "T07",
       "src": [
         "らーめん屋",
-        "ラーメン屋"
+        "ラーメン屋",
+        "らーめんや",
+        "らめんや"
       ],
       "zh": "拉面店的",
       "forbidden_zh": [
@@ -1203,6 +1210,13 @@
           ],
           "zh": "315 Pro"
         }
+      ],
+      "forbidden_zh": [
+        "315事务所",
+        "315 事务所",
+        "315艺能事务所",
+        "315 Production事务所",
+        "315 Pro事务所"
       ]
     },
     {
@@ -1212,7 +1226,6 @@
       "decision": "D-trial-r33",
       "src": [
         "ARROW・B",
-        "Cafe Parade",
         "Altessimo",
         "Beit",
         "W",
@@ -1371,14 +1384,17 @@
     {
       "id": "general-audition",
       "kind": "common-term",
-      "status": "project",
-      "decision": "D-trial-r33",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
       "src": [
         "オーディション"
       ],
       "zh": "试镜",
       "migrated_from": [
         "card_line#terms/src=オーディション"
+      ],
+      "forbidden_zh": [
+        "甄选"
       ]
     },
     {
@@ -1407,7 +1423,8 @@
       "forbidden_zh": [
         "制作我",
         "制作指导",
-        "你的制作"
+        "你的制作",
+        "制作工作"
       ],
       "note": "偶像对制作人说的感谢写成“谢谢你一直以来担任我（们）的制作人”或“拜托你了”；制作人自述写“做好制作人的工作”。对物（派对、婚礼、周边、私服、贺年卡）仍按语境译策划／制作／做造型；男极“制作部门”是节目名。"
     },
@@ -1638,13 +1655,20 @@
     {
       "id": "pending-ayakashi",
       "kind": "proper-name",
-      "status": "pending",
+      "status": "approved",
       "src": [
         "アヤカシ清掃社"
       ],
-      "zh": null,
+      "zh": "妖怪清扫社",
       "migrated_from": [
         "trial#pending_terms/1"
+      ],
+      "decision": "D-20261230-phase0-audit",
+      "forbidden_zh": [
+        "アヤカシ清扫社",
+        "AYAKASHI清扫社",
+        "妖怪清洁社",
+        "妖怪保洁社"
       ]
     },
     {
@@ -1661,6 +1685,371 @@
         "trial#pending_terms/2",
         "template#items/key=specialist-cloud-names"
       ]
+    },
+    {
+      "id": "unit-cafe-parade",
+      "kind": "unit-name",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "Cafe Parade",
+        "Café Parade"
+      ],
+      "zh": "Café Parade",
+      "forbidden_zh": [
+        "Cafe Parade"
+      ],
+      "note": "官方主数据（idol_unit_dictionary.json）与站点字体均支持重音符，统一输出 Café Parade。",
+      "supersedes": [
+        "sup-trial-cafe-parade"
+      ]
+    },
+    {
+      "id": "general-top-idol",
+      "kind": "common-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "トップアイドル"
+      ],
+      "zh": "顶级偶像",
+      "forbidden_zh": [
+        "顶尖偶像"
+      ]
+    },
+    {
+      "id": "general-ichibanboshi",
+      "kind": "common-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "一番星"
+      ],
+      "zh": "最亮的星",
+      "forbidden_zh": [
+        "头号耀眼之星",
+        "启明星",
+        "第一星",
+        "第一颗晨星",
+        "一番星",
+        "头号星",
+        "一号星",
+        "最先亮起的星"
+      ]
+    },
+    {
+      "id": "general-lesson",
+      "kind": "common-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "レッスン"
+      ],
+      "zh": "练习",
+      "forbidden_zh": [
+        "训练",
+        "训练课",
+        "集训"
+      ],
+      "note": "レッスン 统一译“练习”（含“练习课”“练习室”）；与 トレーニング／筋トレ／特訓 同句共现时各自对应译词。",
+      "exceptions": [
+        {
+          "ref": "metadata:v1:card-touch:text:c0e41424718d71009ea416df00a0a53bb708a3d145b38d9c35bc6741b070fbcb",
+          "note": "レッスン前译“上课前”，筋トレ译“力量训练”。"
+        },
+        {
+          "ref": "metadata:v1:chat-choice:detail:bc1bdc68148b435b9936b6377b2a3301b714b92bdf145a717e4b6fe9db60e65a",
+          "note": "レッスンスタジオ译“练习室”，秘密の特訓译“秘密特训”。"
+        },
+        {
+          "ref": "metadata:v1:chat-line:text:d690272a246f0bc2f4f561138a611996dd0e07a1c0f93a354047e5a6fc65aaeb",
+          "note": "ボイストレーニング译“声乐训练”，レッスンスタジオ译“练习室”。"
+        },
+        {
+          "ref": "story-text:v1:1_4_002_09:1_4_002_09_g:cmd-000189:dialogue:000",
+          "note": "特訓やレッスン译“特训与练习”。"
+        },
+        {
+          "ref": "story-text:v1:1_4_002_10:1_4_002_10_a:cmd-000119:dialogue:000",
+          "note": "レッスン译“练习”，トレーニングウェア译“训练服”。"
+        },
+        {
+          "ref": "story-text:v1:1_5_012yus_1_5_012_00_0:1_5_012_00_0:cmd-000015:dialogue:000",
+          "note": "レッスン前译“上课前”，トレーニングメニュー译“训练项目”。"
+        },
+        {
+          "ref": "metadata:v1:card-line:normal:fb79efadd027f28a62e79cba35e9f7b4f9d8f8c3da80b41673732d3be53cc4de",
+          "note": "同句含 練習メニュー（训练计划）与 レッスン（上课）。"
+        },
+        {
+          "ref": "metadata:v1:card-touch:text:2fe0857080da81787cea8790589c99295f82c5886ab02c8ffbd98a2ed61f5745",
+          "note": "レッスン後译“练习结束后”，運動会に向けて練習译“为运动会做特训”。"
+        }
+      ]
+    },
+    {
+      "id": "general-training",
+      "kind": "common-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "トレーニング"
+      ],
+      "zh": "训练",
+      "forbidden_zh": [
+        "练习"
+      ],
+      "note": "トレーニング 统一译“训练”（含“发声训练”“训练室”）；与 練習／レッスン／自主練 同句共现时各自对应译词。",
+      "exceptions": [
+        {
+          "ref": "metadata:v1:card-line:awakened:e2f1911b808f9d563394e2f36fdc68547d3fcef9570d4d4ad37a91a5eb13db56",
+          "note": "頑張って練習译“拼命练习”，トレーニングの成果译“训练的成果”。"
+        },
+        {
+          "ref": "metadata:v1:card-line:normal:7cc7e8c58b87b12628ffcf98d054c21ed7329e894daacc6fc3dfd439fccece9c",
+          "note": "ダンスレッスン译“舞蹈练习”，ボイストレーニング译“发声训练”。"
+        },
+        {
+          "ref": "metadata:v1:card-touch:text:28cfbe2d59a2b351143ab1b96a0421069f46e09280edb7fb4cd38c8658a5de1e",
+          "note": "出場競技の練習译“参赛项目的练习”，日々のトレーニング译“日常训练”。"
+        },
+        {
+          "ref": "metadata:v1:chat-line:text:d690272a246f0bc2f4f561138a611996dd0e07a1c0f93a354047e5a6fc65aaeb",
+          "note": "ボイストレーニング译“声乐训练”，自主練/レッスンスタジオ译“自主练习/练习室”。"
+        }
+      ]
+    },
+    {
+      "id": "general-costume",
+      "kind": "common-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "衣装"
+      ],
+      "zh": "服装",
+      "forbidden_zh": [
+        "衣装"
+      ]
+    },
+    {
+      "id": "general-live",
+      "kind": "common-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "ライブ"
+      ],
+      "zh": "演唱会",
+      "forbidden_zh": [
+        "Live",
+        "LIVE"
+      ],
+      "note": "普通名词默认译演唱会；部分口语或广义舞台场合可保留演出以避免生硬；不译作生硬的 Live/LIVE（Live House、LIVE TOUR、Dramatic Live Stage、TALK＆LIVE 等专名及舞田原文英文 live 除外）。",
+      "exceptions": [
+        {
+          "ref": "metadata:v1:card-line:awakened:0e7d1d25c557a072ee94a482ff2a1d26d66a8d64bfa92abf31570ef211dfa4bb",
+          "note": "舞田类原文即含英文 live，保留。"
+        },
+        {
+          "ref": "metadata:v1:card-line:normal:d09102aeab8919ccae9f9971e381a294f9358ea99c95cfa2c9593be81d16ac14",
+          "note": "专名 Live House（ライブハウス），保留。"
+        },
+        {
+          "ref": "public/translations/zh-CN/archive-general.json#ライブハウス",
+          "note": "专名 Live House（ライブハウス），保留。"
+        },
+        {
+          "ref": "story-text:v1:1_3_10011_01:1_3_10011_01_a:cmd-000000:synopsis:000",
+          "note": "专名 Livehouse（ライブハウス），保留。"
+        },
+        {
+          "ref": "story-text:v1:1_3_10011_01:1_3_10011_01_a:cmd-000038:dialogue:000",
+          "note": "专名 Livehouse（ライブハウス），保留。"
+        },
+        {
+          "ref": "story-text:v1:1_3_10011_01:1_3_10011_01_b:cmd-000073:dialogue:000",
+          "note": "专名 Livehouse（ライブハウス），保留。"
+        },
+        {
+          "ref": "story-text:v1:1_3_10011_01:1_3_10011_01_h:cmd-000146:dialogue:000",
+          "note": "专名 Livehouse（ライブハウス），保留。"
+        },
+        {
+          "ref": "story-text:v1:1_3_10011_01:1_3_10011_01_k:cmd-000049:dialogue:000",
+          "note": "专名 Livehouse（ライブハウス），保留。"
+        }
+      ]
+    },
+    {
+      "id": "general-passion-kanji",
+      "kind": "common-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "情熱"
+      ],
+      "zh": "热情",
+      "forbidden_zh": [
+        "激情"
+      ]
+    },
+    {
+      "id": "daigo-washi",
+      "kind": "self-reference",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "ワシ"
+      ],
+      "zh": "俺",
+      "scope": {
+        "speakers": [
+          "042dai"
+        ]
+      },
+      "note": "兜大吾广岛腔自称，保留“俺”，不改普通“我”。"
+    },
+    {
+      "id": "kirio-denyansu",
+      "kind": "character-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "でにゃんす"
+      ],
+      "zh": "喵",
+      "scope": {
+        "speakers": [
+          "017kir"
+        ]
+      },
+      "note": "猫柳口癖：でにゃんす→喵，与 ぞなもし／でござい→是也 区分。"
+    },
+    {
+      "id": "kirio-zonamoshi",
+      "kind": "character-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "ぞなもし"
+      ],
+      "zh": "是也",
+      "scope": {
+        "speakers": [
+          "017kir"
+        ]
+      },
+      "note": "猫柳口癖：ぞなもし→是也，与 でにゃんす→喵 区分。"
+    },
+    {
+      "id": "kuro-watashi",
+      "kind": "self-reference",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "私"
+      ],
+      "zh": "我",
+      "forbidden_zh": [
+        "在下"
+      ],
+      "scope": {
+        "speakers": [
+          "019kur"
+        ]
+      },
+      "note": "清澄九郎第一人称统一译“我”，不用“在下”。"
+    },
+    {
+      "id": "ren-saikyo",
+      "kind": "character-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "最強大天才"
+      ],
+      "zh": "最强大天才",
+      "forbidden_zh": [
+        "最强绝世大天才",
+        "最强超级大天才"
+      ],
+      "scope": {
+        "speakers": [
+          "040ren"
+        ]
+      }
+    },
+    {
+      "id": "general-talk-corner",
+      "kind": "common-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "トーク番組"
+      ],
+      "zh": "谈话节目",
+      "forbidden_zh": [
+        "脱口秀"
+      ],
+      "note": "トークコーナー→谈话环节，トーク番組→谈话节目；トークショー 按语境处理。",
+      "family": [
+        {
+          "src": [
+            "トークコーナー"
+          ],
+          "zh": "谈话环节"
+        }
+      ]
+    },
+    {
+      "id": "asselin-seiseijutsu",
+      "kind": "character-term",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "精製術"
+      ],
+      "zh": "精制术",
+      "forbidden_zh": [
+        "精炼术",
+        "精炼之术",
+        "精炼之技艺",
+        "精炼术之间"
+      ],
+      "family": [
+        {
+          "src": [
+            "精製術の間"
+          ],
+          "zh": "精制术室",
+          "forbidden_zh": [
+            "精炼术之间",
+            "精制术之间"
+          ]
+        }
+      ],
+      "note": "阿斯兰中二厨艺用语，统一“精制术”，精製術の間 译“精制术室”。"
+    },
+    {
+      "id": "zh-punctuation-fullwidth",
+      "kind": "orthography-rule",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "中文全角标点（——、……）"
+      ],
+      "zh": "破折号用双横线“——”，省略号用六点“……”"
+    },
+    {
+      "id": "phase0-audit-editorial-fixes",
+      "kind": "orthography-rule",
+      "status": "approved",
+      "decision": "D-20261230-phase0-audit",
+      "src": [
+        "Phase 0 翻译审计修订（专名拼写／道具称号模板／卡面语音对齐／单句误译）"
+      ],
+      "zh": "按 D-20261230-phase0-audit 修订并同步源模板"
     }
   ],
   "supersedes": [
@@ -1745,6 +2134,14 @@
       "fragment": "吾辈／在下仍是逐句译风决策",
       "by": "kirio-wagahai",
       "replacement": "ワガハイ→吾辈，ワガハイたち→吾辈们；不用在下"
+    },
+    {
+      "id": "sup-trial-cafe-parade",
+      "source": "trial#proper_name_exceptions",
+      "fragment": "Cafe Parade",
+      "by": "unit-cafe-parade",
+      "replacement": "Café Parade",
+      "note": "官方主数据（idol_unit_dictionary.json）与站点字体均支持重音符，统一输出 Café Parade。"
     }
   ]
 }

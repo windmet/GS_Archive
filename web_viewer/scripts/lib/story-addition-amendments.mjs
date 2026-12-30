@@ -22,25 +22,31 @@ export function loadStoryAdditionAmendments() {
   return cached
 }
 
+/** Undoes a single story-addition record from current catalogue bytes. */
+export function undoStoryAdditionRecord(scenarioId, current, record) {
+  assert.equal(digest(current), record.amended_sha256, `Story-addition-amended catalogue changed: ${scenarioId}`)
+  const overlay = JSON.parse(current)
+  assert.equal(overlay.scenario_id, scenarioId)
+  for (const added of record.added_units) {
+    const entry = overlay.entries[added.unit_id]
+    assert(entry, `Story addition names a missing unit: ${added.unit_id}`)
+    assert.equal(entry.source_hash, added.source_hash, `Story addition source drift: ${added.unit_id}`)
+    assert(typeof entry.text === 'string' && entry.text.length > 0, `Story addition has empty text: ${added.unit_id}`)
+    assert.equal(entry.status, 'draft', `Story addition expected draft status: ${added.unit_id}`)
+    delete overlay.entries[added.unit_id]
+  }
+  const previous = Buffer.from(serialize(overlay))
+  assert.equal(digest(previous), record.base_sha256, `Pre-addition catalogue cannot be reconstructed: ${scenarioId}`)
+  return previous
+}
+
 /** Story catalogue bytes as they were before every story addition amendment (newest undone first). */
 export function catalogueBeforeStoryAdditions(scenarioId, bytes, amendments = loadStoryAdditionAmendments()) {
   let current = bytes
   for (const amendment of [...amendments].reverse()) {
     const record = amendment.catalogues.find(item => item.scenario_id === scenarioId)
     if (!record) continue
-    assert.equal(digest(current), record.amended_sha256, `Story-addition-amended catalogue changed: ${scenarioId}`)
-    const overlay = JSON.parse(current)
-    assert.equal(overlay.scenario_id, scenarioId)
-    for (const added of record.added_units) {
-      const entry = overlay.entries[added.unit_id]
-      assert(entry, `Story addition names a missing unit: ${added.unit_id}`)
-      assert.equal(entry.source_hash, added.source_hash, `Story addition source drift: ${added.unit_id}`)
-      assert(typeof entry.text === 'string' && entry.text.length > 0, `Story addition has empty text: ${added.unit_id}`)
-      assert.equal(entry.status, 'draft', `Story addition expected draft status: ${added.unit_id}`)
-      delete overlay.entries[added.unit_id]
-    }
-    current = Buffer.from(serialize(overlay))
-    assert.equal(digest(current), record.base_sha256, `Pre-addition catalogue cannot be reconstructed: ${scenarioId}`)
+    current = undoStoryAdditionRecord(scenarioId, current, record)
   }
   return current
 }

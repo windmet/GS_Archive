@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
-import { catalogueBeforeStoryAdditions } from './story-addition-amendments.mjs'
+import { loadStoryAdditionAmendments, undoStoryAdditionRecord } from './story-addition-amendments.mjs'
 
 const ROOT = new URL('../../', import.meta.url)
 const FOLDER = new URL('translation/studio/amendments/', ROOT)
@@ -22,11 +22,20 @@ export function loadTermAmendments() {
   return cached
 }
 
-/** Story catalogue bytes as they were before every term amendment (newest undone first). */
-export function catalogueBeforeTermAmendments(scenarioId, bytes, amendments = loadTermAmendments()) {
-  let current = catalogueBeforeStoryAdditions(scenarioId, bytes)
-  for (const amendment of [...amendments].reverse()) {
-    const record = amendment.story.find(item => item.scenario_id === scenarioId)
+/** Story catalogue bytes as they were before every term and story-addition amendment (newest undone first). */
+export function catalogueBeforeTermAmendments(scenarioId, bytes, amendments = loadTermAmendments(), additions = loadStoryAdditionAmendments()) {
+  let current = bytes
+  const timeline = [
+    ...amendments.map(item => ({ kind: 'term', key: item.file || item.date, item })),
+    ...additions.map(item => ({ kind: 'addition', key: item.file || item.date, item })),
+  ].sort((a, b) => a.key.localeCompare(b.key))
+  for (const step of timeline.reverse()) {
+    if (step.kind === 'addition') {
+      const record = step.item.catalogues.find(item => item.scenario_id === scenarioId)
+      if (record) current = undoStoryAdditionRecord(scenarioId, current, record)
+      continue
+    }
+    const record = step.item.story.find(item => item.scenario_id === scenarioId)
     if (!record) continue
     assert.equal(digest(current), record.amended_sha256, `Term-amended catalogue changed: ${scenarioId}`)
     const overlay = JSON.parse(current)
