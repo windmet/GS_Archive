@@ -450,7 +450,7 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
 .is-rail .archive-brand:focus-visible .archive-brand-toggle { opacity: 1; color: var(--gs-ink); }
 .is-rail .archive-brand:focus-visible :deep(.archive-brand-lockup img) { opacity: 0; }
 .archive-sidebar-about { flex: none; min-height: 32px; padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: none; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-meta); text-align: left; white-space: nowrap; cursor: pointer; }
-.archive-sidebar-about:hover { background: var(--gs-hover); color: var(--gs-ink); }
+@media (hover: hover) { .archive-sidebar-about:hover { background: var(--gs-hover); color: var(--gs-ink); } }
 .archive-sidebar-about[aria-current='page'] { background: var(--gs-current-bg); box-shadow: var(--gs-current-shadow); color: var(--gs-ink); }
 /* Window height sets the row height: the whole sidebar must hold without scrolling down to 688px. */
 @media (max-height: 880px) {
@@ -685,10 +685,10 @@ onBeforeUnmount(() => { navObserver?.disconnect(); cancelAnimationFrame(navFrame
   .archive-shell.has-subnav .archive-mobile-nav { grid-row: 4; }
   .archive-shell.has-subnav .archive-pending-layer { grid-column: 1; }
 }
-@media (width < 768px) {
+@media (max-width: 760px) {
   .is-tool:has(.song-detail.title-in-view) .archive-heading h1 { opacity: 0; }
 }
-@media (width < 768px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
   .is-tool .archive-heading h1 { transition: opacity var(--gs-motion-feedback); }
 }
 </style>

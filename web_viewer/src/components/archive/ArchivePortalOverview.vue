@@ -51,7 +51,7 @@
             <span v-else class="overview-search-head-label">全站快捷搜索</span>
             <button class="overview-search-collapse" type="button" aria-label="收起搜索结果" @click="collapseSearch"><X :size="16" aria-hidden="true" />收起</button>
           </div>
-          <p v-if="globalSearch.loading" class="overview-status" role="status">正在搜索档案…</p>
+          <GsLoadingIndicator v-if="globalSearch.loading" class="overview-status" variant="text" message="正在搜索档案…" />
           <ArchiveErrorNote v-if="globalSearch.error" class="overview-error">{{ globalSearch.error }}</ArchiveErrorNote>
           <template v-if="searchGroups.length">
             <div class="overview-search-summary-bar">
@@ -347,7 +347,8 @@
                 </div>
               </button>
             </div>
-            <p v-else class="overview-empty">{{ (desktopOverview.loading || (globalEventTab === 'gashas' && globalGashaState === 'loading')) ? '正在读取活动与卡池档案…' : '暂无可展示的记录，可前往目录查阅。' }}</p>
+            <GsLoadingIndicator v-else-if="desktopOverview.loading || (globalEventTab === 'gashas' && globalGashaState === 'loading')" class="overview-empty" variant="text" message="正在读取活动与卡池档案…" />
+            <p v-else class="overview-empty">暂无可展示的记录，可前往目录查阅。</p>
             <div v-if="activeGlobalAlmanacItems.length > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
               <div class="workspace-progress-row">
                 <span>已展示 <strong>{{ visibleGlobalAlmanacItems.length }}</strong> / {{ formatCount(activeGlobalAlmanacItems.length) }} 项</span>
@@ -467,7 +468,8 @@
                 </button>
               </article>
             </div>
-            <p v-else class="overview-empty">{{ (desktopOverview.loading || desktopOverview.expandingStories) ? '正在读取全部故事目录…' : (storyInlineQuery.trim() ? `未找到包含「${storyInlineQuery.trim()}」的剧情` : '暂无可展示的故事预览，可前往目录查阅。') }}</p>
+            <GsLoadingIndicator v-else-if="desktopOverview.loading || desktopOverview.expandingStories" class="overview-empty" variant="text" message="正在读取全部故事目录…" />
+            <p v-else class="overview-empty">{{ storyInlineQuery.trim() ? `未找到包含「${storyInlineQuery.trim()}」的剧情` : '暂无可展示的故事预览，可前往目录查阅。' }}</p>
 
             <div v-if="idolStoryEffectiveTotal > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
               <div class="workspace-progress-row">
@@ -500,7 +502,8 @@
                 <button v-if="song.stageTarget" class="overview-stage-button" type="button" :aria-label="`在舞台中打开 ${song.title}`" :title="`在舞台中打开 ${song.title}`" :data-archive-focus-id="`portal-song-stage:${song.id}`" @click="emit('open-stage', song.stageTarget)"><Play :size="15" aria-hidden="true" /><span class="overview-visually-hidden">打开舞台</span></button>
               </article>
             </div>
-            <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取歌曲预览…' : '暂无可展示的歌曲预览，可前往目录查阅。' }}</p>
+            <GsLoadingIndicator v-else-if="desktopOverview.loading" class="overview-empty" variant="text" message="正在读取歌曲预览…" />
+            <p v-else class="overview-empty">暂无可展示的歌曲预览，可前往目录查阅。</p>
             <div v-if="allIdolSongs.length > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
               <div class="workspace-foot-actions">
                 <button v-if="visibleIdolSongs.length < allIdolSongs.length" type="button" class="workspace-expand-btn" @click="songsVisible += PAGE_STEP_LIST">
@@ -534,7 +537,8 @@
                 </button>
               </article>
             </div>
-            <p v-else class="overview-empty">{{ desktopOverview.loading ? '正在读取活动预览…' : '暂无可展示的活动记录，可前往目录查阅。' }}</p>
+            <GsLoadingIndicator v-else-if="desktopOverview.loading" class="overview-empty" variant="text" message="正在读取活动预览…" />
+            <p v-else class="overview-empty">暂无可展示的活动记录，可前往目录查阅。</p>
             <div v-if="events.length > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
               <div class="workspace-foot-actions">
                 <button v-if="visibleIdolEvents.length < events.length" type="button" class="workspace-expand-btn" @click="eventsVisible += PAGE_STEP_LIST">
@@ -590,7 +594,8 @@
                 </div>
               </button>
             </div>
-            <p v-else class="overview-empty">{{ (desktopOverview.loading || desktopOverview.expandingCards) ? '正在读取卡片列表…' : '暂无可展示的卡片，可前往目录查阅。' }}</p>
+            <GsLoadingIndicator v-else-if="desktopOverview.loading || desktopOverview.expandingCards" class="overview-empty" variant="text" message="正在读取卡片列表…" />
+            <p v-else class="overview-empty">暂无可展示的卡片，可前往目录查阅。</p>
             <div v-if="idolCardEffectiveTotal > SHORT_LIST_THRESHOLD" class="workspace-progressive-foot">
               <div class="workspace-progress-row">
                 <span>已展示 <strong>{{ visibleIdolCards.length }}</strong> / {{ formatCount(idolCardEffectiveTotal) }} 张</span>
@@ -647,7 +652,8 @@
                 </button>
               </article>
             </div>
-            <p v-else class="overview-empty">{{ (desktopOverview.loading || desktopOverview.loadingMobileComm) ? '正在读取通信记录…' : '暂无可展示的通信记录，可前往完整档案查阅。' }}</p>
+            <GsLoadingIndicator v-else-if="desktopOverview.loading || desktopOverview.loadingMobileComm" class="overview-empty" variant="text" message="正在读取通信记录…" />
+            <p v-else class="overview-empty">暂无可展示的通信记录，可前往完整档案查阅。</p>
             <div class="workspace-progressive-foot">
               <div v-if="activeIdolCommBundles.length > SHORT_LIST_THRESHOLD" class="workspace-progress-row">
                 <span>已展示 <strong>{{ visibleIdolCommRows.length }}</strong> / {{ formatCount(activeIdolCommBundles.length) }} 条</span>
@@ -695,6 +701,7 @@ import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
 import ArchiveIdolPickerPanel from './terminal/ArchiveIdolPickerPanel.vue'
 import { archiveNavigationIcons } from './archiveNavigationIcons.js'
 import { ARCHIVE_BRAND, sectionLabel } from '../../core/archiveSections.js'
+import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import GsSearchField from '../gs/GsSearchField.vue'
 import GsTabs from '../gs/GsTabs.vue'
 import { useNearViewportKeys } from './useNearViewport.js'
@@ -1393,7 +1400,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-search-head-label { align-self:center;color:var(--gs-ink-3);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold); }
 .overview-search-collapse { display:inline-flex;flex:none;align-items:center;gap:var(--gs-space-1);min-height:var(--gs-control-compact);padding:0 var(--gs-space-3);border:0;border-radius:var(--gs-radius-control);background:transparent;color:var(--gs-ink-3);white-space:nowrap; }
 .overview-search-shortcuts { display:flex;flex:1;flex-wrap:wrap;align-items:center;gap:var(--gs-space-2);min-width:0;margin:0;color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
-.overview-search-shortcuts > button { min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-pill);background:var(--gs-surface);color:var(--gs-ink-2);font-size:var(--gs-text-meta);overflow-wrap:anywhere; }
+.overview-search-shortcuts > button { min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:1px solid var(--gs-line);border-radius:var(--gs-radius-control);background:var(--gs-surface);color:var(--gs-ink-2);font-size:var(--gs-text-meta);overflow-wrap:anywhere; }
 .overview-search-total { margin:var(--gs-space-3) 0;color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
 .overview-search-results ul { margin:0;padding:0;list-style:none; }
 .overview-result-group + .overview-result-group { margin-top:var(--gs-space-3);padding-top:var(--gs-space-3);border-top:1px solid var(--gs-line); }
@@ -1477,7 +1484,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .overview-hero-quick-links { display:flex;flex-wrap:wrap;align-items:center;gap:var(--gs-space-2);margin-top:var(--gs-space-3); }
 .overview-identity-foot { position:relative;z-index:4;display:flex;align-items:center;margin-top:auto;padding-top:var(--gs-space-3); }
 /* The way home sits on the art like the player's controls: a surface pill in normal flow (never overlapping). */
-.overview-home-action { position:relative;z-index:4;display:inline-flex;align-items:center;gap:2px;min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:0;border-radius:var(--gs-radius-pill);background:color-mix(in srgb, var(--gs-surface) 92%, transparent);color:var(--gs-ink);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);box-shadow:var(--gs-shadow-float);transition:transform var(--gs-motion-feedback) var(--gs-ease-out), background-color var(--gs-motion-feedback) var(--gs-ease-out); }
+.overview-home-action { position:relative;z-index:4;display:inline-flex;align-items:center;gap:2px;min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:0;border-radius:var(--gs-radius-control);background:color-mix(in srgb, var(--gs-surface) 92%, transparent);color:var(--gs-ink);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);box-shadow:var(--gs-shadow-float);transition:transform var(--gs-motion-feedback) var(--gs-ease-out), background-color var(--gs-motion-feedback) var(--gs-ease-out); }
 .overview-home-voices { margin-left:6px;color:var(--gs-ink-3);font-weight:var(--gs-weight-regular);font-variant-numeric:tabular-nums; }
 
 /* Global view: the unit matrix, wrapped in unified surface card. */
@@ -1576,7 +1583,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   scrollbar-width: none;
   padding: 3px;
   margin-bottom: var(--gs-space-4);
-  border-radius: var(--gs-radius-pill);
+  border-radius: var(--gs-radius-control);
   background: var(--gs-mode-track);
 }
 .workspace-sub-pills::-webkit-scrollbar { display: none; }

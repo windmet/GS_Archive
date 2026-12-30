@@ -203,7 +203,7 @@ onMounted(() => {
 .drawer-core-item.active .drawer-item-icon, .drawer-tool-card.active > svg { color: var(--gs-mint-ink); }
 
 .drawer-chip-list { display: flex; flex-wrap: wrap; gap: var(--gs-space-2); }
-.drawer-chip { display: inline-flex; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-pill); background: var(--gs-surface); box-shadow: var(--gs-shadow-1); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); cursor: pointer; }
+.drawer-chip { display: inline-flex; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-surface); box-shadow: var(--gs-shadow-1); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); cursor: pointer; }
 .drawer-chip.active { background: var(--gs-selected-bg); box-shadow: none; color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
 
 .drawer-tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-2); }

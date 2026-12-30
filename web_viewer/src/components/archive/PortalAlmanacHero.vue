@@ -106,7 +106,8 @@
           </span>
         </button>
       </div>
-      <p v-else class="birthday-empty">{{ loading || !almanacMonth ? '正在读取当月生日…' : '这个月没有偶像过生日。' }}</p>
+      <GsLoadingIndicator v-else-if="loading || !almanacMonth" class="birthday-empty" variant="text" message="正在读取当月生日…" />
+      <p v-else class="birthday-empty">这个月没有偶像过生日。</p>
     </div>
 
     <!-- 3. De-noised scannable feed (neutral ink tabs, full-width titles without trailing arrow glyphs) -->
@@ -170,7 +171,8 @@
           </span>
         </button>
       </div>
-      <p v-else class="spotlight-empty" :role="spotStatusRole">{{ spotEmptyText }}</p>
+      <GsLoadingIndicator v-else-if="spotLoading" class="spotlight-empty" variant="text" :message="spotEmptyText" />
+      <p v-else class="spotlight-empty">{{ spotEmptyText }}</p>
 
       <!-- 4. Single progressive disclosure exit -->
       <button
@@ -265,6 +267,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight } from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import DomainMediaPreview from './DomainMediaPreview.vue'
 import ArchiveTerminalDialog from './terminal/ArchiveTerminalDialog.vue'
+import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import periods from '../../presentation/almanacPeriods.json'
 import { gashaText } from './useArchiveGashaText.js'
 import { almanacRunOnDay, ALMANAC_MONTHS, almanacEventDate, almanacEventTarget, almanacGashaTarget, birthdayCollectionTarget, japanMonthDay } from '../../presentation/PortalAlmanac.js'
@@ -430,7 +433,7 @@ const monthGridItems = computed(() => ALMANAC_MONTHS.map(month => {
   }
 }))
 
-const spotStatusRole = computed(() => (props.loading || !props.almanacMonth || (activeTab.value === 'gashas' && props.almanacMonth?.gashaState === 'loading')) ? 'status' : undefined)
+const spotLoading = computed(() => props.loading || !props.almanacMonth || (activeTab.value !== 'events' && props.almanacMonth?.gashaState === 'loading'))
 const spotEmptyText = computed(() => {
   if (props.loading || !props.almanacMonth) return '正在读取当月开幕记录…'
   if (isCurrentMonth.value) {

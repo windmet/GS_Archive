@@ -370,15 +370,15 @@ onMounted(() => {
 .studio-draft-row { display: flex; align-items: center; gap: var(--gs-space-3); min-width: 0; }
 .studio-draft-summary { flex: 1; min-width: 0; color: var(--gs-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); }
 .studio-draft-icon { display: grid; place-items: center; width: 28px; height: 28px; color: var(--gs-selected-ink); }
-.studio-draft-resume { display: inline-flex; align-items: center; gap: var(--gs-space-1); flex: none; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-pill); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
+.studio-draft-resume { display: inline-flex; align-items: center; gap: var(--gs-space-1); flex: none; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-3); border: 0; border-radius: var(--gs-radius-control); background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
 @media (hover: hover) { .studio-draft-resume:hover:not(:disabled) { filter: brightness(.96); } }
 
 .start-list { margin: 0; padding: 0; border-top: 1px solid var(--gs-line); list-style: none; }
 .start-list li { border-bottom: 1px solid var(--gs-line); }
 .start-row { display: flex; align-items: center; gap: var(--gs-space-4); box-sizing: border-box; width: 100%; min-height: 60px; padding: var(--gs-space-2) var(--gs-space-3); border: 1px solid transparent; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-ease-out); }
 .start-row.is-primary { border-color: var(--gs-btn-primary-border); background: var(--gs-btn-primary-bg); color: var(--gs-btn-primary-ink); box-shadow: var(--gs-btn-primary-shadow); }
-.start-row.is-primary .start-copy small { color: var(--gs-ink-2); }
-.start-row.is-primary > svg { color: var(--gs-mint-ink); }
+.start-row.is-primary .start-copy small { color: color-mix(in srgb, var(--gs-btn-primary-ink) 80%, transparent); }
+.start-row.is-primary > svg { color: var(--gs-btn-primary-ink); }
 .start-row:disabled { opacity: .6; cursor: default; }
 .start-row > svg { flex: none; color: var(--gs-ink-3); }
 .start-avatar, .start-glyph { flex: none; width: 32px; height: 32px; }

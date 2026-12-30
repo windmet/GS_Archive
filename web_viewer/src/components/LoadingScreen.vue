@@ -137,7 +137,7 @@ const displayMessage = computed(() => props.readiness?.status === 'waiting' ? 'æ
   line-height: 1.5;
   cursor: pointer;
 }
-.load-cancel:hover { background: #e6f7f4; }
+@media (hover: hover) { .load-cancel:hover { background: #e6f7f4; } }
 .load-cancel:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 .load-fade-enter-active, .load-fade-leave-active { transition: opacity var(--gs-motion-enter) var(--gs-ease-out); }
 /* Do not let a visually fading old curtain eat a click on the ready page. */

@@ -77,7 +77,7 @@ onBeforeUnmount(() => { document.removeEventListener('pointerdown', outside); do
 .stage-idol-pop { position: fixed; z-index: 1200; box-sizing: border-box; padding: var(--gs-space-2); border-radius: var(--gs-radius-panel); background: var(--gs-surface); box-shadow: var(--gs-shadow-console); font-family: var(--gs-font-body); }
 .stage-idol-light { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-3); min-height: var(--gs-row); padding: 0 var(--gs-space-3); color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
 .stage-idol-change { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--gs-row); padding: 0 var(--gs-space-3); border: 0; border-top: 1px solid var(--gs-line); background: transparent; color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
-.stage-idol-change:hover { background: var(--gs-hover); }
+@media (hover: hover) { .stage-idol-change:hover { background: var(--gs-hover); } }
 .stage-idol-change:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
 /* Short windows: one line, name only (the row's label keeps 我的担当). */
 @media (max-height: 720px) { .stage-idol-copy small { display: none; } }

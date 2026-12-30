@@ -789,9 +789,11 @@ defineExpose({
   justify-content: center;
   transition: background 0.2s;
 }
-.debug-toggle:hover {
-  background: rgba(0, 0, 0, 0.8);
-  color: #aaefff;
+@media (hover: hover) {
+  .debug-toggle:hover {
+    background: rgba(0, 0, 0, 0.8);
+    color: #aaefff;
+  }
 }
 
 /* 鈹€鈹€ Debug Panel 鈹€鈹€ */
@@ -810,7 +812,7 @@ defineExpose({
   border-radius: 10px;
   width: auto;
   max-width: none;
-  max-height: calc(100vh - 64px);
+  max-height: calc(100dvh - 64px);
   overflow: auto;
   border: 1px solid rgba(0, 255, 0, 0.25);
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
@@ -842,8 +844,10 @@ defineExpose({
   border-radius: 3px;
   white-space: nowrap;
 }
-.debug-copy-btn:hover {
-  background: rgba(0, 255, 0, 0.2);
+@media (hover: hover) {
+  .debug-copy-btn:hover {
+    background: rgba(0, 255, 0, 0.2);
+  }
 }
 
 .debug-mode {
@@ -931,9 +935,11 @@ defineExpose({
   font-family: inherit;
   transition: background 0.15s;
 }
-.debug-btns button:hover {
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
+@media (hover: hover) {
+  .debug-btns button:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+  }
 }
 
 .debug-hint {
@@ -949,7 +955,7 @@ defineExpose({
     left: 6px;
     right: 6px;
     top: 44px;
-    max-height: calc(100vh - 54px);
+    max-height: calc(100dvh - 54px);
     padding: 8px 10px;
   }
   .debug-row {

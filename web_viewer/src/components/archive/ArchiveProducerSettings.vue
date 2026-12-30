@@ -128,6 +128,9 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
 .import-control input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .settings-text-button { min-height: var(--gs-control-touch); margin-top: var(--gs-space-4); padding: 0; border: 0; background: none; color: var(--gs-mint-ink); font: inherit; cursor: pointer; }
 .producer-settings :is(button, select, input):focus-visible, .import-control:focus-within { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+@media (pointer: coarse) {
+  .settings-row select { height: var(--gs-control-touch); min-height: var(--gs-control-touch); font-size: var(--gs-text-subtitle); }
+}
 @container producer-settings (max-width: 560px) {
   .settings-body { padding: var(--gs-space-5) var(--gs-space-5) var(--gs-space-8); }
   .settings-head h1 { font-size: var(--gs-text-section); }

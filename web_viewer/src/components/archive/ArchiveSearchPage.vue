@@ -29,7 +29,7 @@
       </div>
 
       <template v-else>
-        <p v-if="loadingNotice" class="search-status" role="status">{{ loadingNotice }}</p>
+        <GsLoadingIndicator v-if="loadingNotice" class="search-status" variant="text" :message="loadingNotice" />
         <ArchiveErrorNote v-if="loadError" class="search-error">
           {{ loadError }}
           <button type="button" @click="retryLoad">重试</button>
@@ -137,6 +137,7 @@
 <script setup>
 import { eventText } from './useArchiveEventText.js'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import GsTabs from '../gs/GsTabs.vue'
 import { ArrowUpRight, Box, ChevronRight, Search } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
@@ -393,7 +394,7 @@ onBeforeUnmount(() => {
 .search-guide-lead { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-body); line-height: var(--gs-leading-body); }
 .search-quick-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-2); }
 .search-quick-row span { margin-right: var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.search-quick-row button { min-height: var(--gs-control-compact); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
+.search-quick-row button { min-height: var(--gs-control-compact); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
 
 .search-status, .search-single-summary { margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .search-error { display: flex; align-items: center; gap: var(--gs-space-3); }

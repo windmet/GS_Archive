@@ -133,7 +133,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside))
 }
 .console-idol.is-current, .console-card.is-current, .console-costume.is-current { background: var(--gs-current-bg-inset); color: var(--gs-ink); }
 .console-chips { display: flex; flex-wrap: wrap; gap: var(--gs-space-2); }
-.console-chips button { min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-pill); background: transparent; color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
+.console-chips button { min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
 .console-chips button small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .console-chips button[aria-pressed=true] { border-color: var(--gs-selected-line); background: var(--gs-selected-bg); color: var(--gs-selected-ink); }
 .console-note { margin: 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }

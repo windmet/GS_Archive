@@ -167,7 +167,6 @@
       </div>
 
       <aside v-if="!contentCount" class="empty-state archive-note archive-notice" role="status">
-        <small>COMMUNICATION · EMPTY</small>
         当前分类没有可展示记录。<template v-if="visibleTabs.length > 1">可切换上方分类查看其他通信。</template><template v-else-if="selectionOptions.length > 1">可切换{{ mode === 'unit' ? '组合' : '偶像' }}查看其他通信。</template>
       </aside>
     </main>

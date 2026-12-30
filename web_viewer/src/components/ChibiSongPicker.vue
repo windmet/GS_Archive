@@ -28,7 +28,8 @@
           <p v-if="selectedScript" class="arrangement-description"><span>{{ selectedScript.positionLabel || '出场站位待确认' }}</span></p>
         </div>
       </template>
-      <p v-else class="song-empty" role="status">{{ library.length ? '选择一首歌曲开始' : '正在读取可演出曲目…' }}</p>
+      <GsLoadingIndicator v-else-if="!library.length" class="song-empty" variant="text" message="正在读取可演出曲目…" />
+      <p v-else class="song-empty" role="status">选择一首歌曲开始</p>
       <slot />
     </section>
 
@@ -64,6 +65,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ChevronRight, Music2, Search } from '@lucide/vue'
+import GsLoadingIndicator from './GsLoadingIndicator.vue'
 import ArchiveTerminalDialog from './archive/terminal/ArchiveTerminalDialog.vue'
 import { buildStageSongLibrary, filterStageSongLibrary, findStageSongGroup, stageSongCategoryOptions } from '../presentation/ChibiSongLibrary.js'
 import { getUnitLogoUrl } from '../utils/AssetResolver.js'
@@ -188,7 +190,7 @@ function chooseVersion(id) {
 .arrangement-options.is-center > button { justify-content: flex-start; padding: 0 var(--gs-space-4); font-size: var(--gs-text-ui); text-align: left; }
 .arrangement-options > button small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .arrangement-options > button img { display: block; width: 100%; max-width: 76px; height: 28px; object-fit: contain; }
-.arrangement-options > button:hover { background: var(--gs-hover); }
+@media (hover: hover) { .arrangement-options > button:hover { background: var(--gs-hover); } }
 .arrangement-options > button[aria-checked="true"] { background: var(--gs-current-bg-inset); color: var(--gs-ink); }
 .arrangement-options > button:disabled { opacity: .6; cursor: default; }
 .arrangement-options > button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }

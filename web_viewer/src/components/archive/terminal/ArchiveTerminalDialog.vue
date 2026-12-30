@@ -53,7 +53,7 @@ onBeforeUnmount(() => { clearTimeout(releaseTimer); dialog.value?.close(); resto
 .filter-sheet .terminal-dialog-footer { padding: var(--gs-space-3) var(--gs-space-5) calc(var(--gs-space-3) + var(--gs-safe-bottom)); }
 .filter-sheet:has(.terminal-dialog-footer) .terminal-dialog-body { padding-bottom: var(--gs-space-5); }
 .terminal-icon-button { display: inline-grid; flex: 0 0 var(--gs-control-touch); place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: none; color: var(--gs-ink-2); font: inherit; cursor: pointer; }
-.terminal-icon-button:hover { background: var(--gs-paper); }
+@media (hover: hover) { .terminal-icon-button:hover { background: var(--gs-paper); } }
 .terminal-dialog :is(button, input, select, summary):focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @media (max-width: 760px) { .terminal-dialog { --dialog-block-gap: max(10px, var(--gs-safe-top), var(--gs-safe-bottom)); --dialog-inline-gap: max(8px, var(--gs-safe-left), var(--gs-safe-right)); } .terminal-dialog-header { padding-left: var(--gs-space-5); } .terminal-dialog-body { padding: var(--gs-space-5); } .terminal-dialog-footer { padding-inline: var(--gs-space-5); } }
 </style>
