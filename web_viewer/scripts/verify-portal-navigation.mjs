@@ -308,7 +308,7 @@ assert.match(gridSource, /\{ id: 'core', label: '资料目录'[\s\S]*\{ id: 'col
 assert.match(gridSource, /\.directory-cells \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/, 'four columns of cells')
 assert.match(gridSource, /min-height: 66px;/, 'cells are 66px tall')
 assert.match(gridSource, /\.directory-cells button\.active \{ background: var\(--gs-current-bg-inset\); \}/, 'the current destination sits on the inset slice, as in the sidebar')
-assert.match(gridSource, /<ArrowUpRight v-if="section\.id === 'tools'"/, 'the two tools end in ↗')
+assert.match(gridSource, /<ChevronRight v-if="section\.id === 'tools'"/, 'the two tools end in ›')
 assert.match(drawerSource, /props\.keyboard \? current \|\| sheet\.value\?\.querySelector\('button'\) : sheet\.value/, 'a tap focuses the sheet, not the first cell; the keyboard lands on the current cell')
 assert.match(shellSource, /drawerByKeyboard\.value = event\?\.detail === 0/, 'the shell tells keyboard opens from taps')
 assert.match(shellSource, /provide\('openNavigationDrawer', openNavigationDrawer\)/, 'the shell lends its one drawer to the archive home')

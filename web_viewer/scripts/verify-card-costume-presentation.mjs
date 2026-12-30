@@ -223,7 +223,7 @@ const emptyComponent = { render: () => null }
 const imports = {
   vue: Vue,
   '../../content/animated-card-resources.json': { default: JSON.parse(read('src/content/animated-card-resources.json')) },
-  '@lucide/vue': Object.fromEntries(['Activity', 'CheckCircle2', 'ChevronLeft', 'ChevronRight', 'CircleSlash',
+  '@lucide/vue': Object.fromEntries(['Activity', 'CheckCircle2', 'ChevronDown', 'ChevronLeft', 'ChevronRight', 'CircleSlash',
     'Expand', 'HeartPulse', 'ImageOff', 'MessageCircle', 'MonitorPlay', 'PackageOpen', 'Phone', 'Play', 'Shirt'].map(name => [name, emptyComponent])),
   '../../core/maintainerMode.js': { isMaintainerMode: () => false, useDeveloperMode: () => Vue.ref(false) },
   '../../presentation/skillCategoryIcons.js': { skillCategoryIconUrl: () => '' },
