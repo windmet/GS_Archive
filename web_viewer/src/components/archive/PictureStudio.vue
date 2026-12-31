@@ -171,12 +171,11 @@
         <div class="studio-empty-guide-head">
           <button type="button" aria-label="关闭开拍引导" @click="emptyGuideDismissed = true"><X :size="15" /></button>
         </div>
-        <p>选人物或套用参考构图即可开始</p>
+        <p>先选一位偶像，或在左侧切换场地开始拍摄</p>
         <div class="studio-empty-guide-actions">
           <button v-if="preferredIdol" type="button" class="is-primary" :disabled="personBusy" @click="addPerson(preferredIdol.id)">添加{{ preferredDisplayName }}</button>
           <button v-else type="button" class="is-primary" @click="showMaterials('actors')">选一位偶像</button>
-          <button type="button" title="THE 虎牙道 · Live House 斗嘴名场面（2 人物 · 5 贴纸）" @click="reference('A')">参考 A · 虎牙道</button>
-          <button type="button" title="DRAMATIC STARS · 后台蛋糕小互动（3 人物 · 5 贴纸）" @click="reference('B')">参考 B · DS 后台</button>
+          <button type="button" @click="showMaterials('spots')">切换场地</button>
         </div>
       </div>
     </section>
@@ -361,8 +360,8 @@
           <div class="studio-files-actions">
             <button type="button" :disabled="busy || rendering || documentLoading" @click="save"><Save :size="16" />保存构图</button>
             <button type="button" :disabled="busy || rendering || documentLoading" @click="restore"><FolderOpen :size="16" />载入构图</button>
-            <button type="button" :disabled="busy" title="THE 虎牙道 · Live House 斗嘴名场面（2 人物 · 5 贴纸）" @click="reference('A')"><Image :size="16" />参考 A · 虎牙道</button>
-            <button type="button" :disabled="busy" title="DRAMATIC STARS · 后台蛋糕小互动（3 人物 · 5 贴纸）" @click="reference('B')"><Image :size="16" />参考 B · DS 后台</button>
+            <button v-if="maintainer" type="button" :disabled="busy" title="THE 虎牙道 · Live House 斗嘴名场面（2 人物 · 5 贴纸）" @click="reference('A')"><Image :size="16" />参考 A · 虎牙道</button>
+            <button v-if="maintainer" type="button" :disabled="busy" title="DRAMATIC STARS · 后台蛋糕小互动（3 人物 · 5 贴纸）" @click="reference('B')"><Image :size="16" />参考 B · DS 后台</button>
           </div>
           <details class="studio-document-files">
             <summary>构图文件</summary>

@@ -63,6 +63,9 @@
   --gs-diff-normal: #24649c;
   --gs-diff-hard: #936309;
   --gs-diff-expert: #994070;
+  /* Fixed semantic note-mix colors: independent of dynamic idol stage light. */
+  --gs-note-tap: #12c48b;
+  --gs-note-hold: #0f766e;
 
   /* Type. System CJK for reading; the stage face only for marks and figures. */
   --gs-font-body: "Noto Sans SC", "Noto Sans JP", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", system-ui, sans-serif;
@@ -221,6 +224,11 @@
   --gs-stage-ink-2: #9ba7ba;
   --gs-stage-track: rgb(255 255 255 / 8%);
   --gs-stage-thumb: rgb(255 255 255 / 16%);
+  --gs-stage-scrim: radial-gradient(circle at center, rgb(11 20 36 / 38%) 0%, rgb(11 20 36 / 90%) 100%);
+  --gs-stage-bracket: rgb(232 237 245 / 42%);
+  --gs-stage-action-bg: #ffffff;
+  --gs-stage-action-ink: #0b1424;
+  --gs-stage-action-hover: #e8edf5;
 }
 @media (max-width: 760px) {
   :root { --gs-gap-section: 32px; --gs-pad-panel: 16px; --gs-gutter: 16px; --gs-text-figure: 26px; }

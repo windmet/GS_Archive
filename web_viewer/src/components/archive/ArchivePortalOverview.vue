@@ -443,19 +443,26 @@
         <div class="workspace-body" role="tabpanel">
           <!-- Idol Stories Panel -->
           <template v-if="idolPanel === 'story'">
-            <GsTabs
-              class="workspace-sub-tabs"
-              size="panel"
-              aria-label="故事分类"
-              :model-value="storyTab"
-              :options="storyTabs.map(t => ({ value: t.id, label: t.label, count: t.id === 'all' ? undefined : formatCount(t.count) }))"
-              @update:model-value="selectIdolStoryGroup($event)"
-            />
+            <div class="workspace-sub-toolbar">
+              <GsTabs
+                class="workspace-sub-tabs"
+                size="panel"
+                aria-label="故事分类"
+                :model-value="storyTab"
+                :options="storyTabs.map(t => ({ value: t.id, label: t.label, count: t.id === 'all' ? undefined : formatCount(t.count) }))"
+                @update:model-value="selectIdolStoryGroup($event)"
+              />
 
-            <div v-if="idolStoryCatTotal > SHORT_LIST_THRESHOLD" class="workspace-inline-search">
-              <Search :size="14" aria-hidden="true" />
-              <input v-model="storyInlineQuery" type="search" :placeholder="`在当前 ${formatCount(idolStoryCatTotal)} 篇中快速筛选标题…`" aria-label="快速筛选当前故事列表" @focus="ensureIdolStoriesExpanded" @input="ensureIdolStoriesExpanded" />
-              <button v-if="storyInlineQuery" type="button" class="workspace-inline-clear" @click="storyInlineQuery = ''">清除</button>
+              <GsSearchField
+                v-if="idolStoryCatTotal > SHORT_LIST_THRESHOLD"
+                v-model="storyInlineQuery"
+                class="workspace-inline-search"
+                inset
+                :placeholder="`筛选当前 ${formatCount(idolStoryCatTotal)} 篇…`"
+                aria-label="快速筛选当前故事列表"
+                @focus="ensureIdolStoriesExpanded"
+                @update:model-value="ensureIdolStoriesExpanded"
+              />
             </div>
 
             <div v-if="visibleIdolStoryRows.length" class="overview-story-list">
@@ -687,7 +694,7 @@ import { eventText } from './useArchiveEventText.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
 import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { BookOpen, Cake, ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp, MessageSquareText, Phone, Play, Search, Sparkles, Users, X } from '@lucide/vue'
+import { BookOpen, Cake, ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp, MessageSquareText, Phone, Play, Sparkles, Users, X } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
@@ -758,6 +765,12 @@ const overviewStorySubtitle = story => {
   if (story.domain === 'work') return ['工作剧情', story.cast?.[0]?.name].filter(Boolean).join(' · ')
   if (story.domain === 'extra') return storyTitle.subtitle({ file: story.id, domain: 'extra', domainLabel: parts[0] || '额外剧情' })
   if (story.domain === 'event') return storyTitle.subtitle({ file: story.id, domain: 'event', episodeLabel: parts.slice(1).join(' · '), domainLabel: parts[0] })
+  if (story.domain === 'main') {
+    const file = String(story.id || story.target?.file || '')
+    const sec = String(story.sectionId || story.target?.sectionId || '')
+    const chapterNum = sec === '101' || /^1_4_001_/u.test(file) ? 1 : (sec === '102' || /^1_4_002_/u.test(file) ? 2 : 0)
+    if (chapterNum) return [`主线 第${chapterNum}章`, ...parts.slice(1).map(chapterLabel)].join(' · ')
+  }
   return parts.map(chapterLabel).join(' · ')
 }
 const emit = defineEmits(['back', 'open-home', 'navigate', 'edit-personal', 'open-preferred', 'search', 'open-search', 'open-result', 'open-directory', 'open-stage', 'retry-overview', 'select-scope', 'save-preferred', 'expand-cards', 'expand-stories', 'load-mobile-comm'])
@@ -1557,22 +1570,14 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 }
 .workspace-body { padding: var(--gs-space-5); }
 .workspace-sub-tabs { margin-bottom: var(--gs-space-4); }
+.workspace-sub-tabs.gs-tabs { align-items: center; gap: var(--gs-space-2); height: auto; min-height: 0; border-bottom: 0; }
+.workspace-sub-tabs :deep(.gs-tab) { min-height: var(--gs-control-compact); margin-bottom: 0; padding: 0 var(--gs-space-3); border-bottom: 0; border-radius: var(--gs-radius-segment); color: var(--gs-ink-2); }
+.workspace-sub-tabs :deep(.gs-tab[aria-pressed='true']) { background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
+.workspace-sub-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gs-space-3); margin-bottom: var(--gs-space-3); padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-line); }
+.workspace-sub-toolbar .workspace-sub-tabs { flex: 1 1 auto; margin-bottom: 0; }
+.workspace-sub-toolbar .workspace-inline-search { flex: 0 1 260px; max-width: 280px; }
 .workspace-sub-segmented { margin-bottom: var(--gs-space-4); }
 .showcase-section + .showcase-section { margin-top: var(--gs-space-6); }
-.workspace-inline-search {
-  display: flex;
-  align-items: center;
-  gap: var(--gs-space-2);
-  margin-bottom: var(--gs-space-3);
-  padding: var(--gs-space-2) var(--gs-space-3);
-  border: 1px solid var(--gs-line);
-  border-radius: var(--gs-radius-control);
-  background: var(--gs-paper);
-  color: var(--gs-ink-3);
-}
-.workspace-inline-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--gs-ink); font: inherit; font-size: var(--gs-text-meta); }
-.workspace-inline-search input:focus { outline: none; }
-.workspace-inline-clear { border: 0; background: transparent; color: var(--gs-mint-ink); font: inherit; font-size: var(--gs-text-meta); font-weight: var(--gs-weight-bold); cursor: pointer; }
 
 .workspace-progressive-foot { margin-top: var(--gs-space-4); padding-top: var(--gs-space-3); border-top: 1px solid var(--gs-line); display: grid; gap: var(--gs-space-3); }
 .workspace-progress-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-3); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
@@ -1729,6 +1734,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-hero-pill.is-accent:hover { background:var(--gs-action-bg); }
   .overview-lens-switch:hover { border-color:var(--gs-rule);color:var(--gs-ink); }
   .workspace-tab:hover { color:var(--gs-ink); }
+  .workspace-sub-tabs :deep(.gs-tab:not([aria-pressed='true']):hover) { background:var(--gs-hover);color:var(--gs-ink); }
   .showcase-cat-btn:hover, .workspace-expand-btn:hover, .workspace-collapse-btn:hover, .workspace-dir-btn:hover, .showcase-songs-all-card:hover, .overview-search-full-link:hover { background:var(--gs-hover);color:var(--gs-ink); }
   .almanac-showcase-row:hover { background:var(--gs-hover); }
   .showcase-chapter-card:hover .showcase-chapter-info strong, .almanac-showcase-row:hover .almanac-showcase-copy strong, .workspace-card-tile:hover .workspace-card-title { color:var(--gs-mint-ink); }
@@ -1752,7 +1758,12 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-featured .overview-identity { flex:1;height:auto;min-height:240px; }
   .overview-featured .overview-personal { display:flex;flex-direction:column;align-items:stretch;gap:var(--gs-space-3); }
 }
+@container portal (min-width:641px) {
+  .workspace-progressive-foot { display:flex;align-items:center;justify-content:space-between;gap:var(--gs-space-4); }
+  .workspace-expand-btn, .workspace-collapse-btn { flex:none; }
+}
 @container portal (max-width:640px) {
+  .workspace-sub-toolbar .workspace-inline-search { flex:1 1 100%;max-width:none; }
   .overview-personal { display:flex;align-items:stretch; }
   .overview-unit-matrix { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .overview-unit-tile { height:84px; }
@@ -1781,7 +1792,6 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-toolbar > .overview-search { grid-column:2;grid-row:2;justify-self:end;max-width:260px; }
 }
 @media (max-width:760px), (pointer:coarse) {
-  .workspace-inline-search input { font-size:var(--gs-text-subtitle); }
   .overview-hero-pill { min-height:var(--gs-control-touch); }
 }
 /* Phones have no sidebar: 资料馆 and tools on row 1, underline lens on row 2, floating search on row 3. */
