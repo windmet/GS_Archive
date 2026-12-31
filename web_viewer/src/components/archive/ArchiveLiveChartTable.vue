@@ -24,7 +24,12 @@
         <span>{{ rows.length }} 张谱面 · 按{{ sortLabel }}{{ direction > 0 ? '升序' : '降序' }}</span>
         <span class="chart-table-notes">
           <span class="chart-table-legend" aria-hidden="true">音符构成<span v-for="kind in NOTE_KINDS" :key="kind.key"><i :class="`is-${kind.key}`"></i>{{ kind.label }}</span></span>
-          <GsInfo label="BPM、时长和音符构成的来源">BPM 与音符构成由谱面文件统计，时长是完整混音音频的长度；三者都不是主数据字段。</GsInfo>
+          <GsInfo label="BPM、时长和音符构成的来源">
+            BPM 与音符构成由谱面文件统计，时长是完整混音音频的长度；三者都不是主数据字段。
+            <span class="chart-info-legend" aria-hidden="true">
+              <span v-for="kind in NOTE_KINDS" :key="kind.key"><i :class="`is-${kind.key}`"></i>{{ kind.label }}</span>
+            </span>
+          </GsInfo>
         </span>
       </div>
       <div class="chart-grid chart-head">
@@ -36,7 +41,7 @@
         </template>
       </div>
       <p v-if="!rows.length" class="chart-table-status">没有符合条件的谱面。<button type="button" @click="reset">清除筛选</button></p>
-      <ul v-else class="chart-rows">
+      <ul v-else class="chart-rows" :class="{ 'is-single-diff': difficulty !== 0 }">
         <li v-for="row in rows" :key="row.key" class="song-row chart-grid chart-row" :style="{ '--diff': DIFF_COLORS[row.type] }">
           <button type="button" class="chart-row-open" :aria-label="`打开谱面：${row.title} ${row.label} ${row.levelLabel}`" :aria-expanded="expanded === row.key" @click="openRow(row, $event)"></button>
           <span class="col-song">
@@ -44,9 +49,8 @@
             <span v-else class="chart-row-nojacket" aria-hidden="true"></span>
             <span class="chart-row-copy">
               <strong :title="row.title">{{ row.title }}</strong>
-              <small><i class="chart-attr" :style="{ backgroundImage: ATTRIBUTES[row.attribute].icon }" :title="ATTRIBUTES[row.attribute].label" aria-hidden="true"></i>{{ row.unit }}</small>
+              <small class="chart-row-unit"><i class="chart-attr" :style="{ backgroundImage: ATTRIBUTES[row.attribute].icon }" :title="ATTRIBUTES[row.attribute].label" aria-hidden="true"></i>{{ row.unit }}</small>
               <small class="chart-row-stats">{{ row.maxCombo }} combo · BPM {{ row.bpm }} · {{ row.time }}</small>
-              <span class="chart-mix is-inline" aria-hidden="true"><i v-for="kind in NOTE_KINDS" :key="kind.key" :class="`is-${kind.key}`" :style="{ flexGrow: row.mix[kind.key] }"></i></span>
             </span>
           </span>
           <span class="col-diff chart-row-diff">{{ row.label }}</span>
@@ -58,10 +62,20 @@
           <span class="col-since"><span>{{ UNLOCKS[row.unlock] }}</span><small>{{ row.since }}</small></span>
           <span class="col-stage"><button type="button" class="chart-row-stage" :aria-label="`${row.title} 的 2D 舞台`" title="2D 舞台" @click="emit('stage-song', row.code)"><Clapperboard :size="18" aria-hidden="true" /></button></span>
           <span class="col-chevron" :class="{ 'is-open': expanded === row.key }" aria-hidden="true"><ChevronDown :size="16" /></span>
-          <!-- Phones only (CSS shows it): the first tap opens these two choices instead of going straight to a chart. -->
+          <!-- Phones only (CSS shows it): the first tap opens the note-mix detail and the two unified tool actions. -->
           <div class="chart-row-actions" :class="{ 'is-open': expanded === row.key }" :inert="expanded !== row.key"><div class="chart-row-actions-inner">
-            <button type="button" @click="emit('chart-song', row.code, row.type)">进入谱面</button>
-            <button type="button" @click="emit('stage-song', row.code)">进入 LIVE</button>
+            <div class="chart-row-drawer">
+              <div class="chart-row-mix-detail">
+                <span class="chart-mix" aria-hidden="true"><i v-for="kind in NOTE_KINDS" :key="kind.key" :class="`is-${kind.key}`" :style="{ flexGrow: row.mix[kind.key] }"></i></span>
+                <span class="chart-row-mix-counts">
+                  <span v-for="kind in NOTE_KINDS" :key="kind.key"><i :class="`is-${kind.key}`" aria-hidden="true"></i>{{ kind.label }} {{ row.mix[kind.key] }}</span>
+                </span>
+              </div>
+              <div class="chart-row-drawer-btns">
+                <button type="button" @click="emit('chart-song', row.code, row.type)">谱面预览</button>
+                <button type="button" @click="emit('stage-song', row.code)">2D舞台</button>
+              </div>
+            </div>
           </div></div>
         </li>
       </ul>
@@ -192,6 +206,9 @@ const rows = computed(() => {
 .chart-table-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-4); }
 .chart-table-legend > span { display: inline-flex; align-items: center; gap: var(--gs-space-2); }
 .chart-table-legend i { width: 10px; height: 10px; }
+.chart-info-legend { display: flex; flex-wrap: wrap; gap: var(--gs-space-2) var(--gs-space-3); margin-top: var(--gs-space-2); padding-top: var(--gs-space-2); border-top: 1px solid var(--gs-line); }
+.chart-info-legend > span { display: inline-flex; align-items: center; gap: var(--gs-space-1); }
+.chart-info-legend i { width: 8px; height: 8px; border-radius: var(--gs-radius-media); }
 .is-tap { background: var(--mix-tap); } .is-hold { background: var(--mix-hold); } .is-flick { background: var(--mix-flick); }
 .is-large { background: var(--mix-large); } .is-special { background: var(--mix-special); }
 
@@ -221,7 +238,7 @@ const rows = computed(() => {
 .chart-row-copy strong { overflow: hidden; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .chart-row-copy small { display: flex; align-items: center; gap: var(--gs-space-2); overflow: hidden; color: var(--gs-ink-3); font-size: var(--gs-text-meta); white-space: nowrap; }
 .chart-attr { flex: none; width: 14px; height: 14px; background: center / contain no-repeat; }
-.chart-row-copy .chart-row-stats, .chart-row-copy .chart-mix { display: none; }
+.chart-row-copy .chart-row-stats { display: none; }
 .chart-row-diff { color: var(--diff); font-family: var(--gs-font-stage); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); letter-spacing: .06em; white-space: nowrap; }
 .chart-row-diff, .chart-row-level, .chart-row > .col-since, .chart-row > .col-stage { text-align: center; }
 .chart-row-level { color: var(--diff); font-family: var(--gs-font-stage); font-size: var(--gs-text-section); font-weight: var(--gs-weight-semibold); font-variant-numeric: tabular-nums; line-height: 1; }
@@ -251,28 +268,34 @@ const rows = computed(() => {
 /* Phones: one tap target per row (手机端通用模式 4): jacket, title, one line of figures, the difficulty and level on the right. */
 @container chart-table (max-width: 600px) {
   .chart-heading :deep(.gs-tabs) { gap: var(--gs-space-4); }
-  .chart-head { display: none; }
+  .chart-head, .chart-table-legend { display: none; }
   .chart-table-meta { gap: var(--gs-space-2) var(--gs-space-3); }
-  .chart-table-notes { width: 100%; justify-content: space-between; }
-  .chart-table-legend { gap: var(--gs-space-2) var(--gs-space-3); }
   .chart-grid { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--gs-space-3); }
   .chart-row > .col-combo, .chart-row > .col-bpm, .chart-row > .col-time, .chart-row > .col-stage { display: none; }
   .col-chevron { grid-column: 3; grid-row: 1 / 3; display: inline-flex; align-items: center; justify-content: center; color: var(--gs-ink-3); transition: transform var(--gs-motion-feedback) var(--gs-ease-out); }
   .col-chevron.is-open { transform: rotate(180deg); color: var(--gs-ink); }
   .chart-row-actions { position: relative; z-index: 1; display: grid; grid-column: 1 / -1; grid-template-rows: 0fr; transition: grid-template-rows var(--gs-motion-enter) var(--gs-ease-out); }
   .chart-row-actions.is-open { grid-template-rows: 1fr; }
-  .chart-row-actions-inner { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gs-space-3); min-height: 0; overflow: hidden; }
-  .chart-row-actions.is-open .chart-row-actions-inner { padding: var(--gs-space-3) 0 var(--gs-space-4); }
-  .chart-row-actions button { min-height: var(--gs-control-touch); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-weight: var(--gs-weight-semibold); }
-  .chart-row-actions button:first-child { border-color: var(--gs-btn-primary-border); background: var(--gs-btn-primary-bg); color: var(--gs-btn-primary-ink); }
-  .chart-row-actions button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+  .chart-row-actions-inner { display: block; min-height: 0; overflow: hidden; }
+  .chart-row-actions.is-open .chart-row-actions-inner { padding: 0 0 var(--gs-space-4); }
+  .chart-row-drawer { display: grid; gap: var(--gs-space-3); padding: var(--gs-space-3); border-radius: var(--gs-radius-control); background: var(--gs-paper-2); }
+  .chart-row-mix-detail { display: grid; gap: var(--gs-space-2); }
+  .chart-row-mix-counts { display: flex; flex-wrap: wrap; gap: var(--gs-space-1) var(--gs-space-3); color: var(--gs-ink-2); font-size: var(--gs-text-caption); font-variant-numeric: tabular-nums; }
+  .chart-row-mix-counts > span { display: inline-flex; align-items: center; gap: var(--gs-space-1); }
+  .chart-row-mix-counts i { width: 8px; height: 8px; border-radius: var(--gs-radius-media); }
+  .chart-row-drawer-btns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gs-space-3); }
+  .chart-row-drawer-btns button { min-height: var(--gs-control-toolbar); border: 1px solid var(--gs-rule); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
+  .chart-row-drawer-btns button:first-child { border-color: var(--gs-btn-primary-border); background: var(--gs-btn-primary-bg); color: var(--gs-btn-primary-ink); }
+  .chart-row-drawer-btns button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
   .col-song { grid-row: 1 / 3; gap: var(--gs-space-4); padding: var(--gs-space-4) 0; }
-  .col-song img, .chart-row-nojacket { width: 56px; height: 56px; }
-  .chart-row-copy strong { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: var(--gs-text-body); line-height: 1.4; }
-  .chart-row-copy .chart-row-stats { display: flex; color: var(--gs-ink-2); font-family: var(--gs-font-stage); }
-  .chart-row-copy .chart-mix { display: flex; height: 4px; margin-top: var(--gs-space-1); }
+  .col-song img, .chart-row-nojacket { width: 52px; height: 52px; }
+  .chart-row-copy strong { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--gs-ink); font-size: var(--gs-text-body); font-weight: var(--gs-weight-bold); line-height: 1.35; }
+  .chart-row-copy .chart-row-unit { color: var(--gs-ink-2); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); }
+  .chart-row-copy .chart-row-stats { display: flex; color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-caption); }
   .chart-row-diff { grid-column: 2; grid-row: 1; align-self: end; text-align: right; }
   .chart-row-level { grid-column: 2; grid-row: 2; align-self: start; text-align: right; }
+  .chart-rows.is-single-diff .chart-row-diff { display: none; }
+  .chart-rows.is-single-diff .chart-row-level { grid-row: 1 / 3; align-self: center; }
 }
 /* iOS zooms the page when a focused input is under 16px; iPad is wider than the phone tier, so this follows the pointer. */
 </style>

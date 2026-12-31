@@ -112,7 +112,7 @@
           <button v-for="tool in TOOLS" :key="tool.id" type="button" class="tool" :title="tool.summary + ' · ' + tool.sizeNote" @click="emit(tool.id)">
             <span class="tool-copy">
               <strong>{{ tool.heading }}</strong>
-              <small>首次约 {{ tool.size }}</small>
+              <small><span class="tool-size-prefix">首次约 </span>{{ tool.size }}</small>
             </span>
             <ChevronRight :size="16" aria-hidden="true" />
           </button>
@@ -301,9 +301,11 @@ onMounted(() => {
 
 @media (max-width: 760px) {
   .landing { padding: var(--gs-space-4) var(--gs-space-4) var(--gs-space-7); }
-  .tool-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-3); margin-bottom: var(--gs-space-2); }
-  .tool { justify-content: space-between; min-height: var(--gs-control-touch); padding: var(--gs-space-2) var(--gs-space-3); text-align: left; }
-  .tool-copy { display: grid; gap: var(--gs-space-1); }
+  .landing.landing-live { padding-top: var(--gs-space-4); }
+  .tool-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-3); margin-bottom: var(--gs-space-3); }
+  .tool { justify-content: space-between; min-height: var(--gs-control-toolbar); padding: 0 var(--gs-space-3); gap: var(--gs-space-2); text-align: left; }
+  .tool-copy { display: flex; flex: 1; align-items: baseline; justify-content: space-between; gap: var(--gs-space-2); }
+  .tool-size-prefix { display: none; }
 
   .studio-gate { gap: var(--gs-space-5); }
   .studio-viewfinder { min-height: 320px; padding: var(--gs-space-5); }
