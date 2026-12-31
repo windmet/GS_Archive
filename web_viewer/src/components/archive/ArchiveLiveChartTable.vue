@@ -57,6 +57,7 @@
           <span class="col-mix chart-mix" :title="row.mixLabel" aria-hidden="true"><i v-for="kind in NOTE_KINDS" :key="kind.key" :class="`is-${kind.key}`" :style="{ flexGrow: row.mix[kind.key] }"></i></span>
           <span class="col-since"><span>{{ UNLOCKS[row.unlock] }}</span><small>{{ row.since }}</small></span>
           <span class="col-stage"><button type="button" class="chart-row-stage" :aria-label="`${row.title} 的 2D 舞台`" title="2D 舞台" @click="emit('stage-song', row.code)"><Clapperboard :size="18" aria-hidden="true" /></button></span>
+          <span class="col-chevron" :class="{ 'is-open': expanded === row.key }" aria-hidden="true"><ChevronDown :size="16" /></span>
           <!-- Phones only (CSS shows it): the first tap opens these two choices instead of going straight to a chart. -->
           <div class="chart-row-actions" :class="{ 'is-open': expanded === row.key }" :inert="expanded !== row.key"><div class="chart-row-actions-inner">
             <button type="button" @click="emit('chart-song', row.code, row.type)">进入谱面</button>
@@ -72,7 +73,7 @@
 import GsSearchField from '../gs/GsSearchField.vue'
 import GsLoadingIndicator from '../GsLoadingIndicator.vue'
 import { computed, ref } from 'vue'
-import { ArrowDown, ArrowUp, Clapperboard } from '@lucide/vue'
+import { ArrowDown, ArrowUp, ChevronDown, Clapperboard } from '@lucide/vue'
 import GsFilterPanel from '../gs/GsFilterPanel.vue'
 import GsInfo from '../gs/GsInfo.vue'
 import GsTabs from '../gs/GsTabs.vue'
@@ -95,7 +96,7 @@ function openRow(row, event) {
   emit('chart-song', row.code, row.type)
 }
 
-const DIFFICULTIES = [{ value: 4, label: 'EXPERT' }, { value: 3, label: 'HARD' }, { value: 2, label: 'NORMAL' }, { value: 1, label: 'EASY · PASSION' }, { value: 0, label: '全部难度' }]
+const DIFFICULTIES = [{ value: 4, label: 'EXPERT' }, { value: 3, label: 'HARD' }, { value: 2, label: 'NORMAL' }, { value: 1, label: 'EASY · PASSION' }, { value: 0, label: '全部' }]
 const DIFF_COLORS = { 1: 'var(--gs-diff-easy)', 2: 'var(--gs-diff-normal)', 3: 'var(--gs-diff-hard)', 4: 'var(--gs-diff-expert)' }
 const ATTRIBUTES = {
   physical: { label: 'Physical', icon: 'var(--gs-attr-icon-physical)' }, intelli: { label: 'Intelli', icon: 'var(--gs-attr-icon-intelli)' },
@@ -108,7 +109,7 @@ const COLUMNS = [
   { key: 'song', label: '曲目', sort: 'order' }, { key: 'diff', label: '难度' }, { key: 'level', label: '等级', sort: 'level', num: true },
   { key: 'combo', label: 'Combo', sort: 'combo', num: true }, { key: 'bpm', label: 'BPM', sort: 'bpm', num: true },
   { key: 'time', label: '时长', sort: 'time', num: true }, { key: 'mix', label: '音符构成' },
-  { key: 'since', label: '实装', sort: 'since' }, { key: 'stage', label: '' },
+  { key: 'since', label: '实装', sort: 'since' }, { key: 'stage', label: '舞台' },
 ]
 const SORT_KEYS = {
   order: row => row.songId * 10 + row.type, level: row => row.level * 10000 + row.maxCombo, combo: row => row.maxCombo,
@@ -172,7 +173,7 @@ const rows = computed(() => {
 /* The tabs' own rule is the section's only line above the table (线框减法册 rule 2); rows sit on hairlines. Hover and the
    chosen chips use the stage light (--gs-mint*), which follows the idol when 跟随担当配色 is on. */
 .chart-table { container: chart-table / inline-size; max-width: var(--gs-content-width); margin: 0 auto;
-  --mix-tap: var(--gs-mint); --mix-hold: var(--gs-mint-ink); --mix-flick: var(--gs-attr-mental); --mix-large: var(--gs-attr-intelli); --mix-special: var(--gs-diff-expert); }
+  --mix-tap: var(--gs-note-tap); --mix-hold: var(--gs-note-hold); --mix-flick: var(--gs-attr-mental); --mix-large: var(--gs-attr-intelli); --mix-special: var(--gs-diff-expert); }
 .chart-heading { display: flex; align-items: center; gap: var(--gs-space-4); }
 .chart-heading .gs-tabs { flex: 1; }
 @container chart-table (max-width: 760px) {
@@ -209,12 +210,13 @@ const rows = computed(() => {
 .chart-row { position: relative; min-height: 60px; border-bottom: 1px solid var(--gs-line); }
 .chart-row > span { position: relative; min-width: 0; pointer-events: none; }
 .chart-row-actions { display: none; }
+.col-chevron { display: none; }
 .chart-row-open { position: absolute; inset: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
 @media (hover: hover) { .chart-row:hover { background: var(--gs-mint-wash); } }
 .chart-row:active { background: var(--gs-mint-wash); }
 .chart-row-open:focus-visible, .chart-row-stage:focus-visible, .chart-head-cell button:focus-visible, .chart-table-dir:focus-visible, .chart-table-sort-options button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
 .col-song { display: flex; align-items: center; gap: var(--gs-space-4); padding: var(--gs-space-3) 0; }
-.col-song img, .chart-row-nojacket { flex: none; width: 40px; height: 40px; border-radius: var(--gs-radius-media); object-fit: cover; background: var(--gs-line); }
+.col-song img, .chart-row-nojacket { flex: none; width: 40px; height: 40px; border-radius: var(--gs-radius-media); object-fit: cover; background: var(--gs-paper-2); }
 .chart-row-copy { display: grid; gap: var(--gs-space-1); min-width: 0; }
 .chart-row-copy strong { overflow: hidden; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .chart-row-copy small { display: flex; align-items: center; gap: var(--gs-space-2); overflow: hidden; color: var(--gs-ink-3); font-size: var(--gs-text-meta); white-space: nowrap; }
@@ -248,15 +250,21 @@ const rows = computed(() => {
 }
 /* Phones: one tap target per row (手机端通用模式 4): jacket, title, one line of figures, the difficulty and level on the right. */
 @container chart-table (max-width: 600px) {
-  .chart-head, .chart-table-legend { display: none; }
-  .chart-grid { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--gs-space-4); }
+  .chart-heading :deep(.gs-tabs) { gap: var(--gs-space-4); }
+  .chart-head { display: none; }
+  .chart-table-meta { gap: var(--gs-space-2) var(--gs-space-3); }
+  .chart-table-notes { width: 100%; justify-content: space-between; }
+  .chart-table-legend { gap: var(--gs-space-2) var(--gs-space-3); }
+  .chart-grid { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--gs-space-3); }
   .chart-row > .col-combo, .chart-row > .col-bpm, .chart-row > .col-time, .chart-row > .col-stage { display: none; }
+  .col-chevron { grid-column: 3; grid-row: 1 / 3; display: inline-flex; align-items: center; justify-content: center; color: var(--gs-ink-3); transition: transform var(--gs-motion-feedback) var(--gs-ease-out); }
+  .col-chevron.is-open { transform: rotate(180deg); color: var(--gs-ink); }
   .chart-row-actions { position: relative; z-index: 1; display: grid; grid-column: 1 / -1; grid-template-rows: 0fr; transition: grid-template-rows var(--gs-motion-enter) var(--gs-ease-out); }
   .chart-row-actions.is-open { grid-template-rows: 1fr; }
   .chart-row-actions-inner { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gs-space-3); min-height: 0; overflow: hidden; }
   .chart-row-actions.is-open .chart-row-actions-inner { padding: var(--gs-space-3) 0 var(--gs-space-4); }
   .chart-row-actions button { min-height: var(--gs-control-touch); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-weight: var(--gs-weight-semibold); }
-  .chart-row-actions button:first-child { border-color: var(--gs-mint-ink); background: var(--gs-mint-ink); color: var(--gs-surface); }
+  .chart-row-actions button:first-child { border-color: var(--gs-btn-primary-border); background: var(--gs-btn-primary-bg); color: var(--gs-btn-primary-ink); }
   .chart-row-actions button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
   .col-song { grid-row: 1 / 3; gap: var(--gs-space-4); padding: var(--gs-space-4) 0; }
   .col-song img, .chart-row-nojacket { width: 56px; height: 56px; }
