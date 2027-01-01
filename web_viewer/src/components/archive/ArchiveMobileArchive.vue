@@ -504,18 +504,20 @@ function timeWindow(topic) {
 /* The room's status line: ordinary text with the game's emoji inline, at most three authored lines.
    Three lines are always reserved and the text sits on their bottom, so the picker below never
    moves when switching between a one-line and a three-line status. */
-.call-card-note { --note-line: 1.6; display: flex; flex-direction: column; justify-content: flex-end; min-height: calc(2em * var(--note-line)); height: auto; margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: var(--note-line); }
+.call-card-note { --note-line: 1.5; display: flex; flex-direction: column; justify-content: flex-end; min-height: calc(2em * var(--note-line)); height: auto; margin: 0; color: var(--gs-ink); font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-medium); line-height: var(--note-line); }
 .call-card-note-text { display: block; white-space: pre-line; overflow-wrap: anywhere; }
 .call-card-note-text img { display: inline-block; width: 1.35em; height: 1.35em; margin-inline: .1em; vertical-align: -.32em; object-fit: contain; }
-.is-unit .call-card-note { color: var(--gs-chrome-ink); }
+.is-unit .call-card-note { color: var(--gs-chrome-ink-active); }
 .mobile-selector { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--gs-space-3); align-items:center; }
-.mobile-steps button { display:grid; place-items:center;  padding:0; background:none; color:var(--gs-ink-2); border:0; border-radius:var(--gs-radius-control); cursor:pointer; }
-.mobile-steps button + button { border-inline-start:1px solid var(--gs-line); }
+.mobile-steps { overflow: hidden; border-radius: var(--gs-radius-field); background: color-mix(in srgb, var(--gs-surface) 92%, transparent); box-shadow: var(--gs-current-shadow); }
+.mobile-steps button { display: grid; place-items: center; width: var(--gs-control-toolbar); height: var(--gs-control-touch); padding: 0; background: none; color: var(--gs-ink-2); border: 0; border-radius: 0; cursor: pointer; }
+.mobile-steps button + button { border-inline-start: 1px solid var(--gs-line); }
+.mobile-steps button:focus-visible { outline-offset: -2px; }
 @media (hover:hover) { .mobile-steps button:hover { background:var(--gs-hover); } }
 /* The person is picked from the shared list layer (a bottom sheet on a phone), not an inline native select. */
 .mobile-selector-menu { min-width: 0; }
 .mobile-selector-menu :deep(.gs-filter-caret) { transform:rotate(90deg); }
-.mobile-selector-menu :deep(.gs-filter-trigger) { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0 var(--gs-space-3) 0 var(--gs-space-4); border-radius: var(--gs-radius-field); background: color-mix(in srgb, var(--gs-surface) 90%, transparent); }
+.mobile-selector-menu :deep(.gs-filter-trigger) { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0 var(--gs-space-3) 0 var(--gs-space-4); border-radius: var(--gs-radius-field); background: color-mix(in srgb, var(--gs-surface) 92%, transparent); box-shadow: var(--gs-current-shadow); }
 /* Wide: the card sits beside the content and stays in view while the rows scroll. */
 @container mobile-archive (min-width: 900px) {
   .mobile-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: start; gap: var(--gs-space-8); padding: var(--gs-space-6) var(--gs-space-7) 0; }

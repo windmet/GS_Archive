@@ -1,14 +1,10 @@
 <template>
-  <section class="producer-settings" aria-labelledby="producer-settings-title" data-archive-scroll-container>
+  <section class="producer-settings" aria-labelledby="settings-producer" data-archive-scroll-container>
     <div class="settings-body">
-      <header class="settings-head">
-        <button type="button" class="settings-back" aria-label="返回来源页" @click="emit('cancel')"><ArrowLeft :size="20" /></button>
-        <h1 id="producer-settings-title" ref="heading" tabindex="-1" @click="onTitleTap">制作人设置</h1>
-      </header>
       <p v-if="notice || status" role="status" class="settings-notice">{{ status || notice }}</p>
 
       <section class="settings-group" aria-labelledby="settings-producer">
-        <h2 id="settings-producer">制作人</h2>
+        <h2 id="settings-producer" ref="heading" tabindex="-1" @click="onTitleTap">制作人</h2>
         <div class="settings-row settings-favorite">
           <ArchiveIdolAvatar v-if="favorite" :idol-code="favorite.id" :size="48" :accent-color="favorite.color" decorative />
           <span v-else class="settings-favorite-empty" aria-hidden="true"><UserRound :size="24" /></span>
@@ -21,8 +17,8 @@
 
       <section class="settings-group" aria-labelledby="settings-startup">
         <h2 id="settings-startup">启动与显示</h2>
-        <div class="settings-row"><span>默认启动页面</span><GsSegmented aria-label="默认启动页面" :model-value="preferences.startupPage === 'unset' ? null : preferences.startupPage" :options="STARTUP_PAGE_OPTIONS" @update:model-value="emit('save-startup',{startupPage:$event,onboardingComplete:true})" /></div>
-        <div class="settings-row"><span>事务所展示方式</span><GsSegmented aria-label="事务所展示方式" :model-value="preferences.homeMode" :options="HOME_MODE_OPTIONS" @update:model-value="emit('save-startup',{homeMode:$event})" /></div>
+        <div class="settings-row settings-row-inline"><span>默认启动页面</span><GsSegmented aria-label="默认启动页面" :model-value="preferences.startupPage === 'unset' ? null : preferences.startupPage" :options="STARTUP_PAGE_OPTIONS" @update:model-value="emit('save-startup',{startupPage:$event,onboardingComplete:true})" /></div>
+        <div class="settings-row settings-row-inline"><span>事务所展示方式</span><GsSegmented aria-label="事务所展示方式" :model-value="preferences.homeMode" :options="HOME_MODE_OPTIONS" @update:model-value="emit('save-startup',{homeMode:$event})" /></div>
         <div class="settings-row">
           <span>事务所默认偶像</span>
           <button type="button" class="settings-picker-trigger" aria-haspopup="dialog" :aria-expanded="startupIdolOpen" @click="startupIdolOpen = true">
@@ -31,8 +27,8 @@
             <ChevronRight :size="16" aria-hidden="true" />
           </button>
         </div>
-        <div class="settings-row"><span>资料馆默认视角</span><GsSegmented aria-label="资料馆默认视角" :model-value="preferences.portalDefaultScope || 'favorite'" :options="PORTAL_SCOPE_OPTIONS" @update:model-value="emit('save-startup',{portalDefaultScope:$event})" /></div>
-        <div class="settings-row"><span>资料语言</span><GsSegmented aria-label="资料语言" :model-value="uiLocale" :options="UI_LOCALE_OPTIONS" @update:model-value="saveArchiveLocale($event)" /></div>
+        <div class="settings-row settings-row-inline"><span>资料馆默认视角</span><GsSegmented aria-label="资料馆默认视角" :model-value="preferences.portalDefaultScope || 'favorite'" :options="PORTAL_SCOPE_OPTIONS" @update:model-value="emit('save-startup',{portalDefaultScope:$event})" /></div>
+        <div class="settings-row settings-row-inline"><span>资料语言</span><GsSegmented aria-label="资料语言" :model-value="uiLocale" :options="UI_LOCALE_OPTIONS" @update:model-value="saveArchiveLocale($event)" /></div>
         <div class="settings-row"><span>剧情正文</span><GsSegmented aria-label="剧情正文" :model-value="player.story_content_mode" :options="STORY_CONTENT_OPTIONS" @update:model-value="savePlayer({story_content_mode:$event})" /></div>
         <p class="settings-note">首页人物与担当分开保存。资料语言只影响界面与资料，剧情正文单独设置。</p>
       </section>
@@ -75,7 +71,7 @@
 </template>
 <script setup>
 import {computed,onBeforeUnmount,onMounted,ref} from 'vue'
-import {ArrowLeft,ChevronRight,Download,Upload,UserRound} from '@lucide/vue'
+import {ChevronRight,Download,Upload,UserRound} from '@lucide/vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import GsSegmented from '../gs/GsSegmented.vue'
 import GsSwitch from '../gs/GsSwitch.vue'
@@ -113,12 +109,10 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
 /* Producer settings: an ordinary archive page. Group headings, then hairline rows of label and control. */
 .producer-settings { height: 100%; overflow-y: auto; background: var(--gs-paper); color: var(--gs-ink); font-family: var(--gs-font-body); font-size: var(--gs-text-body); container: producer-settings / inline-size; }
 .settings-body { max-width: 760px; margin: 0 auto; padding: var(--gs-space-8) var(--gs-space-7) var(--gs-space-section); box-sizing: border-box; }
-.settings-head { display: flex; align-items: center; gap: var(--gs-space-3); }
-.settings-head h1 { margin: 0; font-size: var(--gs-text-title); font-weight: var(--gs-weight-bold); outline: none; }
-.settings-back { display: grid; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); margin-left: calc(-1 * var(--gs-space-3)); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: none; color: var(--gs-ink-2); cursor: pointer; }
-.settings-notice { margin: var(--gs-space-5) 0 0; padding-left: var(--gs-space-4); border-left: 2px solid var(--gs-mint); color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
+.settings-notice { margin: 0 0 var(--gs-space-5); padding-left: var(--gs-space-4); border-left: 2px solid var(--gs-mint); color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
 .settings-group { margin-top: var(--gs-space-9); }
-.settings-group h2 { margin: 0; padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); font-size: var(--gs-text-section); font-weight: var(--gs-weight-semibold); }
+.settings-group:first-of-type { margin-top: 0; }
+.settings-group h2 { margin: 0; padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); font-size: var(--gs-text-section); font-weight: var(--gs-weight-semibold); outline: none; }
 .settings-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); align-items: center; gap: var(--gs-space-5); min-height: 56px; padding: var(--gs-space-3) 0; border-bottom: 1px solid var(--gs-line); }
 .settings-row :deep(.gs-segmented) { justify-self: end; }
 .settings-picker-trigger { justify-self: end; display: inline-flex; align-items: center; gap: var(--gs-space-2); max-width: 100%; min-width: 0; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); cursor: pointer; }
@@ -148,19 +142,18 @@ onMounted(()=>heading.value?.focus({preventScroll:true}))
 .settings-text-button { min-height: var(--gs-control-touch); margin-top: var(--gs-space-4); padding: 0; border: 0; background: none; color: var(--gs-mint-ink); font: inherit; cursor: pointer; }
 .settings-dialog-actions { display: flex; justify-content: flex-end; gap: var(--gs-space-3); margin-top: var(--gs-space-5); }
 .producer-settings :is(button, input):focus-visible, .import-control:focus-within { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
-@media (max-width: 760px) {
-  .settings-head { display: none; }
-}
 @container producer-settings (max-width: 560px) {
   .settings-body { padding: var(--gs-space-5) var(--gs-space-5) var(--gs-space-8); }
-  .settings-head h1 { font-size: var(--gs-text-section); }
   .settings-group { margin-top: var(--gs-space-8); }
+  .settings-group:first-of-type { margin-top: 0; }
   .settings-row { grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-2); }
   .settings-row:has(> .gs-switch) { grid-template-columns: minmax(0, 1fr) auto; }
+  .settings-row.settings-row-inline { grid-template-columns: minmax(0, 1fr) auto; gap: var(--gs-space-3); }
   .settings-row :deep(.gs-segmented) { justify-self: stretch; width: 100%; }
+  .settings-row.settings-row-inline :deep(.gs-segmented) { justify-self: end; width: auto; }
   .settings-picker-trigger { justify-self: stretch; justify-content: space-between; width: 100%; min-height: var(--gs-control-touch); }
-  .settings-favorite { grid-template-columns: auto minmax(0, 1fr); }
-  .settings-favorite .settings-button { grid-column: 1 / -1; }
+  .settings-favorite { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--gs-space-3); }
+  .settings-favorite .settings-button { padding: 0 var(--gs-space-4); }
   .settings-button { min-height: var(--gs-control-touch); }
   .settings-reset { margin-left: 0; }
 }
