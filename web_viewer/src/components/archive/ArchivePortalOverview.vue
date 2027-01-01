@@ -597,10 +597,10 @@
                 @click="emit('open-result', card)"
               >
                 <div class="workspace-card-art">
-                  <img v-if="card.image?.url" :src="card.image.url" alt="" loading="lazy" decoding="async" />
-                  <span v-if="card.rarity" class="workspace-card-rarity" :data-rarity="card.rarity">{{ card.rarity }}</span>
+                  <img v-if="workspaceCardIconUrl(card)" :src="workspaceCardIconUrl(card)" alt="" loading="lazy" decoding="async" @error="onWorkspaceCardIconError($event, card)" />
                 </div>
                 <div class="workspace-card-meta">
+                  <span v-if="card.rarity" class="workspace-card-rarity" :data-rarity="card.rarity">{{ card.rarity }}</span>
                   <span class="workspace-card-title">{{ card.title }}</span>
                 </div>
               </button>
@@ -713,6 +713,7 @@ import { PORTAL_FOOTPRINT_IDS, portalFootprintLabel } from '../../presentation/A
 import { SONG_LINEUP_TAXONOMY, classifySongLineup } from '../../presentation/SongLineupTaxonomy.js'
 import { portalCardFilters, portalHubGroups, portalPreferredStatTiles } from '../../presentation/PortalOverviewPanels.js'
 import { getEmojiUrl, getUnitLogoUrl } from '../../utils/AssetResolver.js'
+import { getCardIconUrl } from '../../utils/CardAssetResolver.js'
 import { archiveLineText, loadArchiveNames } from './useArchiveNamedText.js'
 import { storyGroup } from '../../presentation/PortalDraw.js'
 import { gashaText } from './useArchiveGashaText.js'
@@ -925,6 +926,24 @@ function mainArtStyle(index) {
   const [left, width] = MAIN_ART[index] || [0, 1456]
   const windowLeft = Math.min(1456 - 1138, Math.max(0, left + width / 2 - 1138 / 2))
   return { objectPosition: `${(windowLeft / (1456 - 1138) * 100).toFixed(2)}% 50%`, scale: String(Math.max(1, 1138 / width).toFixed(4)) }
+}
+function workspaceCardIconUrl(card) {
+  if (!card?.id) return card?.image?.url || ''
+  return getCardIconUrl(card.id, card.image?.variant !== 'base')
+}
+function onWorkspaceCardIconError(event, card) {
+  const img = event?.target
+  if (!img || !card) return
+  const step = Number(img.dataset.fallbackStep || '0')
+  if (step === 0 && card.id) {
+    img.dataset.fallbackStep = '1'
+    img.src = getCardIconUrl(card.id, card.image?.variant === 'base')
+    return
+  }
+  if (step <= 1 && card.image?.url && img.src !== card.image.url) {
+    img.dataset.fallbackStep = '2'
+    img.src = card.image.url
+  }
 }
 function mainChapterArt(chapter, index) {
   return index < 2 ? `/assets/stories/main/image_story_main_button_${String(index + 1).padStart(2, '0')}.png` : (chapter.image?.url || '')
@@ -1640,26 +1659,22 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 
 .showcase-catalog-title { margin: 0 0 var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
 
-/* Idol Workspace Cards (1:1 square thumbnail wall) & Comm */
+/* Idol Workspace Cards (native 1:1 game icons with built-in rarity frames) & Comm */
 .workspace-cards-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--gs-space-4) var(--gs-space-3); }
 .workspace-card-tile { display: flex; flex-direction: column; gap: var(--gs-space-2); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: transform var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
-.workspace-card-art { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: var(--gs-radius-media); background: var(--gs-paper-2); box-shadow: inset 0 0 0 1px var(--gs-line); overflow: hidden; }
-.workspace-card-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; transition: transform var(--gs-current-motion); }
-.workspace-card-meta { display: grid; gap: 2px; min-width: 0; }
+.workspace-card-art { position: relative; width: 100%; aspect-ratio: 1 / 1; background: transparent; }
+.workspace-card-art img { width: 100%; height: 100%; object-fit: contain; display: block; transition: transform var(--gs-current-motion); }
+.workspace-card-meta { display: grid; gap: var(--gs-space-1); justify-items: start; min-width: 0; }
 .workspace-card-rarity {
-  position: absolute;
-  top: var(--gs-space-2);
-  left: var(--gs-space-2);
-  padding: var(--gs-space-1) var(--gs-space-2);
+  padding: 1px var(--gs-space-2);
   border-radius: var(--gs-radius-media);
   background: var(--gs-rarity-n-bg);
   color: var(--gs-rarity-n);
-  box-shadow: var(--gs-shadow-1);
   font-family: var(--gs-font-stage);
   font-size: var(--gs-text-caption);
   font-style: italic;
   font-weight: var(--gs-weight-bold);
-  line-height: 1.15;
+  line-height: 1.2;
   letter-spacing: .02em;
 }
 .workspace-card-rarity[data-rarity="SSR"] { background: var(--gs-rarity-ssr-bg); color: var(--gs-rarity-ssr); }
