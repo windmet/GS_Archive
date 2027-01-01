@@ -98,34 +98,41 @@
         <template v-if="preferredReference?.actionable">
           <div class="overview-personal" :class="{'has-portrait': activePortrait && !portraitFailed}" :style="heroStyle">
             <header class="overview-identity">
-              <div class="overview-portrait-slot"><img v-if="activePortrait && !portraitFailed" class="overview-idol-art" :src="activePortrait.url" alt="" decoding="async" @error="portraitFailed = true" />
-              <ArchiveIdolAvatar v-else :idol-code="preferredReference.idolCode" :size="88" :accent-color="preferredReference.accentColor" decorative />
-              </div>
-              <div class="overview-identity-top">
-                <p class="overview-eyebrow" :class="{'is-favorite':preferredReference?.idolCode === savedIdolCode}">{{ preferredReference?.idolCode === savedIdolCode ? '我的担当' : '偶像档案' }}</p>
-                <div v-if="preferredReference.idolCode !== savedIdolCode" class="overview-hero-meta-actions">
-                  <button type="button" class="overview-hero-pill is-accent" @click="emit('save-preferred', preferredReference.idolCode)">
-                    <span>设为我的担当</span>
-                  </button>
+              <div class="overview-identity-stage">
+                <div class="overview-portrait-slot">
+                  <img v-if="activePortrait && !portraitFailed" class="overview-idol-art" :src="activePortrait.url" alt="" decoding="async" @error="portraitFailed = true" />
+                  <ArchiveIdolAvatar v-else :idol-code="preferredReference.idolCode" :size="88" :accent-color="preferredReference.accentColor" decorative />
+                </div>
+                <div class="overview-identity-copy">
+                  <p class="overview-eyebrow" :class="{'is-favorite': preferredReference?.idolCode === savedIdolCode}">
+                    <Star v-if="preferredReference?.idolCode === savedIdolCode" :size="12" fill="currentColor" aria-hidden="true" />
+                    <span>{{ preferredReference?.idolCode === savedIdolCode ? '我的担当' : '偶像档案' }}</span>
+                  </p>
+                  <p v-if="desktopOverview.preferredUnitName" class="overview-unit-name"><img v-if="unitLogoUrl && !unitLogoFailed" :src="unitLogoUrl" :alt="desktopOverview.preferredUnitName" decoding="async" @error="unitLogoFailed = true" /><span v-else>{{ desktopOverview.preferredUnitName }}</span></p>
+                  <h2 id="portal-workbench-title">{{ preferredName }}</h2>
+                  <p v-if="desktopOverview.kana" class="overview-kana">{{ desktopOverview.kana }}</p>
                 </div>
               </div>
-              <div class="overview-identity-copy">
-                <p v-if="desktopOverview.preferredUnitName" class="overview-unit-name"><img v-if="unitLogoUrl && !unitLogoFailed" :src="unitLogoUrl" :alt="desktopOverview.preferredUnitName" decoding="async" @error="unitLogoFailed = true" /><span v-else>{{ desktopOverview.preferredUnitName }}</span></p>
-                <h2 id="portal-workbench-title">{{ preferredName }}</h2>
-                <p v-if="desktopOverview.kana" class="overview-kana">{{ desktopOverview.kana }}</p>
-                <div class="overview-hero-quick-links">
-                  <button type="button" class="overview-hero-pill" data-archive-focus-id="portal-preferred:profile" @click="emit('open-preferred', { action: 'profile', idolCode: preferredReference.idolCode })">
-                    <span>个人资料</span>
-                    <ChevronRight :size="12" aria-hidden="true" />
-                  </button>
-                  <button type="button" class="overview-hero-pill" data-archive-focus-id="portal-preferred:work" @click="emit('open-preferred', { action: 'work', idolCode: preferredReference.idolCode })">
-                    <span>工作剧情</span>
-                    <ChevronRight :size="12" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-              <div class="overview-identity-foot">
-                <button class="overview-home-action" type="button" data-archive-focus-id="portal-open-home" @click="emit('open-home', preferredReference.idolCode)">去{{ sectionLabel('home') }}<small v-if="homeVoiceLabel" class="overview-home-voices">{{ homeVoiceLabel }}</small><ChevronRight :size="16" aria-hidden="true" /></button>
+              <div class="overview-identity-dock">
+                <button class="overview-home-action" type="button" data-archive-focus-id="portal-open-home" @click="emit('open-home', preferredReference.idolCode)">
+                  <span>去{{ sectionLabel('home') }}</span>
+                  <small v-if="compactVoiceSummary" class="overview-home-voices">{{ compactVoiceSummary }}</small>
+                  <ChevronRight :size="15" aria-hidden="true" />
+                </button>
+                <span class="overview-dock-sep" aria-hidden="true"></span>
+                <button type="button" class="overview-dock-link" aria-label="个人资料" data-archive-focus-id="portal-preferred:profile" @click="emit('open-preferred', { action: 'profile', idolCode: preferredReference.idolCode })">
+                  <span class="dock-label-full">个人资料</span>
+                  <span class="dock-label-short" aria-hidden="true">资料</span>
+                </button>
+                <button type="button" class="overview-dock-link" aria-label="工作剧情" data-archive-focus-id="portal-preferred:work" @click="emit('open-preferred', { action: 'work', idolCode: preferredReference.idolCode })">
+                  <span class="dock-label-full">工作剧情</span>
+                  <span class="dock-label-short" aria-hidden="true">工作</span>
+                </button>
+                <span class="overview-dock-spacer" aria-hidden="true"></span>
+                <button v-if="preferredReference.idolCode !== savedIdolCode" type="button" class="overview-hero-fav" @click="emit('save-preferred', preferredReference.idolCode)">
+                  <Star :size="13" aria-hidden="true" />
+                  <span>设为担当</span>
+                </button>
               </div>
             </header>
           </div>
@@ -583,7 +590,7 @@
               aria-label="卡片稀有度筛选"
               :model-value="cardRarityTab"
               :options="idolCardRarityTabs.map(t => ({ value: t.id, label: t.label, count: t.id === 'all' ? undefined : formatCount(t.count) }))"
-              @update:model-value="cardRarityTab = $event; cardsVisible = 12"
+              @update:model-value="cardRarityTab = $event; cardsVisible = defaultCardsVisible()"
             />
             <div v-if="desktopOverview.expandingCards" class="workspace-short-meta">
               <span>正在载入全部卡片…</span>
@@ -596,11 +603,19 @@
                 class="workspace-card-tile"
                 @click="emit('open-result', card)"
               >
-                <div class="workspace-card-art">
-                  <img v-if="workspaceCardIconUrl(card)" :src="workspaceCardIconUrl(card)" alt="" loading="lazy" decoding="async" @error="onWorkspaceCardIconError($event, card)" />
+                <div class="workspace-card-art" :class="{ 'is-icon': compact }">
+                  <img
+                    v-if="compact ? workspaceCardIconUrl(card) : card.image?.url"
+                    :src="compact ? workspaceCardIconUrl(card) : card.image.url"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    @error="compact ? onWorkspaceCardIconError($event, card) : undefined"
+                  />
+                  <span v-if="compact && card.rarity" class="workspace-card-rarity is-corner" :data-rarity="card.rarity">{{ card.rarity }}</span>
                 </div>
                 <div class="workspace-card-meta">
-                  <span v-if="card.rarity" class="workspace-card-rarity" :data-rarity="card.rarity">{{ card.rarity }}</span>
+                  <span v-if="!compact && card.rarity" class="workspace-card-rarity" :data-rarity="card.rarity">{{ card.rarity }}</span>
                   <span class="workspace-card-title">{{ card.title }}</span>
                 </div>
               </button>
@@ -613,10 +628,10 @@
               </div>
               <div class="workspace-foot-actions">
                 <button v-if="visibleIdolCards.length < idolCardEffectiveTotal" type="button" class="workspace-expand-btn" :disabled="desktopOverview.expandingCards" @click="expandMoreIdolCards">
-                  <span>{{ desktopOverview.expandingCards ? '正在载入全部卡片…' : `展开更多（+${Math.min(PAGE_STEP_CARDS, idolCardEffectiveTotal - visibleIdolCards.length)}，剩余 ${idolCardEffectiveTotal - visibleIdolCards.length} 张）` }}</span>
+                  <span>{{ desktopOverview.expandingCards ? '正在载入全部卡片…' : `展开更多（+${Math.min(cardPageStep, idolCardEffectiveTotal - visibleIdolCards.length)}，剩余 ${idolCardEffectiveTotal - visibleIdolCards.length} 张）` }}</span>
                   <ChevronDown :size="14" aria-hidden="true" />
                 </button>
-                <button v-else type="button" class="workspace-collapse-btn" @click="cardsVisible = 12">
+                <button v-else type="button" class="workspace-collapse-btn" @click="cardsVisible = defaultCardsVisible()">
                   <span>已展示全部 {{ formatCount(idolCardEffectiveTotal) }} 张 · 收起列表</span>
                   <ChevronUp :size="14" aria-hidden="true" />
                 </button>
@@ -694,7 +709,7 @@ import { eventText } from './useArchiveEventText.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { useLocalizedStoryText } from './useReaderTitles.js'
 import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { BookOpen, Cake, ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp, MessageSquareText, Phone, Play, Sparkles, Users, X } from '@lucide/vue'
+import { BookOpen, Cake, ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp, MessageSquareText, Phone, Play, Sparkles, Star, Users, X } from '@lucide/vue'
 import ArchiveContinuation from './ArchiveContinuation.vue'
 import ArchiveErrorNote from './ArchiveErrorNote.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
@@ -830,9 +845,11 @@ const footprintSlots = computed(() => footprints.value.length ? footprints.value
 const unitPlaceholderCount = computed(() => props.desktopOverview.units?.length || props.desktopOverview.error ? 0
   : new Set(props.idols.map(idol => idol.unitCode).filter(Boolean)).size)
 // The home holds the idol's general voices and every card's touch voices; the two are counted apart.
-const homeVoiceLabel = computed(() => {
+const compactVoiceSummary = computed(() => {
   const counts = props.desktopOverview.homeVoiceCounts
-  return counts ? [counts.idol && `通用 ${counts.idol}`, counts.card && `卡面 ${counts.card}`].filter(Boolean).join(' · ') + ' 句语音' : ''
+  if (!counts) return ''
+  const total = (Number(counts.idol) || 0) + (Number(counts.card) || 0)
+  return total > 0 ? `${total} 语音` : ''
 })
 const scopeOpen = ref(false), storyTab = ref('all'), portraitFailed = ref(false)
 const collections = computed(() => props.desktopOverview.collections || {})
@@ -902,7 +919,8 @@ watch(storyChipsRef, (el, oldEl) => {
 
 const SHORT_LIST_THRESHOLD = 6
 const PAGE_STEP_LIST = 8
-const PAGE_STEP_CARDS = 12
+const defaultCardsVisible = () => (compact.value ? 12 : 10)
+const cardPageStep = computed(() => (compact.value ? 12 : 10))
 
 const idolPanel = ref('story')
 const globalPanel = ref('story')
@@ -913,7 +931,7 @@ const storyVisible = ref(5)
 const storyInlineQuery = ref('')
 const songsVisible = ref(6)
 const eventsVisible = ref(6)
-const cardsVisible = ref(12)
+const cardsVisible = ref(defaultCardsVisible())
 const cardRarityTab = ref('all')
 const chatTab = ref('personal')
 const chatVisible = ref(6)
@@ -982,7 +1000,7 @@ watch(() => props.desktopOverview.scopeId, () => {
   storyInlineQuery.value = ''
   songsVisible.value = 6
   eventsVisible.value = 6
-  cardsVisible.value = 12
+  cardsVisible.value = defaultCardsVisible()
   cardRarityTab.value = 'all'
   chatTab.value = 'personal'
   chatVisible.value = 6
@@ -1246,7 +1264,7 @@ const visibleIdolCards = computed(() => idolCardEffectiveTotal.value <= SHORT_LI
 function expandMoreIdolCards() {
   const total = props.desktopOverview.cardCounts?.total ?? 0
   if (allIdolCards.value.length < total && !props.desktopOverview.expandingCards) emit('expand-cards')
-  cardsVisible.value += PAGE_STEP_CARDS
+  cardsVisible.value += cardPageStep.value
 }
 
 const idolCommParts = computed(() => statTiles.value.find(t => t.id === 'communication')?.parts || [])
@@ -1483,26 +1501,25 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-content-grid .overview-event-grid { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8); }
 }
 .overview-personal { position:relative;display:flex;flex-direction:column;gap:var(--gs-space-3); }
-/* The hero is artwork: the idol's light wash, the autograph in the idol's ink behind the figure,
-   the figure placed by where the person stands. It gets the media radius and nothing else. */
-.overview-identity { position:relative;display:flex;flex-direction:column;justify-content:flex-start;gap:var(--gs-space-2);min-height:240px;padding:var(--gs-space-5);overflow:hidden;border-radius:var(--gs-radius-panel);background:radial-gradient(circle at 76% 62%,var(--gs-surface) 0,var(--hero-wash,var(--gs-paper)) 58%); }
+/* The hero pairs an unobstructed portrait stage with a frameless hairline booklet dock. */
+.overview-identity { position:relative;display:flex;flex-direction:column;min-height:244px;padding:0;overflow:hidden;border-radius:var(--gs-radius-panel);background:var(--gs-surface);box-shadow:var(--gs-current-shadow); }
+.overview-identity-stage { position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-start;min-height:196px;padding:var(--gs-space-5);overflow:hidden;background:radial-gradient(circle at 76% 62%,var(--gs-surface) 0,var(--hero-wash,var(--gs-paper)) 58%); }
 .overview-portrait-slot { position:absolute;inset:0;pointer-events:none; }
-.overview-idol-art { position:absolute;left:var(--hero-figure-left,40%);bottom:-40px;z-index:2;width:auto;max-width:none;height:300px;object-fit:contain;mask-image:linear-gradient(#000 85%,transparent);-webkit-mask-image:linear-gradient(#000 85%,transparent);filter:drop-shadow(6px 4px 0 color-mix(in oklab,var(--hero-ink,var(--gs-ink)) 24%,transparent)); }
-.overview-identity-top { position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--gs-space-2); }
-.overview-hero-meta-actions { display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--gs-space-2); }
-.overview-hero-pill { display:inline-flex;align-items:center;gap:3px;min-height:28px;padding:0 var(--gs-space-3);border:1px solid color-mix(in srgb,var(--gs-surface) 75%,transparent);border-radius:var(--gs-radius-control);background:color-mix(in srgb,var(--gs-surface) 82%,transparent);backdrop-filter:blur(6px);color:var(--gs-ink);font:inherit;font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);cursor:pointer;transition:background-color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out); }
-.overview-hero-pill.is-accent { background:var(--gs-action-bg);border-color:var(--gs-action-bg);color:var(--gs-action-ink); }
-.overview-identity-copy { position:relative;z-index:3;display:flex;flex-direction:column;align-items:flex-start;max-width:62%;padding:0; }
-.overview-eyebrow { margin:0;color:var(--hero-ink,var(--gs-ink-3));font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold); }
-.overview-unit-name { display:flex;align-items:center;margin:var(--gs-space-1) 0 var(--gs-space-2);color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
-.overview-unit-name > img { width:auto;max-width:124px;height:30px;object-fit:contain;object-position:left center; }
-.overview-identity-copy h2 { margin:0 0 2px;font-size:var(--gs-text-section);font-weight:var(--gs-weight-bold);line-height:1.25;overflow-wrap:anywhere; }
-.overview-kana { margin:0;color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
-.overview-hero-quick-links { display:flex;flex-wrap:wrap;align-items:center;gap:var(--gs-space-2);margin-top:var(--gs-space-3); }
-.overview-identity-foot { position:relative;z-index:4;display:flex;align-items:center;margin-top:auto;padding-top:var(--gs-space-3); }
-/* The way home sits on the art like the player's controls: a surface pill in normal flow (never overlapping). */
-.overview-home-action { position:relative;z-index:4;display:inline-flex;align-items:center;gap:2px;min-height:var(--gs-control-compact);padding:0 var(--gs-space-4);border:0;border-radius:var(--gs-radius-control);background:color-mix(in srgb, var(--gs-surface) 92%, transparent);color:var(--gs-ink);font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);box-shadow:var(--gs-shadow-float);transition:transform var(--gs-motion-feedback) var(--gs-ease-out), background-color var(--gs-motion-feedback) var(--gs-ease-out); }
-.overview-home-voices { margin-left:6px;color:var(--gs-ink-3);font-weight:var(--gs-weight-regular);font-variant-numeric:tabular-nums; }
+.overview-idol-art { position:absolute;left:var(--hero-figure-left,42%);bottom:-36px;z-index:2;width:auto;max-width:none;height:276px;object-fit:contain;mask-image:linear-gradient(#000 85%,transparent);-webkit-mask-image:linear-gradient(#000 85%,transparent);filter:drop-shadow(6px 4px 0 color-mix(in oklab,var(--hero-ink,var(--gs-ink)) 24%,transparent)); }
+.overview-identity-copy { position:relative;z-index:3;display:flex;flex-direction:column;align-items:flex-start;max-width:56%;padding:0; }
+.overview-eyebrow { display:inline-flex;align-items:center;gap:var(--gs-space-1);margin:0 0 var(--gs-space-2);color:var(--hero-ink,var(--gs-ink-3));font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);letter-spacing:.02em; }
+.overview-unit-name { display:flex;align-items:center;margin:0 0 var(--gs-space-2);color:var(--gs-ink-3);font-size:var(--gs-text-meta); }
+.overview-unit-name > img { width:auto;max-width:120px;height:28px;object-fit:contain;object-position:left center; }
+.overview-identity-copy h2 { margin:0 0 var(--gs-space-1);font-size:var(--gs-text-section);font-weight:var(--gs-weight-bold);line-height:1.22;overflow-wrap:anywhere; }
+.overview-kana { margin:0;color:var(--gs-ink-3);font-size:var(--gs-text-meta);letter-spacing:.03em; }
+.overview-identity-dock { position:relative;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--gs-space-1) var(--gs-space-2);min-height:var(--gs-control-touch);padding:var(--gs-space-1) var(--gs-space-4);border-top:1px solid var(--gs-line);background:var(--gs-surface); }
+.overview-home-action { display:inline-flex;flex:none;align-items:center;gap:var(--gs-space-1);min-height:var(--gs-control-compact);padding:0 var(--gs-space-2) 0 var(--gs-space-1);border:0;border-radius:var(--gs-radius-control);background:transparent;color:var(--gs-ink);font:inherit;font-size:var(--gs-text-meta);font-weight:var(--gs-weight-bold);white-space:nowrap;transition:background-color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out); }
+.overview-home-voices { margin-left:var(--gs-space-1);color:var(--gs-ink-3);font-weight:var(--gs-weight-regular);font-variant-numeric:tabular-nums; }
+.overview-dock-sep { flex:none;width:1px;height:14px;background:var(--gs-line); }
+.overview-dock-link { display:inline-flex;flex:none;align-items:center;min-height:var(--gs-control-compact);padding:0 var(--gs-space-2);border:0;border-radius:var(--gs-radius-control);background:transparent;color:var(--gs-ink-2);font:inherit;font-size:var(--gs-text-meta);font-weight:var(--gs-weight-medium);white-space:nowrap;transition:background-color var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
+.dock-label-short { display:none; }
+.overview-dock-spacer { flex:1;min-width:var(--gs-space-1); }
+.overview-hero-fav { display:inline-flex;flex:none;align-items:center;gap:var(--gs-space-1);min-height:var(--gs-control-compact);padding:0 var(--gs-space-3);border:1px solid color-mix(in srgb,var(--hero-ink,var(--gs-ink-2)) 35%,transparent);border-radius:var(--gs-radius-control);background:color-mix(in srgb,var(--hero-wash,var(--gs-paper-2)) 70%,var(--gs-surface));color:var(--hero-ink,var(--gs-ink));font:inherit;font-size:var(--gs-text-meta);font-weight:var(--gs-weight-semibold);white-space:nowrap;transition:background-color var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out); }
 
 /* Global view: the unit matrix, wrapped in unified surface card. */
 .overview-unit-hub { margin-top:var(--gs-space-section);padding:var(--gs-space-5);border-radius:var(--gs-radius-panel);background:var(--gs-surface);box-shadow:var(--gs-current-shadow); }
@@ -1588,7 +1605,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   border-block-end: 2px solid var(--gs-mint);
 }
 .workspace-body { padding: var(--gs-space-5); }
-.workspace-sub-tabs { margin-bottom: var(--gs-space-4); }
+.workspace-sub-tabs { margin-bottom: var(--gs-space-5); }
 .workspace-sub-tabs.gs-tabs { align-items: center; gap: var(--gs-space-2); height: auto; min-height: 0; border-bottom: 0; }
 .workspace-sub-tabs :deep(.gs-tab) { min-height: var(--gs-control-compact); margin-bottom: 0; padding: 0 var(--gs-space-3); border-bottom: 0; border-radius: var(--gs-radius-segment); color: var(--gs-ink-2); }
 .workspace-sub-tabs :deep(.gs-tab[aria-pressed='true']) { background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
@@ -1659,28 +1676,39 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 
 .showcase-catalog-title { margin: 0 0 var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
 
-/* Idol Workspace Cards (native 1:1 game icons with built-in rarity frames) & Comm */
-.workspace-cards-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--gs-space-4) var(--gs-space-3); }
-.workspace-card-tile { display: flex; flex-direction: column; gap: var(--gs-space-2); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: transform var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
-.workspace-card-art { position: relative; width: 100%; aspect-ratio: 1 / 1; background: transparent; }
-.workspace-card-art img { width: 100%; height: 100%; object-fit: contain; display: block; transition: transform var(--gs-current-motion); }
+/* Idol Workspace Cards (R1 editorial breathing wall: 4:5 portrait WebP on desktop, adaptive 3-4 col native icons on phone) */
+.workspace-cards-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: var(--gs-space-7); column-gap: var(--gs-space-5); }
+.workspace-card-tile { display: flex; flex-direction: column; gap: var(--gs-space-3); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: transform var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
+.workspace-card-art { position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: var(--gs-radius-media); background: var(--gs-paper-2); box-shadow: inset 0 0 0 1px var(--gs-line); overflow: hidden; }
+.workspace-card-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; transition: transform var(--gs-current-motion); }
+.workspace-card-art.is-icon { aspect-ratio: 1 / 1; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+.workspace-card-art.is-icon img { object-fit: contain; object-position: center; }
 .workspace-card-meta { display: grid; gap: var(--gs-space-1); justify-items: start; min-width: 0; }
 .workspace-card-rarity {
-  padding: 1px var(--gs-space-2);
-  border-radius: var(--gs-radius-media);
-  background: var(--gs-rarity-n-bg);
   color: var(--gs-rarity-n);
   font-family: var(--gs-font-stage);
   font-size: var(--gs-text-caption);
   font-style: italic;
   font-weight: var(--gs-weight-bold);
   line-height: 1.2;
-  letter-spacing: .02em;
+  letter-spacing: .03em;
 }
-.workspace-card-rarity[data-rarity="SSR"] { background: var(--gs-rarity-ssr-bg); color: var(--gs-rarity-ssr); }
-.workspace-card-rarity[data-rarity="SR"] { background: var(--gs-rarity-sr-bg); color: var(--gs-rarity-sr); }
-.workspace-card-rarity[data-rarity="R"] { background: var(--gs-rarity-r-bg); color: var(--gs-rarity-r); }
-.workspace-card-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--gs-ink); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); line-height: 1.35; }
+.workspace-card-rarity[data-rarity="SSR"] { color: var(--gs-rarity-ssr); }
+.workspace-card-rarity[data-rarity="SR"] { color: var(--gs-rarity-sr); }
+.workspace-card-rarity[data-rarity="R"] { color: var(--gs-rarity-r); }
+.workspace-card-rarity.is-corner {
+  position: absolute;
+  top: var(--gs-space-2);
+  left: var(--gs-space-2);
+  padding: 1px var(--gs-space-2);
+  border-radius: var(--gs-radius-media);
+  background: var(--gs-rarity-n-bg);
+  box-shadow: var(--gs-shadow-1);
+}
+.workspace-card-rarity.is-corner[data-rarity="SSR"] { background: var(--gs-rarity-ssr-bg); }
+.workspace-card-rarity.is-corner[data-rarity="SR"] { background: var(--gs-rarity-sr-bg); }
+.workspace-card-rarity.is-corner[data-rarity="R"] { background: var(--gs-rarity-r-bg); }
+.workspace-card-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--gs-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); line-height: 1.42; }
 
 .comm-inline-emoji { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.2em; object-fit: contain; }
 
@@ -1746,7 +1774,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 .showcase-songs-all-card:active:not(:disabled) { transform:scale(0.988);filter:none; }
 .showcase-cat-btn:active:not(:disabled) { transform:scale(0.988);background:var(--gs-hover);filter:none; }
 .overview-lens-switch:active:not(:disabled),
-.overview-hero-pill:active:not(:disabled),
+.overview-hero-fav:active:not(:disabled),
 .overview-home-action:active:not(:disabled),
 .workspace-expand-btn:active:not(:disabled),
 .workspace-collapse-btn:active:not(:disabled),
@@ -1761,9 +1789,8 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-heading-chips button:not(:disabled):hover, .overview-story-tabs button:hover { color:var(--gs-ink); }
   .overview-section-heading button:hover, .overview-search-results li > button:hover { color:var(--gs-ink); }
   .overview-song-detail:hover strong, .overview-story > button:hover strong, .overview-event > button:hover strong { color:var(--gs-ink); }
-  .overview-stage-button:hover, .overview-home-action:hover { color:var(--gs-ink); }
-  .overview-hero-pill:hover { background:var(--gs-surface); }
-  .overview-hero-pill.is-accent:hover { background:var(--gs-action-bg); }
+  .overview-stage-button:hover, .overview-home-action:hover, .overview-dock-link:hover { background:var(--gs-hover);color:var(--gs-ink); }
+  .overview-hero-fav:hover { background:var(--hero-wash,var(--gs-paper-2)); }
   .overview-lens-switch:hover { border-color:var(--gs-rule);color:var(--gs-ink); }
   .workspace-tab:hover { color:var(--gs-ink); }
   .workspace-sub-tabs :deep(.gs-tab:not([aria-pressed='true']):hover) { background:var(--gs-hover);color:var(--gs-ink); }
@@ -1784,7 +1811,9 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-featured { grid-template-columns:minmax(0,1fr);gap:var(--gs-space-6); }
   .overview-personal { display:flex;flex-direction:column;align-items:stretch; }
   .overview-event-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .workspace-cards-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@container portal (max-width:860px) {
+  .workspace-cards-grid { grid-template-columns:repeat(4,minmax(0,1fr));row-gap:var(--gs-space-6);column-gap:var(--gs-space-4); }
 }
 @container portal (min-width:720px) {
   .overview-featured { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8);align-items:stretch;margin-top:var(--gs-space-4); }
@@ -1804,10 +1833,17 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .showcase-chapters-grid { gap:var(--gs-space-5); }
   .showcase-chapter-card + .showcase-chapter-card { padding-top:var(--gs-space-5);border-top:1px solid var(--gs-line); }
   .showcase-cat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .workspace-cards-grid { grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gs-space-4) var(--gs-space-3); }
+  .workspace-cards-grid { grid-template-columns:repeat(auto-fill,minmax(88px,1fr));row-gap:var(--gs-space-6);column-gap:var(--gs-space-4); }
+  .workspace-card-tile { gap:var(--gs-space-2); }
+  .workspace-card-title { font-size:var(--gs-text-meta);line-height:1.38; }
   .overview-event-image { width:116px;height:63px; }
   .overview-scope-actions { grid-template-columns:minmax(0,1fr); }
   .overview-section-heading h2, .overview-section-heading h3 { font-size:var(--gs-text-subtitle); }
+}
+@container portal (max-width:480px) {
+  .dock-label-full, .overview-home-voices { display:none; }
+  .dock-label-short { display:inline; }
+  .overview-identity-dock { padding-inline:var(--gs-space-3);gap:var(--gs-space-1); }
 }
 
 /* Shell tiers. Middle and phone: tighter gutters, the search on its own row. */
@@ -1826,7 +1862,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-toolbar > .overview-search { grid-column:2;grid-row:2;justify-self:end;max-width:260px; }
 }
 @media (max-width:760px), (pointer:coarse) {
-  .overview-hero-pill { min-height:var(--gs-control-touch); }
+  .overview-home-action, .overview-dock-link, .overview-hero-fav { min-height:var(--gs-control-touch); }
 }
 /* Phones have no sidebar: 资料馆 and tools on row 1, underline lens on row 2, floating search on row 3. */
 @media (max-width:760px) {
@@ -1858,6 +1894,6 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 }
 @media (prefers-reduced-motion:reduce) {
   .portal-overview :where(button, a) { transform:none !important; }
-  .showcase-chapter-card, .almanac-showcase-row, .workspace-card-tile, .workspace-card-art img, .showcase-cat-btn, .showcase-songs-all-card, .overview-lens-switch, .overview-hero-pill, .overview-home-action, .workspace-expand-btn, .workspace-collapse-btn, .workspace-dir-btn, .workspace-tab { transition:none; }
+  .showcase-chapter-card, .almanac-showcase-row, .workspace-card-tile, .workspace-card-art img, .showcase-cat-btn, .showcase-songs-all-card, .overview-lens-switch, .overview-hero-fav, .overview-dock-link, .overview-home-action, .workspace-expand-btn, .workspace-collapse-btn, .workspace-dir-btn, .workspace-tab { transition:none; }
 }
 </style>

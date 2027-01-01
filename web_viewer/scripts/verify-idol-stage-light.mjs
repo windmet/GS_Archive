@@ -31,10 +31,10 @@ for (const colour of colours) {
 }
 assert.deepEqual(idolThemeProperties(''), {})
 
-// Opt-in preference, defaulting to the archive mint.
-assert.equal(normalizeArchiveUserPreferences({ version: 3 }).stageLight, 'mint')
-assert.equal(normalizeArchiveUserPreferences({ version: 3, stageLight: 'idol' }).stageLight, 'idol')
-assert.equal(normalizeArchiveUserPreferences({ version: 3, stageLight: '#fff' }).stageLight, 'mint')
+// Defaults to following the chosen 担当 colour (stays mint until a 担当 is chosen); users may opt back to mint.
+assert.equal(normalizeArchiveUserPreferences({ version: 3 }).stageLight, 'idol')
+assert.equal(normalizeArchiveUserPreferences({ version: 3, stageLight: 'mint' }).stageLight, 'mint')
+assert.equal(normalizeArchiveUserPreferences({ version: 3, stageLight: '#fff' }).stageLight, 'idol')
 
 // Role tokens are declared on :root from the mint tokens, so the override must be on the root element.
 const tokens = read('src/styles/GS_UI_TOKENS.css')
