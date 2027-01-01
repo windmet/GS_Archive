@@ -241,9 +241,15 @@
       <section class="story-section main-story-section" aria-labelledby="main-story-title">
         <div class="story-section-head">
           <h2 id="main-story-title">主线剧情 <small>{{ domainCount('main') }} 篇</small></h2>
-          <button class="story-more" @click="openDomain('main')">查看全部 <ChevronRight :size="15" aria-hidden="true" /></button>
+          <div class="story-head-actions">
+            <button v-if="mainStart" type="button" class="story-head-start" @click="emit('browse', { domain: 'main', section: mainSections[0].id, startFile: mainStart.file })">
+              <Play :size="13" fill="currentColor" aria-hidden="true" />
+              <span>从头读起</span>
+            </button>
+            <button class="story-more" @click="openDomain('main')">查看全部 <ChevronRight :size="15" aria-hidden="true" /></button>
+          </div>
         </div>
-        <!-- A chapter band: two 250-wide covers, then where to start reading. -->
+        <!-- A chapter band: two symmetric panoramic covers. -->
         <div class="main-band">
           <button
             v-for="(chapter, index) in mainSections"
@@ -261,19 +267,13 @@
               <small>{{ chapter.entries.length }} 篇</small>
             </span>
           </button>
-          <button v-if="mainStart" type="button" class="main-start archive-ticket" @click="emit('browse', { domain: 'main', section: mainSections[0].id, startFile: mainStart.file })">
-            <small>从头读起</small>
-            <strong>{{ chapterLabel(mainSections[0].label) }} · {{ presentProducerAddressingText(storyTitle(mainStart.file, mainStart.title)) }}</strong>
-            <span>开始阅读 <ChevronRight :size="15" aria-hidden="true" /></span>
-          </button>
         </div>
       </section>
 
       <section class="story-section event-section" aria-labelledby="event-story-title">
-        <!-- The year tabs' rule is this section's line; the heading above carries none (线框减法册 rule 2). -->
-        <div class="story-section-head has-tabs">
+        <div class="story-section-head">
           <h2 id="event-story-title">活动剧情 <small>{{ eventCount }} 部</small></h2>
-          <button class="story-more" @click="openDomain('event')">查看全部 {{ eventCount }} 部 <ChevronRight :size="15" aria-hidden="true" /></button>
+          <button class="story-more" @click="openDomain('event')">查看全部 <ChevronRight :size="15" aria-hidden="true" /></button>
         </div>
         <GsTabs v-model="eventYear" class="event-year-chips" aria-label="年份"
           :options="[{value:'',label:'全部'}, ...recentEventYears.map(year => ({value:year,label:year}))]" />
@@ -427,7 +427,7 @@ import { computed, ref } from 'vue'
 import GsChoice from '../gs/GsChoice.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
-import { BookOpen, Cake, ChevronRight } from '@lucide/vue'
+import { BookOpen, Cake, ChevronRight, Play } from '@lucide/vue'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
 import EventStoryRow from './EventStoryRow.vue'
 import EventResourceImage from './EventResourceImage.vue'
@@ -750,22 +750,23 @@ function formatExtraDate(timestamp) {
 .unit-grid small { flex: none; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 @media (hover: hover) { .unit-grid button:hover strong { color: var(--gs-mint-ink); } }
 
-/* Main: one band about 140px tall — two 250×95 covers, then where to start. */
-.main-band { display: grid; grid-template-columns: 250px 250px minmax(0, 1fr); align-items: start; gap: var(--gs-space-5); }
+/* Main: symmetric 2-column panoramic covers; quick-start sits in the section header. */
+.story-head-actions { display: inline-flex; flex-shrink: 0; align-items: center; gap: var(--gs-space-4); }
+.story-head-start { display: inline-flex; align-items: center; gap: var(--gs-space-2); min-height: var(--gs-control-compact); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-rule); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; white-space: nowrap; transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease); }
+@media (hover: hover) { .story-head-start:hover { background: var(--gs-hover); } }
+.main-band { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--gs-space-5); }
 .main-cover .story-tile-media { aspect-ratio: 250 / 95; }
 .main-cover .story-tile-copy { flex-direction: row; align-items: baseline; gap: var(--gs-space-3); }
 
-.main-start { --stub: 52px; display: flex; flex-direction: column; align-self: stretch; justify-content: center; gap: var(--gs-space-2); min-width: 0; padding: 18px 68px 18px 20px; border-radius: var(--gs-radius-panel); color: var(--gs-ink); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-.main-start small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.main-start strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); }
-.main-start span { font-size: var(--gs-text-ui); color: var(--gs-ink-2); }
-.main-start svg { position: absolute; top: 50%; right: 26px; transform: translate(50%, -50%); }
-
-/* Events: year tabs under the heading; the newest four share one row at the same size. */
+/* Events: neutral year chips under the heading; the newest four share one row at the same size. */
 .event-section .story-section-head { justify-content: flex-start; }
 .event-section .story-more { margin-left: auto; }
 .story-section-head.has-tabs { margin-bottom: 0; border-bottom: 0; }
-.event-year-chips + .event-four { margin-top: var(--gs-space-5); }
+.event-year-chips.gs-tabs { align-items: center; gap: var(--gs-space-2); height: auto; min-height: 0; border-bottom: 0; }
+.event-year-chips :deep(.gs-tab) { min-height: var(--gs-control-compact); margin-bottom: 0; padding: 0 var(--gs-space-3); border-bottom: 0; border-radius: var(--gs-radius-segment); color: var(--gs-ink-2); }
+.event-year-chips :deep(.gs-tab[aria-pressed='true']) { background: var(--gs-selected-bg); color: var(--gs-selected-ink); font-weight: var(--gs-weight-semibold); }
+@media (hover: hover) { .event-year-chips :deep(.gs-tab:not([aria-pressed='true']):hover) { background: var(--gs-hover); color: var(--gs-ink); } }
+.event-year-chips + .event-four { margin-top: var(--gs-space-4); }
 .event-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gs-space-5); }
 .event-four-item { display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; color: var(--gs-ink); cursor: pointer; font: inherit; text-align: left; }
 .event-four-item :deep(.resource-image) { aspect-ratio: 940 / 510 !important; }
@@ -783,7 +784,7 @@ function formatExtraDate(timestamp) {
 .story-rows.gateway-rows-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .story-rows.gateway-rows-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (hover: hover) {
-  .event-four-item:hover strong, .main-start:hover span { color: var(--gs-ink-2); }
+  .event-four-item:hover strong { color: var(--gs-ink-2); }
   .unit-logos button:hover { background: var(--gs-paper-2); }
 }
 
@@ -792,15 +793,16 @@ function formatExtraDate(timestamp) {
 /* Bottom navigation occupies its own shell grid row on phones. */
 @media (max-width: 760px) { .story-catalog { padding-bottom: var(--gs-space-7); } }
 @container story-page (max-width: 900px) {
-  /* The start column drops below; the two covers share the width. Events and logos go 2 × 2 and 4 to a row. */
+  /* Events and logos go 2 × 2 and 4 to a row. */
   .main-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .main-start { grid-column: 1 / -1; }
   .unit-grid { gap: var(--gs-space-5) var(--gs-space-4); }
   .event-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-5) var(--gs-space-4); }
   .story-rows.gateway-rows, .story-rows.gateway-rows-3, .story-rows.gateway-rows-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container story-page (max-width: 560px) {
-  /* Phones: chapters half-width each, full-width reading ticket; the year chips leave the heading; the logos become one sideways row. */
+  /* Phones: chapters stay half-width each; the year chips leave the heading; the logos become one sideways row. */
+  .story-head-actions { gap: var(--gs-space-3); }
+  .main-band { gap: var(--gs-space-3); }
   .event-year-chips { display: none; }
   .story-section-head { flex-wrap: wrap; row-gap: var(--gs-space-1); }
   .story-section-head > small { white-space: normal; }

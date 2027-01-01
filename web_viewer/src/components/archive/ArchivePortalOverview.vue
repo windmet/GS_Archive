@@ -583,7 +583,7 @@
               aria-label="卡片稀有度筛选"
               :model-value="cardRarityTab"
               :options="idolCardRarityTabs.map(t => ({ value: t.id, label: t.label, count: t.id === 'all' ? undefined : formatCount(t.count) }))"
-              @update:model-value="cardRarityTab = $event; cardsVisible = 8"
+              @update:model-value="cardRarityTab = $event; cardsVisible = 12"
             />
             <div v-if="desktopOverview.expandingCards" class="workspace-short-meta">
               <span>正在载入全部卡片…</span>
@@ -598,9 +598,9 @@
               >
                 <div class="workspace-card-art">
                   <img v-if="card.image?.url" :src="card.image.url" alt="" loading="lazy" decoding="async" />
+                  <span v-if="card.rarity" class="workspace-card-rarity" :data-rarity="card.rarity">{{ card.rarity }}</span>
                 </div>
                 <div class="workspace-card-meta">
-                  <span v-if="card.rarity" class="workspace-card-rarity" :data-rarity="card.rarity">{{ card.rarity }}</span>
                   <span class="workspace-card-title">{{ card.title }}</span>
                 </div>
               </button>
@@ -616,7 +616,7 @@
                   <span>{{ desktopOverview.expandingCards ? '正在载入全部卡片…' : `展开更多（+${Math.min(PAGE_STEP_CARDS, idolCardEffectiveTotal - visibleIdolCards.length)}，剩余 ${idolCardEffectiveTotal - visibleIdolCards.length} 张）` }}</span>
                   <ChevronDown :size="14" aria-hidden="true" />
                 </button>
-                <button v-else type="button" class="workspace-collapse-btn" @click="cardsVisible = 8">
+                <button v-else type="button" class="workspace-collapse-btn" @click="cardsVisible = 12">
                   <span>已展示全部 {{ formatCount(idolCardEffectiveTotal) }} 张 · 收起列表</span>
                   <ChevronUp :size="14" aria-hidden="true" />
                 </button>
@@ -901,7 +901,7 @@ watch(storyChipsRef, (el, oldEl) => {
 
 const SHORT_LIST_THRESHOLD = 6
 const PAGE_STEP_LIST = 8
-const PAGE_STEP_CARDS = 8
+const PAGE_STEP_CARDS = 12
 
 const idolPanel = ref('story')
 const globalPanel = ref('story')
@@ -912,7 +912,7 @@ const storyVisible = ref(5)
 const storyInlineQuery = ref('')
 const songsVisible = ref(6)
 const eventsVisible = ref(6)
-const cardsVisible = ref(8)
+const cardsVisible = ref(12)
 const cardRarityTab = ref('all')
 const chatTab = ref('personal')
 const chatVisible = ref(6)
@@ -963,7 +963,7 @@ watch(() => props.desktopOverview.scopeId, () => {
   storyInlineQuery.value = ''
   songsVisible.value = 6
   eventsVisible.value = 6
-  cardsVisible.value = 8
+  cardsVisible.value = 12
   cardRarityTab.value = 'all'
   chatTab.value = 'personal'
   chatVisible.value = 6
@@ -1640,14 +1640,31 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 
 .showcase-catalog-title { margin: 0 0 var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
 
-/* Idol Workspace Cards (4:5 portrait framing, borderless) & Comm */
-.workspace-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: var(--gs-space-5) var(--gs-space-4); }
+/* Idol Workspace Cards (1:1 square thumbnail wall) & Comm */
+.workspace-cards-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--gs-space-4) var(--gs-space-3); }
 .workspace-card-tile { display: flex; flex-direction: column; gap: var(--gs-space-2); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink); text-align: left; cursor: pointer; transition: transform var(--gs-motion-feedback) var(--gs-ease-out), color var(--gs-motion-feedback) var(--gs-ease-out); }
-.workspace-card-art { position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: var(--gs-radius-media); background: var(--gs-paper-2); overflow: hidden; }
-.workspace-card-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; display: block; transition: transform var(--gs-current-motion); }
+.workspace-card-art { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: var(--gs-radius-media); background: var(--gs-paper-2); box-shadow: inset 0 0 0 1px var(--gs-line); overflow: hidden; }
+.workspace-card-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; transition: transform var(--gs-current-motion); }
 .workspace-card-meta { display: grid; gap: 2px; min-width: 0; }
-.workspace-card-rarity { color: var(--gs-ink-2); font-family: var(--gs-font-stage); font-size: var(--gs-text-ui); font-style: italic; font-weight: var(--gs-weight-bold); line-height: 1.1; }
-.workspace-card-rarity[data-rarity="SSR"] { color: var(--gs-ink); }
+.workspace-card-rarity {
+  position: absolute;
+  top: var(--gs-space-2);
+  left: var(--gs-space-2);
+  padding: var(--gs-space-1) var(--gs-space-2);
+  border-radius: var(--gs-radius-media);
+  background: var(--gs-rarity-n-bg);
+  color: var(--gs-rarity-n);
+  box-shadow: var(--gs-shadow-1);
+  font-family: var(--gs-font-stage);
+  font-size: var(--gs-text-caption);
+  font-style: italic;
+  font-weight: var(--gs-weight-bold);
+  line-height: 1.15;
+  letter-spacing: .02em;
+}
+.workspace-card-rarity[data-rarity="SSR"] { background: var(--gs-rarity-ssr-bg); color: var(--gs-rarity-ssr); }
+.workspace-card-rarity[data-rarity="SR"] { background: var(--gs-rarity-sr-bg); color: var(--gs-rarity-sr); }
+.workspace-card-rarity[data-rarity="R"] { background: var(--gs-rarity-r-bg); color: var(--gs-rarity-r); }
 .workspace-card-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--gs-ink); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); line-height: 1.35; }
 
 .comm-inline-emoji { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.2em; object-fit: contain; }
@@ -1752,6 +1769,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-featured { grid-template-columns:minmax(0,1fr);gap:var(--gs-space-6); }
   .overview-personal { display:flex;flex-direction:column;align-items:stretch; }
   .overview-event-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .workspace-cards-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 @container portal (min-width:720px) {
   .overview-featured { grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gs-space-8);align-items:stretch;margin-top:var(--gs-space-4); }
@@ -1770,7 +1788,8 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .overview-event-grid, .showcase-chapters-grid, .showcase-songs-grid { grid-template-columns:minmax(0,1fr); }
   .showcase-chapters-grid { gap:var(--gs-space-5); }
   .showcase-chapter-card + .showcase-chapter-card { padding-top:var(--gs-space-5);border-top:1px solid var(--gs-line); }
-  .showcase-cat-grid, .workspace-cards-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .showcase-cat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .workspace-cards-grid { grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gs-space-4) var(--gs-space-3); }
   .overview-event-image { width:116px;height:63px; }
   .overview-scope-actions { grid-template-columns:minmax(0,1fr); }
   .overview-section-heading h2, .overview-section-heading h3 { font-size:var(--gs-text-subtitle); }
