@@ -1639,6 +1639,7 @@ const {
   prepareArchivePage,
   prepareReturnRoute: prepareRouteData,
   loadSeasonalLedger: () => loadSeasonalLedgerOnly(),
+  loadIdolStoryDetail: idol => loadIdolStoryDetail(idol),
   seasonalParticipantName: participant => (participant.participant_type === 'idol' && idolDisplayName(participant.participant_code, participant.display_name)) || participant.display_name,
 })
 const pickerPreparing = ref(false)

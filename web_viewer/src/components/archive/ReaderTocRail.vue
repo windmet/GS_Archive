@@ -1,7 +1,8 @@
 <template>
   <aside ref="rail" class="reader-toc-rail" aria-label="本话目录">
-    <small v-if="chapterLabel">{{ chapterLabel }}</small>
-    <h2><span :class="{ 'is-title-pending': titlePending }">{{ title || '剧情阅读' }}</span><small v-if="segments.length > 1">共 {{ segments.length }} 节</small></h2>
+    <small v-if="railEyebrow">{{ railEyebrow }}</small>
+    <h2><span :class="{ 'is-title-pending': titlePending }">{{ railTitle }}</span><small v-if="segments.length > 1">共 {{ segments.length }} 节</small></h2>
+    <div v-if="$slots.context" class="toc-context"><slot name="context" /></div>
     <nav v-if="segments.length > 1" ref="episodes" class="toc-episodes" aria-label="本话 EP">
       <!-- One white chip per group; it slides to the current EP (selection rule A). -->
       <span v-if="indicator" class="toc-indicator" :class="{ 'is-ready': indicatorReady }" :style="{ transform: `translateY(${indicator.top}px)`, height: `${indicator.height}px` }" aria-hidden="true"></span>
@@ -11,23 +12,33 @@
     </nav>
     <nav v-if="chapterNavigation?.chapters.length > 1" class="toc-chapters" aria-label="其他话目">
       <button v-for="chapter in chapterNavigation.chapters" :key="chapter.id" :aria-current="chapter.id === chapterNavigation.chapterId ? 'page' : undefined" :disabled="!chapter.documentId || !chapter.storyFile" @click="emit('chapter', chapter.id)">
-        <b v-if="chapter.label">{{ presentChapter(chapter.label) }}</b><span>{{ presentProducerAddressingText(displayTitle({document_id:chapter.documentId,sha256:chapter.revision},chapter.title)) }}{{ chapter.documentId ? '' : '（暂无阅读正文）' }}</span>
+        <b v-if="chapter.label">{{ formatChapterBadge(chapter) }}</b><span>{{ formatChapterPreview(chapter) }}{{ chapter.documentId ? '' : '（暂无阅读正文）' }}</span>
       </button>
     </nav>
-    <footer v-if="$slots.context"><slot name="context" /></footer>
   </aside>
 </template>
 <script setup>
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { chapterLabel as presentChapter } from '../../presentation/chapterLabel.js'
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
 import { useReaderTitles } from './useReaderTitles.js'
 // The wide-screen reader's resident directory: this chapter's EPs, then the other chapters.
 // Narrower readers reach the same lists through the directory sheet (ReaderStoryNavigation).
-const props = defineProps({ title:String, titlePending:Boolean, chapterLabel:String, segments:{type:Array,default:()=>[]}, activeDocumentId:String, chapterNavigation:{type:Object,default:null}, allowUnlinked:Boolean })
+const props = defineProps({ title:String, titlePending:Boolean, birthday:Object, chapterLabel:String, segments:{type:Array,default:()=>[]}, activeDocumentId:String, chapterNavigation:{type:Object,default:null}, allowUnlinked:Boolean })
 const emit = defineEmits(['select','chapter'])
 const displayTitle = useReaderTitles()
+const railEyebrow = computed(() => props.birthday ? props.birthday.eventLabel : props.chapterLabel)
+const railTitle = computed(() => props.birthday ? (props.birthday.kind === 'shared' ? '公共篇' : props.birthday.name) : (props.title || '剧情阅读'))
+function formatChapterBadge(chapter) {
+  if (props.birthday) return chapter.label.match(/第[0-9０-９]+年/u)?.[0] || presentChapter(chapter.label)
+  return presentChapter(chapter.label)
+}
+function formatChapterPreview(chapter) {
+  const text = presentProducerAddressingText(displayTitle({ document_id: chapter.documentId, sha256: chapter.revision }, chapter.title))
+  if (props.birthday && text) return `「${text}」`
+  return text
+}
 const rail = ref(null), episodes = ref(null), indicator = ref(null), indicatorReady = ref(false)
 const segmentLabel = segment => presentIdolEpisodeLabel({sourceName:segment.label,format:'reader'})
 function statusLabel(status) { return ({loading:'载入中',error:'载入失败',unsupported:'暂不支持',empty:'无正文','not-generated':'未生成'})[status] || '' }
@@ -69,10 +80,10 @@ i { width:5px; height:5px; margin-inline-start:auto; border-radius:50%; backgrou
 .toc-chapters button { display:grid; grid-template-columns:minmax(0,1fr); gap:3px; padding-block:9px; line-height:1.5; min-width:0; color:var(--reader-text-main); }
 .toc-chapters b { color:var(--reader-text-sub); overflow-wrap:anywhere; font-size:var(--gs-text-meta); font-weight:var(--gs-weight-semibold); font-variant-numeric:tabular-nums; }
 .toc-chapters span { min-width:0; overflow-wrap:anywhere; }
-.toc-chapters button[aria-current] { background:var(--reader-bg-card); box-shadow:inset 3px 0 var(--gs-mint); }
+.toc-chapters button[aria-current] { background:var(--reader-bg-card); box-shadow:0 1px 2px rgb(19 33 58 / 12%); font-weight:var(--gs-weight-semibold); }
 @media (prefers-reduced-motion: reduce) { .toc-indicator.is-ready { transition:none; } }
 h2 small { flex:none; font-weight:var(--gs-weight-medium); }
 .toc-episodes button[aria-current] { font-weight:var(--gs-weight-semibold); }
-.toc-episodes button[aria-current]::after { content:''; margin-left:auto; width:5px; height:5px; border-radius:50%; background:var(--gs-mint); flex:none; }
-footer { margin-top:auto; padding-top:8px; border-top:1px solid var(--reader-border); background:var(--reader-bg-page); }
+.toc-context { margin:0 0 var(--gs-space-3); }
+.toc-context :deep(.reader-event-link) { width:100%; justify-content:space-between; }
 </style>

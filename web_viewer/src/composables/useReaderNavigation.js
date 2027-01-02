@@ -1,7 +1,7 @@
 import { ref, shallowRef, computed } from 'vue'
 import { chapterReadingPlan, createChapterReadingSession, directoryReadingPlan } from '../core/ChapterReadingPlan.js'
 import { readerReturnDecision, readerReturnLabel } from '../core/ReaderReturnPolicy.js'
-import { readerChapterNavigation } from '../core/ReaderChapterNavigation.js'
+import { idolStoryChapterNavigation, readerChapterNavigation } from '../core/ReaderChapterNavigation.js'
 import { seasonalReaderChapters } from '../core/SeasonalReaderChapters.js'
 import { readerScopeForViewport } from '../core/ReaderViewport.js'
 import { readingPlaybackTarget } from '../core/ReadingPlayback.js'
@@ -23,7 +23,7 @@ export function useReaderNavigation({
   currentWorkIdol, currentIdolStoryPage, navigation, archiveBootstrap, readModelClient, playbackController, playbackError,
   applyArchiveRoute, syncArchiveRoute, currentArchiveRoute, restoreDetailSource, openStoryCatalog, loadCollectionDetail, loadPlayerQueue,
   prepareArchivePage = (_view, data) => data,
-  prepareReturnRoute = async route => route, loadSeasonalLedger = null, seasonalParticipantName = undefined,
+  prepareReturnRoute = async route => route, loadSeasonalLedger = null, seasonalParticipantName = undefined, loadIdolStoryDetail = null,
 }) {
   const readingState = ref({ status: 'idle', document: null, entries: [], error: '' })
 
@@ -34,12 +34,32 @@ export function useReaderNavigation({
   // Seasonal chapters (one per participant) are navigation only: kept apart from the collection
   // directory so they never stand in for a chapter plan or a document locator.
   const seasonalChapters = shallowRef(null)
+  const readerIdolStoryDetail = shallowRef(null)
   const readingChapterNavigation = computed(() => {
     if (readerCollectionDetail.value) return readerChapterNavigation(readerCollectionDetail.value.view.collection,
       readerCollectionDetail.value.view.readingEntries, readingDocumentId.value, currentStoryFile.value)
+    if (currentStoryDomain.value === 'idol_story') {
+      const detail = readerIdolStoryDetail.value || idolStoryReadModelDetail.value
+      if (detail?.view?.page?.idol_code === currentCharacterId.value) {
+        return idolStoryChapterNavigation(detail, readingDocumentId.value)
+      }
+    }
     return currentStoryDomain.value === 'seasonal_campaign' && seasonalChapters.value
       ? readerChapterNavigation(seasonalChapters.value.collection, seasonalChapters.value.entries, readingDocumentId.value) : null
   })
+  function prepareIdolStoryChapters(route) {
+    if (route.storyType !== 'idol_story' || !route.idol) { readerIdolStoryDetail.value = null; return }
+    const mounted = readerIdolStoryDetail.value || idolStoryReadModelDetail.value
+    if (mounted?.view?.page?.idol_code === route.idol) { readerIdolStoryDetail.value = mounted; return }
+    readerIdolStoryDetail.value = null
+    if (!loadIdolStoryDetail) return
+    const targetIdol = route.idol
+    loadIdolStoryDetail(targetIdol).then(detail => {
+      if (currentStoryDomain.value === 'idol_story' && currentCharacterId.value === targetIdol) {
+        readerIdolStoryDetail.value = detail
+      }
+    }).catch(() => { /* Optional chapter navigation must not block a readable document. */ })
+  }
   function prepareSeasonalChapters(route) {
     if (route.storyType !== 'seasonal_campaign' || seasonalChapters.value || !loadSeasonalLedger) return
     loadSeasonalLedger().then(ledger => { seasonalChapters.value = seasonalReaderChapters(ledger, seasonalParticipantName) })
@@ -145,6 +165,12 @@ export function useReaderNavigation({
     if (context.storyType === 'seasonal_campaign') {
       context.idol = chapterId
       if (source.view === 'seasonal_campaign') context.sourceRoute = buildArchiveSourceQuery({ ...source, idol: chapterId })
+    }
+    // Personal story chapters map to storySection IDs; clear the stale episode pointer.
+    if (context.storyType === 'idol_story') {
+      context.storySection = chapterId
+      context.episode = ''
+      if (source.view === 'idol_story_archive') context.sourceRoute = buildArchiveSourceQuery({ ...source, storySection: chapterId, episode: '' })
     }
     const pending = applyArchiveRoute({ ...context, view:'reader', story:target.storyFile,
       reading:target.documentId, readingRow:'', readingRev:'' }, { restoring:false })
@@ -351,6 +377,7 @@ export function useReaderNavigation({
     chapterReadingSession.close()
     if (route.readingScope !== 'chapter' || !reusableDirectory) chapterReadingState.value = null
     readerCollectionDetail.value = reusableDirectory
+    prepareIdolStoryChapters(route)
     prepareSeasonalChapters(route)
     currentStoryDomain.value = route.storyType || ''
     currentStorySection.value = route.storySection || ''

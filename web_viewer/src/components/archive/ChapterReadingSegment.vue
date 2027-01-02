@@ -1,6 +1,6 @@
 <template>
   <section :id="`reading-document-${segment.documentId || segment.episodeKey}`" class="chapter-reading-segment" :data-document-id="segment.documentId" :data-revision="segment.entry?.sha256" :data-source-file="segment.source_file" :data-text-catalog="segment.document?.text_catalog_id" tabindex="-1">
-    <header><h2 v-if="label || sectionContext || sourceTitle">{{ label || sectionContext || sourceTitle }}<small v-if="label && sectionContext" class="segment-context">{{ sectionContext }}</small><small v-if="birthdayYear" class="segment-context">{{ birthdayYear }}</small></h2><button v-if="segment.status === 'ready'" :disabled="busy" @click="emit('play', { documentId: segment.documentId, rowId: anchor })"><span aria-hidden="true">▶ </span>{{ uiText('reader.playSegment') }}</button></header>
+    <header><h2 v-if="headingText">{{ headingText }}<small v-if="showInlineContext" class="segment-context">{{ sectionContext }}</small></h2><button v-if="segment.status === 'ready'" :disabled="busy" @click="emit('play', { documentId: segment.documentId, rowId: anchor })"><Play :size="13" fill="currentColor" aria-hidden="true" /><span>{{ uiText('reader.playSegment') }}</span></button></header>
     <template v-if="segment.status === 'ready'">
       <!-- The 原 / 译 switch already says which text is shown; only exceptions get a line here. -->
       <p v-if="mode !== 'original' && !translationPending && (translationNotice || entityTrouble || localization.retryAvailable.value)" role="status" class="segment-notice">{{ translationNotice }} <span v-if="entityTrouble">部分姓名译文暂时无法载入，保留原名。</span> <button v-if="localization.retryAvailable.value" :disabled="localization.loading.value" @click="localization.retryTranslation()">重试译文</button></p>
@@ -17,6 +17,7 @@
   </section>
 </template>
 <script setup>
+import { Play } from '@lucide/vue'
 import { computed, onBeforeUpdate, onUpdated } from 'vue'
 import ReadingTranscriptSection from './ReadingTranscriptSection.vue'
 import { useReadingPresentation } from './useReadingPresentation.js'
@@ -25,7 +26,9 @@ import { resolveUiText as uiText } from '../../localization/ui/UiTextResolver.js
 const props = defineProps({ headingContext:Object, priorSynopsis:String, birthdayYear:String, segment: Object, chapterTitle:String, displayTitle:String, chapterLabel:String, sourceTitle:String, mode: String, anchor: String, query: String, busy: Boolean, idolDirectory:{type:Array,default:()=>[]} })
 const emit = defineEmits(['play', 'retry', 'before-layout', 'after-layout'])
 const label = computed(() => presentIdolEpisodeLabel({ sourceName: props.segment.label, format:'reader' }))
-const sectionContext = computed(() => props.headingContext?.event ? '' : props.headingContext?.label)
+const sectionContext = computed(() => props.headingContext?.event || props.headingContext?.personal ? '' : props.headingContext?.label)
+const headingText = computed(() => props.birthdayYear || label.value || sectionContext.value || props.sourceTitle)
+const showInlineContext = computed(() => !props.birthdayYear && Boolean(label.value && sectionContext.value))
 const document = computed(() => props.segment.status === 'ready' ? props.segment.document : null)
 const { localization, presentedRows: rows, translationPending } = useReadingPresentation(document, computed(() => props.mode))
 const translationNotice = computed(() => localization.loading.value ? '正在读取本段译文…' :
@@ -56,11 +59,11 @@ defineExpose({ matches, presentationLoading })
 </script>
 <style scoped>
 .chapter-reading-segment { outline:none; margin:0; overflow-anchor:auto; }
-header { display:flex; align-items:center; gap:12px; min-height:44px; border-bottom:1px solid var(--reader-border); }
+header { display:flex; align-items:center; gap:12px; min-height:48px; padding-bottom:6px; border-bottom:1px solid var(--reader-border); }
 h2 { margin:0; overflow-wrap:anywhere; text-wrap:balance; font-size:var(--gs-text-ui); color:var(--reader-text-main); }
 .segment-context { display:inline-block; margin-inline-start: var(--gs-space-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); color: var(--reader-text-sub); }
-button { flex:none; margin-left:auto; min-height:44px; padding:0 6px; border:0; border-radius:var(--gs-radius-control); background:transparent; color:var(--reader-text-main); font:inherit; font-size:var(--gs-text-ui); font-weight:var(--gs-weight-medium); cursor:pointer; }
-@media (hover: hover) { button:not(:disabled):hover { background:var(--reader-bg-card); } }
+button { display:inline-flex; align-items:center; gap:6px; flex:none; margin-left:auto; min-height:36px; padding:0 12px; border:1px solid var(--reader-border); border-radius:var(--gs-radius-control); background:var(--reader-bg-card); color:var(--reader-text-main); font:inherit; font-size:var(--gs-text-ui); font-weight:var(--gs-weight-medium); cursor:pointer; white-space:nowrap; }
+@media (hover: hover) { button:not(:disabled):hover { background:var(--gs-hover); border-color:var(--gs-rule); } }
 button:disabled { opacity:.5; cursor:wait; }
 .segment-placeholder { min-height:240px; padding:20px; background:var(--reader-bg-card); color:var(--reader-text-sub); }
 .segment-notice { color:var(--reader-text-sub); font-size:14px; }

@@ -41,7 +41,7 @@ summary { cursor:pointer; padding:12px 0; min-height:20px; }
 .reader-episode-directory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,76px),1fr)); gap:8px; margin-top:var(--gs-space-3); }
 .reader-story-navigation:not(.has-both) .reader-episode-directory { margin-top:16px; }
 button { min-width:0; overflow-wrap:anywhere; position:relative; min-height:44px; padding:8px 4px; border:1px solid var(--reader-border); border-radius:var(--gs-radius-control); background:var(--reader-bg-page); color:var(--reader-text-main); font:inherit; font-size:14px; font-variant-numeric:tabular-nums; cursor:pointer; }
-button[aria-current] { background:var(--gs-selected-bg); color:var(--gs-selected-ink); box-shadow:inset 2px 0 var(--gs-mint); }
+button[aria-current] { border-color:var(--gs-selected-line); background:var(--gs-selected-bg); color:var(--gs-selected-ink); font-weight:var(--gs-weight-semibold); }
 button:disabled { opacity:.5; cursor:default; }
 button:focus-visible,select:focus-visible { outline:2px solid var(--reader-accent-text); outline-offset:3px; }
 i { position:absolute; width:5px; height:5px; top:5px; right:5px; border-radius:50%; background:var(--reader-text-sub); }

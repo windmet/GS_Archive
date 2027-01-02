@@ -35,6 +35,7 @@ export function readerReturnLabel(decision, source) {
   const route = decision.action === 'restore-source' ? readArchiveSourceRoute(source) : decision.route
   if (decision.action === 'catalog') return '返回剧情目录'
   if (route?.view === 'work_archive') return route.workMode === 'lines' ? '返回场景台词' : '返回工作目录'
+  if (route?.view === 'story_collection' && route.storyType === 'birthday') return '返回生日档案'
   return ({
     story_catalog: '返回剧情目录', story_collection: '返回剧情合集', story_detail: '返回剧情详情',
     idol_story_archive: '返回个人剧情', seasonal_campaign: '返回季节企划', event_detail: '返回活动档案',

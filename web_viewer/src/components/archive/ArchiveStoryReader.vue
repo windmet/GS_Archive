@@ -2,7 +2,7 @@
   <ChapterStoryReader :idol-name-from-source="idolNameFromSource" :reader-context="readerContext" v-if="chapter" :related-event="relatedEvent" @open-event="emit('open-event')" :chapter="chapter" :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" :document-id="documentId" :mode="mode" :anchor="anchor" :notice="notice" :busy="busy" :idol-directory="idolDirectory" @select="emit('select', $event)" @mode="emit('mode', $event)" @back="emit('back')" @retry="emit('retry-segment', $event)" @play="emit('play-segment', $event)" @locate="emit('locate-segment', $event)" @refresh="emit('refresh')" />
   <div v-else class="reader-workspace reader-container" :data-theme="readerTheme">
     <ReaderWorkspaceControls :heading-context="context" :return-label="readerContext?.returnLabel" ref="controls" :title="title" :title-pending="titlePending" :subtitle="episodeLabel" :segments="segmentEntries.map(entry => ({documentId:entry.document_id,label:entry.episode_label,status:entry.status}))" :document-id="documentId" :active-document-id="documentId" :chapter-navigation="chapterNavigation" :mode="mode" :searchable="state.status === 'ready'" @back="emit('back')" @chapter="emit('chapter', $event)" @select="emit('select', $event.documentId)" @mode="emit('mode', $event)">
-      <template v-if="relatedEvent" #context><button class="reader-event-link archive-ticket" @click="emit('open-event')">本期活动档案 <ChevronRight :size="14" aria-hidden="true" /></button></template>
+      <template v-if="relatedEvent" #context><button class="reader-event-link" @click="emit('open-event')">本期活动档案 <ChevronRight :size="14" aria-hidden="true" /></button></template>
       <template #search>
         <form id="reader-search" class="reader-search" role="search" aria-label="篇内查找" @submit.prevent="moveMatch(1)" @keydown.esc.prevent="closeSearch">
           <GsSearchField inset aria-label="篇内查找" v-model="searchQuery" placeholder="查找本段正文、全部分支或说话人" />
@@ -19,7 +19,7 @@
         <!-- One compact EP head: label and source title on the left, play on the right. -->
         <header class="reader-episode-head">
           <div><p v-if="episodeLabel || context.label" class="reader-subtitle">{{ [episodeLabel, context.label].filter(Boolean).join(' · ') }}</p><p v-if="mode === 'bilingual' && title !== originalTitle" class="reader-source-title" lang="ja">{{ originalTitle }}</p></div>
-          <button v-if="state.status === 'ready'" class="reader-full-play" :disabled="busy" @click="emit('play-document')">{{ busy ? '正在准备演出…' : '播放完整剧情' }}</button>
+          <button v-if="state.status === 'ready'" class="reader-full-play" :disabled="busy" @click="emit('play-document')"><Play :size="13" fill="currentColor" aria-hidden="true" /><span>{{ busy ? '正在准备演出…' : '播放完整剧情' }}</span></button>
         </header>
         <!-- The 原 / 译 switch already says which text is shown; only exceptions get a line here. -->
         <p v-if="state.status === 'ready' && mode !== 'original' && (translationStatus || localization.retryAvailable.value || localization.entityDiagnostics.value.some(item => item.code === 'entity_translation_invalid'))" class="reader-notice" role="status">
@@ -49,7 +49,7 @@
 </template>
 
 <script setup>
-import { ChevronRight } from '@lucide/vue'
+import { ChevronRight, Play } from '@lucide/vue'
 import GsSearchField from '../gs/GsSearchField.vue'
 import ReaderWorkspaceControls from './ReaderWorkspaceControls.vue'
 import ReaderChapterEnd from './ReaderChapterEnd.vue'
@@ -161,8 +161,8 @@ button:focus-visible { outline: 3px solid var(--reader-accent-text); outline-off
 .reader-episode-head > div { min-width: 0; }
 .reader-subtitle { font-size: 14px; font-weight: 600; color: var(--reader-text-main); margin: 0; }
 .reader-source-title { font-size:13px; color:var(--reader-text-sub); margin:2px 0 0; }
-.reader-full-play { flex: none; min-height: 40px; padding: 6px 14px; border: 1px solid var(--reader-border); border-radius: var(--gs-radius-control); background: var(--reader-bg-card); color: var(--reader-text-main); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); }
-@media (hover: hover) { .reader-full-play:not(:disabled):hover { border-color: var(--gs-rule); } }
+.reader-full-play { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 12px; border: 1px solid var(--reader-border); border-radius: var(--gs-radius-control); background: var(--reader-bg-card); color: var(--reader-text-main); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); white-space: nowrap; }
+@media (hover: hover) { .reader-full-play:not(:disabled):hover { background: var(--gs-hover); border-color: var(--gs-rule); } }
 .reader-full-play:disabled { opacity: .5; cursor: wait; }
 .reader-notice, .reader-feedback { font-size: 14px; line-height: 1.8; color: var(--reader-text-sub); }
 .reader-feedback h2 { font-size: 18px; color: var(--reader-text-main); }

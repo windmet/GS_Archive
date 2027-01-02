@@ -1,7 +1,7 @@
 <template>
   <div class="reader-workspace reader-container" :data-theme="readerTheme">
-    <ReaderWorkspaceControls :heading-context="context" :birthday="birthday" :return-label="readerContext?.returnLabel" ref="controls" :title="title" :title-pending="titlePending" :segments="segments" :document-id="documentId" :active-document-id="visibleDocumentId || documentId" :chapter-navigation="navigation" :mode="mode" allow-unlinked @back="emit('back')" @chapter="emit('chapter', $event)" @select="select" @mode="emit('mode', $event)">
-      <template v-if="relatedEvent" #context><button class="reader-event-link archive-ticket" @click="emit('open-event')">本期活动档案 <ChevronRight :size="14" aria-hidden="true" /></button></template>
+    <ReaderWorkspaceControls :heading-context="context" :birthday="birthday" :return-label="readerContext?.returnLabel" ref="controls" :title="displayHeading" :title-pending="titlePending" :segments="segments" :document-id="documentId" :active-document-id="visibleDocumentId || documentId" :chapter-navigation="navigation" :mode="mode" allow-unlinked @back="emit('back')" @chapter="emit('chapter', $event)" @select="select" @mode="emit('mode', $event)">
+      <template v-if="relatedEvent" #context><button class="reader-event-link" @click="emit('open-event')">本期活动档案 <ChevronRight :size="14" aria-hidden="true" /></button></template>
       <template #search>
         <form role="search" aria-label="篇内查找" @submit.prevent="moveMatch(1)">
           <GsSearchField inset aria-label="篇内查找" v-model="query" placeholder="查找已载入正文、全部分支或说话人" />
@@ -13,7 +13,7 @@
       <div class="reader-body">
         <p v-if="notice" role="alert">{{ notice }} <button @click="emit('refresh')">重新载入正文</button></p>
         <p v-if="missingAnchor" role="alert">原定位行已不存在，请确认当前正文后重新选择。</p>
-        <ChapterReadingSegment v-for="(segment, index) in segments" :key="segment.episodeKey" :ref="el => sections[index] = el" :segment="segment" :birthday-year="birthday?.year" :heading-context="context" :prior-synopsis="index && context.personal && segment.documentId !== documentId ? firstSynopsis : undefined" :display-title="title" :chapter-title="chapter.title" :chapter-label="chapter.label" :source-title="!index && mode === 'bilingual' && title !== originalTitle ? originalTitle : ''" :mode="mode" :anchor="segment.documentId === documentId ? anchor : ''" :query="query" :busy="busy" :idol-directory="idolDirectory" @play="emit('play', $event)" @retry="emit('retry', $event)" @before-layout="beforeSegmentLayout" @after-layout="afterSegmentLayout" />
+        <ChapterReadingSegment v-for="(segment, index) in segments" :key="segment.episodeKey" :ref="el => sections[index] = el" :segment="segment" :birthday-year="birthday?.year" :heading-context="context" :prior-synopsis="index && context.personal && segment.documentId !== documentId ? firstSynopsis : undefined" :display-title="displayHeading" :chapter-title="chapter.title" :chapter-label="chapter.label" :source-title="!index && mode === 'bilingual' && displayHeading !== originalTitle ? originalTitle : ''" :mode="mode" :anchor="segment.documentId === documentId ? anchor : ''" :query="query" :busy="busy" :idol-directory="idolDirectory" @play="emit('play', $event)" @retry="emit('retry', $event)" @before-layout="beforeSegmentLayout" @after-layout="afterSegmentLayout" />
         <ReaderChapterEnd :reader-context="readerContext" :chapter-navigation="navigation" @chapter="emit('chapter', $event)" @back="emit('back')" />
       </div>
     </section>
@@ -67,14 +67,32 @@ const navigation = computed(() => props.chapterNavigation && ({
     ...chapter, label: readerChapterLabel(chapter, locale.value),
   })),
 }))
-// The opening is the title. Keep the edition on the page and the owner in the dock.
+// Scheme A (identity-first) for birthday stories: stable person + occasion + year in the header,
+// while the opening line stays as a memory preview inside the chapter list.
 const birthday = computed(() => {
   const subject = props.readerContext?.birthdaySubject
   if (!subject || focused.value?.entry?.domain !== 'birthday') return null
-  const year = props.chapter.label?.match(/第[0-9０-９]+年/u)?.[0]
-  const name = subject.kind === 'shared' ? '公共篇'
+  const label = String(props.chapter.label || '')
+  const year = label.match(/第[0-9０-９]+年/u)?.[0] || ''
+  const isShared = subject.kind === 'shared'
+  const isProducer = isShared || label.includes('制作人生日')
+  const eventLabel = isShared ? '制作人生日公共篇' : isProducer ? '制作人生日' : '偶像生日'
+  const name = isShared ? '公共篇'
     : props.idolNameFromSource?.(subject.displayName) || subject.displayName
-  return { year, name }
+  return {
+    kind: isShared ? 'shared' : isProducer ? 'producer' : 'idol',
+    eventLabel,
+    year,
+    name,
+    opening: title.value,
+  }
+})
+const displayHeading = computed(() => {
+  if (!birthday.value || props.mode === 'original') return title.value
+  if (birthday.value.kind === 'shared') {
+    return [birthday.value.eventLabel, birthday.value.year].filter(Boolean).join(' · ')
+  }
+  return `${birthday.value.name} · ${birthday.value.eventLabel}${birthday.value.year ? ' ' + birthday.value.year : ''}`
 })
 const missingAnchor = computed(() => focused.value?.status === 'ready' && props.anchor && !focused.value.document.rows.some(row => row.anchor.row_id === props.anchor))
 function select(segment) {

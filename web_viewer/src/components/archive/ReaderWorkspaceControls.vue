@@ -1,11 +1,11 @@
 <template>
-  <div class="reader-workspace-controls" :style="{ '--reader-size': readerSize + 'px' }">
+  <div class="reader-workspace-controls" :class="{ 'has-rail': segments.length > 1 || hasChapters }" :style="{ '--reader-size': readerSize + 'px' }">
     <!-- One language choice in the reader: the text's own (原文 / 译文 / 双语). The archive-wide
          switch for names and descriptions is hidden here so the two do not nest. -->
     <header class="reader-compact-header">
       <button class="icon-button" :aria-label="returnLabel" :title="returnLabel" @click="emit('back')"><ArrowLeft :size="20" aria-hidden="true" /></button>
       <div class="reader-header-heading">
-        <h1 ref="heading" tabindex="-1"><button class="reader-title-button" :disabled="!(hasChapters || hasDirectory)" :aria-expanded="panel === 'directory' || panel === 'chapters'" aria-haspopup="dialog" @click="openPanel('directory', $event)"><span class="reader-heading-text"><template v-if="!birthday && !headingContext?.extra && chapterLabel">{{ chapterLabel }} · </template><span :class="{ 'is-title-pending': titlePending }">{{ headerLead }}<span v-if="headerTail" class="opening-tail">{{ headerTail }}</span></span></span><ChevronDown v-if="hasChapters || hasDirectory" :size="16" aria-hidden="true" /></button></h1>
+        <h1 ref="heading" tabindex="-1"><button class="reader-title-button" :disabled="!(hasChapters || hasDirectory)" :aria-expanded="panel === 'directory' || panel === 'chapters'" aria-haspopup="dialog" @click="openPanel('directory', $event)"><span v-if="birthday && mode !== 'original'" class="reader-heading-birthday" :class="{ 'is-title-pending': titlePending }"><strong class="bday-name">{{ birthday.name }}</strong><small class="bday-sub">{{ birthdaySubtitle }}</small></span><span class="reader-heading-text" :class="{ 'hide-on-phone': birthday && mode !== 'original' }"><template v-if="!birthday && !headingContext?.extra && chapterLabel">{{ chapterLabel }} · </template><span :class="{ 'is-title-pending': titlePending }">{{ headerLead }}<span v-if="headerTail" class="opening-tail">{{ headerTail }}</span></span></span><ChevronDown v-if="hasChapters || hasDirectory" class="reader-title-chevron" :size="16" aria-hidden="true" /></button></h1>
         <div v-if="$slots.context" class="reader-context-inline"><slot name="context" /></div>
       </div>
       <div class="phone-tools">
@@ -23,7 +23,7 @@
     </header>
     <div class="reader-frame">
       <!-- Wide readers: the chapter directory stays on the left and the text column is centred beside it. -->
-      <ReaderTocRail v-if="segments.length > 1 || hasChapters" class="reader-rail" :title="title" :title-pending="titlePending" :chapter-label="headingContext?.label || chapterLabel" :segments="segments" :active-document-id="activeDocumentId" :chapter-navigation="chapterNavigation" :allow-unlinked="allowUnlinked" @select="emit('select', $event)" @chapter="emit('chapter', $event)">
+      <ReaderTocRail v-if="segments.length > 1 || hasChapters" class="reader-rail" :title="title" :title-pending="titlePending" :birthday="birthday" :chapter-label="headingContext?.label || chapterLabel" :segments="segments" :active-document-id="activeDocumentId" :chapter-navigation="chapterNavigation" :allow-unlinked="allowUnlinked" @select="emit('select', $event)" @chapter="emit('chapter', $event)">
         <template v-if="$slots.context" #context><slot name="context" /></template>
       </ReaderTocRail>
       <div class="reader-main" @scroll.capture.passive="onReadingScroll">
@@ -33,6 +33,7 @@
     <nav class="reader-floating-dock" :class="{ 'is-single': !hasDirectory && !hasChapters, 'is-tucked': dockTucked && !panel }" aria-label="阅读浮动导航">
       <button v-if="segments.length > 1" class="icon-button" :disabled="!previousSegment" :aria-label="previousTitle || '已到开头'" :title="previousTitle || '已到开头'" @click="emit('select', previousSegment)"><ChevronLeft :size="21" aria-hidden="true" /></button>
       <button v-if="hasDirectory || hasChapters" class="dock-directory" :aria-label="[activeLabel, activePosition, '目录'].join(' ')" aria-haspopup="dialog" :aria-expanded="panel === 'directory' || panel === 'chapters'" @click="openPanel('directory', $event)"><span class="dock-episode"><ListOrdered :size="14" aria-hidden="true" /><span>{{ activeLabel }}</span></span>
+        <span v-if="segments.length > 1" class="dock-position" aria-hidden="true">{{ activeIndex + 1 }} / {{ segments.length }}</span>
         <span v-if="segments.length > 1" class="dock-track" aria-hidden="true"><span :style="{ width: progress }" /></span>
         </button>
       <button v-if="segments.length > 1" class="icon-button" :disabled="!nextSegment" :aria-label="nextTitle || '已到末尾'" :title="nextTitle || '已到末尾'" @click="emit('select', nextSegment)"><ChevronRight :size="21" aria-hidden="true" /></button>
@@ -50,7 +51,6 @@
             <strong v-else>{{ birthday?.name || [chapterLabel, title].filter(Boolean).join(' · ') }}</strong>
             <slot name="context" />
           </div>
-          <div v-if="segments.length > 1" class="directory-hint"><span>章节直达</span><span>当前 · {{ activeLabel }}</span></div>
           <ReaderStoryNavigation :segments="segments" :document-id="activeDocumentId" :chapter-navigation="chapterNavigation" :expand-chapters="true" :allow-unlinked="allowUnlinked" @select="selectSegment" @chapter="selectChapter" />
         </template>
         <template v-else>
@@ -108,6 +108,7 @@ const headerLead = computed(() => {
   return text.match(/^.{4,}?[。！？][！？♪」』”]*/u)?.[0] || text
 })
 const headerTail = computed(() => props.title?.slice(headerLead.value.length))
+const birthdaySubtitle = computed(() => props.birthday ? [props.birthday.eventLabel, props.birthday.year].filter(Boolean).join(' · ') : '')
 const birthdayPosition = computed(() => [props.birthday?.name, props.birthday?.year].filter(Boolean).join(' · '))
 const activeLabel = computed(() => birthdayPosition.value || segmentLabel(props.segments[activeIndex.value] || {label:props.subtitle}) || '目录')
 const activePosition = computed(() => {
@@ -187,6 +188,9 @@ h1 { flex:0 1 auto; min-width:0; margin:0; font-size:17px; line-height:1.4; outl
 .reader-title-button svg { flex:none; }
 .reader-title-button .reader-heading-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 .reader-title-button .reader-heading-text span { white-space: normal; }
+.reader-heading-birthday { display: none; min-width: 0; }
+.reader-heading-birthday .bday-name { display: block; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-bold); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reader-heading-birthday .bday-sub { display: block; font-size: var(--gs-text-caption); font-weight: var(--gs-weight-medium); color: var(--reader-text-sub); line-height: 1.2; white-space: nowrap; }
 .phone-tools { display:none; }
 .reader-header-tools { flex:none; display:flex; align-items:center; gap:4px; }
 .reader-header-heading .reader-context-inline { border-left:1px solid var(--reader-border); padding-left:14px; }
@@ -207,6 +211,9 @@ h1 { flex:0 1 auto; min-width:0; margin:0; font-size:17px; line-height:1.4; outl
   .reader-rail { display:flex; flex-direction:column; gap:4px; }
   .reader-rail :deep(nav) { flex:none; }
   .toolbar-directory { display:none; }
+  .has-rail .reader-title-chevron { display:none; }
+  .has-rail .reader-title-button { cursor:default; }
+  .has-rail .reader-context-inline { display:none; }
 }
 .reader-floating-dock { display:none; }
 .reader-sheet { box-sizing:border-box; width:min(600px,calc(100% - 48px)); max-height:min(80dvh,720px); padding:0; border:1px solid var(--reader-border); border-radius:var(--gs-radius-panel); background:var(--reader-bg-card); color:var(--reader-text-main); color-scheme:var(--reader-color-scheme); box-shadow:0 16px 64px #0003; overscroll-behavior:contain; }
@@ -235,9 +242,11 @@ h1 { flex:0 1 auto; min-width:0; margin:0; font-size:17px; line-height:1.4; outl
   .reader-compact-header { flex-wrap:nowrap; min-height:48px; padding:0 max(10px,var(--archive-safe-right)) 2px max(8px,var(--archive-safe-left)); gap:4px; }
   .reader-header-heading { flex:1 1 0; min-width:0; flex-direction:column; align-items:flex-start; gap:0; }
   .opening-tail { display: none; }
+  .reader-heading-text.hide-on-phone { display: none; }
+  .reader-heading-birthday { display: grid; }
   .reader-header-heading h1 { width:100%; font-size:14px; }
   .reader-header-heading .reader-context-inline { display:none; }
-  .reader-floating-dock { position:absolute; left:50%; bottom:calc(10px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); display:flex; align-items:center; gap:2px; width:min(400px,calc(100% - 24px)); box-sizing:border-box; height:52px; padding:4px 6px; border:1px solid var(--reader-border); border-radius:var(--gs-radius-panel); background:var(--reader-bg-card); box-shadow:0 6px 24px #0002; }
+  .reader-floating-dock { position:absolute; left:50%; bottom:calc(10px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); overflow:hidden; display:flex; align-items:center; gap:2px; width:min(400px,calc(100% - 24px)); box-sizing:border-box; height:52px; padding:4px 6px; border:1px solid var(--reader-border); border-radius:var(--gs-radius-panel); background:var(--reader-bg-card); box-shadow:0 6px 24px #0002; }
   .reader-floating-dock { transition:transform var(--gs-motion-sheet) var(--gs-ease-out), opacity var(--gs-motion-sheet) var(--gs-ease-out); }
   .reader-floating-dock.is-tucked:not(:focus-within) { transform:translate(-50%, calc(100% + 16px + env(safe-area-inset-bottom,0px))); opacity:0; pointer-events:none; }
   .reader-floating-dock.is-single { width:auto; left:auto; right:12px; transform:none; }
@@ -245,9 +254,9 @@ h1 { flex:0 1 auto; min-width:0; margin:0; font-size:17px; line-height:1.4; outl
   .dock-directory { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:0 4px; gap:1px; line-height:1.25; }
   .dock-episode { display:flex; gap:6px; align-items:center; max-width:100%; font-weight:var(--gs-weight-semibold); font-variant-numeric:tabular-nums; }
   .dock-episode span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .dock-track { display:block; height:3px; width:min(100%,80px); background:var(--reader-border); margin-top:4px; }
+  .dock-position { color:var(--reader-text-sub); font-family:var(--gs-font-stage); font-size:var(--gs-text-caption); font-weight:var(--gs-weight-medium); font-variant-numeric:tabular-nums; line-height:1.1; }
+  .dock-track { position:absolute; left:0; right:0; bottom:0; height:2px; background:transparent; }
   .dock-track span { display:block; height:100%; background:var(--gs-mint); }
-  .dock-directory + .icon-button { border-right:1px solid var(--reader-border); border-radius:0; }
   .reader-sheet { width:100%; max-height:80dvh; max-width:100%; margin:0; inset:auto 0 0; border-radius:var(--gs-radius-panel) var(--gs-radius-panel) 0 0; border-bottom:0; --gs-dialog-travel:translateY(100%); --gs-dialog-duration:var(--gs-motion-sheet); }
   .reader-sheet-content { padding:8px max(16px,var(--archive-safe-right)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,var(--archive-safe-left)); }
 }

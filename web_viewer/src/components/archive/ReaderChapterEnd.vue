@@ -1,12 +1,14 @@
 <template>
   <aside class="reader-chapter-end" aria-label="本话末尾">
-    <button v-if="previousChapter" class="end-previous" @click="emit('chapter', previousChapter.id)"><ChevronLeft :size="16" />上一{{ unit }}</button>
     <span class="end-note">{{ note }}</span>
-    <button v-if="nextChapter" class="end-primary" :aria-label="fullAction" :title="fullAction" @click="emit('chapter', nextChapter.id)">
-      <span>下一{{ unit }} · {{ visibleTarget }}</span>
-      <ChevronRight :size="16" />
-    </button>
-    <button v-else class="end-return" @click="emit('back')">{{ readerContext?.returnLabel || '返回来源页' }}</button>
+    <div class="end-actions" :class="{ 'is-single': !previousChapter }">
+      <button v-if="previousChapter" class="end-previous" @click="emit('chapter', previousChapter.id)"><ChevronLeft :size="16" aria-hidden="true" /><span>上一{{ unit }}</span></button>
+      <button v-if="nextChapter" class="end-primary" :aria-label="fullAction" :title="fullAction" @click="emit('chapter', nextChapter.id)">
+        <span>下一{{ unit }} · {{ visibleTarget }}</span>
+        <ChevronRight :size="16" aria-hidden="true" />
+      </button>
+      <button v-else class="end-return" @click="emit('back')">{{ readerContext?.returnLabel || '返回来源页' }}</button>
+    </div>
   </aside>
 </template>
 <script setup>
@@ -42,20 +44,20 @@ const visibleTarget = computed(() => showTitle.value || !nextLabel.value ? fullT
 const fullAction = computed(() => '下一' + unit.value + ' · ' + fullTarget.value)
 </script>
 <style scoped>
-.reader-chapter-end { display:grid; grid-template-columns:108px minmax(0,1fr); align-items:center; gap:12px; border-top:1px solid var(--reader-border); margin-top:20px; padding-top:16px; }
-button { display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; min-height:44px; padding:0 12px; border:1px solid var(--reader-border); border-radius:var(--gs-radius-control); background:var(--reader-bg-page); color:var(--reader-text-main); font:inherit; font-size:var(--gs-text-body); cursor:pointer; }
+.reader-chapter-end { display:grid; gap:var(--gs-space-3); border-top:1px solid var(--reader-border); margin-top:var(--gs-space-5); padding-top:var(--gs-space-4); }
+.end-note { text-align:center; color:var(--reader-text-sub); font-size:var(--gs-text-meta); overflow-wrap:anywhere; }
+.end-actions { display:grid; grid-template-columns:minmax(108px, auto) minmax(0, 1fr); align-items:stretch; gap:var(--gs-space-3); }
+.end-actions.is-single { grid-template-columns:minmax(0, 1fr); }
+button { display:flex; align-items:center; justify-content:center; gap:var(--gs-space-1); min-width:0; min-height:var(--gs-control-touch); padding:0 var(--gs-space-3); border:1px solid var(--reader-border); border-radius:var(--gs-radius-control); background:var(--reader-bg-page); color:var(--reader-text-main); font:inherit; font-size:var(--gs-text-ui); cursor:pointer; }
 button:focus-visible { outline:2px solid var(--reader-accent-text); outline-offset:2px; }
-.end-primary,.end-return { grid-column:2; }
-.end-primary { background:var(--gs-action-bg); color:var(--gs-action-ink); border:0; }
-.end-primary span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.end-primary svg { flex:none; }
-.end-note { text-align:center; color:var(--reader-text-sub); font-size:var(--gs-text-ui); overflow-wrap:anywhere; }
-.end-previous + .end-note { display:none; }
+.end-primary { background:var(--gs-action-bg); color:var(--gs-action-ink); border:0; font-weight:var(--gs-weight-semibold); }
+.end-return { background:var(--gs-action-bg); color:var(--gs-action-ink); border:0; font-weight:var(--gs-weight-semibold); }
+.end-primary span, .end-previous span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.end-primary svg, .end-previous svg { flex:none; }
 @media (hover:hover) { button:hover { box-shadow:var(--gs-current-shadow); } }
 @media(max-width:760px) {
-  .reader-chapter-end { grid-template-columns:minmax(0,1fr); gap:8px; }
-  .end-previous { display:none; }
-  .end-previous + .end-note { display:block; }
-  .end-primary,.end-return { grid-column:1; min-height:48px; padding-inline:6px; gap:3px; font-size:var(--gs-text-ui); }
+  .end-actions { grid-template-columns:minmax(92px, auto) minmax(0, 1fr); gap:var(--gs-space-2); }
+  .end-actions.is-single { grid-template-columns:minmax(0, 1fr); }
+  button { min-height:48px; padding-inline:var(--gs-space-2); }
 }
 </style>

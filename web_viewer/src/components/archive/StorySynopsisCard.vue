@@ -11,17 +11,18 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { reflowReadingText } from '../../../shared/reading/ReadingTypography.js'
-// collapsible: on phones a long synopsis shows two lines first, so the story itself starts on screen.
+// Keep synopses open by default: all 263 non-work synopses are 39–103 ZH chars (median 70),
+// so collapsing behind a button adds click friction without meaningfully reducing height.
 const props=defineProps({view:{type:Object,required:true},title:String,mode:String,switchable:Boolean,notice:String,retryable:Boolean,pending:Boolean,titlePending:Boolean,collapsible:Boolean})
-const open=ref(false)
-const folds=computed(()=>props.collapsible && [...String(props.view.primary?.text||'')].length + [...String(props.view.secondary?.text||'')].length > 32)
+const open=ref(true)
+const folds=computed(()=>false)
 const emit=defineEmits(['mode','retry'])
 const modes=[{id:'original',label:'原文'},{id:'translation',label:'译文'},{id:'bilingual',label:'双语'}]
 </script>
 <style scoped>
-.story-synopsis-card:not(.archive-note) { padding:16px 20px; border-radius:var(--gs-radius-panel); background:var(--reader-bg-card, var(--gs-paper)); color:var(--reader-text-main, var(--gs-ink-2)); }
-.synopsis-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
-.synopsis-heading > span { color:var(--reader-accent-text, var(--gs-mint-ink)); font-size:11px; font-weight:800; letter-spacing:.12em; }
+.story-synopsis-card { padding: var(--gs-space-4); border-radius: var(--gs-radius-control); background: var(--reader-bg-card, var(--gs-paper)); color: var(--reader-text-main, var(--gs-ink-2)); }
+.synopsis-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom: var(--gs-space-2); }
+.synopsis-heading > span { color: var(--reader-text-sub, var(--gs-ink-3)); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); }
 .synopsis-heading > div { display:flex; gap:2px; padding:2px; border:1px solid var(--reader-border, var(--gs-line)); border-radius:5px; background:var(--reader-bg-card, var(--gs-surface)); }
 button { min-height:44px; min-width:44px; padding:6px 8px; border:0; border-radius:3px; background:transparent; color:var(--reader-text-sub, var(--gs-ink-2)); font:inherit; font-size:12px; cursor:pointer; }
 button[aria-pressed=true] { color:var(--reader-accent-text, var(--gs-mint-ink)); background:var(--reader-bg-page, var(--gs-paper-2)); font-weight:700; }
