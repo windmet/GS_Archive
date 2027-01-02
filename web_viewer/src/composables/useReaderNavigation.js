@@ -174,6 +174,7 @@ export function useReaderNavigation({
       parent: readingState.value.parent?.route || null,
     }))
   const readerContext = computed(() => ({
+    birthdaySubject: currentStoryDomain.value === 'birthday' ? readerCollectionDetail.value?.view?.collection?.subject : null,
     returnLabel: readerReturnLabel(returnDecision.value, detailSourceRoute.value),
     domain: currentStoryDomain.value,
   }))

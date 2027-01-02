@@ -1,6 +1,6 @@
 import { isWorkPlaceholder } from '../../presentation/ReadingFrontMatter.js'
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
-import { readerDocumentOpening, readerEventEpisodeLabel, readerOpening, readerStoryFileBinding, readerStoryTitle, readerTitle, readerTitleShardKey } from '../../presentation/ReaderTitle.js'
+import { readerHeadingOwner, readerDocumentOpening, readerEventEpisodeLabel, readerOpening, readerStoryFileBinding, readerStoryTitle, readerTitle, readerTitleShardKey } from '../../presentation/ReaderTitle.js'
 import { uiLocale } from '../../utils/LanguageStore.js'
 import translationRelease from '../../../config/translation-release.json' with {type:'json'}
 import { createReaderTitleRepository } from '../../data/ReaderTitleRepository.js'
@@ -217,10 +217,16 @@ function useTitleIndex(lookup, documents = false) {
   }
   return display
 }
-export function useReaderTitle(entry, source) {
+export function useReaderTitle(entry, source, directory, mode) {
   const display = useReaderTitles()
-  const title = computed(() => display(entry.value, source.value))
-  title.pending = computed(() => display.pending(entry.value))
+  const owner = computed(() => directory ? readerHeadingOwner(entry.value, directory.value) : entry.value)
+  const title = computed(() => {
+    if (!mode) return display(owner.value, source.value)
+    if (mode.value === 'original' || uiLocale.value === 'ja-JP') return presentProducerAddressingText(source.value, 'ja')
+    const text = display(owner.value, source.value)
+    return presentProducerAddressingText(text, 'zh-CN')
+  })
+  title.pending = computed(() => mode?.value !== 'original' && display.pending(owner.value))
   return title
 }
 // Route preparation: load the index and the shards holding these documents' titles before a page

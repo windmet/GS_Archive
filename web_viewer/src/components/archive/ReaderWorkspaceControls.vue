@@ -2,10 +2,10 @@
   <div class="reader-workspace-controls" :style="{ '--reader-size': readerSize + 'px' }">
     <!-- One language choice in the reader: the text's own (原文 / 译文 / 双语). The archive-wide
          switch for names and descriptions is hidden here so the two do not nest. -->
-    <header class="reader-compact-header">
+    <header class="reader-compact-header" :class="{ 'is-birthday': birthday }">
       <button class="icon-button" :aria-label="returnLabel" :title="returnLabel" @click="emit('back')"><ArrowLeft :size="20" aria-hidden="true" /></button>
       <div class="reader-header-heading">
-        <h1 ref="heading" tabindex="-1"><button class="reader-title-button" :disabled="!(hasChapters || hasDirectory)" :aria-expanded="panel === 'directory' || panel === 'chapters'" aria-haspopup="dialog" @click="openPanel('directory', $event)"><span>{{ chapterLabel ? `${chapterLabel} · ` : '' }}<span :class="{ 'is-title-pending': titlePending }">{{ title || '剧情阅读' }}</span></span><ChevronDown v-if="hasChapters || hasDirectory" :size="16" aria-hidden="true" /></button></h1>
+        <h1 ref="heading" tabindex="-1"><button class="reader-title-button" :disabled="!(hasChapters || hasDirectory)" :aria-expanded="panel === 'directory' || panel === 'chapters'" aria-haspopup="dialog" @click="openPanel('directory', $event)"><span class="reader-heading-text"><template v-if="!birthday && chapterLabel">{{ chapterLabel }} · </template><span :class="{ 'is-title-pending': titlePending }">{{ headerLead }}<span v-if="headerTail" class="opening-tail">{{ headerTail }}</span></span></span><ChevronDown v-if="hasChapters || hasDirectory" :size="16" aria-hidden="true" /></button></h1>
         <div v-if="$slots.context" class="reader-context-inline"><slot name="context" /></div>
       </div>
       <div class="phone-tools">
@@ -43,7 +43,7 @@
         <header class="sheet-header"><h2>{{ panelTitle }}<small v-if="shownPanel === 'directory' && activePosition">{{ activePosition }}</small></h2><button class="icon-button" aria-label="关闭面板" @click="closePanel"><X :size="20" aria-hidden="true" /></button></header>
         <template v-if="shownPanel === 'directory' || shownPanel === 'chapters'">
           <div class="sheet-context">
-            <strong>{{ [chapterLabel, title].filter(Boolean).join(' · ') }}</strong>
+            <strong>{{ birthday?.name || [chapterLabel, title].filter(Boolean).join(' · ') }}</strong>
             <slot name="context" />
           </div>
           <div v-if="segments.length > 1" class="directory-hint"><span>章节直达</span><span>当前 · {{ activeLabel }}</span></div>
@@ -72,7 +72,7 @@ import { readerSize, READER_THEMES, readerTheme, setReaderTheme } from '../../pr
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
 import { readerSegmentNeighbour } from '../../presentation/ReaderControls.js'
 import { useSheetDrag } from '../../composables/useSheetDrag.js'
-const props = defineProps({ returnLabel:{type:String,default:"返回来源页"}, title:String, titlePending:Boolean, subtitle:String, segments:{type:Array,default:()=>[]}, documentId:String, activeDocumentId:String, chapterNavigation:{type:Object,default:null}, mode:String, searchable:{type:Boolean,default:true}, allowUnlinked:Boolean })
+const props = defineProps({ birthday:Object, returnLabel:{type:String,default:"返回来源页"}, title:String, titlePending:Boolean, subtitle:String, segments:{type:Array,default:()=>[]}, documentId:String, activeDocumentId:String, chapterNavigation:{type:Object,default:null}, mode:String, searchable:{type:Boolean,default:true}, allowUnlinked:Boolean })
 const emit = defineEmits(['back','chapter','select','mode'])
 const modes = [{value:'original',label:'原文'},{value:'translation',label:'译文'},{value:'bilingual',label:'双语'}]
 const currentMode = computed(() => modes.find(item => item.value === props.mode) || modes[0])
@@ -96,7 +96,16 @@ const hasDirectory = computed(() => props.segments.length > 1 || Boolean(slots.c
 const hasChapters = computed(() => props.chapterNavigation?.chapters.length > 1)
 const segmentLabel = segment => presentIdolEpisodeLabel({sourceName:segment.label,format:'reader'})
 const activeIndex = computed(() => props.segments.findIndex(segment => (segment.documentId || segment.episodeKey) === props.activeDocumentId))
-const activeLabel = computed(() => segmentLabel(props.segments[activeIndex.value] || {label:props.subtitle}) || '目录')
+// Birthday headings are dialogue excerpts. On phones end at a sentence boundary
+// when possible, without shortening authored titles or the directory entry.
+const headerLead = computed(() => {
+  const text = props.title || chapterLabel.value || '剧情阅读'
+  if (!props.birthday || text.length <= 14) return text
+  return text.match(/^.{4,}?[。！？][！？♪」』”]*/u)?.[0] || text
+})
+const headerTail = computed(() => props.title?.slice(headerLead.value.length))
+const birthdayPosition = computed(() => [props.birthday?.name, props.birthday?.year].filter(Boolean).join(' · '))
+const activeLabel = computed(() => birthdayPosition.value || segmentLabel(props.segments[activeIndex.value] || {label:props.subtitle}) || '目录')
 const activePosition = computed(() => activeIndex.value >= 0 && props.segments.length > 1 ? `${activeIndex.value + 1} / ${props.segments.length}` : '')
 const progress = computed(() => Math.max(activeIndex.value + 1, 1) / Math.max(props.segments.length, 1) * 100 + '%')
 const panelTitle = computed(() => shownPanel.value === 'size' ? '正文字号' : shownPanel.value === 'directory' || shownPanel.value === 'chapters' ? '目录' : shownPanel.value === 'search' ? '篇内查找' : shownPanel.value === 'producer' ? 'P 名字' : '阅读设置')
@@ -160,6 +169,8 @@ h1 { flex:0 1 auto; min-width:0; margin:0; font-size:17px; line-height:1.4; outl
 .reader-title-button:disabled { opacity:1; }
 .reader-title-button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .reader-title-button svg { flex:none; }
+.is-birthday .reader-heading-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.is-birthday .reader-heading-text span { white-space: normal; }
 .phone-tools { display:none; }
 .reader-header-tools { flex:none; display:flex; align-items:center; gap:4px; }
 .reader-header-heading .reader-context-inline { border-left:1px solid var(--reader-border); padding-left:14px; }
@@ -205,6 +216,8 @@ h1 { flex:0 1 auto; min-width:0; margin:0; font-size:17px; line-height:1.4; outl
   .reader-header-tools { display:none; }
   .reader-compact-header { flex-wrap:nowrap; height:48px; min-height:48px; padding:0 max(10px,var(--archive-safe-right)) 2px max(8px,var(--archive-safe-left)); gap:4px; }
   .reader-header-heading { flex:1 1 0; min-width:0; flex-direction:column; align-items:flex-start; gap:0; }
+  .reader-compact-header.is-birthday { height: auto; }
+  .opening-tail { display: none; }
   .reader-header-heading h1 { width:100%; font-size:14px; }
   .reader-header-heading .reader-context-inline { display:none; }
   .reader-floating-dock { position:absolute; left:50%; bottom:calc(10px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); display:flex; align-items:center; gap:2px; width:min(400px,calc(100% - 24px)); box-sizing:border-box; height:52px; padding:4px 6px; border:1px solid var(--reader-border); border-radius:var(--gs-radius-panel); background:var(--reader-bg-card); box-shadow:0 6px 24px #0002; }

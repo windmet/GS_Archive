@@ -1,5 +1,5 @@
 <template>
-  <ChapterStoryReader :reader-context="readerContext" v-if="chapter" :related-event="relatedEvent" @open-event="emit('open-event')" :chapter="chapter" :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" :document-id="documentId" :mode="mode" :anchor="anchor" :notice="notice" :busy="busy" :idol-directory="idolDirectory" @select="emit('select', $event)" @mode="emit('mode', $event)" @back="emit('back')" @retry="emit('retry-segment', $event)" @play="emit('play-segment', $event)" @locate="emit('locate-segment', $event)" @refresh="emit('refresh')" />
+  <ChapterStoryReader :idol-name-from-source="idolNameFromSource" :reader-context="readerContext" v-if="chapter" :related-event="relatedEvent" @open-event="emit('open-event')" :chapter="chapter" :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" :document-id="documentId" :mode="mode" :anchor="anchor" :notice="notice" :busy="busy" :idol-directory="idolDirectory" @select="emit('select', $event)" @mode="emit('mode', $event)" @back="emit('back')" @retry="emit('retry-segment', $event)" @play="emit('play-segment', $event)" @locate="emit('locate-segment', $event)" @refresh="emit('refresh')" />
   <div v-else class="reader-workspace reader-container" :data-theme="readerTheme">
     <ReaderWorkspaceControls :return-label="readerContext?.returnLabel" ref="controls" :title="title" :title-pending="titlePending" :subtitle="episodeLabel" :segments="segmentEntries.map(entry => ({documentId:entry.document_id,label:entry.episode_label,status:entry.status}))" :document-id="documentId" :active-document-id="documentId" :chapter-navigation="chapterNavigation" :mode="mode" :searchable="state.status === 'ready'" @back="emit('back')" @chapter="emit('chapter', $event)" @select="emit('select', $event.documentId)" @mode="emit('mode', $event)">
       <template v-if="relatedEvent" #context><button class="reader-event-link archive-ticket" @click="emit('open-event')">本期活动档案 <ChevronRight :size="14" aria-hidden="true" /></button></template>
@@ -18,7 +18,7 @@
         <div class="reader-body">
         <!-- One compact EP head: label and source title on the left, play on the right. -->
         <header class="reader-episode-head">
-          <div><p v-if="episodeLabel" class="reader-subtitle">{{ episodeLabel }}</p><p v-if="title !== originalTitle" class="reader-source-title" lang="ja">{{ originalTitle }}</p></div>
+          <div><p v-if="episodeLabel" class="reader-subtitle">{{ episodeLabel }}</p><p v-if="mode === 'bilingual' && title !== originalTitle" class="reader-source-title" lang="ja">{{ originalTitle }}</p></div>
           <button v-if="state.status === 'ready'" class="reader-full-play" :disabled="busy" @click="emit('play-document')">{{ busy ? '正在准备演出…' : '播放完整剧情' }}</button>
         </header>
         <!-- The 原 / 译 switch already says which text is shown; only exceptions get a line here. -->
@@ -64,7 +64,7 @@ import { presentProducerAddressingText } from '../../presentation/ProducerAddres
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
 import { readingDirectoryEntries } from '../../data/ReadingDirectory.js'
 
-const props = defineProps({ readerContext:Object, relatedEvent:String,state: { type: Object, required: true }, chapter: { type: Object, default: null }, chapterNavigation: { type: Object, default: null }, documentId: String, mode: String, anchor: String, notice: String, busy: Boolean, idolDirectory:{type:Array,default:()=>[]} })
+const props = defineProps({ idolNameFromSource:Function, readerContext:Object, relatedEvent:String,state: { type: Object, required: true }, chapter: { type: Object, default: null }, chapterNavigation: { type: Object, default: null }, documentId: String, mode: String, anchor: String, notice: String, busy: Boolean, idolDirectory:{type:Array,default:()=>[]} })
 const emit = defineEmits(['open-event','chapter', 'select', 'mode', 'back', 'retry', 'play-document', 'refresh', 'locate', 'retry-segment', 'play-segment', 'locate-segment'])
 const searchQuery = ref('')
 const controls = ref(null)
@@ -79,8 +79,9 @@ const segmentEntries = computed(() => {
   return entry ? readingDirectoryEntries(props.state.entries, entry) : []
 })
 const { localization, sourceTitle, presentedRows, translationPending } = useReadingPresentation(document, computed(() => props.mode))
-const originalTitle = computed(() => presentProducerAddressingText(document.value ? sourceTitle.value : focusedEntry.value?.title || props.chapterNavigation?.chapters.find(chapter => chapter.id === props.chapterNavigation.chapterId)?.title))
-const title = useReaderTitle(focusedEntry,originalTitle)
+const rawTitle = computed(() => document.value ? sourceTitle.value : focusedEntry.value?.title || props.chapterNavigation?.chapters.find(chapter => chapter.id === props.chapterNavigation.chapterId)?.title)
+const originalTitle = computed(() => presentProducerAddressingText(rawTitle.value, 'ja'))
+const title = useReaderTitle(focusedEntry, rawTitle, segmentEntries, computed(() => props.mode))
 const titlePending = title.pending
 const episodeLabel = computed(() => presentIdolEpisodeLabel({ sourceName: document.value?.presentation?.episode_label || focusedEntry.value?.episode_label }))
 const fallbackCount = computed(() => presentedRows.value.filter(item => !item.mergedTitle && item.row.kind !== 'stamp' && item.view.translation.fallbackUsed).length)

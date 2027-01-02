@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import { createReaderTitleRepository } from '../src/data/ReaderTitleRepository.js'
 import { createBoundedTextTransport } from '../src/utils/BoundedTextTransport.js'
-import { readerStoryTitle, readerTitle, validateReaderTitles, validateReaderTitleShard, READER_TITLE_BYTE_BUDGET } from '../src/presentation/ReaderTitle.js'
+import { readerHeadingOwner, readerChapterLabel, readerSegmentLabel, readerStoryTitle, readerTitle, validateReaderTitles, validateReaderTitleShard, READER_TITLE_BYTE_BUDGET } from '../src/presentation/ReaderTitle.js'
 const indexBytes = fs.readFileSync(new URL('../public/translations/zh-CN/reader-titles.json',import.meta.url))
 const index = validateReaderTitles(JSON.parse(indexBytes))
 const payloads = new Map([['/reader-titles.json', indexBytes]])
@@ -21,6 +21,36 @@ for (const [key, descriptor] of Object.entries(index.shards || {})) {
   }
 }
 const manifest = JSON.parse(fs.readFileSync(new URL('../public/data/reading/manifest.json',import.meta.url)))
+// The reader looks titles up before substituting the user's producer name.
+const ready = manifest.entries.filter(entry => entry.status === 'ready')
+for (const [domain, expected] of [['birthday', 152], ['card_scenarios', 340]]) {
+  const entries = ready.filter(entry => entry.domain === domain)
+  assert.equal(entries.length, expected)
+  for (const entry of entries) {
+    const binding = index.documents[entry.document_id]
+    assert.equal(binding.opening.source.split('\n')[0], entry.title)
+    assert.equal(readerTitle(index, entry, entry.title), binding.opening.text.split('\n')[0])
+    assert.equal(readerTitle(index, entry, entry.title, 'ja-JP'), entry.title)
+    assert.equal(readerTitle(index, {...entry,sha256:'stale'}, entry.title), entry.title)
+    assert.equal(readerTitle(index, entry, 'unrelated'), 'unrelated')
+  }
+}
+for (const entry of ready) {
+  const owner = readerHeadingOwner(entry, ready)
+  const binding = index.documents[owner.document_id]
+  assert.ok(binding && binding.revision === owner.sha256, entry.document_id)
+  assert.equal(owner.logical_id, entry.logical_id)
+  assert.equal(owner.title, entry.title)
+  const text = readerTitle(index, owner, entry.title)
+  assert.ok(text && !/[ぁ-ヿ]/u.test(text.replaceAll('●●●●プロデューサー','')), entry.document_id)
+}
+const winter = ready.find(entry => entry.document_id === '1_x_021jun_1_8_021_01')
+const producer = {entry:winter, label:'プロデューサー 誕生日エピソード'}
+assert.equal(readerSegmentLabel(producer, null, 'zh-CN'), '制作人生日问候')
+assert.equal(readerSegmentLabel(producer, null, 'ja-JP'), producer.label)
+const extra = {label:'新年の抱負',title:'新年の抱負'}
+assert.equal(readerChapterLabel(extra, 'zh-CN'), '')
+assert.equal(readerSegmentLabel({...extra,entry:{domain:'extra'}}, () => '新年的抱负', 'zh-CN'), '新年的抱负')
 const seasonal = manifest.entries.filter(entry=>entry.domain==='seasonal')
 assert.equal(seasonal.length,306)
 assert(seasonal.every(entry=>index.documents[entry.document_id]?.record?.unit_id.startsWith('metadata:v1:seasonal-title:title:')),'all seasonal metadata headings have explicit source-bound translations')
