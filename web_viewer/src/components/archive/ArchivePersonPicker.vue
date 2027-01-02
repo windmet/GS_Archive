@@ -37,8 +37,8 @@ function choose(id) { open.value = false; emit('update:modelValue', id) }
 </script>
 
 <style scoped>
-.person-picker { min-width: 0; }
-.person-trigger { display: flex; align-items: center; gap: var(--gs-space-3); box-sizing: border-box; width: 100%; min-width: 0; min-height: 40px; padding: var(--gs-space-1) var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-field); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); text-align: left; cursor: pointer; }
+.person-picker { display: flex; min-width: 0; }
+.person-trigger { display: flex; align-items: center; gap: var(--gs-space-3); box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--gs-control-toolbar); height: 100%; padding: var(--gs-space-1) var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-field); background: var(--gs-surface); color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); text-align: left; cursor: pointer; }
 .person-avatar { flex: none; }
 .person-empty { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border: 1px dashed var(--gs-ink-3); border-radius: 50%; color: var(--gs-ink-3); }
 @media (max-width: 760px) { .person-trigger { min-height: var(--gs-control-touch); } }

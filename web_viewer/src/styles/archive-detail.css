@@ -53,6 +53,8 @@
   display: inline-flex;
   flex: none;
   align-items: stretch;
+  box-sizing: border-box;
+  height: var(--gs-control-toolbar);
   overflow: hidden;
   border: 1px solid var(--gs-line);
   border-radius: var(--gs-radius-field);
@@ -60,11 +62,12 @@
 }
 .archive-step-pair > button {
   width: var(--gs-control-toolbar);
-  height: var(--gs-control-toolbar);
+  height: 100%;
   border-radius: 0;
 }
 @media (max-width: 760px) {
-  .archive-step-pair > button { width: var(--gs-control-touch); height: var(--gs-control-touch); }
+  .archive-step-pair { height: var(--gs-control-touch); }
+  .archive-step-pair > button { width: var(--gs-control-touch); height: 100%; }
 }
 
 /* Each section has one leading label. Content may span any number of rows. */

@@ -528,10 +528,10 @@ const heroStyle = computed(() => {
   }
 
   .hero-watermark {
-    left: auto;
-    right: 108px;
+    left: clamp(184px, 34%, 212px);
+    right: auto;
     bottom: -4px;
-    font-size: clamp(44px, 13cqi, 56px);
+    font-size: clamp(38px, 9.2cqi, 50px);
     color: color-mix(in srgb, var(--gs-idol-ink, var(--gs-ink-2)) 18%, transparent);
     mix-blend-mode: multiply;
   }
@@ -601,6 +601,16 @@ const heroStyle = computed(() => {
   .birthday-dock-switcher {
     width: 100%;
     padding-block: 0;
+  }
+}
+
+@container story-page (max-width: 520px) {
+  .hero-watermark {
+    left: var(--gs-space-5);
+    right: auto;
+    bottom: 46px;
+    font-size: clamp(32px, 9.2cqi, 38px);
+    color: color-mix(in srgb, var(--gs-idol-ink, var(--gs-ink-2)) 15%, transparent);
   }
 }
 </style>

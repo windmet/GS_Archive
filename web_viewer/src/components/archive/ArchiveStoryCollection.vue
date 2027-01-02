@@ -20,7 +20,7 @@
       @open-unit="emit('open-unit', $event)"
       @open-idol="emit('open-idol', $event)"
     />
-    <header v-else class="collection-hero story-head">
+    <header v-else-if="!isPersonBirthday" class="collection-hero story-head">
       <div v-if="collection.visualUrl" class="collection-visual" :class="[`domain-${collection.domain}`, { 'is-group-visual': heroVisual !== collection.visualUrl }]">
         <img :src="heroVisual" :alt="collection.title" @error="heroVisualFailed = true" />
       </div>
@@ -131,31 +131,33 @@
                   <strong>个人剧情 {{ chapterLabel(chapter.canonicalRelation.sectionName) }} · {{ presentProducerAddressingText(sourceTitle(null, chapter.canonicalRelation.sectionTitle)) }}</strong>
                 </span>
               </div>
-              <button
-                type="button"
-                class="birthday-branch-row"
-                :data-archive-focus-id="'talk:' + chapter.id"
-                @click="emit('open-idol-story', chapter.canonicalRelation)"
-              >
-                <span class="birthday-branch-copy">
-                  <strong>开场短篇</strong>
-                  <small>{{ talkRange(chapter.canonicalRelation.episodeNames) }}</small>
-                </span>
-                <span class="birthday-row-cue">从开场读 <ChevronRight :size="15" aria-hidden="true" /></span>
-              </button>
-              <button
-                v-if="section.links"
-                type="button"
-                class="birthday-branch-row"
-                :data-archive-focus-id="'main:' + section.id"
-                @click="emit('open-idol-story', section.links.relation)"
-              >
-                <span class="birthday-branch-copy">
-                  <strong>正篇</strong>
-                  <small>{{ mainRangeLabel(section.links.section, chapter.canonicalRelation.episodeNames.length) }}</small>
-                </span>
-                <span class="birthday-row-cue">从正篇读 <ChevronRight :size="15" aria-hidden="true" /></span>
-              </button>
+              <div class="birthday-branches">
+                <button
+                  type="button"
+                  class="birthday-branch-row"
+                  :data-archive-focus-id="'talk:' + chapter.id"
+                  @click="emit('open-idol-story', chapter.canonicalRelation)"
+                >
+                  <span class="birthday-branch-copy">
+                    <strong>开场短篇</strong>
+                    <small>{{ talkRange(chapter.canonicalRelation.episodeNames) }}</small>
+                  </span>
+                  <span class="birthday-row-cue">从开场读 <ChevronRight :size="15" aria-hidden="true" /></span>
+                </button>
+                <button
+                  v-if="section.links"
+                  type="button"
+                  class="birthday-branch-row"
+                  :data-archive-focus-id="'main:' + section.id"
+                  @click="emit('open-idol-story', section.links.relation)"
+                >
+                  <span class="birthday-branch-copy">
+                    <strong>正篇</strong>
+                    <small>{{ mainRangeLabel(section.links.section, chapter.canonicalRelation.episodeNames.length) }}</small>
+                  </span>
+                  <span class="birthday-row-cue">从正篇读 <ChevronRight :size="15" aria-hidden="true" /></span>
+                </button>
+              </div>
             </li>
 
             <!-- Year 1: standalone birthday blessing short story -->
@@ -827,10 +829,10 @@ function externalResourcesForChapter(chapterId) {
 .birthday-appendix-section:not(.is-primary) { margin-top: var(--gs-space-2); }
 .birthday-appendix-section .story-section-head h3 { font-size: var(--gs-text-subtitle); color: var(--gs-ink-2); }
 .birthday-flat-list { margin: 0; padding: 0; list-style: none; }
-.birthday-flat-row { display: flex; align-items: center; gap: var(--gs-space-3); min-width: 0; min-height: 54px; padding: var(--gs-space-3) var(--gs-space-2); margin-inline: calc(-1 * var(--gs-space-2)); border-bottom: 1px solid var(--gs-line); border-radius: 0; transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease); }
-.birthday-flat-row.is-head { min-height: 46px; padding-bottom: var(--gs-space-2); border-bottom-color: var(--gs-line); }
+.birthday-flat-row { display: flex; align-items: flex-start; gap: var(--gs-space-3); min-width: 0; min-height: 54px; padding: var(--gs-space-3) var(--gs-space-2); margin-inline: calc(-1 * var(--gs-space-2)); border-bottom: 1px solid var(--gs-line); border-radius: 0; transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease); }
+.birthday-flat-row.is-head { min-height: auto; padding-bottom: var(--gs-space-2); border-bottom-color: var(--gs-line); }
 .birthday-flat-row.is-focused { background: var(--gs-current-bg-inset); }
-.birthday-row-icon { display: grid; flex: 0 0 22px; place-items: center; width: 22px; color: var(--gs-ink-3); align-self: center; }
+.birthday-row-icon { display: grid; flex: 0 0 22px; place-items: center; width: 22px; height: 22px; margin-top: 1px; color: var(--gs-ink-3); align-self: flex-start; }
 .birthday-row-main { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--gs-space-4); min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .birthday-row-copy { display: flex; flex: 1; flex-direction: column; gap: var(--gs-space-1); min-width: 0; }
 .birthday-row-copy strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.45; overflow-wrap: anywhere; }
@@ -839,25 +841,26 @@ function externalResourcesForChapter(chapterId) {
 .birthday-opening { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.55; overflow-wrap: anywhere; text-wrap: pretty; }
 .birthday-opening.is-pending { visibility: hidden; }
 .birthday-row-meta { color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
-.birthday-row-actions { display: flex; flex: none; align-items: center; gap: var(--gs-space-2); }
-.birthday-chevron { flex: none; color: var(--gs-ink-3); }
-.birthday-branch-group { display: grid; border-bottom: 1px solid var(--gs-line); }
-.birthday-branch-group .birthday-flat-row.is-head { border-bottom: 0; }
-.birthday-branch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-4); width: calc(100% + 2 * var(--gs-space-2)); min-height: 46px; padding: var(--gs-space-2) var(--gs-space-2) var(--gs-space-2) 38px; margin-inline: calc(-1 * var(--gs-space-2)); border: 0; border-top: 1px solid var(--gs-line); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease); }
+.birthday-row-actions { display: flex; flex: none; align-items: center; gap: var(--gs-space-2); align-self: center; }
+.birthday-chevron { flex: none; align-self: center; color: var(--gs-ink-3); }
+.birthday-branch-group { display: grid; padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-line); }
+.birthday-branch-group .birthday-flat-row.is-head { min-height: auto; padding-bottom: var(--gs-space-2); border-bottom: 0; }
+.birthday-branches { display: grid; margin-left: 34px; padding-left: var(--gs-space-4); border-left: 2px solid var(--gs-line); }
+.birthday-branch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-4); width: 100%; min-height: var(--gs-control-touch); padding: var(--gs-space-2) var(--gs-space-2); border: 0; border-radius: var(--gs-radius-segment); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease); }
+.birthday-branch-row + .birthday-branch-row { border-top: 1px solid var(--gs-line); border-top-left-radius: 0; border-top-right-radius: 0; }
 .birthday-branch-copy { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gs-space-1) var(--gs-space-3); min-width: 0; }
-.birthday-branch-copy strong { font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); color: var(--gs-ink); }
+.birthday-branch-copy strong { font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); color: var(--gs-ink-2); }
 .birthday-branch-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-family: var(--gs-font-stage); font-variant-numeric: tabular-nums; }
-.birthday-row-cue { display: inline-flex; flex: none; align-items: center; gap: 2px; color: var(--gs-ink-2); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); white-space: nowrap; }
+.birthday-row-cue { display: inline-flex; flex: none; align-items: center; gap: 2px; color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); white-space: nowrap; }
 @media (hover: hover) {
   .birthday-flat-row:not(.is-head):hover { background: var(--gs-hover); }
   .birthday-branch-row:hover { background: var(--gs-hover); }
+  .birthday-branch-row:hover .birthday-branch-copy strong,
   .birthday-branch-row:hover .birthday-row-cue { color: var(--gs-ink); }
 }
 @container story-page (max-width: 560px) {
   .birthday-status-note { padding-inline: var(--gs-space-5); }
-  .birthday-flat-row { align-items: flex-start; }
-  .birthday-row-icon { margin-top: 3px; }
-  .birthday-branch-row { padding-left: 34px; }
+  .birthday-branches { margin-left: 34px; padding-left: var(--gs-space-3); }
 }
 @container story-page (max-width: 760px) {
   .collection-hero { grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-5); }

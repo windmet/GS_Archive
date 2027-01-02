@@ -319,7 +319,7 @@ function externalResourcesForSection(sectionId) {
 
 .chapter-pill {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--gs-space-2);
   min-width: 0;
   max-width: 100%;
@@ -331,6 +331,7 @@ function externalResourcesForSection(sectionId) {
   color: var(--gs-ink-2);
   font: inherit;
   font-size: var(--gs-text-ui);
+  line-height: 1.25;
   cursor: pointer;
   transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease), box-shadow var(--gs-motion-feedback) var(--gs-motion-ease);
 }
@@ -566,8 +567,9 @@ function externalResourcesForSection(sectionId) {
   .chapter-pill {
     flex: 1 1 130px;
     justify-content: center;
+    align-items: center;
     min-height: var(--gs-control-touch);
-    padding-inline: var(--gs-space-3);
+    padding: var(--gs-space-2) var(--gs-space-3);
   }
 }
 </style>
