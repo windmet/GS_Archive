@@ -1,6 +1,7 @@
 <template>
   <article
     v-if="idolData || unitData"
+    ref="archiveRoot"
     class="mobile-archive"
     data-archive-scroll-container
     :data-focused-scenario-id="String(focusedScenarioId || '')"
@@ -177,7 +178,7 @@
 
 <script setup>
 import GsTabs from '../gs/GsTabs.vue'
-import { archiveLineText, archiveNamedText, loadArchiveNames } from './useArchiveNamedText.js'
+import { archiveLineText, communicationTitle, archiveNamedText, loadArchiveNames } from './useArchiveNamedText.js'
 import { presentMissionText } from '../../presentation/missionText.js'
 import { uiLocale } from '../../localization/ui/UiLocaleStore.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
@@ -226,6 +227,10 @@ const cardById = computed(() => new Map((props.mode === 'unit' ? props.unitData 
 const sourceTitle = useSourceTitles()
 const storyByEpisodeId = computed(() => new Map(((props.mode === 'unit' ? props.unitData : props.idolData)?.view?.episodeRefs || [])
   .map(story => [Number(story.id), story])))
+const archiveRoot = ref(null)
+watch(() => [props.focusedScenarioId, props.mode, props.unitData, props.idolData, archiveRoot.value], () => {
+  if (props.focusedScenarioId) archiveRoot.value?.querySelector('.conversation-row.focused')?.scrollIntoView({ block: 'nearest' })
+}, { flush: 'post' })
 const bundles = computed(() => props.mode === 'unit' ? props.unitData?.view?.unitBundles || []
   : props.mode === 'phone' ? props.idolData?.view?.phoneBundles || [] : props.idolData?.view?.personalBundles || [])
 const randomBundles = computed(() => props.idolData?.view?.randomBundles || [])
@@ -358,7 +363,7 @@ const chatText = source => {
   const result = archiveLineText('chats', CHAT_KEYS, source)
   return result && typeof result.text === 'string' ? { ...result, text: joinPreviewLines(result.text, result.lang) } : result
 }
-const callTitleText = bundle => archiveLineText('card-lines', [['call-title', 'title']], callTitle(bundle))
+const callTitleText = bundle => communicationTitle(callTitle(bundle))
 function callTitle(bundle) {
   return bundle.kind === 'idol_phone' ? bundle.scenarios[0]?.title || '' : ''
 }

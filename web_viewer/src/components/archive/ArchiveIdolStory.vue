@@ -3,24 +3,22 @@
        chapter that opens to its art, synopsis, watch actions, episodes and the follow-up call. -->
   <article v-if="story" class="idol-story story-page" data-archive-scroll-container :style="{ '--idol-accent': story.color }">
     <header class="story-head idol-story-head">
-      <ArchiveIdolAvatar :idol-code="story.idol_code" :size="72" :ring-width="3" :accent-color="story.color" decorative />
+      <ArchiveIdolAvatar :idol-code="story.idol_code" ring="identity" :size="72" :ring-width="3" :accent-color="story.color" decorative />
       <div class="idol-story-copy">
         <h2>{{ idolName(story.idol_code, story.idol_name) }}</h2>
         <ul class="story-footprint" aria-label="收录">
           <li><b>{{ story.sectionCount }}</b>话</li>
           <li><b>{{ story.episodeCount }}</b>段剧情</li>
-          <li v-if="story.communicationCount"><b>{{ story.communicationCount }}</b>段后日谈通信</li>
+          <li v-if="story.communicationCount"><b>{{ story.communicationCount }}</b>通后续电话</li>
           <li>{{ story.unitName || '315 Production' }}</li>
         </ul>
       </div>
       <ArchiveIdolSwitcher :idols="idols" :selected-idol="story.idol_code" @select="emit('select-idol', $event)" />
     </header>
 
-    <section class="story-section chapter-section" aria-labelledby="idol-story-title">
-      <div class="story-section-head">
-        <h3 id="idol-story-title">个人剧情</h3>
-        <small>{{ story.sectionCount }} 话</small>
-      </div>
+    <section class="story-section chapter-section" aria-label="个人剧情">
+      <IdolStoryTabs v-if="story.birthdayArchive?.entryCount" active="personal" personal
+        @select="emit('open-birthday', { target: $event })" />
 
       <!-- Each label already carries its ordinal (第1話), so rows have no 01/02 column. -->
       <ol class="chapter-list unnumbered">
@@ -34,7 +32,7 @@
         >
           <button type="button" class="chapter-toggle" :aria-expanded="isExpanded(section)" @click="toggleSection(section)">
             <span class="chapter-identity">
-              <small>{{ chapterLabel(section.name) }} · {{ releaseDate(section.open_at) }}<template v-if="sectionBirthdayAligned(section)"> · <em>生日同期公开</em></template></small>
+              <small>{{ chapterLabel(section.name) }} · {{ releaseDate(section.open_at) }}<template v-if="sectionBirthdayAligned(section)"> · <em>生日当天公开</em></template></small>
               <strong :class="{ 'is-title-pending': sectionTitlePending(section) }">{{ presentProducerAddressingText(sectionTitle(section)) }}</strong>
             </span>
             <span class="chapter-stats">{{ section.episodes.length }} 段 · {{ section.voiceCount }} 段语音</span>
@@ -47,7 +45,13 @@
             <img class="chapter-art" :src="backgroundUrl(section.background_resource_id)" alt="" loading="lazy" decoding="async" />
             <div class="chapter-lead-copy">
             <StorySynopsisQuote v-if="section.synopsis?.text" class="chapter-synopsis-text archive-note" :entries="sectionEntries(section)" :load-document="loadReadingDocument" :fallback="section.synopsis" />
-            <p v-if="section.sharedBirthdayEntries?.length" class="story-note">这一话也可以从生日档案进入。</p>
+            <button v-if="sectionBirthdayAligned(section) && story.birthdayArchive?.entryCount" type="button"
+              class="story-more birthday-link" :data-archive-focus-id="'birthday:' + section.id"
+              @click="emit('open-birthday', { target: 'idol', openAt: section.open_at })">
+              <Cake :size="16" aria-hidden="true" />
+              {{ section.sharedBirthdayEntries?.length ? '当年生日档案 · 开场短篇与电话' : '当年生日档案 · 祝福与组合群聊' }}
+              <ChevronRight :size="16" aria-hidden="true" />
+            </button>
 
             <div class="chapter-actions" aria-label="本话观看方式">
               <button type="button" class="story-action primary" :disabled="!firstReading(section)" @click="readSection(section)"><BookOpen :size="16" />阅读本话</button>
@@ -67,32 +71,35 @@
             </div>
             </div>
 
-            <ol class="episode-list">
-              <li v-for="episode in section.episodes" :key="episode.id" class="episode-entry" :class="{ focused: Number(episode.id) === Number(focusedEpisodeId) }">
-                <button
-                  v-if="readingEntry(episode)"
-                  type="button"
-                  class="episode-reading-main"
-                  :data-episode-id="episode.id"
-                  :aria-label="`阅读 ${presentIdolEpisodeLabel({ sourceName: episode.name })}`"
-                  @click="emit('read-episode', { section, episode })"
-                >
-                  <span class="episode-copy"><strong>{{ presentIdolEpisodeLabel({ sourceName: episode.name }) }}</strong><small>{{ episode.dialogueCount }} 段对白 · {{ episode.voiceCount }} 段语音</small></span>
-                </button>
-                <div v-else class="episode-reading-main" :data-episode-id="episode.id">
-                  <span class="episode-copy"><strong>{{ presentIdolEpisodeLabel({ sourceName: episode.name }) }}</strong><small>{{ episode.exists ? '暂无文字版，可观看演出' : '暂未收录' }}</small></span>
-                </div>
-                <button type="button" class="story-icon-action" :disabled="!episode.exists" :aria-label="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.name })}`" :title="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.name })}`" @click="emit('play-episode', { section, episode })">
-                  <Play v-if="episode.exists" :size="17" fill="currentColor" /><FileWarning v-else :size="17" />
-                </button>
-              </li>
-            </ol>
+            <div v-for="group in episodeGroups(section)" :key="group.title" class="episode-group">
+              <h4 v-if="section.sharedBirthdayEntries?.length">{{ group.title }}</h4>
+              <ol class="episode-list">
+                <li v-for="episode in group.episodes" :key="episode.id" class="episode-entry" :class="{ focused: Number(episode.id) === Number(focusedEpisodeId) }">
+                  <button
+                    v-if="readingEntry(episode)"
+                    type="button"
+                    class="episode-reading-main"
+                    :data-episode-id="episode.id"
+                    :aria-label="`阅读 ${presentIdolEpisodeLabel({ sourceName: episode.name })}`"
+                    @click="emit('read-episode', { section, episode })"
+                  >
+                    <span class="episode-copy"><strong>{{ presentIdolEpisodeLabel({ sourceName: episode.name }) }}</strong><small>{{ episode.dialogueCount }} 段对白 · {{ episode.voiceCount }} 段语音</small></span>
+                  </button>
+                  <div v-else class="episode-reading-main" :data-episode-id="episode.id">
+                    <span class="episode-copy"><strong>{{ presentIdolEpisodeLabel({ sourceName: episode.name }) }}</strong><small>{{ episode.exists ? '暂无文字版，可观看演出' : '暂未收录' }}</small></span>
+                  </div>
+                  <button type="button" class="story-icon-action" :disabled="!episode.exists" :aria-label="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.name })}`" :title="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.name })}`" @click="emit('play-episode', { section, episode })">
+                    <Play v-if="episode.exists" :size="17" fill="currentColor" /><FileWarning v-else :size="17" />
+                  </button>
+                </li>
+              </ol>
+            </div>
 
             <button v-if="section.communications.length" type="button" class="story-row follow-up-call archive-ticket" @click="emit('open-communication', section.communications[0])">
               <span class="follow-up-icon"><PhoneCall :size="18" /></span>
               <span class="story-row-copy">
-                <strong>后日谈 · {{ section.communications[0].title }}</strong>
-                <small>完成 {{ finalEpisodeName(section) }} 后开放的通信</small>
+                <strong>后续电话 · <span :lang="communicationTitle(section.communications[0].title).lang" :class="{ 'is-title-pending': communicationTitle(section.communications[0].title).pending }">{{ communicationTitle(section.communications[0].title).text }}</span></strong>
+                <small>原作读完 {{ finalEpisodeName(section) }} 后开放</small>
               </span>
               <ChevronRight :size="18" aria-hidden="true" />
             </button>
@@ -101,16 +108,6 @@
       </ol>
     </section>
 
-    <section v-if="story.birthdayArchive?.entryCount" class="story-section" aria-label="生日内容">
-      <button type="button" class="story-row" @click="emit('open-birthday')">
-        <span class="follow-up-icon"><Cake :size="18" /></span>
-        <span class="story-row-copy">
-          <strong>生日档案</strong>
-          <small>独立的生日问候收在生日档案；与生日同期公开的个人剧情留在这里。</small>
-        </span>
-        <ChevronRight :size="18" aria-hidden="true" />
-      </button>
-    </section>
   </article>
 </template>
 
@@ -122,6 +119,8 @@ import { formatArchiveDate } from '../../data/idolCommunicationSelectors.js'
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
+import { communicationTitle } from './useArchiveNamedText.js'
+import IdolStoryTabs from './IdolStoryTabs.vue'
 import ArchiveIdolSwitcher from './ArchiveIdolSwitcher.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import StorySynopsisQuote from './StorySynopsisQuote.vue'
@@ -150,6 +149,16 @@ const isExpanded = section => String(section.id) === expandedSectionId.value
 function toggleSection(section) { expandedSectionId.value = isExpanded(section) ? '' : String(section.id) }
 watch(() => [props.story?.idol_code, props.focusedSectionId], () => { expandedSectionId.value = openSectionId() }, { immediate: true })
 
+// Preserve the official order and the single playback queue across the two headings.
+function episodeGroups(section) {
+  const files = new Set(section.sharedBirthdayEntries?.map(entry => entry.compiledFile))
+  const start = section.episodes.findIndex(episode => !files.has(episode.compiled_file))
+  if (start <= 0) return [{ title: '正篇', episodes: section.episodes }]
+  return [
+    { title: '生日短篇', episodes: section.episodes.slice(0, start) },
+    { title: '正篇', episodes: section.episodes.slice(start) },
+  ]
+}
 const firstReading = section => section.episodes.find(readingEntry)
 // A chapter's title is its documents' title; birthday chapters open with small talks that may not be
 // translated yet, so the first translated document names the chapter.
@@ -172,10 +181,16 @@ function setSectionElement(element, sectionId) {
   if (Number(sectionId) === Number(props.focusedSectionId)) focusedSectionElement.value = element
 }
 function revealFocusedSection() {
-  nextTick(() => focusedSectionElement.value?.scrollIntoView({ block: 'start' }))
+  nextTick(() => {
+    const section = focusedSectionElement.value
+    if (!section) return
+    const episode = section.querySelector('.episode-entry.focused')
+    if (episode) episode.scrollIntoView({ block: 'center' })
+    else section.scrollIntoView({ block: 'start' })
+  })
 }
 onMounted(revealFocusedSection)
-watch(() => props.focusedSectionId, revealFocusedSection)
+watch(() => [props.focusedSectionId, props.focusedEpisodeId], revealFocusedSection)
 
 function backgroundUrl(id) { return id ? `/assets/bg/${id}.png` : '/assets/stories/story_background.png' }
 function releaseDate(value) { return formatArchiveDate(value) || '开放日未记录' }
@@ -207,6 +222,7 @@ function externalResourcesForSection(sectionId) {
 /* Rows, actions and footprint come from archive-story.css; only the idol head, the chapter art
    and the follow-up call are particular to this page. Inside an open chapter the synopsis rule is the only vertical line. */
 .idol-story-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-6); }
+.story-page .chapter-section { padding-top: 0; }
 .idol-story-copy { min-width: 0; }
 .idol-story-copy h2 { overflow-wrap: anywhere; }
 .chapter-identity small em { color: var(--idol-accent, var(--gs-mint-ink)); font-style: normal; font-weight: var(--gs-weight-semibold); }
@@ -216,6 +232,9 @@ function externalResourcesForSection(sectionId) {
 .chapter-art { grid-column: 2; grid-row: 1; display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--gs-radius-media); background: var(--gs-rule); }
 /* The synopsis is a quotation on the paper: a 2px rule in the idol's colour, no tinted box. */
 .chapter-synopsis-text { max-width: 46em; margin: 0 0 var(--gs-space-4); color: var(--gs-ink-2); font-size: var(--gs-text-body); line-height: 1.85; white-space: pre-line; }
+.story-page .birthday-link { margin-bottom: var(--gs-space-3); min-height: var(--gs-control-touch); white-space: normal; text-align: left; }
+.episode-group h4 { margin: var(--gs-space-5) 0 var(--gs-space-2); font-size: var(--gs-text-ui); color: var(--gs-ink-2); }
+.episode-entry.focused { background: var(--gs-current-bg-inset); }
 .episode-entry.focused .episode-copy strong { color: var(--gs-mint-ink); }
 button.episode-reading-main { border: 0; background: none; cursor: pointer; font: inherit; text-align: left; }
 @media (hover: hover) { .episode-entry:hover { background: var(--gs-hover); } }

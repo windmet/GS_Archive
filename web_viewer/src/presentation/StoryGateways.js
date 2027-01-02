@@ -8,7 +8,7 @@ export const storyGateways = Object.freeze([
   {id:'unit_story',label:STORY_KINDS.unit_story.label,icon:BookMarked,action:'unit-story',summary:'16 个组合各自的相遇与结成前传（第零话）'},
   {id:'idol_story',label:STORY_KINDS.idol_story.label,icon:UserRound,action:'idol-story',summary:'49 位偶像各自的多章节成长剧情与后日谈通信'},
   {id:'work',label:STORY_KINDS.work.label,icon:Briefcase,unit:'人',action:'work',summary:'各偶像「工作（お仕事）」短剧情与场景台词语音'},
-  {id:'birthday',label:'生日剧情',icon:Cake,action:'birthday',summary:'49 位偶像与制作人生日的历年祝贺短篇'},
+  {id:'birthday',label:'生日档案',icon:Cake,action:'birthday',summary:'历年生日祝福、个人剧情与通信'},
   {id:'extra',label:'额外剧情',icon:Sparkles,summary:'周年纪念、新年贺词、愚人节、FES 与 ProMi 联动特别篇'},
   {id:'seasonal_campaign',label:'季节企划',icon:CalendarRange,unit:'组',action:'seasonal',summary:'2022–2023 情人节收礼与白色情人节回礼全记录'},
 ])

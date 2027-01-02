@@ -349,7 +349,7 @@ const sources = loadEntitySources(root)
   checkShells(shells, { idols, storySources, sections: true, origin: DEFAULT_ORIGIN, sourceTemplate: template })
   for (const [location, title] of [
     ['stories/main/101', '第1章'], ['stories/unit_story/1', 'Jupiter 前传'],
-    ['stories/extra/601', 'A&lt;&amp;&quot; story'], ['stories/birthday/001tom', '天濑冬马 生日剧情'],
+    ['stories/extra/601', 'A&lt;&amp;&quot; story'], ['stories/birthday/001tom', '天濑冬马 生日档案'],
     ['stories/birthday/producer_birthday_common', '制作人生日剧情'], ['stories/birthday/101ken', '山村生日剧情'],
     ['stories/seasonal_campaign/valentine_2022', '2022 情人节'],
     ['stories/idol_story/001tom', '天濑冬马 个人剧情'], ['stories/work/001tom', '天濑冬马 工作剧情'],

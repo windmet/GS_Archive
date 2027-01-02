@@ -5,8 +5,8 @@ import { SEASONAL_SEASON_LABEL } from '../../shared/reading/ReadingCatalog.js'
 // Birthday pages are named after their idol, in the reader's language, like every other page.
 export function storyCollectionTitle(collection, idolName = () => '') {
   const subject = collection?.subject
-  const name = subject?.kind === 'idol' && idolName(subject.code)
-  return presentProducerAddressingText(name ? `${name} 生日剧情` : collection?.title || '')
+  const name = subject?.kind === 'npc' ? subject.displayName : subject?.kind === 'idol' && (idolName(subject.code) || subject.displayName)
+  return presentProducerAddressingText(name ? `${name} 生日档案` : collection?.title || '')
 }
 
 export function seasonalCampaignTitle(campaign) {

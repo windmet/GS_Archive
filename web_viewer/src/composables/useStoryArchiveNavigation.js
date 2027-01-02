@@ -348,10 +348,10 @@ export function useStoryArchiveNavigation({
     })
   }
 
-  function openIdolBirthdayArchive() {
+  function openIdolBirthdayArchive({ target, openAt } = {}) {
     if (!currentCharacterId.value) return
     return openProjectedCollection({ domain: 'birthday', section: currentCharacterId.value,
-      parent: 'idol_story_archive' })
+      parent: 'idol_story_archive', birthdayTarget: target, birthdayAt: openAt })
   }
 
   function playIdolStorySection(section) {

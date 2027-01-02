@@ -26,7 +26,7 @@ const normalizeSearch = value => text(value).normalize('NFKC').toLocaleLowerCase
 const sourceText = (callback, source, ...args) => typeof callback === 'function' ? text(callback(source, ...args)) || source : source
 const safeAssetUrl = value => typeof value === 'string' && /^\/assets\/[a-zA-Z0-9_./-]+\.(?:png|webp|jpg|jpeg)$/u.test(value) && !value.includes('..')
 const storyLabels = { main: '主线剧情', event: '活动剧情', unit_story: STORY_KINDS.unit_story.label, idol_story: STORY_KINDS.idol_story.label,
-  card_scenarios: STORY_KINDS.card_scenarios.label, work: STORY_KINDS.work.label, birthday: '生日剧情', extra: '额外剧情' }
+  card_scenarios: STORY_KINDS.card_scenarios.label, work: STORY_KINDS.work.label, birthday: '生日档案', extra: '额外剧情' }
 
 function requireValue(condition, message) {
   if (!condition) throw new TypeError(`Portal read model: ${message}`)

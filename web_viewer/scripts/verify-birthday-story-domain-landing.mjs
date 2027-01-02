@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildStoryCatalog } from '../src/data/archiveSelectors.js'
+import { birthdayConnections, isProducerBirthdayChapter } from '../src/data/birthdayTimeline.js'
+import { buildIdolStoryPage, groupMobileScenarios } from '../src/data/idolCommunicationSelectors.js'
 import { buildStoryCollections } from '../src/data/storyCollections.js'
 import { buildBirthdayStoryDomainIdentity } from '../src/data/storyDomainIdentityIndex.js'
 import { buildBirthdayStoryDomainIdentity as legacyBirthday } from '../fixtures/story-catalog/legacy-domain-identity-v0.mjs'
@@ -55,6 +57,44 @@ const collections = buildStoryCollections(await readJson('public/data/masterdata
 assert.equal(collections.length, 51)
 assert.equal(collections.reduce((sum, collection) => sum + collection.chapterCount, 0), 181)
 assert.equal(collections.reduce((sum, collection) => sum + collection.playableChapterCount, 0), 181)
+
+const mobile = await readJson('public/data/masterdata/mobile_archive_index.json')
+const chats = groupMobileScenarios(mobile.scenarios.filter(item => item.kind === 'unit_talk'))
+const timelines = []
+for (const collection of collections.filter(item => item.subject.kind === 'idol')) {
+  const code = collection.subject.code
+  const page = buildIdolStoryPage(idolEpisodes, mobile, catalog, idolUnit, code, birthday)
+  const links = birthdayConnections(collection, page, chats)
+  assert.equal(Object.keys(links).length, page.sectionCount, code)
+  for (const chapter of collection.chapters) {
+    const link = links[chapter.id]
+    if (isProducerBirthdayChapter(chapter)) {
+      assert.equal(link, undefined)
+      continue
+    }
+    timelines.push(link)
+    assert.equal(link.section.open_at, chapter.releaseAt)
+    const intro = chapter.canonicalRelation?.episodeNames.length || 0
+    assert.equal(link.relation.episodeId, link.section.episodes[intro].id)
+    assert.equal(link.section.episodes[intro].name, 'エピソード1')
+    if (intro) {
+      assert.equal(link.chat, null)
+      assert.equal(link.call.release_condition.param_a, link.section.episodes.at(-1).id)
+      assert.equal(link.call.release_condition.type, 203)
+      assert.equal(chapter.canonicalRelation.episodeId, link.section.episodes[0].id)
+    } else {
+      assert.equal(link.chat.idol_code, code)
+      assert.equal(link.chat.term.start_at, chapter.releaseAt)
+      assert.equal(link.call, undefined)
+      if (code === '013kys') assert.equal(link.chat.id, 20010050101)
+    }
+  }
+}
+assert.equal(timelines.length, 78)
+assert.equal(timelines.filter(row => row.chat).length, 49)
+assert.equal(new Set(timelines.filter(row => row.chat).map(row => row.chat.id)).size, 48)
+assert.equal(timelines.filter(row => row.call).length, 29)
+assert.equal(collections.flatMap(item => item.chapters).filter(isProducerBirthdayChapter).length, 102)
 
 const toma = collections.find(collection => collection.sectionId === '001tom')
 assert.equal(toma.title, '天ヶ瀬 冬馬 生日剧情')
