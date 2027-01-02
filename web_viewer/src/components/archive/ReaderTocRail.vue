@@ -11,7 +11,7 @@
     </nav>
     <nav v-if="chapterNavigation?.chapters.length > 1" class="toc-chapters" aria-label="其他话目">
       <button v-for="chapter in chapterNavigation.chapters" :key="chapter.id" :aria-current="chapter.id === chapterNavigation.chapterId ? 'page' : undefined" :disabled="!chapter.documentId || !chapter.storyFile" @click="emit('chapter', chapter.id)">
-        <b>{{ presentChapter(chapter.label) }}</b><span>{{ presentProducerAddressingText(displayTitle({document_id:chapter.documentId,sha256:chapter.revision},chapter.title)) }}{{ chapter.documentId ? '' : '（暂无阅读正文）' }}</span>
+        <b v-if="chapter.label">{{ presentChapter(chapter.label) }}</b><span>{{ presentProducerAddressingText(displayTitle({document_id:chapter.documentId,sha256:chapter.revision},chapter.title)) }}{{ chapter.documentId ? '' : '（暂无阅读正文）' }}</span>
       </button>
     </nav>
     <footer v-if="$slots.context"><slot name="context" /></footer>

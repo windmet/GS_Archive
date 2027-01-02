@@ -12,7 +12,7 @@ const seasonalTitles = profileOverlay.entries['seasonal-title']?.title || {}
 const titles = [], translated = new Map(), chosen = new Map(), ownTitles = new Map(), openings = new Map()
 // A work row shows its document's opening line outside the Reader. Its translation rides in the
 // document's title shard, which the work page already loads, so the list never downloads documents.
-const OPENING_DOMAINS = new Set(['work', 'birthday'])
+const OPENING_DOMAINS = new Set(['work', 'birthday', 'card_scenarios'])
 const loadOverlay = async catalogId => {
   let overlay
   try { overlay = JSON.parse(await fs.readFile(new URL(`translations/zh-CN/scenarios/${catalogId}.json`,root),'utf8')) }
@@ -33,7 +33,7 @@ for (const entry of manifest.entries) {
   if (hash(bytes) !== entry.sha256) throw Error(`Stale Reader ${entry.document_id}`)
   const document = JSON.parse(bytes)
   const titleRows = document.rows.filter(row => row.kind === 'title')
-  if (OPENING_DOMAINS.has(entry.domain)) {
+  if (entry.status === 'ready' && OPENING_DOMAINS.has(entry.domain)) {
     const opening = document.rows.find(row => row.kind === 'dialogue' || row.kind === 'narration')
     const overlay = opening && await loadOverlay(document.text_catalog_id || document.scenario_id)
     // The overlay text is kept as written (P-name slots unrendered): the page renders it with the

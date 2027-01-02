@@ -95,8 +95,9 @@ export function readerTitle(index, entry, source, locale = 'zh-CN') {
   if (locale === 'ja-JP') return source
   const binding = index?.documents?.[entry?.document_id]
   const title = binding && (binding.record || index.titles[binding.title])
-  // Work scene lines use their opening as the heading. The script's first title is a workflow label.
-  if (title?.source === 'お仕事開始' && entry?.document_id?.startsWith('1_5_') && source !== title.source) {
+  // Birthday and phone documents have no title command. Their first line is the heading.
+  // Work scenes can have a workflow marker instead. Match before expanding producer slots.
+  if (!title || (title.source === 'お仕事開始' && entry?.document_id?.startsWith('1_5_') && source !== title.source)) {
     const opening = readerDocumentOpening(index, entry, locale)
     return opening && opening.source.split('\n')[0] === source ? opening.text.split('\n')[0] : source
   }
@@ -109,4 +110,36 @@ export function readerTitle(index, entry, source, locale = 'zh-CN') {
   // The bound title row names the document; a caller passing the document's own manifest title (some
   // documents carry a synopsis line there) gets that title too.
   return binding?.revision === entry?.sha256 && title && (title.source === source || (entry?.title && source === entry.title)) ? title.text : source
+}
+
+// Only entries in the same published story and with the same manifest title
+// share a heading. Event prologues own the translated title of the full story.
+export function readerHeadingOwner(entry, entries) {
+  if (!entry?.logical_id || !['event', 'main', 'idol_story'].includes(entry.domain)) return entry
+  return entries.find(other => other?.logical_id === entry.logical_id && other.domain === entry.domain &&
+    other.title === entry.title && other.status === 'ready') || entry
+}
+
+const extraHeadings = new Map([
+  ['謹賀新年', '新年贺词'],
+  ['22/4エイプリルフールOP', '2022 年愚人节特别篇 · 前篇'],
+  ['22/4エイプリルフールED', '2022 年愚人节特别篇 · 后篇'],
+  ['22/3プロミ連動', '2022 年 3 月 ProMi 联动'],
+])
+
+export function readerChapterLabel(chapter, locale) {
+  if (locale !== 'zh-CN') return chapter.label
+  if (chapter.label && chapter.label === chapter.title) return ''
+  return extraHeadings.get(chapter.label) || chapter.label
+}
+
+export function readerSegmentLabel(segment, translatedTitle, locale, idolName = source => source) {
+  const { entry, label } = segment
+  if (locale !== 'zh-CN') return label
+  if (entry?.domain === 'birthday') {
+    if (label === 'プロデューサー 誕生日エピソード') return '制作人生日问候'
+    if (label?.endsWith(' 誕生日エピソード')) return idolName(label.slice(0, -' 誕生日エピソード'.length)) + ' · 生日祝福'
+  }
+  if (entry?.domain === 'extra' && label) return translatedTitle(entry, label)
+  return label
 }
