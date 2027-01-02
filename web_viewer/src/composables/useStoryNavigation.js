@@ -1,3 +1,4 @@
+import { isProducerBirthdayChapter } from '../data/birthdayTimeline.js'
 import { ref, watch } from 'vue'
 import { withStoryText } from '../localization/story/StoryTextReadiness.js'
 import { landingCollectionSections, storyOwner, storyOwnerNeedsLanding } from '../core/StoryOwner.js'
@@ -213,7 +214,7 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
       storyFile: target.storyFile, parent: 'external_story_resources' })
   }
 
-  function openProjectedCollection({ domain, section, storyFile = '', parent = '', readFirst = false }) {
+  function openProjectedCollection({ domain, section, storyFile = '', parent = '', readFirst = false, birthdayTarget, birthdayAt }) {
     const request = ++pendingCollectionNavigation
     navigation.invalidate()
     const revision = navigation.getRevision()
@@ -238,7 +239,9 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
       currentStoryDomain.value = domain
       currentStorySection.value = String(section)
       currentStoryMode.value = 'portal'
-      currentStoryFile.value = storyFile || ''
+      const birthday = domain === 'birthday' && detail.view.collection.chapters.find(chapter =>
+        birthdayTarget === 'producer' ? isProducerBirthdayChapter(chapter) : birthdayAt && chapter.releaseAt === birthdayAt)
+      currentStoryFile.value = birthday?.file || storyFile || ''
       storyCollectionParentView.value = parent
       commitView('story_collection')
     }).catch(error => {

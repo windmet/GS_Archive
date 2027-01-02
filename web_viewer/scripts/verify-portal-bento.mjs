@@ -73,7 +73,7 @@ assert.equal(gateways.length,7)
 assert.ok(!gateways.some(row=>row.id==='card_scenarios'))
 // 活动剧情 and 组合前传 were the two story catalogs the Portal overview could not reach.
 assert.deepEqual(gateways.map(row=>row.id),['event','unit_story','idol_story','work','birthday','extra','seasonal_campaign'])
-assert.deepEqual(gateways.map(row=>row.label),['活动剧情','组合前传','个人剧情','工作剧情','生日剧情','额外剧情','季节企划'])
+assert.deepEqual(gateways.map(row=>row.label),['活动剧情','组合前传','个人剧情','工作剧情','生日档案','额外剧情','季节企划'])
 assert.deepEqual(gateways.map(row=>storyGatewayCount(row,stories,gatewayCounts)),[36,54,49,49,152,44,4])
 // The 通信/图鉴 block: section names from the one dictionary, counts only from the scope, targets typed.
 const hub=portalHubGroups({chats:830,groups:97,phones:342,items:535,honors:1613,currencies:7,costumes:690,photos:50})

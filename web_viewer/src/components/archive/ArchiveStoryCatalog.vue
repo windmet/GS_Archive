@@ -116,16 +116,16 @@
 
     <div v-else-if="mode === 'portal' && domain === 'birthday'" class="birthday-domain-landing">
       <header class="story-head">
-        <h2 class="shell-named">生日剧情</h2>
-        <ul class="story-footprint" aria-label="生日剧情收录">
+        <h2 class="shell-named">生日档案</h2>
+        <ul class="story-footprint" aria-label="生日档案收录">
           <li><b>{{ count(birthdayDomain?.meta?.collectionCount) }}</b>组档案</li>
-          <li><b>{{ count(birthdayDomain?.meta?.logicalEntryCount) }}</b>篇</li>
-          <li>其中<b class="inline-count">{{ count(birthdayDomain?.meta?.crossDomainSharedFileCount) }}</b>篇也收在个人剧情</li>
+          <li><b>{{ count(birthdayDomain?.meta?.logicalEntryCount) }}</b>篇剧情</li>
+          <li>其中<b class="inline-count">{{ count(birthdayDomain?.meta?.crossDomainSharedFileCount) }}</b>篇与个人剧情共享开场</li>
         </ul>
       </header>
 
-      <section class="story-section" aria-label="生日剧情分类">
-        <GsSegmented v-model="birthdayTab" compact aria-label="生日剧情视角"
+      <section class="story-section" aria-label="生日档案分类">
+        <GsTabs v-model="birthdayTab" aria-label="生日档案视角"
           :options="[{value:'idol',label:'偶像生日 ' + count(idolBirthdayCards.length || null)}, {value:'producer',label:'制作人生日 ' + count((producerCommonCards.length + producerCharacterCards.length) || null)}]" />
 
         <div v-if="birthdayTab === 'idol'" class="story-rows">
@@ -156,12 +156,12 @@
                 v-for="card in producerCommonCards"
                 :key="card.id"
                 class="story-row birthday-row"
-                @click="browse('birthday', card.subject.code)"
+                @click="emit('browse', { domain: 'birthday', section: card.subject.code, startFile: card.producerFile })"
               >
                 <span class="birthday-mark" aria-hidden="true"><Cake :size="18" /></span>
                 <span class="story-row-copy">
                   <strong>{{ birthdayName(card) }}</strong>
-                  <small>{{ card.subject.kind === 'shared' ? '公共篇' : '事务所' }} · 第 1 年手机消息 / 第 2 年全语音（{{ card.producerEntryCount }} 篇）</small>
+                  <small>{{ card.subject.kind === 'shared' ? '公共篇' : '事务所' }} · {{ card.producerEntryCount }} 篇问候</small>
                 </span>
                 <ChevronRight :size="18" aria-hidden="true" />
               </button>
@@ -178,7 +178,7 @@
                 v-for="card in producerCharacterCards"
                 :key="card.id"
                 class="story-row birthday-row"
-                @click="browse('birthday', card.subject.code)"
+                @click="emit('browse', { domain: 'birthday', section: card.subject.code, startFile: card.producerFile })"
               >
                 <ArchiveIdolAvatar v-if="card.subject.kind === 'idol'" :idol-code="card.subject.code" ring="identity" :size="40" decorative />
                 <span v-else class="birthday-mark" aria-hidden="true"><Cake :size="18" /></span>
@@ -541,6 +541,7 @@ const birthdayCards = computed(() => {
     return {
       ...collection,
       idolEntryCount: resolvedEntries.filter(entry => entry.series?.target === 'idol').length,
+      producerFile: resolvedEntries.find(entry => entry.series?.target === 'producer')?.compiledFile,
       producerEntryCount: resolvedEntries.filter(entry => entry.series?.target === 'producer').length,
       sharedCount: resolvedEntries.filter(entry => entry.domainMemberships?.length > 1).length,
       birthdayDateLabel: datedAnnouncement
@@ -556,8 +557,8 @@ function idolBirthdayCardMeta(card) {
   return [
     card.birthdayDateLabel && `生日 ${card.birthdayDateLabel}`,
     card.subject.kind !== 'idol' && '事务所',
-    `${card.idolEntryCount} 篇生日祝福`,
-    card.sharedCount && `含 ${card.sharedCount} 篇个人剧情`,
+    `${card.idolEntryCount} 年`,
+    card.subject.kind === 'idol' && (card.sharedCount ? '群聊 · 个人剧情 · 电话' : '群聊 · 个人剧情'),
   ].filter(Boolean).join(' · ')
 }
 function producerBirthdayCardMeta(card) {
@@ -733,6 +734,7 @@ function formatExtraDate(timestamp) {
 .extra-group + .extra-group { margin-top: var(--gs-space-7); }
 .extra-group-title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gs-space-3); margin: var(--gs-space-4) 0 var(--gs-space-2); color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 .extra-group-title small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
+.birthday-row .story-row-copy small { white-space: normal; line-height: 1.55; }
 .story-row.birthday-row, .story-row.gateway-row { --thumb: 40px; }
 .birthday-group + .birthday-group { margin-top: var(--gs-space-7); }
 .birthday-mark, .gateway-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gs-line); color: var(--gs-ink-2); }

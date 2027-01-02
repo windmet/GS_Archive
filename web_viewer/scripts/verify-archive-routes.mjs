@@ -191,7 +191,7 @@ assert.equal(collectionBreadcrumbs[2].route.storyMode, 'portal')
 for (const [storyType, label, section] of [
   ['main', '主线剧情', '101'],
   ['extra', '额外剧情', '60201'],
-  ['birthday', '生日剧情', '001tom'],
+  ['birthday', '生日档案', '001tom'],
 ]) {
   const landingBreadcrumbs = buildArchiveBreadcrumbs({
     view: 'story_catalog',

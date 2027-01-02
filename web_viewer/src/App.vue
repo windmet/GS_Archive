@@ -382,6 +382,9 @@
       <ArchiveStoryCollection
         v-if="view === 'story_collection'"
         :collection="currentStoryCollection"
+        :load-birthday-sources="loadBirthdaySources" :idols="bootstrapIdolSwitcher"
+        @select-birthday="openProjectedCollection($event)"
+        @open-communication="openStoryCommunication"
         :external-resources="EXTERNAL_STORY_RESOURCES_ENABLED ? currentStoryCollectionExternalResources : []"
         :initial-chapter-id="currentStoryCollectionChapter?.id || ''"
         :members="currentStoryCollectionMembers" :unit-code="currentStoryCollectionUnitCode" :identity="bootstrapIdolDictionary" :manifest="bootstrapMembership"
@@ -1321,13 +1324,23 @@ const currentStoryCollection = computed(() => {
     ? collection : null
 })
 
+async function loadBirthdaySources(code, signal) {
+  const owner = archiveBootstrap.idols.find(idol => idol.id === code)
+  if (!owner) throw new Error('Unknown birthday subject')
+  const [story, unit] = await Promise.all([
+    loadIdolStoryDetail(code, { signal }),
+    loadMobileDetail('mobile-units', owner.unitCode, { signal }),
+  ])
+  return { page: story.view.page, unitBundles: unit.view.unitBundles }
+}
+
 const currentStoryCollectionExternalResources = computed(() =>
   externalResourcesForCollection(externalStoryResourcesData.value, currentStoryCollection.value),
 )
 
 const currentStoryCollectionChapter = computed(() =>
   currentStoryCollection.value?.chapters?.find(chapter =>
-    chapter.story?.file === currentStoryFile.value,
+    (chapter.story?.file || chapter.file) === currentStoryFile.value,
   ) || null,
 )
 
@@ -1526,7 +1539,7 @@ const archiveTitle = computed(() => {
   if (view.value === 'story_catalog') {
     if (currentStoryMode.value === 'portal' && currentStoryDomain.value === 'main') return '主线剧情'
     if (currentStoryMode.value === 'portal' && currentStoryDomain.value === 'extra') return '额外剧情'
-    if (currentStoryMode.value === 'portal' && currentStoryDomain.value === 'birthday') return '生日剧情'
+    if (currentStoryMode.value === 'portal' && currentStoryDomain.value === 'birthday') return '生日档案'
     if (currentStoryMode.value === 'portal' && currentStoryDomain.value === 'unit_story') return '组合前传'
     if (currentStoryMode.value === 'portal' && currentStoryDomain.value === 'event') return '活动剧情'
     return sectionLabel('stories')
@@ -1609,7 +1622,7 @@ const archiveBreadcrumbs = computed(() => {
     story_collection: {
       title: storyCollectionTitle(currentStoryCollection.value, idolDisplayName),
       id: currentStorySection.value,
-      domainLabel: currentStoryCollection.value?.domainLabel,
+      domainLabel: currentStoryCollection.value?.domain === 'birthday' ? '生日档案' : currentStoryCollection.value?.domainLabel,
     },
     seasonal_campaign: {
       title: currentSeasonalCampaign.value ? `${currentSeasonalCampaign.value.year} ${SEASONAL_SEASON_LABEL[currentSeasonalCampaign.value.season] || ''}`.trim() : '季节企划',

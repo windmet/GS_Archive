@@ -1147,7 +1147,7 @@ const globalStoryCategories = computed(() => {
     { id: 'unit_story', label: '组合前传', unit: '篇', count: Number.isInteger(gw.unit_story) ? gw.unit_story : null },
     { id: 'idol_story', label: '个人剧情', unit: '篇', count: Number.isInteger(gw.idol_story) ? gw.idol_story : null },
     { id: 'work', label: '工作剧情', unit: '人', count: Number.isInteger(gw.work) ? gw.work : null },
-    { id: 'birthday', label: '生日剧情', unit: '篇', count: Number.isInteger(gw.birthday) ? gw.birthday : null },
+    { id: 'birthday', label: '生日档案', unit: '篇', count: Number.isInteger(gw.birthday) ? gw.birthday : null },
     { id: 'extra', label: '额外剧情', unit: '篇', count: Number.isInteger(gw.extra) ? gw.extra : null },
   ]
 })

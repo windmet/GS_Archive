@@ -590,7 +590,7 @@ export function buildArchiveBreadcrumbs(inputRoute, entity = {}) {
     const formalDomainLabels = {
       main: '主线剧情',
       extra: '额外剧情',
-      birthday: '生日剧情',
+      birthday: '生日档案',
       unit_story: '组合前传',
       event: '活动剧情',
     }

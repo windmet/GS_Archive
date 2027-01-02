@@ -117,3 +117,7 @@ export function archiveLineText(domain,keys,source,locale=uiLocale.value) {
   }
   return original;
 }
+
+export function communicationTitle(source) {
+  return archiveLineText('card-lines', [['call-title', 'title']], source)
+}

@@ -59,7 +59,7 @@ export function useMobileNavigation({
   function openStoryCommunication(scenario) {
     openMobileArchive({
       idolCode: scenario?.idol_code || currentCharacterId.value,
-      mode: scenario?.kind === 'idol_phone' ? 'phone' : 'personal',
+      mode: scenario?.kind === 'idol_phone' ? 'phone' : scenario?.kind === 'unit_talk' ? 'unit' : 'personal',
       scenarioId: scenario?.id || '',
     })
   }
