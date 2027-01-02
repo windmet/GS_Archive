@@ -9,6 +9,7 @@ const hash = bytes => `sha256:${createHash('sha256').update(bytes).digest('hex')
 const manifest = JSON.parse(await fs.readFile(new URL('data/reading/manifest.json',root),'utf8'))
 const profileOverlay = JSON.parse(await fs.readFile(new URL('translations/zh-CN/archive-general/profiles.json',root),'utf8'))
 const seasonalTitles = profileOverlay.entries['seasonal-title']?.title || {}
+const events = {}
 const titles = [], translated = new Map(), chosen = new Map(), ownTitles = new Map(), openings = new Map()
 // A work row shows its document's opening line outside the Reader. Its translation rides in the
 // document's title shard, which the work page already loads, so the list never downloads documents.
@@ -40,6 +41,10 @@ for (const entry of manifest.entries) {
     // reader's own P name through resolveStoryText, as the Reader does.
     const record = overlay && translatedRow(opening, overlay)
     if (record) openings.set(entry.document_id, {...record, text:overlay.entries[opening.text_ref.unit_id].text})
+  }
+  if (entry.domain === 'event' && entry.episode_label === 'プロローグ') {
+    if (!titleRows[0]?.source_text || events[entry.logical_id]) throw Error('Invalid event heading: ' + entry.logical_id)
+    events[entry.logical_id] = titleRows[0].source_text
   }
   const exact = titleRows.find(row => row.source_text === entry.title)
   const row = exact || titleRows.find(row => leadingTitle.test(row.text_ref?.unit_id || ''))
@@ -97,3 +102,30 @@ for (const [key, text] of Object.entries(payloads)) {
   } else await fs.writeFile(file,text)
 }
 console.log(`Reader titles: ${titles.length} translated titles, ${Object.keys(documents).length} document bindings, ${openings.size} opening lines, ${Buffer.byteLength(output)} bytes (${fileURLToPath(target)})`)
+
+// Keep original metadata available even in Japanese mode without loading the
+// full communication and idol masters. Translations stay in the existing shards.
+const master = async name => JSON.parse(await fs.readFile(new URL(`data/masterdata/${name}_index.json`, root), 'utf8'))
+const calls = {}, personal = {}, work = {}
+for (const call of Object.values((await master('mobile_archive')).scenarios)) {
+  if (call.kind !== 'idol_phone' || !call.compiled_file) continue
+  if (calls[call.compiled_file]) throw Error('Ambiguous call: ' + call.compiled_file)
+  calls[call.compiled_file] = [call.idol_name, call.title]
+}
+for (const idol of (await master('idol_episode')).chapters) {
+  for (const section of idol.sections) personal['idol-story-section:' + section.id] = [idol.idol_name, section.name]
+}
+for (const idol of (await master('work_story')).idols) {
+  for (const scene of [...idol.scene_lines, ...idol.short_stories]) {
+    if (scene.compiled_file) work[scene.compiled_file] = [idol.display_name, scene.kind]
+  }
+}
+for (const entry of manifest.entries.filter(entry => entry.status === 'ready')) {
+  const context = {card_scenarios:calls[entry.source_file], idol_story:personal[entry.directory_id], work:work[entry.source_file]}
+  if (Object.hasOwn(context, entry.domain) && !context[entry.domain]?.every(Boolean)) throw Error('Missing reader context: ' + entry.document_id)
+}
+const contextFile = new URL('../src/data/readerContext.json',import.meta.url)
+const contextText = JSON.stringify({events, calls, personal, work}, null, 2) + '\n'
+if (process.argv.includes('--check')) {
+  if (await fs.readFile(contextFile,'utf8') !== contextText) throw Error('Reader contexts differ from source metadata')
+} else await fs.writeFile(contextFile,contextText)

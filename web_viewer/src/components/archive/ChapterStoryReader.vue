@@ -1,6 +1,6 @@
 <template>
   <div class="reader-workspace reader-container" :data-theme="readerTheme">
-    <ReaderWorkspaceControls :birthday="birthday" :return-label="readerContext?.returnLabel" ref="controls" :title="title" :title-pending="titlePending" :segments="segments" :document-id="documentId" :active-document-id="visibleDocumentId || documentId" :chapter-navigation="navigation" :mode="mode" allow-unlinked @back="emit('back')" @chapter="emit('chapter', $event)" @select="select" @mode="emit('mode', $event)">
+    <ReaderWorkspaceControls :heading-context="context" :birthday="birthday" :return-label="readerContext?.returnLabel" ref="controls" :title="title" :title-pending="titlePending" :segments="segments" :document-id="documentId" :active-document-id="visibleDocumentId || documentId" :chapter-navigation="navigation" :mode="mode" allow-unlinked @back="emit('back')" @chapter="emit('chapter', $event)" @select="select" @mode="emit('mode', $event)">
       <template v-if="relatedEvent" #context><button class="reader-event-link archive-ticket" @click="emit('open-event')">本期活动档案 <ChevronRight :size="14" aria-hidden="true" /></button></template>
       <template #search>
         <form role="search" aria-label="篇内查找" @submit.prevent="moveMatch(1)">
@@ -13,7 +13,7 @@
       <div class="reader-body">
         <p v-if="notice" role="alert">{{ notice }} <button @click="emit('refresh')">重新载入正文</button></p>
         <p v-if="missingAnchor" role="alert">原定位行已不存在，请确认当前正文后重新选择。</p>
-        <ChapterReadingSegment v-for="(segment, index) in segments" :key="segment.episodeKey" :ref="el => sections[index] = el" :segment="segment" :birthday-year="birthday?.year" :display-title="title" :chapter-title="chapter.title" :chapter-label="chapter.label" :source-title="!index && mode === 'bilingual' && title !== originalTitle ? originalTitle : ''" :mode="mode" :anchor="segment.documentId === documentId ? anchor : ''" :query="query" :busy="busy" :idol-directory="idolDirectory" @play="emit('play', $event)" @retry="emit('retry', $event)" @before-layout="beforeSegmentLayout" @after-layout="afterSegmentLayout" />
+        <ChapterReadingSegment v-for="(segment, index) in segments" :key="segment.episodeKey" :ref="el => sections[index] = el" :segment="segment" :birthday-year="birthday?.year" :heading-context="context" :prior-synopsis="index && context.personal && segment.documentId !== documentId ? firstSynopsis : undefined" :display-title="title" :chapter-title="chapter.title" :chapter-label="chapter.label" :source-title="!index && mode === 'bilingual' && title !== originalTitle ? originalTitle : ''" :mode="mode" :anchor="segment.documentId === documentId ? anchor : ''" :query="query" :busy="busy" :idol-directory="idolDirectory" @play="emit('play', $event)" @retry="emit('retry', $event)" @before-layout="beforeSegmentLayout" @after-layout="afterSegmentLayout" />
         <ReaderChapterEnd :reader-context="readerContext" :chapter-navigation="navigation" @chapter="emit('chapter', $event)" @back="emit('back')" />
       </div>
     </section>
@@ -28,12 +28,12 @@ import ReaderWorkspaceControls from './ReaderWorkspaceControls.vue'
 import ReaderChapterEnd from './ReaderChapterEnd.vue'
 import { uiLocale } from '../../utils/LanguageStore.js'
 import { readerChapterLabel, readerSegmentLabel } from '../../presentation/ReaderTitle.js'
-import { useReaderTitle, useReaderTitles } from './useReaderTitles.js'
+import { useReaderHeading } from './useReaderHeading.js'
+import { useReaderTitles } from './useReaderTitles.js'
 import { visibleReaderDocument } from '../../presentation/ReaderControls.js'
 import ChapterReadingSegment from './ChapterReadingSegment.vue'
 import { readerTheme } from '../../presentation/ReaderTheme.js'
 import '../../presentation/reader-theme.css'
-import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
 const props = defineProps({ idolNameFromSource:Function, readerContext:Object, relatedEvent:String,chapter: Object, chapterNavigation: {type:Object,default:null}, documentId: String, anchor: String, mode: String, notice: String, busy: Boolean, idolDirectory:{type:Array,default:()=>[]} })
 const emit = defineEmits(['open-event','chapter', 'select', 'mode', 'back', 'retry', 'play', 'locate', 'refresh'])
 const root = ref(null), sections = ref([]), query = ref(''), controls = ref(null), visibleDocumentId = ref(props.documentId)
@@ -41,14 +41,26 @@ const loadedCount = computed(() => props.chapter.segments.filter(segment => !['i
 const readableCount = computed(() => props.chapter.segments.filter(segment => segment.status === 'ready').length)
 const searchMatches = computed(() => sections.value.flatMap(section => section?.matches(query.value) || []))
 const focused = computed(() => props.chapter.segments.find(segment => segment.documentId === props.documentId))
-const originalTitle = computed(() => presentProducerAddressingText(props.chapter.title, 'ja'))
-const title = useReaderTitle(computed(() => focused.value?.entry), computed(() => props.chapter.title),
-  computed(() => props.chapter.segments.map(segment => segment.entry)), computed(() => props.mode))
+// Seasonal campaigns group several independently titled stories by participant.
+const headingEntry = computed(() => {
+  const entry = focused.value?.entry
+  if (entry?.domain !== 'seasonal') return entry
+  return props.chapter.segments.find(segment => segment.documentId === visibleDocumentId.value)?.entry || entry
+})
+const { title, titlePending, originalTitle, context } = useReaderHeading(headingEntry,
+  computed(() => headingEntry.value?.domain === 'seasonal' ? headingEntry.value.title : props.chapter.title), computed(() => props.chapter.segments.map(segment => segment.entry)), props)
 const display = useReaderTitles()
 const locale = computed(() => props.mode === 'original' ? 'ja-JP' : uiLocale.value)
-const segments = computed(() => props.chapter.segments.map(segment => ({
-  ...segment, label: readerSegmentLabel(segment, display, locale.value, props.idolNameFromSource),
-})))
+const segments = computed(() => props.chapter.segments.map(segment => {
+  const label = readerSegmentLabel(segment, display, locale.value, props.idolNameFromSource)
+  if (segment.entry?.domain !== 'extra' || segment.label !== props.chapter.title) return { ...segment, label }
+  const series = readerChapterLabel(props.chapter, locale.value)
+  return { ...segment, label: series && series !== segment.label ? series : '特别篇' }
+}))
+// Some personal chapters contain SMALL TALK followed by EPs from a second
+// file. Keep its introduction on direct entry, but avoid repeating it in flow.
+const firstSynopsis = computed(() => props.chapter.segments[0]?.document?.rows
+  .find(row => row.kind === 'synopsis')?.source_text)
 const navigation = computed(() => props.chapterNavigation && ({
   ...props.chapterNavigation,
   chapters: props.chapterNavigation.chapters.map(chapter => ({
@@ -64,7 +76,6 @@ const birthday = computed(() => {
     : props.idolNameFromSource?.(subject.displayName) || subject.displayName
   return { year, name }
 })
-const titlePending = title.pending
 const missingAnchor = computed(() => focused.value?.status === 'ready' && props.anchor && !focused.value.document.rows.some(row => row.anchor.row_id === props.anchor))
 function select(segment) {
   scrollInput.value = ''

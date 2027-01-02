@@ -1,7 +1,7 @@
 <template>
   <ChapterStoryReader :idol-name-from-source="idolNameFromSource" :reader-context="readerContext" v-if="chapter" :related-event="relatedEvent" @open-event="emit('open-event')" :chapter="chapter" :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" :document-id="documentId" :mode="mode" :anchor="anchor" :notice="notice" :busy="busy" :idol-directory="idolDirectory" @select="emit('select', $event)" @mode="emit('mode', $event)" @back="emit('back')" @retry="emit('retry-segment', $event)" @play="emit('play-segment', $event)" @locate="emit('locate-segment', $event)" @refresh="emit('refresh')" />
   <div v-else class="reader-workspace reader-container" :data-theme="readerTheme">
-    <ReaderWorkspaceControls :return-label="readerContext?.returnLabel" ref="controls" :title="title" :title-pending="titlePending" :subtitle="episodeLabel" :segments="segmentEntries.map(entry => ({documentId:entry.document_id,label:entry.episode_label,status:entry.status}))" :document-id="documentId" :active-document-id="documentId" :chapter-navigation="chapterNavigation" :mode="mode" :searchable="state.status === 'ready'" @back="emit('back')" @chapter="emit('chapter', $event)" @select="emit('select', $event.documentId)" @mode="emit('mode', $event)">
+    <ReaderWorkspaceControls :heading-context="context" :return-label="readerContext?.returnLabel" ref="controls" :title="title" :title-pending="titlePending" :subtitle="episodeLabel" :segments="segmentEntries.map(entry => ({documentId:entry.document_id,label:entry.episode_label,status:entry.status}))" :document-id="documentId" :active-document-id="documentId" :chapter-navigation="chapterNavigation" :mode="mode" :searchable="state.status === 'ready'" @back="emit('back')" @chapter="emit('chapter', $event)" @select="emit('select', $event.documentId)" @mode="emit('mode', $event)">
       <template v-if="relatedEvent" #context><button class="reader-event-link archive-ticket" @click="emit('open-event')">本期活动档案 <ChevronRight :size="14" aria-hidden="true" /></button></template>
       <template #search>
         <form id="reader-search" class="reader-search" role="search" aria-label="篇内查找" @submit.prevent="moveMatch(1)" @keydown.esc.prevent="closeSearch">
@@ -18,7 +18,7 @@
         <div class="reader-body">
         <!-- One compact EP head: label and source title on the left, play on the right. -->
         <header class="reader-episode-head">
-          <div><p v-if="episodeLabel" class="reader-subtitle">{{ episodeLabel }}</p><p v-if="mode === 'bilingual' && title !== originalTitle" class="reader-source-title" lang="ja">{{ originalTitle }}</p></div>
+          <div><p v-if="episodeLabel || context.label" class="reader-subtitle">{{ [episodeLabel, context.label].filter(Boolean).join(' · ') }}</p><p v-if="mode === 'bilingual' && title !== originalTitle" class="reader-source-title" lang="ja">{{ originalTitle }}</p></div>
           <button v-if="state.status === 'ready'" class="reader-full-play" :disabled="busy" @click="emit('play-document')">{{ busy ? '正在准备演出…' : '播放完整剧情' }}</button>
         </header>
         <!-- The 原 / 译 switch already says which text is shown; only exceptions get a line here. -->
@@ -37,7 +37,7 @@
           <p v-if="missingAnchor" class="reader-notice" role="status">原定位行已不存在，现显示本篇正文。</p>
 
           <div v-if="translationPending" class="reader-loading" role="status">正在载入译文…<div class="reader-loading-lines" aria-hidden="true"><i></i><i></i><i></i></div></div>
-          <ReadingTranscriptSection v-else :rows="presentedRows" :mode="mode" :anchor="anchor" :idol-directory="idolDirectory" :search-match-ids="searchMatchIds" />
+          <ReadingTranscriptSection v-else :rows="transcriptRows" :mode="mode" :anchor="anchor" :idol-directory="idolDirectory" :search-match-ids="searchMatchIds" />
           <!-- One EP at a time (phones): the end of each EP leads straight into the next, so reading
                continues down the page instead of back up to the EP switcher. -->
           <ReaderChapterEnd :reader-context="readerContext" :chapter-navigation="chapterNavigation" @chapter="emit('chapter', $event)" @back="emit('back')" />
@@ -56,7 +56,7 @@ import ReaderChapterEnd from './ReaderChapterEnd.vue'
 import ReadingTranscriptSection from './ReadingTranscriptSection.vue'
 import ChapterStoryReader from './ChapterStoryReader.vue'
 import { readerTheme } from '../../presentation/ReaderTheme.js'
-import { useReaderTitle } from './useReaderTitles.js'
+import { useReaderHeading } from './useReaderHeading.js'
 import '../../presentation/reader-theme.css'
 import { useReadingPresentation } from './useReadingPresentation.js'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -80,10 +80,10 @@ const segmentEntries = computed(() => {
 })
 const { localization, sourceTitle, presentedRows, translationPending } = useReadingPresentation(document, computed(() => props.mode))
 const rawTitle = computed(() => document.value ? sourceTitle.value : focusedEntry.value?.title || props.chapterNavigation?.chapters.find(chapter => chapter.id === props.chapterNavigation.chapterId)?.title)
-const originalTitle = computed(() => presentProducerAddressingText(rawTitle.value, 'ja'))
-const title = useReaderTitle(focusedEntry, rawTitle, segmentEntries, computed(() => props.mode))
-const titlePending = title.pending
+const { title, titlePending, originalTitle, context } = useReaderHeading(focusedEntry, rawTitle, segmentEntries, props)
+
 const episodeLabel = computed(() => presentIdolEpisodeLabel({ sourceName: document.value?.presentation?.episode_label || focusedEntry.value?.episode_label }))
+const transcriptRows = computed(() => context.value.call ? presentedRows.value.map(item => ({...item, phoneHeading:true})) : presentedRows.value)
 const fallbackCount = computed(() => presentedRows.value.filter(item => !item.mergedTitle && item.row.kind !== 'stamp' && item.view.translation.fallbackUsed).length)
 const translationLoadFailed = computed(() => localization.diagnostics.value?.code === 'translation_invalid')
 const translationStatus = computed(() => {
