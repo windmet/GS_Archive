@@ -17,6 +17,7 @@
       @select-tab="handleTabSelect"
       @select-idol="emit('select-idol', $event)"
       @open-unit="emit('open-unit', $event)"
+      @open-idol="emit('open-idol', $event)"
     />
 
     <section class="story-section chapter-section" aria-label="个人剧情">
@@ -187,7 +188,7 @@ const props = defineProps({
   idolName: { type: Function, default: (_code, sourceName) => sourceName },
   loadReadingDocument: { type: Function, default: null },
 })
-const emit = defineEmits(['read-episode', 'select-idol', 'play-section', 'play-episode', 'open-communication', 'open-birthday', 'open-unit'])
+const emit = defineEmits(['read-episode', 'select-idol', 'play-section', 'play-episode', 'open-communication', 'open-birthday', 'open-unit', 'open-idol'])
 
 const storyRoot = ref(null)
 const readingEntry = episode => readyEpisodeReading(props.readingEntries, episode)

@@ -390,6 +390,14 @@ export function useStoryNavigation({ view, loading, detailSourceRoute, filterQue
       commitView('song_detail')
       return
     }
+    if (parent === 'idol_detail') {
+      currentStoryDomain.value = ''
+      currentStorySection.value = ''
+      currentStoryFile.value = ''
+      storyCollectionParentView.value = ''
+      commitView('idol_detail')
+      return
+    }
     if (parent === 'unit_detail') {
       currentStoryDomain.value = ''
       currentStorySection.value = ''

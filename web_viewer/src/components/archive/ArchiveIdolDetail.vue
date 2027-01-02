@@ -30,24 +30,30 @@
       <dl>
         <div v-for="fact in facts" :key="fact.label">
           <dt>{{ fact.label }}</dt>
-          <dd>{{ fact.value || '—' }}</dd>
+          <dd>
+            <button
+              v-if="fact.id === 'birthday' && fact.value"
+              type="button"
+              class="idol-fact-link"
+              @click="emit('open-domain', 'birthday')"
+            >{{ fact.value }}<ChevronRight :size="14" aria-hidden="true" /></button>
+            <template v-else>{{ fact.value || '—' }}</template>
+          </dd>
         </div>
       </dl>
     </section>
 
-    <!-- The game's profile view (IdolProfileView) plays this line from its 自己紹介 button: the voice plays
-         here; the ADV button opens the same line staged in the player. -->
     <section v-if="selfIntroduction" class="archive-detail-section idol-intro" aria-labelledby="idol-intro-title">
       <div class="section-heading">
         <h3 id="idol-intro-title">自我介绍</h3>
-        <span>偶像资料页「自己紹介」· 1 段语音</span>
       </div>
       <div class="idol-intro-body">
         <p class="idol-intro-line gs-flow" :lang="introLine.lang" :class="{ 'is-pending': introLine.pending }">{{ introLine.text }}</p>
-        <div class="idol-intro-voice">
+        <div class="idol-intro-controls">
           <ArchiveVoiceRow :src="introVoiceUrl" label="播放自我介绍语音" />
-          <button type="button" class="idol-intro-adv" aria-label="在 ADV 舞台播放自我介绍" title="ADV 演出" :data-archive-focus-id="`idol-intro:${idol.idol_code}`" @click="emit('play-introduction', selfIntroduction)">
-            <MonitorPlay :size="20" aria-hidden="true" />
+          <button type="button" class="idol-intro-adv" aria-label="在 ADV 舞台观看自我介绍" title="ADV 演出" :data-archive-focus-id="`idol-intro:${idol.idol_code}`" @click="emit('play-introduction', selfIntroduction)">
+            <MonitorPlay :size="16" aria-hidden="true" />
+            <span>ADV 演出</span>
           </button>
         </div>
       </div>
@@ -57,15 +63,14 @@
       <div class="section-heading">
         <h3 id="idol-related-title">关联资料</h3>
       </div>
-      <div class="related-grid archive-entries">
-        <!-- Left-aligned label + uniform breakdown, right-aligned stage-face count beside the chevron. -->
+      <div class="related-grid">
         <button v-for="item in related" :key="item.id" :data-archive-focus-id="`idol-domain:${idol.idol_code}:${item.id}`" @click="emit('open-domain', item.id)">
           <span class="related-copy">
             <strong>{{ item.label }}</strong>
             <small>{{ item.figure == null ? (item.pending ? '读取中…' : '尚未确认') : item.breakdown }}</small>
           </span>
           <span class="related-figure">{{ item.figure ?? '—' }}<small v-if="item.unit && item.figure != null">{{ item.unit }}</small></span>
-          <ChevronRight :size="17" aria-hidden="true" />
+          <ChevronRight class="related-chev" :size="16" aria-hidden="true" />
         </button>
       </div>
     </section>
@@ -130,7 +135,7 @@
     <section v-if="events.length" class="archive-detail-section idol-events" aria-labelledby="idol-events-title">
       <div class="section-heading">
         <h3 id="idol-events-title">相关活动</h3>
-        <span>{{ events.length }} 场 · 参演活动</span>
+        <span>{{ events.length }} 场</span>
       </div>
       <ArchiveRelationList :items="eventItems" @select="emit('open-event', $event.payload)" />
     </section>
@@ -293,14 +298,14 @@ void loadArchiveNames('profiles').catch(() => {})
 const profileText = field => props.idol?.[field] ? archiveNamedText('idol-profile', props.idol[field], field) : ''
 // Eight facts, four to a row: the unit is the hero's logo, so 兴趣 and 特技 take its place.
 const facts = computed(() => [
-  { label: '年龄', value: formatIdolAge(props.idol?.display_age) },
-  { label: '生日', value: props.idol?.birthday },
-  { label: '身高 / 体重', value: [props.idol?.height && `${props.idol.height} cm`, props.idol?.weight && `${props.idol.weight} kg`].filter(Boolean).join(' · ') },
-  { label: '出身', value: profileText('birthplace') },
-  { label: 'CV', value: props.idol?.cv },
-  { label: '前职', value: profileText('former_job') },
-  { label: '兴趣', value: profileText('hobby') },
-  { label: '特技', value: profileText('specialty') },
+  { id: 'age', label: '年龄', value: formatIdolAge(props.idol?.display_age) },
+  { id: 'birthday', label: '生日', value: props.idol?.birthday },
+  { id: 'size', label: '身高 / 体重', value: [props.idol?.height && `${props.idol.height} cm`, props.idol?.weight && `${props.idol.weight} kg`].filter(Boolean).join(' · ') },
+  { id: 'birthplace', label: '出身', value: profileText('birthplace') },
+  { id: 'cv', label: 'CV', value: props.idol?.cv },
+  { id: 'former_job', label: '前职', value: profileText('former_job') },
+  { id: 'hobby', label: '兴趣', value: profileText('hobby') },
+  { id: 'specialty', label: '特技', value: profileText('specialty') },
 ])
 
 // Each row: a figure (null while unconfirmed), its unit, and a grey breakdown.
@@ -313,6 +318,13 @@ const storyRow = computed(() => {
 const related = computed(() => [
   { id: 'cards', label: '卡片', figure: props.stats.cards || 0, unit: '张', breakdown: '全部卡面与台词' },
   { id: 'stories', label: '个人剧情', ...storyRow.value },
+  {
+    id: 'birthday',
+    label: '生日档案',
+    figure: props.stats.storySections ?? null,
+    unit: '年',
+    breakdown: props.idol?.birthday ? `${props.idol.birthday} · 祝福与群聊` : '祝福与群聊',
+  },
   { id: 'chat', label: '个人聊天', figure: props.stats.chats ?? null, unit: '条', breakdown: '对话记录' },
   { id: 'phone', label: '电话通信', figure: props.stats.phones ?? null, unit: '条', breakdown: '语音通话' },
   { id: 'work', label: '工作剧情', figure: props.work?.stories ?? null, unit: '篇', breakdown: props.work ? `${props.work.lines} 句场景台词` : '场景对话', pending: !props.work },
@@ -395,32 +407,49 @@ function formatDate(timestamp) {
 .idol-facts dl div { min-width: 0; padding: var(--gs-space-4) 0; border-bottom: 1px solid var(--gs-line); }
 .idol-facts dt { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .idol-facts dd { margin: var(--gs-space-1) 0 0; overflow-wrap: anywhere; white-space: pre-line; font-weight: var(--gs-weight-medium); }
+.idol-fact-link { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--gs-ink); font: inherit; font-weight: var(--gs-weight-medium); cursor: pointer; text-align: left; }
+.idol-fact-link svg { color: var(--gs-ink-3); }
 
-.section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--gs-space-3) var(--gs-space-5); margin-bottom: var(--gs-space-3); padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); }
+/* Full-width unified 1120px rhythm (overrides archive-detail.css 168px left rail inside .idol-detail only). */
+.idol-detail section.archive-detail-section { display: block; }
+.idol-detail .archive-detail-section > .section-heading { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--gs-space-3) var(--gs-space-5); margin-bottom: var(--gs-space-4); padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); }
+.section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--gs-space-3) var(--gs-space-5); margin-bottom: var(--gs-space-4); padding-bottom: var(--gs-space-3); border-bottom: 1px solid var(--gs-rule); }
 .section-heading h3 { margin: 0; font-size: var(--gs-text-section); font-weight: var(--gs-weight-bold); }
-.section-heading span { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.related-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gs-space-8); }
-.related-grid button { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: var(--gs-space-3); min-width: 0; min-height: 60px; padding: var(--gs-space-3) 0; border: 0; border-bottom: 1px solid var(--gs-line); background: none; color: var(--gs-ink); text-align: left; cursor: pointer; }
-.related-grid button > svg { justify-self: end; color: var(--gs-ink-3); }
-.related-figure { justify-self: end; color: var(--gs-ink); font-family: var(--gs-font-stage); font-size: var(--gs-text-section); font-weight: var(--gs-weight-semibold); line-height: 1; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.related-figure small { margin-left: 3px; color: var(--gs-ink-3); font-family: var(--gs-font-body); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
-.related-copy { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.section-heading span { color: var(--gs-ink-3); font-size: var(--gs-text-meta); white-space: nowrap; }
+
+/* 8-item 关联资料: flat hairline 4x2 grid on desktop (matching 4x2 facts above), 2x4 on phone. */
+.related-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 var(--gs-space-7); }
+.related-grid button { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: start; column-gap: var(--gs-space-3); row-gap: var(--gs-space-2); min-width: 0; min-height: 92px; padding: var(--gs-space-4) var(--gs-space-2); margin-inline: calc(-1 * var(--gs-space-2)); border: 0; border-bottom: 1px solid var(--gs-line); border-radius: 0; background: none; color: var(--gs-ink); text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease); }
+.related-copy { grid-column: 1; grid-row: 1; display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
 .related-copy strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.3; }
 .related-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.35; }
+.related-figure { grid-column: 1; grid-row: 2; justify-self: start; align-self: end; color: var(--gs-ink); font-family: var(--gs-font-stage); font-size: var(--gs-text-section); font-weight: var(--gs-weight-semibold); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.related-figure small { margin-left: 3px; color: var(--gs-ink-3); font-family: var(--gs-font-body); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
+.related-chev { grid-column: 2; grid-row: 1 / 3; align-self: center; justify-self: end; color: var(--gs-ink-3); }
+
+/* Strip ticket notches / dashed lines / shadows inside idol detail so songs and events stay flat hairline. */
+.idol-detail :is(.song-links button, .relation-row:not(.static)) { border-radius: 0; filter: none; box-shadow: none; background: transparent; border-bottom: 1px solid var(--gs-line); padding-inline: var(--gs-space-2); margin-inline: calc(-1 * var(--gs-space-2)); width: calc(100% + 2 * var(--gs-space-2)); }
+.idol-detail :is(.song-links button, .relation-row:not(.static))::before,
+.idol-detail :is(.song-links button, .relation-row:not(.static))::after { content: none; }
+
 .song-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 var(--gs-space-7); }
-.song-links button { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-4); min-width: 0; padding: var(--gs-space-3) 0; border: 0; border-bottom: 1px solid var(--gs-line); background: none; color: var(--gs-ink); text-align: left; cursor: pointer; }
+.song-links button { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-4); min-width: 0; padding: var(--gs-space-3) var(--gs-space-2); border: 0; border-bottom: 1px solid var(--gs-line); background: none; color: var(--gs-ink); text-align: left; cursor: pointer; }
 .song-links img { width: 48px; height: 48px; border-radius: var(--gs-radius-media); object-fit: cover; }
 .song-links button > svg { margin: auto; color: var(--gs-ink-3); }
 .song-links span { display: grid; min-width: 0; }
 .song-links strong { overflow: hidden; font-weight: var(--gs-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
-.idol-intro-body { padding-top: var(--gs-space-3); }
-.idol-intro-line { padding-top: var(--gs-space-2); }
-.idol-intro-line { margin: 0; color: var(--gs-ink); line-height: 1.8; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Unified self-introduction editorial band: quote prose left, voice + ADV button right. */
+.idol-intro-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr); align-items: center; border: 1px solid var(--gs-line); border-radius: var(--gs-radius-panel); background: var(--gs-surface); overflow: hidden; }
+.idol-intro-line { margin: var(--gs-space-5) var(--gs-space-6); padding-left: var(--gs-space-4); border-left: 3px solid var(--gs-idol); color: var(--gs-ink); line-height: 1.85; white-space: pre-line; overflow-wrap: anywhere; }
 .idol-intro-line.is-pending { visibility: hidden; }
-/* The voice transport under the line, the ADV button beside it (the card text voice's 演出预览). */
-.idol-intro-voice { display: flex; align-items: center; gap: var(--gs-space-3); min-width: 0; max-width: 520px; margin-top: var(--gs-space-3); }
-.idol-intro-adv { display: inline-grid; flex: none; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); padding: 0; border: 0; border-radius: var(--gs-radius-control); background: transparent; color: var(--gs-ink-2); cursor: pointer; }
-@media (hover: hover) { .idol-intro-adv:hover { background: var(--gs-current-bg-inset); color: var(--gs-ink); } }
+.idol-intro-controls { display: flex; flex-direction: column; align-items: stretch; gap: var(--gs-space-3); height: 100%; justify-content: center; padding: var(--gs-space-5) var(--gs-space-6); border-left: 1px solid var(--gs-line); background: color-mix(in srgb, var(--gs-paper) 45%, var(--gs-surface)); min-width: 0; }
+.idol-intro-controls :deep(.archive-voice) { flex: none; width: 100%; }
+.idol-intro-adv { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--gs-space-2); align-self: flex-start; min-height: var(--gs-control-compact); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease); }
+@media (hover: hover) {
+  .idol-fact-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .idol-intro-adv:hover { background: var(--gs-hover); }
+}
 .honor-group + .honor-group { margin-top: var(--gs-space-7); }
 .honor-group h4 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gs-space-3); margin: 0 0 var(--gs-space-3); font-size: var(--gs-text-subtitle); font-weight: var(--gs-weight-semibold); }
 .honor-group h4 small { color: var(--gs-ink-3); font-family: var(--gs-font-stage); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-regular); }
@@ -478,8 +507,15 @@ function formatDate(timestamp) {
   .idol-hero-home { min-height: var(--gs-control-touch); }
   .profile-switcher :deep(button) { flex-basis: var(--gs-control-touch); width: var(--gs-control-touch); height: var(--gs-control-touch); }
   .profile-switcher :deep(select) { height: var(--gs-control-touch); font-size: var(--gs-text-subtitle); }
-  .related-grid, .song-links { grid-template-columns: 1fr; gap: 0; }
-  .related-grid button { grid-template-columns: minmax(0, 1fr) auto 18px; }
+  .idol-intro-body { grid-template-columns: 1fr; }
+  .idol-intro-line { margin: var(--gs-space-4) var(--gs-space-4); }
+  .idol-intro-controls { padding: var(--gs-space-4); border-left: 0; border-top: 1px solid var(--gs-line); }
+  .idol-intro-adv { width: 100%; min-height: var(--gs-control-touch); }
+  .related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gs-space-4); }
+  .related-grid button { min-height: 82px; padding: var(--gs-space-3) var(--gs-space-1); margin-inline: calc(-1 * var(--gs-space-1)); column-gap: var(--gs-space-2); }
+  .related-copy strong { font-size: var(--gs-text-ui); }
+  .related-copy small { font-size: var(--gs-text-caption); }
+  .song-links { grid-template-columns: 1fr; gap: 0; }
   .honor-collapse-toggle { min-height: var(--gs-control-touch); }
   .honor-plates, .honor-plates.is-ranked, .honor-plates.is-chocolate { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gs-space-4); }
   .honor-plate { height: auto; min-height: 36px; }

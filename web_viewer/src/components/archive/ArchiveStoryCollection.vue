@@ -18,6 +18,7 @@
       @select-tab="selectBirthdayTab"
       @select-idol="emit('select-birthday', { domain: 'birthday', section: $event })"
       @open-unit="emit('open-unit', $event)"
+      @open-idol="emit('open-idol', $event)"
     />
     <header v-else class="collection-hero story-head">
       <div v-if="collection.visualUrl" class="collection-visual" :class="[`domain-${collection.domain}`, { 'is-group-visual': heroVisual !== collection.visualUrl }]">

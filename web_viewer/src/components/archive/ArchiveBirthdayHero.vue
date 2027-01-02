@@ -2,7 +2,7 @@
   <div class="birthday-hero-block" :style="themeStyle">
     <header class="birthday-hero" :class="{ 'has-figure': resolvedVisualUrl && !figureFailed, 'is-npc': isNpc }" :style="heroStyle">
       <div class="hero-scrim" aria-hidden="true"></div>
-      <span v-if="watermarkDate" class="hero-watermark" aria-hidden="true">{{ watermarkDate }}</span>
+      <span v-if="watermarkDate && activeTab === 'idol'" class="hero-watermark" aria-hidden="true">{{ watermarkDate }}</span>
 
       <img
         v-if="resolvedVisualUrl && !figureFailed"
@@ -50,19 +50,28 @@
         <h2 class="hero-name">{{ name }}</h2>
         <p v-if="kana" class="hero-kana" lang="ja">{{ kana }}</p>
         <span v-if="!isNpc && code" class="hero-sign" aria-hidden="true"></span>
+      </div>
 
-        <div class="hero-meta">
-          <span v-if="birthdayLabel" class="hero-birthday">{{ birthdayLabel }} 生日</span>
-          <button
-            v-if="twinCode && twinName"
-            type="button"
-            class="hero-twin-switch"
-            @click="emit('select-idol', twinCode)"
-          >
-            <ArrowLeftRight :size="13" aria-hidden="true" />
-            <span>{{ twinName }}</span>
-          </button>
-        </div>
+      <div class="hero-footer">
+        <span v-if="birthdayLabel" class="hero-birthday">{{ birthdayLabel }} 生日</span>
+        <button
+          v-if="!isNpc && code"
+          type="button"
+          class="hero-profile-btn"
+          @click="emit('open-idol', code)"
+        >
+          <span>偶像资料</span>
+          <ChevronRight :size="14" aria-hidden="true" />
+        </button>
+        <button
+          v-if="twinCode && twinName"
+          type="button"
+          class="hero-twin-switch"
+          @click="emit('select-idol', twinCode)"
+        >
+          <ArrowLeftRight :size="13" aria-hidden="true" />
+          <span>{{ twinName }}</span>
+        </button>
       </div>
     </header>
 
@@ -89,7 +98,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ArrowLeftRight, Cake } from '@lucide/vue'
+import { ArrowLeftRight, Cake, ChevronRight } from '@lucide/vue'
 import { idolThemeProperties } from '../../presentation/idolStageLight.js'
 import idolVisualFocus from '../../presentation/idolVisualFocus.json'
 import { getCharaSignUrl, getUnitLogoUrl } from '../../utils/AssetResolver.js'
@@ -98,7 +107,7 @@ import ArchiveIdolSwitcher from './ArchiveIdolSwitcher.vue'
 import IdolStoryTabs from './IdolStoryTabs.vue'
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
-const DESKTOP_FIGURE_HEIGHT = 292
+const DESKTOP_FIGURE_HEIGHT = 300
 
 const props = defineProps({
   subjectKind: { type: String, default: 'idol' },
@@ -117,7 +126,7 @@ const props = defineProps({
   twinName: { type: String, default: '' },
 })
 
-const emit = defineEmits(['select-tab', 'select-idol', 'open-unit'])
+const emit = defineEmits(['select-tab', 'select-idol', 'open-unit', 'open-idol'])
 
 const isNpc = computed(() => props.subjectKind === 'npc')
 const accentColor = computed(() => props.color || '')
@@ -162,11 +171,10 @@ const heroStyle = computed(() => {
   const focusKey = resolvedVisualUrl.value
   const focus = (focusKey && idolVisualFocus.focusX?.[focusKey]) ?? 0.5
   const width = DESKTOP_FIGURE_HEIGHT * naturalRatio.value
-  // Keep very wide figures anchored inside the right stage without crowding the left copy.
   const rawOffset = Math.round(focus * width)
   const clampedOffset = Math.min(rawOffset, Math.round(width * 0.72))
   const style = {
-    '--hero-figure-left': `clamp(42%, calc(76% - ${clampedOffset}px), 78%)`,
+    '--hero-figure-left': `clamp(44%, calc(76% - ${clampedOffset}px), 78%)`,
   }
   if (!isNpc.value && props.code) {
     style['--hero-sign'] = `url(${getCharaSignUrl(props.code)})`
@@ -176,25 +184,23 @@ const heroStyle = computed(() => {
 </script>
 
 <style scoped>
+/* Full-width container matching .story-page .story-section padding so hero, dock, and content align strictly at 1120px. */
 .birthday-hero-block {
   display: grid;
   gap: 0;
   width: 100%;
-  max-width: var(--gs-content-width);
-  margin-inline: auto;
   padding: var(--gs-space-6) max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)) 0;
   box-sizing: border-box;
 }
 
-/* Strictly fixed height across all 49 aspect ratios (005kao 609x821 through 023har 1800x960) and twin/staff art. */
 .birthday-hero {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  height: 252px;
+  justify-content: space-between;
+  height: 260px;
   overflow: hidden;
-  padding: var(--gs-space-6) var(--gs-space-7);
+  padding: var(--gs-space-6) var(--gs-space-8);
   border-radius: var(--gs-radius-media);
   background: radial-gradient(
     circle at 78% 62%,
@@ -212,26 +218,26 @@ const heroStyle = computed(() => {
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--gs-idol-wash, var(--gs-paper-2)) 90%, transparent) 0%,
-    color-mix(in srgb, var(--gs-idol-wash, var(--gs-paper-2)) 58%, transparent) 44%,
+    color-mix(in srgb, var(--gs-idol-wash, var(--gs-paper-2)) 54%, transparent) 44%,
     transparent 72%
   );
 }
 
-/* Watermark sits ABOVE the wash scrim with mix-blend-mode: multiply so it stays legible on phone too. */
+/* Watermark sits in the open center-bottom stage, ONLY on Birthday Archive, with mix-blend-mode: multiply. */
 .hero-watermark {
   position: absolute;
-  left: var(--gs-space-7);
-  bottom: -8px;
+  left: clamp(240px, 32%, 380px);
+  bottom: -10px;
   z-index: 1;
   pointer-events: none;
   user-select: none;
   color: color-mix(in srgb, var(--gs-idol-ink, var(--gs-ink-2)) 16%, transparent);
   font-family: var(--gs-font-stage);
-  font-size: clamp(68px, 8.5cqi, 108px);
+  font-size: clamp(72px, 8.8cqi, 114px);
   font-style: italic;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 0.9;
+  font-weight: var(--gs-weight-bold);
+  letter-spacing: -0.025em;
+  line-height: 0.88;
   white-space: nowrap;
   mix-blend-mode: multiply;
 }
@@ -243,7 +249,7 @@ const heroStyle = computed(() => {
   z-index: 1;
   width: auto;
   max-width: none;
-  height: 292px;
+  height: 300px;
   object-fit: contain;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(black 82%, transparent);
@@ -286,7 +292,7 @@ const heroStyle = computed(() => {
 
 .hero-unit {
   display: block;
-  height: 32px;
+  height: 34px;
   margin-bottom: var(--gs-space-2);
   padding: 0;
   border: 0;
@@ -321,7 +327,7 @@ const heroStyle = computed(() => {
   color: var(--gs-ink);
   font-size: var(--gs-text-title);
   font-weight: var(--gs-weight-bold);
-  line-height: 1.25;
+  line-height: 1.22;
   overflow-wrap: anywhere;
 }
 
@@ -358,13 +364,13 @@ const heroStyle = computed(() => {
   .hero-sign { animation: none; }
 }
 
-.hero-meta {
+.hero-footer {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--gs-space-2) var(--gs-space-3);
-  margin-top: var(--gs-space-2);
-  padding-left: calc(var(--gs-space-3) + 3px);
 }
 
 .hero-birthday {
@@ -374,11 +380,29 @@ const heroStyle = computed(() => {
   font-variant-numeric: tabular-nums;
 }
 
+.hero-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gs-space-1);
+  min-height: 30px;
+  padding: 0 var(--gs-space-3) 0 var(--gs-space-3);
+  border: 0;
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-surface);
+  box-shadow: var(--gs-shadow-1);
+  color: var(--gs-ink);
+  font: inherit;
+  font-size: var(--gs-text-meta);
+  font-weight: var(--gs-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease);
+}
+
 .hero-twin-switch {
   display: inline-flex;
   align-items: center;
   gap: var(--gs-space-1);
-  min-height: 28px;
+  min-height: 30px;
   padding: 0 var(--gs-space-3);
   border: 1px solid var(--gs-line);
   border-radius: var(--gs-radius-control);
@@ -392,12 +416,10 @@ const heroStyle = computed(() => {
 }
 
 @media (hover: hover) {
-  .hero-twin-switch:hover {
-    background: var(--gs-hover);
-  }
+  .hero-profile-btn:hover { background: var(--gs-paper); }
+  .hero-twin-switch:hover { background: var(--gs-hover); }
 }
 
-/* Orthogonal dock directly beneath hero: left tabs, right switcher, separated by a single hairline. */
 .birthday-dock {
   display: flex;
   align-items: center;
@@ -435,7 +457,7 @@ const heroStyle = computed(() => {
   }
 
   .birthday-hero {
-    height: 172px;
+    height: 176px;
     padding: var(--gs-space-4) var(--gs-space-5);
     border-radius: 0;
   }
@@ -444,15 +466,16 @@ const heroStyle = computed(() => {
     background: linear-gradient(
       90deg,
       color-mix(in srgb, var(--gs-idol-wash, var(--gs-paper-2)) 92%, transparent) 0%,
-      color-mix(in srgb, var(--gs-idol-wash, var(--gs-paper-2)) 72%, transparent) 46%,
+      color-mix(in srgb, var(--gs-idol-wash, var(--gs-paper-2)) 70%, transparent) 46%,
       transparent 78%
     );
   }
 
   .hero-watermark {
-    left: var(--gs-space-4);
+    left: auto;
+    right: 108px;
     bottom: -4px;
-    font-size: clamp(48px, 14cqi, 64px);
+    font-size: clamp(44px, 13cqi, 56px);
     color: color-mix(in srgb, var(--gs-idol-ink, var(--gs-ink-2)) 18%, transparent);
     mix-blend-mode: multiply;
   }
@@ -492,24 +515,23 @@ const heroStyle = computed(() => {
     font-size: var(--gs-text-meta);
   }
 
+  /* Phones: drop autograph completely so the compact hero breathes cleanly. */
   .hero-sign {
-    position: static;
-    width: 78px;
-    height: 28px;
-    aspect-ratio: auto;
-    margin: 2px 0 0 calc(var(--gs-space-3) + 3px);
-    translate: none;
-    -webkit-mask-position: left center;
-    mask-position: left center;
+    display: none;
   }
 
-  .hero-meta {
-    margin-top: var(--gs-space-1);
+  .hero-footer {
     gap: var(--gs-space-2);
   }
 
   .hero-birthday {
     font-size: var(--gs-text-meta);
+  }
+
+  .hero-profile-btn,
+  .hero-twin-switch {
+    min-height: 28px;
+    padding-inline: var(--gs-space-2);
   }
 
   .birthday-dock {
@@ -523,12 +545,6 @@ const heroStyle = computed(() => {
   .birthday-dock-switcher {
     width: 100%;
     padding-block: 0;
-  }
-}
-
-@container story-page (max-width: 420px) {
-  .hero-sign {
-    display: none;
   }
 }
 </style>

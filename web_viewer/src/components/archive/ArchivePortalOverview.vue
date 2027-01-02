@@ -99,6 +99,7 @@
           <div class="overview-personal" :class="{'has-portrait': activePortrait && !portraitFailed}" :style="heroStyle">
             <header class="overview-identity">
               <div class="overview-identity-stage">
+                <span v-if="portalBirthdayWatermark" class="overview-birthday-watermark" aria-hidden="true">{{ portalBirthdayWatermark }}</span>
                 <div class="overview-portrait-slot">
                   <img v-if="activePortrait && !portraitFailed" class="overview-idol-art" :src="activePortrait.url" alt="" decoding="async" @error="portraitFailed = true" />
                   <ArchiveIdolAvatar v-else :idol-code="preferredReference.idolCode" :size="88" :accent-color="preferredReference.accentColor" decorative />
@@ -736,6 +737,7 @@ import { projectCommunicationInlineContent } from '../../presentation/communicat
 import { resolveStoryRowVisual } from '../../presentation/storyRowVisual.js'
 import { idolStageLight } from '../../presentation/idolStageLight.js'
 import idolVisualFocus from '../../presentation/idolVisualFocus.json'
+import idolBirthdays from '../../presentation/idolBirthdays.json'
 
 const PortalBauhausMosaic = defineAsyncComponent(() => import('./PortalBauhausMosaic.vue'))
 const PortalAlmanacHero = defineAsyncComponent(() => import('./PortalAlmanacHero.vue'))
@@ -1361,6 +1363,19 @@ const preferredName = computed(() => props.idolName(props.preferredReference?.id
 const quickSearchTerms = computed(() => props.preferredReference?.actionable
   ? [...new Set([props.desktopOverview.preferredUnitName, preferredName.value].filter(value => typeof value === 'string' && value.trim()))] : [])
 const unitLogoUrl = computed(() => props.desktopOverview.preferredUnitCode ? getUnitLogoUrl(props.desktopOverview.preferredUnitCode) : '')
+const WATERMARK_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+const portalBirthdayWatermark = computed(() => {
+  const match = String(props.desktopOverview.birthday || '').match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/)
+  if (match) {
+    const month = Number(match[1])
+    const day = Number(match[2])
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return `${WATERMARK_MONTHS[month - 1]} ${String(day).padStart(2, '0')}`
+    }
+  }
+  const code = props.preferredReference?.idolCode
+  return (code && idolBirthdays[code]) || ''
+})
 // The 担当 hero on phones: the idol's light wash, ink and light (idolStageLight keeps every colour
 // readable), the autograph behind the figure, and the figure placed by where the person stands in the
 // picture (idolVisualFocus) rather than by the picture's edge.
@@ -1504,6 +1519,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
 /* The hero pairs an unobstructed portrait stage with a frameless hairline booklet dock. */
 .overview-identity { position:relative;display:flex;flex-direction:column;min-height:244px;padding:0;overflow:hidden;border-radius:var(--gs-radius-panel);background:var(--gs-surface);box-shadow:var(--gs-current-shadow); }
 .overview-identity-stage { position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-start;min-height:196px;padding:var(--gs-space-5);overflow:hidden;background:radial-gradient(circle at 76% 62%,var(--gs-surface) 0,var(--hero-wash,var(--gs-paper)) 58%); }
+.overview-birthday-watermark { position:absolute;left:-8px;bottom:-10px;z-index:1;pointer-events:none;user-select:none;color:color-mix(in srgb,var(--hero-ink,var(--gs-ink-2)) 15%,transparent);font-family:var(--gs-font-stage);font-size:clamp(64px,7.6cqi,92px);font-style:italic;font-weight:var(--gs-weight-bold);letter-spacing:-0.025em;line-height:0.88;white-space:nowrap;mix-blend-mode:multiply; }
 .overview-portrait-slot { position:absolute;inset:0;pointer-events:none; }
 .overview-idol-art { position:absolute;left:var(--hero-figure-left,42%);bottom:-36px;z-index:2;width:auto;max-width:none;height:276px;object-fit:contain;mask-image:linear-gradient(#000 85%,transparent);-webkit-mask-image:linear-gradient(#000 85%,transparent);filter:drop-shadow(6px 4px 0 color-mix(in oklab,var(--hero-ink,var(--gs-ink)) 24%,transparent)); }
 .overview-identity-copy { position:relative;z-index:3;display:flex;flex-direction:column;align-items:flex-start;max-width:56%;padding:0; }
@@ -1825,6 +1841,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .workspace-expand-btn, .workspace-collapse-btn { flex:none; }
 }
 @container portal (max-width:640px) {
+  .overview-birthday-watermark { left:-6px;bottom:-6px;font-size:clamp(48px,14cqi,64px);color:color-mix(in srgb,var(--hero-ink,var(--gs-ink-2)) 17%,transparent); }
   .workspace-sub-toolbar .workspace-inline-search { flex:1 1 100%;max-width:none; }
   .overview-personal { display:flex;align-items:stretch; }
   .overview-unit-matrix { grid-template-columns:repeat(4,minmax(0,1fr)); }

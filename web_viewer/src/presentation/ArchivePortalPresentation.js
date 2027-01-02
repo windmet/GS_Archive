@@ -325,6 +325,7 @@ export function buildPortalDesktopOverview({ bootstrap, cards = [], songs = [], 
     scopeId: preferredId, collections, footprints,
     portrait: portalIdolPortrait(portraits, preferredId),
     kana: text(preferredDetail?.view?.profile?.name_fields?.kana),
+    birthday: text(preferredDetail?.view?.profile?.birthday || preferredIdol?.birthday),
     preferredUnitName: text(preferred?.unitName),
     preferredUnitCode: text(preferred?.unitCode),
     unitCount: [...directory.values()].every(idol => nonempty(idol.unitCode))

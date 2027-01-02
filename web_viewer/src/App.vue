@@ -451,6 +451,7 @@
         @open-communication="openStoryCommunication"
         @open-birthday="openIdolBirthdayArchive"
         @open-unit="openArchiveUnit"
+        @open-idol="openStoryIdol"
       />
 
       <ArchiveMobileArchive
@@ -2489,6 +2490,9 @@ function openIdolDomain(domain) {
   if (domain === 'stories') {
     openIdolStoryArchive(currentCharacterId.value)
     return
+  }
+  if (domain === 'birthday') {
+    return openProjectedCollection({ domain: 'birthday', section: currentCharacterId.value, parent: 'idol_detail' })
   }
   if (domain === 'seasonal') return openSeasonalCampaign('', currentCharacterId.value)
   if (domain === 'work') return openWorkArchive(currentCharacterId.value)
