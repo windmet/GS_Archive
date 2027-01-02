@@ -1796,7 +1796,7 @@ function domainLabel(domain) { return { cards: '卡片', songs: '歌曲', idols:
   .workspace-sub-tabs :deep(.gs-tab:not([aria-pressed='true']):hover) { background:var(--gs-hover);color:var(--gs-ink); }
   .showcase-cat-btn:hover, .workspace-expand-btn:hover, .workspace-collapse-btn:hover, .workspace-dir-btn:hover, .showcase-songs-all-card:hover, .overview-search-full-link:hover { background:var(--gs-hover);color:var(--gs-ink); }
   .almanac-showcase-row:hover { background:var(--gs-hover); }
-  .showcase-chapter-card:hover .showcase-chapter-info strong, .almanac-showcase-row:hover .almanac-showcase-copy strong, .workspace-card-tile:hover .workspace-card-title { color:var(--gs-mint-ink); }
+  .showcase-chapter-card:hover .showcase-chapter-info strong, .almanac-showcase-row:hover .almanac-showcase-copy strong, .workspace-card-tile:hover .workspace-card-title { color:var(--gs-ink); }
   .workspace-card-tile:hover .workspace-card-art img { transform:scale(1.03); }
   .overview-unit-tile:hover { background:var(--gs-hover); }
 }

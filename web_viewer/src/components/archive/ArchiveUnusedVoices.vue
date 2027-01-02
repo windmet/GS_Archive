@@ -205,7 +205,7 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
 }
 @media (hover: hover) and (pointer: fine) {
   .voice-preview-btn:hover { background: var(--gs-current-bg-inset); color: var(--gs-ink); }
-  .unused-chip:hover, .unused-play:hover { border-color: var(--gs-mint-ink); color: var(--gs-mint-ink); }
+  .unused-chip:hover, .unused-play:hover { border-color: var(--gs-rule); color: var(--gs-ink); background: var(--gs-hover); }
 }
 .unused-page { padding-top: 0; grid-template-columns: minmax(0, 1fr); }
 .unused-page .catalog-tools { position: sticky; top: 0; z-index: 2; padding-inline: 0; width: 100%; background: var(--gs-paper); }

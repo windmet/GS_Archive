@@ -616,7 +616,7 @@ button.episode-main { cursor: pointer; }
   outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset);
 }
 @media (hover: hover) and (pointer: fine) {
-  .episode-play:hover:not(:disabled) { border-color: var(--gs-mint); background: var(--gs-current-bg); box-shadow: var(--gs-current-shadow); }
+  .episode-play:hover:not(:disabled) { border-color: var(--gs-rule); background: var(--gs-hover); color: var(--gs-ink); box-shadow: var(--gs-current-shadow); }
   button.episode-main:hover,
   .event-reward-card:hover, .episode-more:hover,
   .story-action:hover:not(:disabled):not(.primary) { background: var(--gs-hover); color: var(--gs-ink); }

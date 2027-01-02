@@ -42,7 +42,7 @@ button { min-height: var(--gs-control-touch); padding: 0 var(--gs-space-4); bord
 .media-toggle-play { margin-left: 2px; }
 .media-restart { border-color: transparent; background: transparent; color: var(--gs-ink-3); }
 @media (hover: hover) {
-  .media-toggle:not(:disabled):hover { border-color: var(--gs-mint); background: var(--gs-hover); }
+  .media-toggle:not(:disabled):hover { border-color: var(--gs-rule); background: var(--gs-hover); color: var(--gs-ink); }
   .media-restart:not(:disabled):hover { background: var(--gs-hover); color: var(--gs-ink-2); }
 }
 button:disabled, input:disabled { opacity: .45; cursor: default; }

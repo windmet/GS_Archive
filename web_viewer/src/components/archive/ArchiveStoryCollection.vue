@@ -1,10 +1,28 @@
 <template>
   <article ref="birthdayRoot" v-if="collection" class="story-collection story-page" data-archive-scroll-container>
-    <header class="collection-hero story-head">
+    <ArchiveBirthdayHero
+      v-if="isPersonBirthday"
+      :subject-kind="collection.subject.kind"
+      :code="collection.subject.code"
+      :name="heroDisplayName"
+      :kana="heroKana"
+      :color="heroColor"
+      :unit-code="heroUnitCode"
+      :unit-name="heroUnitName"
+      :birthday-label="collection.officialBirthdayLabel || ''"
+      active-tab="idol"
+      :show-personal-tab="collection.subject.kind === 'idol'"
+      :idols="idols"
+      :twin-code="heroTwinCode"
+      :twin-name="heroTwinName"
+      @select-tab="selectBirthdayTab"
+      @select-idol="emit('select-birthday', { domain: 'birthday', section: $event })"
+      @open-unit="emit('open-unit', $event)"
+    />
+    <header v-else class="collection-hero story-head">
       <div v-if="collection.visualUrl" class="collection-visual" :class="[`domain-${collection.domain}`, { 'is-group-visual': heroVisual !== collection.visualUrl }]">
         <img :src="heroVisual" :alt="collection.title" @error="heroVisualFailed = true" />
       </div>
-      <ArchiveIdolAvatar v-else-if="collection.subject?.kind === 'idol'" class="collection-avatar" ring="identity" :accent-color="identity?.by_idol_code?.[collection.subject.code]?.color" :idol-code="collection.subject.code" :size="72" decorative />
       <div class="collection-copy">
         <div class="collection-title-row">
           <h2 :class="{ 'birthday-title': collection.domain === 'birthday' }">{{ collectionTitle }}</h2>
@@ -19,10 +37,7 @@
           </button>
         </div>
         <ul v-if="collection.domain === 'birthday'" class="story-footprint" aria-label="收录">
-          <li v-if="!producerMode && collection.officialBirthdayLabel">生日 {{ collection.officialBirthdayLabel }}</li>
-          <li v-if="!producerMode">收录 <b>{{ idolBirthdayChapters.length }}</b>年</li>
-          <li v-if="producerMode"><b>{{ producerBirthdayChapters.length }}</b>篇问候</li>
-          <li v-if="collection.subject.kind === 'idol'">{{ identity?.by_idol_code?.[collection.subject.code]?.unit_name }}</li>
+          <li><b>{{ producerBirthdayChapters.length }}</b>篇问候</li>
         </ul>
         <ul v-else class="story-footprint" aria-label="收录">
           <li><b>{{ collection.chapterCount }}</b>{{ chapterUnit }}</li>
@@ -70,9 +85,6 @@
           </a>
         </div>
       </div>
-      <ArchiveIdolSwitcher v-if="collection.domain === 'birthday' && collection.subject.kind === 'idol' && idols.length"
-        :idols="idols" :selected-idol="collection.subject.code"
-        @select="emit('select-birthday', { domain: 'birthday', section: $event, birthdayTarget: producerMode ? 'producer' : 'idol' })" />
     </header>
 
     <section v-if="collection.domain !== 'unit_story' && memberReferences.length" class="story-section" aria-labelledby="collection-members">
@@ -91,42 +103,67 @@
       <p v-if="readingStatusNotice" class="story-note birthday-status-note" role="status">{{ readingStatusNotice }}</p>
       <p v-if="readingError" class="story-note birthday-status-note" role="status">{{ readingError }} <button class="story-more" @click="emit('retry-reading')">重试阅读目录</button></p>
 
-      <div v-if="idolBirthdayChapters.length" class="story-section birthday-nav">
-        <IdolStoryTabs :active="producerMode ? 'producer' : 'idol'" :personal="collection.subject.kind === 'idol'" @select="selectBirthdayTab" />
-        <p v-if="!producerMode && !birthdaySources && !sourcesFailed && collection.subject.kind === 'idol' && loadBirthdaySources"
-          role="status" class="story-note">正在读取个人剧情和通信…</p>
-        <p v-if="sourcesFailed && !producerMode" role="status" class="story-note">
-          个人剧情和通信暂时无法读取。<button type="button" class="story-more" @click="reload++">重试</button>
-        </p>
-      </div>
-      <section v-for="section in birthdaySections" :key="section.id" class="story-section birthday-section"
-        :data-birthday-id="section.id" :class="{ 'is-year': !producerMode }">
+      <p v-if="isPersonBirthday && collection.subject.kind === 'idol' && !birthdaySources && !sourcesFailed && loadBirthdaySources"
+        role="status" class="story-note birthday-status-note">正在读取关联剧情和通信…</p>
+      <p v-if="isPersonBirthday && sourcesFailed" role="status" class="story-note birthday-status-note">
+        关联剧情和通信暂时无法读取。<button type="button" class="story-more" @click="reload++">重试</button>
+      </p>
+
+      <section
+        v-for="section in birthdayYearSections"
+        :key="section.id"
+        class="story-section birthday-year-section"
+        :data-birthday-id="section.id"
+      >
         <div class="story-section-head">
           <h3>{{ section.title }}</h3>
-          <small>{{ section.date }}</small>
+          <small class="birthday-year-date">{{ section.date }}</small>
         </div>
-        <ul class="story-rows birthday-episode-list">
-          <li
-            v-for="chapter in section.chapters"
-            :key="chapter.id"
-            class="story-row birthday-episode-row"
-            :class="{ unavailable: !chapter.exists, canonical: chapter.canonicalRelation }"
-          >
-            <button
-              v-if="chapter.canonicalRelation"
-              :data-archive-focus-id="'talk:' + chapter.id"
-              type="button"
-              class="birthday-row-main is-canonical"
-              @click="emit('open-idol-story', chapter.canonicalRelation)"
-            >
-              <span class="birthday-row-copy">
-                <strong>生日短篇 · {{ talkRange(chapter.canonicalRelation.episodeNames) }}</strong>
-                <small class="birthday-row-meta">与个人剧情{{ chapterLabel(chapter.canonicalRelation.sectionName) }}共享开场</small>
-              </span>
-              <span class="birthday-jump-cue" aria-hidden="true">查看分段 <ChevronRight :size="16" /></span>
-            </button>
 
-            <template v-else>
+        <ul class="birthday-flat-list">
+          <template v-for="chapter in section.chapters" :key="chapter.id">
+            <!-- Year 2: unified personal story head + thin left-indented Small Talk & Main branches -->
+            <li v-if="chapter.canonicalRelation" class="birthday-branch-group">
+              <div class="birthday-flat-row is-head">
+                <span class="birthday-row-icon" aria-hidden="true"><BookOpen :size="18" /></span>
+                <span class="birthday-row-copy">
+                  <strong>个人剧情 {{ chapterLabel(chapter.canonicalRelation.sectionName) }} · {{ presentProducerAddressingText(sourceTitle(null, chapter.canonicalRelation.sectionTitle)) }}</strong>
+                </span>
+              </div>
+              <button
+                type="button"
+                class="birthday-branch-row"
+                :data-archive-focus-id="'talk:' + chapter.id"
+                @click="emit('open-idol-story', chapter.canonicalRelation)"
+              >
+                <span class="birthday-branch-copy">
+                  <strong>开场短篇</strong>
+                  <small>{{ talkRange(chapter.canonicalRelation.episodeNames) }}</small>
+                </span>
+                <span class="birthday-row-cue">从开场读 <ChevronRight :size="15" aria-hidden="true" /></span>
+              </button>
+              <button
+                v-if="section.links"
+                type="button"
+                class="birthday-branch-row"
+                :data-archive-focus-id="'main:' + section.id"
+                @click="emit('open-idol-story', section.links.relation)"
+              >
+                <span class="birthday-branch-copy">
+                  <strong>正篇</strong>
+                  <small>{{ mainRangeLabel(section.links.section, chapter.canonicalRelation.episodeNames.length) }}</small>
+                </span>
+                <span class="birthday-row-cue">从正篇读 <ChevronRight :size="15" aria-hidden="true" /></span>
+              </button>
+            </li>
+
+            <!-- Year 1: standalone birthday blessing short story -->
+            <li
+              v-else
+              class="birthday-flat-row"
+              :class="{ unavailable: !chapter.exists }"
+            >
+              <span class="birthday-row-icon" aria-hidden="true"><Sparkles :size="18" /></span>
               <button
                 type="button"
                 class="birthday-row-main"
@@ -134,7 +171,7 @@
                 @click="readChapter(chapter)"
               >
                 <span class="birthday-row-copy">
-                  <strong>{{ producerMode ? birthdayChapterTitle(chapter) : '生日祝福' }}<span v-if="birthdayMode(chapter)" class="birthday-mode">（{{ birthdayMode(chapter) }}）</span></strong>
+                  <strong>生日祝福</strong>
                   <p
                     v-if="soleEpisode(chapter)"
                     class="birthday-opening"
@@ -168,40 +205,128 @@
                   <ExternalLink :size="16" />
                 </a>
               </span>
-            </template>
-          </li>
-          <li v-if="section.links?.chat">
-            <button type="button" class="story-row birthday-related" :data-archive-focus-id="'chat:' + section.id"
-              @click="emit('open-communication', section.links.chat)">
-              <MessagesSquare :size="19" aria-hidden="true" />
-              <span class="story-row-copy">
-                <strong>{{ section.links.unit }} · {{ section.links.twins ? '双人生日群聊' : '生日群聊' }}</strong>
-                <small>原作仅在生日当天开放{{ section.links.twins ? ' · 悠介与享介共同庆生' : '' }}</small>
+            </li>
+          </template>
+
+          <li v-if="section.links?.chat" class="birthday-flat-row">
+            <span class="birthday-row-icon" aria-hidden="true"><MessagesSquare :size="18" /></span>
+            <button
+              type="button"
+              class="birthday-row-main"
+              :data-archive-focus-id="'chat:' + section.id"
+              @click="emit('open-communication', section.links.chat)"
+            >
+              <span class="birthday-row-copy">
+                <strong>{{ section.links.unit }} · 生日群聊</strong>
+                <small class="birthday-row-meta">生日当天 24 小时限定{{ section.links.twins && heroTwinName ? ` · 与${heroTwinName}共同庆生` : '' }}</small>
               </span>
-              <ChevronRight :size="18" aria-hidden="true" />
+              <ChevronRight :size="18" class="birthday-chevron" aria-hidden="true" />
             </button>
           </li>
-          <li v-if="section.links">
-            <button type="button" class="story-row birthday-related" :data-archive-focus-id="'main:' + section.id"
-              @click="emit('open-idol-story', section.links.relation)">
-              <BookOpen :size="19" aria-hidden="true" />
-              <span class="story-row-copy">
-                <strong>{{ chapterLabel(section.links.section.name) }} · {{ presentProducerAddressingText(sourceTitle(null, section.links.section.scenario_title)) }}</strong>
-                <small>{{ section.links.call ? '继续正篇 · 从 EPISODE 01 开始' : '生日当天公开的个人剧情' }}</small>
+
+          <li v-if="section.links && !section.chapters.some(ch => ch.canonicalRelation)" class="birthday-flat-row">
+            <span class="birthday-row-icon" aria-hidden="true"><BookOpen :size="18" /></span>
+            <button
+              type="button"
+              class="birthday-row-main"
+              :data-archive-focus-id="'main:' + section.id"
+              @click="emit('open-idol-story', section.links.relation)"
+            >
+              <span class="birthday-row-copy">
+                <strong>个人剧情 {{ chapterLabel(section.links.section.name) }} · {{ presentProducerAddressingText(sourceTitle(null, section.links.section.scenario_title)) }}</strong>
+                <small class="birthday-row-meta">生日当天公开</small>
               </span>
-              <ChevronRight :size="18" aria-hidden="true" />
+              <ChevronRight :size="18" class="birthday-chevron" aria-hidden="true" />
             </button>
           </li>
-          <li v-if="section.links?.call">
-            <button type="button" class="story-row birthday-related" :data-archive-focus-id="'call:' + section.id"
-              @click="emit('open-communication', section.links.call)">
-              <PhoneCall :size="19" aria-hidden="true" />
-              <span class="story-row-copy">
+
+          <li v-if="section.links?.call" class="birthday-flat-row">
+            <span class="birthday-row-icon" aria-hidden="true"><PhoneCall :size="18" /></span>
+            <button
+              type="button"
+              class="birthday-row-main"
+              :data-archive-focus-id="'call:' + section.id"
+              @click="emit('open-communication', section.links.call)"
+            >
+              <span class="birthday-row-copy">
                 <strong>后续电话 · <span :lang="communicationTitle(section.links.call.title).lang" :class="{ 'is-title-pending': communicationTitle(section.links.call.title).pending }">{{ communicationTitle(section.links.call.title).text }}</span></strong>
-                <small>原作读完正篇最后一段后开放</small>
+                <small class="birthday-row-meta">读完第2话后解禁</small>
               </span>
-              <ChevronRight :size="18" aria-hidden="true" />
+              <ChevronRight :size="18" class="birthday-chevron" aria-hidden="true" />
             </button>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Quiet bottom appendix for Producer Birthday greetings (or primary list on shared common page) -->
+      <section
+        v-if="producerBirthdayChapters.length"
+        class="story-section birthday-appendix-section"
+        :class="{ 'is-primary': !isPersonBirthday }"
+        data-birthday-id="producer-appendix"
+      >
+        <div class="story-section-head">
+          <h3>{{ collection.subject?.kind === 'shared' ? '制作人生日公共篇' : '致制作人的生日问候' }}</h3>
+          <button
+            v-if="isPersonBirthday"
+            type="button"
+            class="story-more"
+            @click="emit('open-producer-catalog')"
+          >
+            查看全员祝福 <ChevronRight :size="15" aria-hidden="true" />
+          </button>
+        </div>
+
+        <ul class="birthday-flat-list">
+          <li
+            v-for="chapter in producerBirthdayChapters"
+            :key="chapter.id"
+            class="birthday-flat-row"
+            :class="{ unavailable: !chapter.exists, 'is-focused': chapter.id === focusedProducerChapterId }"
+            :data-producer-chapter-id="chapter.id"
+          >
+            <span class="birthday-row-icon" aria-hidden="true"><Gift :size="18" /></span>
+            <button
+              type="button"
+              class="birthday-row-main"
+              :aria-label="`阅读 ${birthdayChapterHeading(chapter)}`"
+              @click="readChapter(chapter)"
+            >
+              <span class="birthday-row-copy">
+                <strong>{{ producerAppendixTitle(chapter) }}</strong>
+                <p
+                  v-if="soleEpisode(chapter)"
+                  class="birthday-opening"
+                  :lang="birthdayChapterOpening(chapter).locale"
+                  :class="{ 'is-pending': birthdayChapterOpening(chapter).pending }"
+                >{{ birthdayChapterOpening(chapter).text }}</p>
+                <small class="birthday-row-meta">{{ birthdayChapterMeta(chapter) }}</small>
+              </span>
+            </button>
+            <span class="birthday-row-actions">
+              <button
+                type="button"
+                class="story-icon-action"
+                :disabled="!soleEpisode(chapter)?.exists"
+                :aria-label="`播放 ${birthdayChapterHeading(chapter)}`"
+                title="播放演出"
+                @click="emit('play-episode', { chapter, episode: soleEpisode(chapter) })"
+              >
+                <Play :size="17" fill="currentColor" />
+              </button>
+              <a
+                v-for="resource in externalResourcesForChapter(chapter.id)"
+                :key="resource.external_id"
+                class="story-icon-action"
+                :href="resource.platform.canonical_url"
+                target="_blank"
+                rel="noopener noreferrer external"
+                :aria-label="`在 Bilibili 观看 ${resource.uploader.name} 投稿的社区中文资源`"
+                :title="`社区中文 · ${resource.uploader.name}`"
+              >
+                <ExternalLink :size="16" />
+              </a>
+            </span>
           </li>
         </ul>
       </section>
@@ -310,15 +435,14 @@
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { communicationTitle } from './useArchiveNamedText.js'
-import ArchiveIdolSwitcher from './ArchiveIdolSwitcher.vue'
-import IdolStoryTabs from './IdolStoryTabs.vue'
+import ArchiveBirthdayHero from './ArchiveBirthdayHero.vue'
 import { birthdayConnections, isProducerBirthdayChapter } from '../../data/birthdayTimeline.js'
 import { formatArchiveDate } from '../../data/idolCommunicationSelectors.js'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import ArchiveIdolReference from './ArchiveIdolReference.vue'
 import { buildIdolReference } from '../../presentation/IdolReferencePresentation.js'
 import CollectionStorySynopsis from './CollectionStorySynopsis.vue'
-import { MessagesSquare, PhoneCall, BookOpen, ChevronDown, ChevronRight, ChevronUp, ExternalLink, Play } from '@lucide/vue'
+import { MessagesSquare, PhoneCall, BookOpen, ChevronDown, ChevronRight, ChevronUp, ExternalLink, Gift, Play, Sparkles } from '@lucide/vue'
 import { buildPublicArchiveUrl, buildArchiveSourceQuery } from '../../core/archiveRoute.js'
 import { resolveStoryText } from '../../localization/story/StoryTextResolver.js'
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
@@ -342,13 +466,14 @@ const props = defineProps({
   loadReadingDocument: Function,
   loadBirthdaySources: Function,
   idols: { type: Array, default: () => [] },
+  idolDirectory: { type: Array, default: () => [] },
   idolName: { type: Function, default: () => '' },
   members: { type: Array, default: () => [] },
   unitCode: { type: String, default: '' },
   identity: { type: Object, default: null },
   manifest: { type: Object, default: null },
 })
-const emit = defineEmits(['read-episode', 'retry-reading', 'play-chapter', 'play-episode', 'select-chapter', 'open-gasha', 'open-song', 'open-idol-story', 'open-communication', 'select-birthday', 'open-idol', 'open-unit'])
+const emit = defineEmits(['read-episode', 'retry-reading', 'play-chapter', 'play-episode', 'select-chapter', 'open-gasha', 'open-song', 'open-idol-story', 'open-communication', 'select-birthday', 'open-idol', 'open-unit', 'open-producer-catalog'])
 const expandedChapterId = ref('')
 // A unit prequel opens on the game's casual group shot; the button art stays as the fallback.
 const heroVisualFailed = ref(false)
@@ -465,6 +590,36 @@ function birthdayChapterOpening(chapter) {
   return { text: presentProducerAddressingText(chapter.title, 'ja'), locale: 'ja-JP', pending: false }
 }
 
+const isPersonBirthday = computed(() =>
+  props.collection?.domain === 'birthday' && ['idol', 'npc'].includes(props.collection.subject?.kind),
+)
+const heroDirectoryEntry = computed(() => {
+  const code = props.collection?.subject?.code
+  return code ? props.idolDirectory.find(row => row.id === code) || null : null
+})
+const heroDisplayName = computed(() => {
+  const subject = props.collection?.subject
+  if (!subject) return ''
+  return subject.kind === 'idol' ? (props.idolName(subject.code) || subject.displayName) : subject.displayName
+})
+const heroKana = computed(() => heroDirectoryEntry.value?.kana || '')
+const heroColor = computed(() => {
+  const code = props.collection?.subject?.code
+  return heroDirectoryEntry.value?.color || props.identity?.by_idol_code?.[code]?.color || ''
+})
+const heroUnitCode = computed(() => heroDirectoryEntry.value?.unitCode || props.manifest?.unit_membership_by_idol?.[props.collection?.subject?.code]?.unit_code || '')
+const heroUnitName = computed(() => heroDirectoryEntry.value?.unitName || props.identity?.by_idol_code?.[props.collection?.subject?.code]?.unit_name || '')
+const heroTwinCode = computed(() => {
+  const code = props.collection?.subject?.code
+  if (code === '012yus') return '013kys'
+  if (code === '013kys') return '012yus'
+  return ''
+})
+const heroTwinName = computed(() => {
+  if (!heroTwinCode.value) return ''
+  return props.idolName(heroTwinCode.value) || (heroTwinCode.value === '013kys' ? '苍井享介' : '苍井悠介')
+})
+
 const idolBirthdayChapters = computed(() =>
   props.collection?.domain === 'birthday'
     ? (props.collection.chapters || []).filter(chapter => !isProducerBirthdayChapter(chapter))
@@ -475,24 +630,28 @@ const producerBirthdayChapters = computed(() =>
     ? (props.collection.chapters || []).filter(chapter => isProducerBirthdayChapter(chapter))
     : [],
 )
+const focusedProducerChapterId = computed(() =>
+  producerBirthdayChapters.value.some(chapter => chapter.id === props.initialChapterId) ? props.initialChapterId : '',
+)
 const birthdaySources = shallowRef(null)
 const reload = ref(0)
 const sourcesFailed = ref(false)
-const producerMode = computed(() => !idolBirthdayChapters.value.length ||
-  producerBirthdayChapters.value.some(chapter => chapter.id === props.initialChapterId))
 const links = computed(() => birthdaySources.value
   ? birthdayConnections(props.collection, birthdaySources.value.page, birthdaySources.value.unitBundles) : {})
-const birthdaySections = computed(() => producerMode.value
-  ? [{ id: 'producer', title: props.collection.subject?.kind === 'shared' ? '制作人生日公共篇' : '致制作人的生日问候',
-      date: '', chapters: producerBirthdayChapters.value }]
-  : idolBirthdayChapters.value.map(chapter => ({
-      id: chapter.id, title: chapter.label.split(' · ')[0], date: formatArchiveDate(chapter.releaseAt),
-      chapters: [chapter], links: links.value[chapter.id],
-    })))
+const birthdayYearSections = computed(() => idolBirthdayChapters.value.map(chapter => {
+  const rawTitle = String(chapter.label || '').split(' · ')[0]
+  const formattedTitle = rawTitle.replace(/第(\d+)年/, '第 $1 年')
+  return {
+    id: chapter.id,
+    title: formattedTitle,
+    date: formatArchiveDate(chapter.releaseAt),
+    chapters: [chapter],
+    links: links.value[chapter.id],
+  }
+}))
 
 function selectBirthdayTab(target) {
   if (target === 'personal') return emit('open-idol-story', { idolCode: props.collection.subject.code })
-  emit('select-chapter', (target === 'producer' ? producerBirthdayChapters : idolBirthdayChapters).value[0])
 }
 
 watch(() => [props.collection, reload.value], async ([collection], _, onCleanup) => {
@@ -511,13 +670,31 @@ watch(() => [props.collection, reload.value], async ([collection], _, onCleanup)
 
 const birthdayRoot = ref(null)
 watch(() => [props.initialChapterId, birthdaySources.value, birthdayRoot.value], () => {
-  if (!props.initialChapterId || producerMode.value || props.collection?.domain !== 'birthday') return
+  if (!props.initialChapterId || props.collection?.domain !== 'birthday') return
+  if (focusedProducerChapterId.value) {
+    nextTick(() => birthdayRoot.value?.querySelector('[data-birthday-id="producer-appendix"]')?.scrollIntoView({ block: 'nearest' }))
+    return
+  }
   nextTick(() => birthdayRoot.value?.querySelector('[data-birthday-id="' + props.initialChapterId + '"]')?.scrollIntoView({ block: 'nearest' }))
 }, { flush: 'post' })
 function talkRange(names) {
   const first = presentIdolEpisodeLabel({ sourceName: names[0] })
   const last = presentIdolEpisodeLabel({ sourceName: names.at(-1) })
   return names.length > 1 ? first + '–' + last.split(' ').at(-1) : first
+}
+function mainRangeLabel(section, introCount = 0) {
+  const mainCount = Math.max(0, (section?.episodes?.length || 0) - introCount)
+  if (mainCount <= 0) return 'EPISODE 01'
+  if (mainCount === 1) return 'EPISODE 01'
+  return `EPISODE 01–${String(mainCount).padStart(2, '0')}`
+}
+function producerAppendixTitle(chapter) {
+  const label = String(chapter?.label || '')
+  const year = label.includes('第2年') ? 2 : label.includes('第1年') ? 1 : 0
+  if (props.collection?.subject?.kind === 'shared') {
+    return year ? `第 ${year} 年开场` : '制作人生日公共篇'
+  }
+  return year ? `第 ${year} 年问候` : '制作人生日问候'
 }
 function birthdayChapterHeading(chapter) {
   const mode = birthdayMode(chapter)
@@ -545,7 +722,7 @@ function birthdayChapterMeta(chapter) {
   const parts = []
   if (episode.dialogueCount) parts.push(`${episode.dialogueCount} 段对白`)
   if (episode.voiceCount) parts.push(`${episode.voiceCount} 段语音`)
-  else if (isProducerBirthdayChapter(chapter)) parts.push('手机消息 · 无语音')
+  else if (isProducerBirthdayChapter(chapter)) parts.push('手机消息')
   const subjectCode = props.collection?.subject?.code
   const cast = chapterCast(chapter)
   const otherNames = [
@@ -640,40 +817,43 @@ function externalResourcesForChapter(chapterId) {
 .chapter-row .chapter-synopsis :deep(.synopsis-heading), .chapter-row .chapter-synopsis :deep(strong) { display: none; }
 .chapter-row .chapter-synopsis :deep(p) { font-size: var(--gs-text-body); }
 
-/* Keep the date in the margin on wide pages, above the entries on phones. */
-.story-page .birthday-nav { padding-block: 0 var(--gs-space-5); }
-.story-page .birthday-section.is-year { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: var(--gs-space-6); }
-.is-year .story-section-head { flex-direction: column; justify-content: start; gap: var(--gs-space-2); padding-top: var(--gs-space-4); border: 0; }
-.is-year .story-section-head small { font-variant-numeric: tabular-nums; }
-.story-page .story-row.birthday-related { --thumb: 24px; }
-.birthday-related .story-row-copy small { white-space: normal; line-height: 1.55; }
-.birthday-related .story-row-copy strong { display: block; overflow-wrap: anywhere; }
-.birthday-related > svg { color: var(--gs-ink-3); }
-@container story-page (max-width: 760px) {
-  .story-page .birthday-section.is-year { display: block; }
-  .is-year .story-section-head { flex-direction: row; justify-content: space-between; padding-top: 0; margin-bottom: 0; border-bottom: 1px solid var(--gs-rule); }
-}
+/* Birthday archive: full-width year headings and unified flat hairline rows (no left rail, no ticket notches). */
 .birthday-status-note { padding-inline: max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)); margin-bottom: var(--gs-space-3); }
-.story-rows.birthday-episode-list { grid-template-columns: minmax(0, 1fr); }
-.story-row.birthday-episode-row { display: flex; align-items: center; gap: var(--gs-space-3); cursor: default; }
-.birthday-row-main { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--gs-space-4); width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.birthday-year-date { font-family: var(--gs-font-stage); font-variant-numeric: tabular-nums; }
+.birthday-appendix-section:not(.is-primary) { margin-top: var(--gs-space-2); }
+.birthday-appendix-section .story-section-head h3 { font-size: var(--gs-text-subtitle); color: var(--gs-ink-2); }
+.birthday-flat-list { margin: 0; padding: 0; list-style: none; }
+.birthday-flat-row { display: flex; align-items: center; gap: var(--gs-space-3); min-width: 0; min-height: 54px; padding: var(--gs-space-3) var(--gs-space-2); margin-inline: calc(-1 * var(--gs-space-2)); border-bottom: 1px solid var(--gs-line); border-radius: 0; transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease); }
+.birthday-flat-row.is-head { min-height: 46px; padding-bottom: var(--gs-space-2); border-bottom-color: var(--gs-line); }
+.birthday-flat-row.is-focused { background: var(--gs-current-bg-inset); }
+.birthday-row-icon { display: grid; flex: 0 0 22px; place-items: center; width: 22px; color: var(--gs-ink-3); align-self: center; }
+.birthday-row-main { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--gs-space-4); min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .birthday-row-copy { display: flex; flex: 1; flex-direction: column; gap: var(--gs-space-1); min-width: 0; }
-.birthday-row-copy strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.45; }
-.story-row.birthday-episode-row.unavailable .birthday-row-copy strong { color: var(--gs-ink-3); }
+.birthday-row-copy strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); line-height: 1.45; overflow-wrap: anywhere; }
+.birthday-flat-row.unavailable .birthday-row-copy strong { color: var(--gs-ink-3); }
 .birthday-title { word-break: keep-all; overflow-wrap: anywhere; }
-.birthday-mode { display: inline-block; white-space: nowrap; }
 .birthday-opening { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); line-height: 1.55; overflow-wrap: anywhere; text-wrap: pretty; }
 .birthday-opening.is-pending { visibility: hidden; }
-.birthday-row-meta { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-.birthday-jump-cue { display: inline-flex; flex: none; align-items: center; gap: var(--gs-space-1); color: var(--gs-mint-ink); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-medium); white-space: nowrap; }
+.birthday-row-meta { color: var(--gs-ink-3); font-size: var(--gs-text-meta); line-height: 1.5; }
 .birthday-row-actions { display: flex; flex: none; align-items: center; gap: var(--gs-space-2); }
+.birthday-chevron { flex: none; color: var(--gs-ink-3); }
+.birthday-branch-group { display: grid; border-bottom: 1px solid var(--gs-line); }
+.birthday-branch-group .birthday-flat-row.is-head { border-bottom: 0; }
+.birthday-branch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-4); width: calc(100% + 2 * var(--gs-space-2)); min-height: 46px; padding: var(--gs-space-2) var(--gs-space-2) var(--gs-space-2) 38px; margin-inline: calc(-1 * var(--gs-space-2)); border: 0; border-top: 1px solid var(--gs-line); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease); }
+.birthday-branch-copy { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--gs-space-1) var(--gs-space-3); min-width: 0; }
+.birthday-branch-copy strong { font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); color: var(--gs-ink); }
+.birthday-branch-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-family: var(--gs-font-stage); font-variant-numeric: tabular-nums; }
+.birthday-row-cue { display: inline-flex; flex: none; align-items: center; gap: 2px; color: var(--gs-ink-2); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-medium); white-space: nowrap; }
 @media (hover: hover) {
-  .birthday-row-main:hover strong { color: var(--gs-mint-ink); }
+  .birthday-flat-row:not(.is-head):hover { background: var(--gs-hover); }
+  .birthday-branch-row:hover { background: var(--gs-hover); }
+  .birthday-branch-row:hover .birthday-row-cue { color: var(--gs-ink); }
 }
 @container story-page (max-width: 560px) {
   .birthday-status-note { padding-inline: var(--gs-space-5); }
-  .story-row.birthday-episode-row { align-items: flex-start; }
-  .birthday-row-main.is-canonical { flex-direction: column; align-items: flex-start; gap: var(--gs-space-2); }
+  .birthday-flat-row { align-items: flex-start; }
+  .birthday-row-icon { margin-top: 3px; }
+  .birthday-branch-row { padding-left: 34px; }
 }
 @container story-page (max-width: 760px) {
   .collection-hero { grid-template-columns: minmax(0, 1fr); gap: var(--gs-space-5); }

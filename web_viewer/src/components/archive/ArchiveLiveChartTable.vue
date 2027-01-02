@@ -229,7 +229,7 @@ const rows = computed(() => {
 .chart-row-actions { display: none; }
 .col-chevron { display: none; }
 .chart-row-open { position: absolute; inset: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
-@media (hover: hover) { .chart-row:hover { background: var(--gs-mint-wash); } }
+@media (hover: hover) { .chart-row:hover { background: var(--gs-hover); } }
 .chart-row:active { background: var(--gs-mint-wash); }
 .chart-row-open:focus-visible, .chart-row-stage:focus-visible, .chart-head-cell button:focus-visible, .chart-table-dir:focus-visible, .chart-table-sort-options button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
 .col-song { display: flex; align-items: center; gap: var(--gs-space-4); padding: var(--gs-space-3) 0; }

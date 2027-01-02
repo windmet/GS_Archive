@@ -352,6 +352,8 @@
         :main-domain="mainStoryDomain"
         :extra-domain="extraStoryDomain"
         :birthday-domain="birthdayStoryDomain"
+        :initial-birthday-tab="currentBirthdayCatalogTab"
+        :load-collection-detail="loadProducerBirthdayDetail"
         :catalog-loading="storyCatalogLoading"
         :catalog-loaded="Boolean(storyReadModelCatalog)"
         :catalog-error="storyReadModelStatus"
@@ -359,6 +361,8 @@
         @select="openCatalogStory" @read-event="readEventStory"
         @open-event="openEventDetail($event,'story_catalog')"
         @browse="browseStoryCollection"
+        @read-producer-entry="readProducerBirthdayEntry"
+        @play-producer-entry="playProducerBirthdayEntry"
         @open-external-resources="openExternalStoryResources"
         @open-seasonal="openSeasonalCampaign()"
         @open-work="openWorkArchive(preferredArchiveIdol?.id || '')"
@@ -383,7 +387,9 @@
         v-if="view === 'story_collection'"
         :collection="currentStoryCollection"
         :load-birthday-sources="loadBirthdaySources" :idols="bootstrapIdolSwitcher"
+        :idol-directory="archiveBootstrap.idols"
         @select-birthday="openProjectedCollection($event)"
+        @open-producer-catalog="openProducerBirthdayCatalog"
         @open-communication="openStoryCommunication"
         :external-resources="EXTERNAL_STORY_RESOURCES_ENABLED ? currentStoryCollectionExternalResources : []"
         :initial-chapter-id="currentStoryCollectionChapter?.id || ''"
@@ -434,6 +440,7 @@
         :reading-entries="readingCatalogEntries"
         @read-episode="openIdolStoryReader"
         :idols="bootstrapIdolSwitcher"
+        :idol-directory="archiveBootstrap.idols"
         :idol-name="idolDisplayName"
         :external-resources="EXTERNAL_STORY_RESOURCES_ENABLED ? currentIdolStoryExternalResources : []"
         :focused-section-id="currentStorySection"
@@ -443,6 +450,7 @@
         @play-episode="playIdolStoryEpisode"
         @open-communication="openStoryCommunication"
         @open-birthday="openIdolBirthdayArchive"
+        @open-unit="openArchiveUnit"
       />
 
       <ArchiveMobileArchive
@@ -1324,6 +1332,34 @@ const currentStoryCollection = computed(() => {
     ? collection : null
 })
 
+const currentBirthdayCatalogTab = ref('idol')
+let pendingProducerCatalogTab = false
+function openProducerBirthdayCatalog() {
+  pendingProducerCatalogTab = true
+  currentBirthdayCatalogTab.value = 'producer'
+  return openStoryCatalog({ domain: 'birthday' })
+}
+watch([view, currentStoryDomain], ([nextView, nextDomain]) => {
+  if (nextView === 'story_catalog' && nextDomain === 'birthday') {
+    if (pendingProducerCatalogTab) pendingProducerCatalogTab = false
+    else if (currentBirthdayCatalogTab.value === 'producer') return
+    return
+  }
+  if (nextView === 'story_catalog' && nextDomain !== 'birthday') {
+    currentBirthdayCatalogTab.value = 'idol'
+    pendingProducerCatalogTab = false
+  }
+})
+function loadProducerBirthdayDetail(domain, section) {
+  return loadCollectionDetail(domain, section, {})
+}
+function readProducerBirthdayEntry({ code, file, documentId }) {
+  if (!documentId) return
+  return openStoryReader(documentId, { storyType: 'birthday', storySection: code, story: file, readingScope: 'chapter' })
+}
+function playProducerBirthdayEntry({ file }) {
+  if (file) loadScenario(file, 'story_catalog')
+}
 async function loadBirthdaySources(code, signal) {
   const owner = archiveBootstrap.idols.find(idol => idol.id === code)
   if (!owner) throw new Error('Unknown birthday subject')

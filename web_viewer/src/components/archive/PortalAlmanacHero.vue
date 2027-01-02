@@ -600,8 +600,9 @@ function birthdayDateLabel(birthday) {
 .scrubber-step-btn:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
 @media (hover: hover) and (pointer: fine) {
   .scrubber-step-btn:hover {
-    border-color: var(--gs-mint);
-    color: var(--gs-mint-ink);
+    border-color: var(--gs-rule);
+    color: var(--gs-ink);
+    background: var(--gs-hover);
   }
 }
 .month-scrubber {
@@ -929,7 +930,7 @@ function birthdayDateLabel(birthday) {
 @media (hover: hover) {
   .almanac-today-btn:not(.is-current):hover, .scrub-btn:not(.is-active):hover, .birthday-chip:not(.is-soon):hover, .almanac-expand-btn:hover { background: var(--gs-hover); }
   .spotlight-tab:not(.is-active):hover { color: var(--gs-ink); }
-  .spotlight-card:hover .spotlight-title { color: var(--gs-mint-ink); }
+  .spotlight-card:hover .spotlight-title { color: var(--gs-ink); }
 }
 
 @media (max-width: 760px) {

@@ -203,7 +203,7 @@ async function pick(code) {
 .lineup-progress { margin: var(--gs-space-3) 0 0; color: var(--gs-ink-2); font-size: var(--gs-text-ui); }
 .lineup-load { margin-left: var(--gs-space-2); min-height: var(--gs-control-normal); padding: 0 var(--gs-space-4); border: 1px solid var(--gs-btn-primary-border); border-radius: var(--gs-radius-control); background: var(--gs-btn-primary-bg); color: var(--gs-btn-primary-ink); box-shadow: var(--gs-btn-primary-shadow); font: inherit; font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); cursor: pointer; }
 @media (hover: hover) { .lineup-load:not(:disabled):hover { background: var(--gs-btn-primary-hover-bg); } }
-@media (hover: hover) { .slot-pick:hover strong { color: var(--gs-mint-ink); } }
+@media (hover: hover) { .slot-pick:hover strong { color: var(--gs-ink); } }
 
 @media (width < 768px) {
   .version-tabs { gap: clamp(10px, 5cqi, 24px); }

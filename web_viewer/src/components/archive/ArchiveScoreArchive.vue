@@ -132,7 +132,7 @@ onBeforeUnmount(() => { const el = audio.value; if (el) { el.pause(); el.removeA
 @media (hover: hover) and (pointer: fine) { .score-song:hover { text-decoration: underline; } }
 .score-tag { padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); color: var(--gs-ink-3); font-size: var(--gs-text-meta); white-space: nowrap; }
 .score-count { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 8px; border: 0; border-radius: var(--gs-radius-control); background: none; color: var(--gs-ink-3); font: inherit; font-size: var(--gs-text-meta); font-variant-numeric: tabular-nums; cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .score-count:hover { color: var(--gs-mint-ink); } }
+@media (hover: hover) and (pointer: fine) { .score-count:hover { color: var(--gs-ink); } }
 .score-count svg { transition: transform .15s; }
 .is-open .score-count svg { transform: rotate(180deg); }
 .score-stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px; margin: 0 0 var(--gs-space-3); padding: 8px; border-radius: var(--gs-radius-control); background: var(--gs-paper-2); list-style: none; }

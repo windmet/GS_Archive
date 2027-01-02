@@ -15,7 +15,9 @@ export function birthdayConnections(collection, page, unitBundles) {
     const shared = chapter.canonicalRelation
     if (shared && (shared.idolCode !== code || shared.sectionId !== section.id)) continue
     const episodes = section.episodes
-    const main = episodes.find(item => item.compiled_file !== chapter.file)
+    const introCount = chapter.canonicalRelation?.episodeNames?.length || 0
+    const main = (introCount > 0 ? episodes[introCount] : null) ||
+      episodes.find(item => item.compiled_file !== chapter.file)
     if (!main) continue
     const relation = { idolCode: code, sectionId: section.id, episodeId: main.id }
     const call = section.communications.find(item => item.kind === 'idol_phone' &&

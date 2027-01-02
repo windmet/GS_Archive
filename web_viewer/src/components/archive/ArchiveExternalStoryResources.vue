@@ -96,7 +96,7 @@ function coverageLabel(coverage) {
 .resource-copy dt { color: var(--gs-ink-3); }.resource-copy dd { overflow-wrap: anywhere; margin: 0; color: var(--gs-ink-2); }
 .resource-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--gs-space-5); }
 .resource-actions button, .resource-actions a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: var(--gs-control-touch); padding: 0; border: 0; background: none; color: var(--gs-mint-ink); cursor: pointer; font: inherit; font-size: var(--gs-text-caption); font-weight: 700; text-decoration: none; }
-@media (hover: hover) { .resource-actions button:hover, .resource-actions a:hover { background: var(--gs-hover); color: var(--gs-mint-ink); } }
+@media (hover: hover) { .resource-actions button:hover, .resource-actions a:hover { background: var(--gs-hover); border-color: var(--gs-rule); color: var(--gs-ink); } }
 .empty-state { margin: 40px auto; color: var(--gs-ink-3); text-align: center; }
 footer { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 20px 30px; color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
 @container external-resources (max-width: 840px) { .resource-grid { grid-template-columns: 1fr; }.resource-card { grid-template-columns: 130px minmax(0, 1fr); } }

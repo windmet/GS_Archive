@@ -147,7 +147,7 @@ li > :is(button, span) { display: block; width: 100%; text-align: left; white-sp
 .lyric-interlude button { margin-left: auto; color: var(--gs-mint-ink); }
 .expand { width: 100%; border-top: 1px solid var(--gs-line); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 button:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
-@media (hover: hover) { button:not(.gs-switch):enabled:hover { color: var(--gs-mint-ink); } }
+@media (hover: hover) { button:not(.gs-switch):enabled:hover { border-color: var(--gs-rule); color: var(--gs-ink); background: var(--gs-hover); } }
 @container song-detail (max-width: 679px) {
   .sec-code { display: none; }
   .song-lyrics:not(.expanded) .lyric-viewport { height: 286px; }

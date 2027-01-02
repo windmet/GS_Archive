@@ -11,6 +11,5 @@ const emit = defineEmits(['select'])
 const options = computed(() => [
   ...(props.personal ? [{ value: 'personal', label: '个人剧情' }] : []),
   { value: 'idol', label: '生日档案' },
-  { value: 'producer', label: '制作人生日' },
 ])
 </script>

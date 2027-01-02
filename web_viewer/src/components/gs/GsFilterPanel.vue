@@ -112,7 +112,7 @@ useSheetDrag(panel, { handle: '.gs-filter-panel-head', onClose: () => close(true
 .gs-filter-panel-swatch { flex: none; width: 14px; height: 14px; background-position: center; background-repeat: no-repeat; background-size: contain; }
 @media (hover: hover) {
   .gs-filter-panel-trigger:not([aria-expanded=true]):not(.is-filtered):hover { box-shadow: var(--gs-current-shadow-hover); color: var(--gs-ink); }
-  .gs-filter-panel-option:not([aria-pressed=true]):hover, .gs-filter-panel-clear:not(:disabled):hover { background: var(--gs-mint-wash); }
+  .gs-filter-panel-option:not([aria-pressed=true]):hover, .gs-filter-panel-clear:not(:disabled):hover { background: var(--gs-hover); }
 }
 @media (max-width: 760px), (pointer: coarse) { .gs-filter-panel-trigger { min-height: var(--gs-control-touch); } }
 .gs-filter-panel-layer { position: fixed; inset: 0; z-index: 1200; }

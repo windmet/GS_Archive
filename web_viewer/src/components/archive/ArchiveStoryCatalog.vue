@@ -146,15 +146,54 @@
         </div>
 
         <template v-else>
-          <div v-if="producerCommonCards.length" class="birthday-group">
+          <!-- Top staff opening: 山村贤 common producer-birthday rows -->
+          <div v-if="producerCommonCards.length" class="producer-section producer-opening">
             <div class="story-section-head">
-              <h3>制作人生日公共篇</h3>
-              <small>山村贤引导 · 未绑定单一偶像</small>
+              <h3>事务员开场</h3>
+              <small>山村贤引导 · {{ producerCommonCards[0].subject.kind === 'shared' ? '公共篇' : '事务所' }}</small>
             </div>
-            <div class="story-rows">
+            <div v-for="card in producerCommonCards" :key="card.id" class="producer-opening-body">
+              <div v-if="producerDetailState(card.subject.code).loading" class="producer-loading" role="status">正在读取开场…</div>
+              <div v-else-if="producerDetailState(card.subject.code).error" class="producer-loading" role="status">
+                开场暂时无法读取。<button type="button" class="story-more" @click="ensureProducerDetail(card.subject.code, true)">重试</button>
+              </div>
+              <ul v-else-if="producerDetailRows(card.subject.code).length" class="producer-entry-list">
+                <li v-for="row in producerDetailRows(card.subject.code)" :key="row.chapter.id" class="producer-entry-row">
+                  <button
+                    type="button"
+                    class="producer-entry-main"
+                    :aria-label="`阅读 ${row.heading}`"
+                    @click="readProducerRow(card.subject.code, row)"
+                  >
+                    <ArchiveIdolAvatar
+                      v-if="row.hasKen"
+                      idol-code="101ken"
+                      ring="none"
+                      :size="30"
+                      decorative
+                    />
+                    <span v-else class="birthday-mark producer-mark-sm" aria-hidden="true"><Cake :size="16" /></span>
+                    <span class="producer-entry-copy">
+                      <strong>{{ row.heading }}</strong>
+                      <p class="producer-entry-quote" :lang="row.opening.locale" :class="{ 'is-pending': row.opening.pending }">{{ row.opening.text }}</p>
+                      <small>{{ row.meta }}</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    class="story-icon-action"
+                    :disabled="!row.episode?.exists"
+                    :aria-label="`播放 ${row.heading}`"
+                    title="播放演出"
+                    @click="playProducerRow(card.subject.code, row)"
+                  >
+                    <Play :size="16" fill="currentColor" />
+                  </button>
+                </li>
+              </ul>
               <button
-                v-for="card in producerCommonCards"
-                :key="card.id"
+                v-else
+                type="button"
                 class="story-row birthday-row"
                 @click="emit('browse', { domain: 'birthday', section: card.subject.code, startFile: card.producerFile })"
               >
@@ -168,26 +207,97 @@
             </div>
           </div>
 
-          <div class="birthday-group">
-            <div class="story-section-head">
-              <h3>全员致制作人的生日问候</h3>
-              <small>{{ producerCharacterCards.length }} 位</small>
+          <div class="producer-toolbar">
+            <label class="producer-search">
+              <Search :size="16" aria-hidden="true" />
+              <input
+                v-model="producerQuery"
+                type="search"
+                placeholder="搜索偶像或组合…"
+                aria-label="搜索制作人生日问候"
+              />
+            </label>
+            <small class="producer-count">{{ filteredProducerCount }} 位</small>
+          </div>
+
+          <p v-if="!groupedProducerCards.length" class="producer-empty">没有找到匹配的偶像或组合。</p>
+
+          <div v-for="group in groupedProducerCards" :key="group.key" class="producer-unit-group">
+            <div class="producer-unit-head">
+              <img
+                v-if="group.unitCode"
+                :src="getUnitLogoUrl(group.unitCode)"
+                :alt="group.unitName"
+                class="producer-unit-logo"
+                loading="lazy"
+                decoding="async"
+              />
+              <span v-else class="producer-unit-title">{{ group.unitName }}</span>
+              <small>{{ group.cards.length }} 位</small>
             </div>
-            <div class="story-rows">
-              <button
-                v-for="card in producerCharacterCards"
+
+            <div class="producer-grid">
+              <div
+                v-for="card in group.cards"
                 :key="card.id"
-                class="story-row birthday-row"
-                @click="emit('browse', { domain: 'birthday', section: card.subject.code, startFile: card.producerFile })"
+                class="producer-card"
+                :class="{ 'is-open': expandedProducerCodes.has(card.subject.code) }"
               >
-                <ArchiveIdolAvatar v-if="card.subject.kind === 'idol'" :idol-code="card.subject.code" ring="identity" :size="40" decorative />
-                <span v-else class="birthday-mark" aria-hidden="true"><Cake :size="18" /></span>
-                <span class="story-row-copy">
-                  <strong>{{ birthdayName(card) }}</strong>
-                  <small>{{ producerBirthdayCardMeta(card) }}</small>
-                </span>
-                <ChevronRight :size="18" aria-hidden="true" />
-              </button>
+                <button
+                  type="button"
+                  class="producer-card-toggle"
+                  :aria-expanded="expandedProducerCodes.has(card.subject.code)"
+                  @click="toggleProducerCard(card.subject.code)"
+                >
+                  <ArchiveIdolAvatar
+                    v-if="card.subject.kind === 'idol'"
+                    :idol-code="card.subject.code"
+                    ring="identity"
+                    :size="32"
+                    decorative
+                  />
+                  <span v-else class="birthday-mark producer-mark-sm" aria-hidden="true"><Cake :size="16" /></span>
+                  <strong class="producer-card-name">{{ birthdayName(card) }}</strong>
+                  <span class="producer-card-meta">
+                    <small>{{ card.producerEntryCount }} 篇</small>
+                    <ChevronUp v-if="expandedProducerCodes.has(card.subject.code)" :size="16" aria-hidden="true" />
+                    <ChevronDown v-else :size="16" aria-hidden="true" />
+                  </span>
+                </button>
+
+                <div v-if="expandedProducerCodes.has(card.subject.code)" class="producer-card-panel">
+                  <div v-if="producerDetailState(card.subject.code).loading" class="producer-loading" role="status">正在读取…</div>
+                  <div v-else-if="producerDetailState(card.subject.code).error" class="producer-loading" role="status">
+                    暂时无法读取。<button type="button" class="story-more" @click="ensureProducerDetail(card.subject.code, true)">重试</button>
+                  </div>
+                  <ul v-else class="producer-entry-list is-compact">
+                    <li v-for="row in producerDetailRows(card.subject.code)" :key="row.chapter.id" class="producer-entry-row">
+                      <button
+                        type="button"
+                        class="producer-entry-main"
+                        :aria-label="`阅读 ${birthdayName(card)} ${row.heading}`"
+                        @click="readProducerRow(card.subject.code, row)"
+                      >
+                        <span class="producer-entry-copy">
+                          <strong>{{ row.heading }}</strong>
+                          <p class="producer-entry-quote" :lang="row.opening.locale" :class="{ 'is-pending': row.opening.pending }">{{ row.opening.text }}</p>
+                          <small>{{ row.meta }}</small>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        class="story-icon-action"
+                        :disabled="!row.episode?.exists"
+                        :aria-label="`播放 ${birthdayName(card)} ${row.heading}`"
+                        title="播放演出"
+                        @click="playProducerRow(card.subject.code, row)"
+                      >
+                        <Play :size="15" fill="currentColor" />
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </div>
             </div>
           </div>
         </template>
@@ -419,15 +529,19 @@
 import GsSegmented from '../gs/GsSegmented.vue'
 import GsTabs from '../gs/GsTabs.vue'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
-import { useStoryTitles } from './useReaderTitles.js'
+import { useReaderDocumentOpenings, useStoryTitles } from './useReaderTitles.js'
+import { isProducerBirthdayChapter } from '../../data/birthdayTimeline.js'
+import { resolveStoryText } from '../../localization/story/StoryTextResolver.js'
+import { flowForLocale } from '../../../shared/reading/ReadingTypography.js'
+import { producerName, uiLocale } from '../../utils/LanguageStore.js'
 import {storyGateways,storyGatewayCount,storyGatewayNote} from '../../presentation/StoryGateways.js'
 import { EXTRA_STORY_GROUPS, extraStoryGuideFor } from '../../presentation/extraStoryGuide.js'
 import { EXTERNAL_STORY_RESOURCES_ENABLED } from '../../../shared/deploy/ExternalStoryResourcePolicy.js'
-import { computed, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import GsChoice from '../gs/GsChoice.vue'
 import GsFilterMenu from '../gs/GsFilterMenu.vue'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
-import { BookOpen, Cake, ChevronRight, Play } from '@lucide/vue'
+import { BookOpen, Cake, ChevronDown, ChevronRight, ChevronUp, Play, Search } from '@lucide/vue'
 import { presentProducerAddressingText } from '../../presentation/ProducerAddressingText.js'
 import EventStoryRow from './EventStoryRow.vue'
 import EventResourceImage from './EventResourceImage.vue'
@@ -461,13 +575,16 @@ const props = defineProps({
   mainDomain: { type: Object, default: null },
   extraDomain: { type: Object, default: null },
   birthdayDomain: { type: Object, default: null },
+  initialBirthdayTab: { type: String, default: 'idol' },
+  loadCollectionDetail: { type: Function, default: null },
   catalogLoading: Boolean,
   catalogLoaded: { type: Boolean, default: true },
   catalogError: { type: String, default: '' },
 })
 const emit = defineEmits([
-  'clear-idol','select', 'read-event', 'open-event', 'browse', 'open-seasonal', 'open-work', 'open-idol-story', 'open-external-resources', 'load-more', 'clear-section', 'retry-catalog', 'update:mode', 'update:domain', 'update:event-scope', 'update:availability', 'update:sort','update:search-query'])
+  'clear-idol','select', 'read-event', 'open-event', 'browse', 'open-seasonal', 'open-work', 'open-idol-story', 'open-external-resources', 'read-producer-entry', 'play-producer-entry', 'load-more', 'clear-section', 'retry-catalog', 'update:mode', 'update:domain', 'update:event-scope', 'update:availability', 'update:sort','update:search-query'])
 const storyTitle = useStoryTitles()
+const documentOpening = useReaderDocumentOpenings()
 
 const baseEntries = computed(() => (props.unscopedEntries.length ? props.unscopedEntries : props.allEntries))
 const groupEntries = domain => {
@@ -531,7 +648,10 @@ function formatBirthdayMonthDay(timestamp) {
   const jst = new Date((ts + 9 * 3600) * 1000)
   return `${jst.getUTCMonth() + 1}月${jst.getUTCDate()}日`
 }
-const birthdayTab = ref('idol')
+const birthdayTab = ref(props.initialBirthdayTab === 'producer' ? 'producer' : 'idol')
+watch(() => props.initialBirthdayTab, next => {
+  if (next === 'producer' || next === 'idol') birthdayTab.value = next
+})
 const birthdayCards = computed(() => {
   const entries = new Map((props.birthdayDomain?.logicalEntries || []).map(entry => [entry.id, entry]))
   return (props.birthdayDomain?.collections || []).map(collection => {
@@ -555,18 +675,150 @@ const producerCommonCards = computed(() => birthdayCards.value.filter(card => ca
 const producerCharacterCards = computed(() => birthdayCards.value.filter(card => card.subject.kind !== 'shared' && card.producerEntryCount > 0))
 function idolBirthdayCardMeta(card) {
   return [
-    card.birthdayDateLabel && `生日 ${card.birthdayDateLabel}`,
+    card.birthdayDateLabel && `${card.birthdayDateLabel} 生日`,
     card.subject.kind !== 'idol' && '事务所',
-    `${card.idolEntryCount} 年`,
-    card.subject.kind === 'idol' && (card.sharedCount ? '群聊 · 个人剧情 · 电话' : '群聊 · 个人剧情'),
+    `收录 ${card.idolEntryCount} 年`,
   ].filter(Boolean).join(' · ')
 }
-function producerBirthdayCardMeta(card) {
-  return [
-    card.subject.kind !== 'idol' && '事务所',
-    `${card.producerEntryCount} 篇问候（手机消息 / 全语音）`,
-  ].filter(Boolean).join(' · ')
+
+const producerQuery = ref('')
+const expandedProducerCodes = reactive(new Set())
+const producerDetailCache = reactive(new Map())
+
+function producerDetailState(code) {
+  return producerDetailCache.get(code) || { loading: false, error: false, detail: null }
 }
+
+async function ensureProducerDetail(code, force = false) {
+  if (!code || !props.loadCollectionDetail) return
+  const current = producerDetailCache.get(code)
+  if (!force && current && (current.loading || current.detail)) return
+  producerDetailCache.set(code, { loading: true, error: false, detail: null })
+  try {
+    const detail = await props.loadCollectionDetail('birthday', code)
+    producerDetailCache.set(code, { loading: false, error: false, detail })
+  } catch {
+    producerDetailCache.set(code, { loading: false, error: true, detail: null })
+  }
+}
+
+watch([birthdayTab, () => props.domain, () => props.mode], ([tab, domain, mode]) => {
+  if (mode === 'portal' && domain === 'birthday' && tab === 'producer') {
+    for (const card of producerCommonCards.value) ensureProducerDetail(card.subject.code)
+  }
+}, { immediate: true })
+
+function toggleProducerCard(code) {
+  if (expandedProducerCodes.has(code)) {
+    expandedProducerCodes.delete(code)
+  } else {
+    expandedProducerCodes.add(code)
+    ensureProducerDetail(code)
+  }
+}
+
+function producerOpeningText(chapter, readingByFile) {
+  const episode = chapter?.episodes?.[0]
+  const entry = episode?.file ? readingByFile.get(episode.file) : null
+  if (uiLocale.value === 'zh-CN' && entry) {
+    const binding = documentOpening(entry)
+    if (binding) {
+      const view = resolveStoryText({
+        source: binding.source,
+        textRef: binding,
+        overlayEntry: binding,
+        preferences: {
+          story_content_mode: 'translation',
+          story_translation_locale: 'zh-CN',
+          producer_name: producerName.value,
+        },
+      })
+      if (view?.translation.available && view.primary.text) {
+        return {
+          text: flowForLocale(presentProducerAddressingText(view.primary.text, 'zh-CN'), 'zh-CN'),
+          locale: 'zh-CN',
+          pending: false,
+        }
+      }
+    }
+    if (documentOpening.pending(entry)) {
+      return { text: presentProducerAddressingText(chapter.title, 'ja'), locale: 'ja-JP', pending: true }
+    }
+  }
+  return { text: presentProducerAddressingText(chapter.title, 'ja'), locale: 'ja-JP', pending: false }
+}
+
+function producerDetailRows(code) {
+  const state = producerDetailState(code)
+  const view = state.detail?.view
+  if (!view?.collection) return []
+  const readingByFile = new Map()
+  for (const entry of view.readingEntries || []) {
+    if (entry.source_file) readingByFile.set(entry.source_file, entry)
+  }
+  const chapters = (view.collection.chapters || []).filter(chapter => isProducerBirthdayChapter(chapter))
+  return chapters.map(chapter => {
+    const episode = chapter.episodes?.[0] || null
+    const label = String(chapter.label || '')
+    const year = label.includes('第2年') ? 2 : label.includes('第1年') ? 1 : 0
+    const heading = code === 'producer_birthday_common'
+      ? (year ? `第 ${year} 年开场` : '制作人生日开场')
+      : (year ? `第 ${year} 年问候` : '制作人生日问候')
+    const metaParts = []
+    if (episode?.dialogueCount) metaParts.push(`${episode.dialogueCount} 段对白`)
+    if (episode?.voiceCount) metaParts.push(`${episode.voiceCount} 段语音`)
+    else metaParts.push('手机消息')
+    return {
+      chapter,
+      episode,
+      entry: episode?.file ? readingByFile.get(episode.file) : null,
+      heading,
+      opening: producerOpeningText(chapter, readingByFile),
+      meta: metaParts.join(' · '),
+      hasKen: false,
+    }
+  })
+}
+
+function readProducerRow(code, row) {
+  const file = row.episode?.file || row.chapter?.file || ''
+  if (row.entry?.document_id) {
+    emit('read-producer-entry', { code, file, documentId: row.entry.document_id })
+  } else {
+    emit('browse', { domain: 'birthday', section: code, startFile: file })
+  }
+}
+
+function playProducerRow(code, row) {
+  const file = row.episode?.file || row.chapter?.file || ''
+  if (file) emit('play-producer-entry', { code, file })
+}
+
+const idolById = computed(() => new Map(props.idolDirectory.map(row => [row.id, row])))
+const groupedProducerCards = computed(() => {
+  const query = producerQuery.value.trim().toLowerCase()
+  const groups = new Map()
+  for (const card of producerCharacterCards.value) {
+    const dir = card.subject.kind === 'idol' ? idolById.value.get(card.subject.code) : null
+    const unitCode = dir?.unitCode || ''
+    const unitName = card.subject.kind === 'idol' ? (dir?.unitName || '315 Production') : '事务员'
+    if (query) {
+      const name = birthdayName(card).toLowerCase()
+      const haystack = `${name} ${unitName.toLowerCase()} ${card.subject.kind === 'idol' ? String(props.idolSearch(card.subject.code) || '').toLowerCase() : ''}`
+      if (!haystack.includes(query)) continue
+    }
+    const key = card.subject.kind === 'idol' ? (unitCode || 'other') : 'staff'
+    if (!groups.has(key)) groups.set(key, { key, unitCode, unitName, cards: [] })
+    groups.get(key).cards.push(card)
+  }
+  const order = code => {
+    if (code === 'staff') return 999
+    const idx = UNIT_CODES.indexOf(code)
+    return idx >= 0 ? idx : 500
+  }
+  return [...groups.values()].sort((a, b) => order(a.key) - order(b.key))
+})
+const filteredProducerCount = computed(() => groupedProducerCards.value.reduce((sum, group) => sum + group.cards.length, 0))
 const portalGateways = storyGateways.filter(gateway =>
   !['event', 'unit_story'].includes(gateway.id) &&
   (EXTERNAL_STORY_RESOURCES_ENABLED || gateway.action !== 'external-resources'),
@@ -738,7 +990,47 @@ function formatExtraDate(timestamp) {
 .story-row.birthday-row, .story-row.gateway-row { --thumb: 40px; }
 .birthday-group + .birthday-group { margin-top: var(--gs-space-7); }
 .birthday-mark, .gateway-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gs-line); color: var(--gs-ink-2); }
+.producer-mark-sm { width: 32px; height: 32px; flex: none; }
 .gateway-icon { background: none; color: var(--gs-ink-2); }
+
+/* Producer birthday greeting book: staff opening, quiet search, unit-grouped collapsible hairline grid. */
+.producer-section { margin-top: var(--gs-space-5); }
+.producer-opening-body { margin-bottom: var(--gs-space-3); }
+.producer-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-4); margin: var(--gs-space-6) 0 var(--gs-space-6); }
+.producer-search { display: flex; flex: 1; align-items: center; gap: var(--gs-space-2); max-width: 360px; min-height: var(--gs-control-normal); padding: 0 var(--gs-space-3); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-field); background: var(--gs-surface); color: var(--gs-ink-3); }
+.producer-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--gs-ink); font: inherit; font-size: var(--gs-text-ui); outline: none; }
+.producer-search:focus-within { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: var(--gs-focus-offset); }
+.producer-count { color: var(--gs-ink-3); font-size: var(--gs-text-meta); white-space: nowrap; }
+.producer-empty { margin: var(--gs-space-6) 0; color: var(--gs-ink-3); font-size: var(--gs-text-ui); }
+.producer-unit-group + .producer-unit-group { margin-top: var(--gs-space-7); }
+.producer-unit-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gs-space-3); padding-bottom: var(--gs-space-2); border-bottom: 1px solid var(--gs-rule); }
+.producer-unit-logo { display: block; height: 26px; width: auto; max-width: 140px; object-fit: contain; object-position: left center; }
+.producer-unit-title { color: var(--gs-ink-2); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
+.producer-unit-head small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.producer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: var(--gs-space-7); }
+.producer-card { min-width: 0; border-bottom: 1px solid var(--gs-line); }
+.producer-card-toggle { display: flex; align-items: center; gap: var(--gs-space-3); width: 100%; min-height: 54px; padding: var(--gs-space-2) var(--gs-space-2); margin-inline: calc(-1 * var(--gs-space-2)); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease); }
+.producer-card-name { flex: 1; min-width: 0; font-size: var(--gs-text-body); font-weight: var(--gs-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.producer-card-meta { display: inline-flex; flex: none; align-items: center; gap: var(--gs-space-1); color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.producer-card-panel { padding: 0 0 var(--gs-space-3) 0; }
+.producer-loading { padding: var(--gs-space-2) 0; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
+.producer-entry-list { margin: 0; padding: 0; list-style: none; }
+.producer-entry-row { display: flex; align-items: flex-start; gap: var(--gs-space-3); padding: var(--gs-space-3) var(--gs-space-2); margin-inline: calc(-1 * var(--gs-space-2)); border-bottom: 1px solid var(--gs-line); transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease); }
+.producer-entry-list.is-compact .producer-entry-row { padding: var(--gs-space-2) var(--gs-space-2) var(--gs-space-2) 44px; border-bottom: 0; border-top: 1px solid var(--gs-line); }
+.producer-entry-main { display: flex; flex: 1; align-items: flex-start; gap: var(--gs-space-3); min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.producer-entry-copy { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.producer-entry-copy strong { font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
+.producer-entry-quote { margin: 0; color: var(--gs-ink-2); font-size: var(--gs-text-meta); line-height: 1.55; overflow-wrap: anywhere; text-wrap: pretty; }
+.producer-entry-quote.is-pending { visibility: hidden; }
+.producer-entry-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-caption); }
+@media (hover: hover) {
+  .producer-card-toggle:hover { background: var(--gs-hover); }
+  .producer-entry-row:hover { background: var(--gs-hover); }
+}
+@container story-page (max-width: 680px) {
+  .producer-grid { grid-template-columns: 1fr; }
+  .producer-entry-list.is-compact .producer-entry-row { padding-left: var(--gs-space-2); }
+}
 
 /* Main-story art fills the tile by its own opaque area (see MAIN_ART). */
 .story-section-head h2 small { margin-left: var(--gs-space-2); color: var(--gs-ink-3); font-size: var(--gs-text-ui); font-weight: var(--gs-weight-regular); }
@@ -750,7 +1042,7 @@ function formatExtraDate(timestamp) {
 .unit-grid button > span { display: flex; justify-content: space-between; gap: var(--gs-space-3); min-width: 0; font-size: var(--gs-text-ui); }
 .unit-grid strong { overflow: hidden; font-weight: var(--gs-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .unit-grid small { flex: none; color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
-@media (hover: hover) { .unit-grid button:hover strong { color: var(--gs-mint-ink); } }
+@media (hover: hover) { .unit-grid button:hover strong { color: var(--gs-ink-2); } }
 
 /* Main: symmetric 2-column panoramic covers; quick-start sits in the section header. */
 .story-head-actions { display: inline-flex; flex-shrink: 0; align-items: center; gap: var(--gs-space-4); }

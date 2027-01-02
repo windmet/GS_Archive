@@ -67,5 +67,5 @@ function cycleFocus(event){
 .collection-gasha-links span { display: grid; gap: var(--gs-space-1); min-width: 0; overflow-wrap: anywhere; }
 .collection-gasha-links small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-regular); }
 .collection-gasha-links svg { flex: none; color: var(--gs-ink-3); }
-@media (hover: hover) and (pointer: fine) { .collection-gasha-links button:hover { color: var(--gs-mint-ink); } }
+@media (hover: hover) and (pointer: fine) { .collection-gasha-links button:hover { border-color: var(--gs-rule); color: var(--gs-ink); } }
 </style>

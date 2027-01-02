@@ -311,7 +311,7 @@ function cycleFocus(event) {
 .ledger-row { cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
   .ledger-row:hover > * { background: var(--gs-hover); }
-  .ledger-row:hover .who-name { color: var(--gs-mint-ink); }
+  .ledger-row:hover .who-name { color: var(--gs-ink); }
 }
 .ledger-row.selected > * { background: var(--gs-selected-bg); }
 .group-row th { padding: var(--gs-space-6) 0 var(--gs-space-2); border-bottom: 1px solid var(--gs-line); color: var(--gs-ink-3); font-size: var(--gs-text-meta); font-weight: var(--gs-weight-semibold); text-align: left; }
@@ -353,7 +353,7 @@ function cycleFocus(event) {
 .drawer-identity h2 { margin: 0; overflow-wrap: anywhere; font-size: var(--gs-text-section); font-weight: var(--gs-weight-bold); line-height: 1.3; }
 .drawer-identity small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 .drawer-close { display: grid; place-items: center; width: var(--gs-control-touch); height: var(--gs-control-touch); border: 1px solid var(--gs-line); border-radius: var(--gs-radius-control); background: var(--gs-surface); color: var(--gs-ink-2); cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .drawer-close:hover { color: var(--gs-mint-ink); } }
+@media (hover: hover) and (pointer: fine) { .drawer-close:hover { color: var(--gs-ink); background: var(--gs-hover); } }
 .drawer-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--gs-space-5) var(--gs-space-5); }
 .drawer-year h3 { margin: var(--gs-space-6) 0 var(--gs-space-2); font-family: var(--gs-font-stage); font-size: var(--gs-text-section); font-weight: var(--gs-weight-semibold); font-variant-numeric: tabular-nums; }
 .drawer-campaign { padding: var(--gs-space-3) 0 var(--gs-space-2); border-top: 1px solid var(--gs-line); }
@@ -372,14 +372,14 @@ function cycleFocus(event) {
 .gift-reaction-copy strong { font-size: var(--gs-text-ui); font-weight: var(--gs-weight-semibold); }
 .gift-reaction-copy small { color: var(--gs-ink-3); font-size: var(--gs-text-meta); }
 @media (hover: hover) and (pointer: fine) {
-  .gift-reaction:hover strong { color: var(--gs-mint-ink); }
+  .gift-reaction:hover strong { color: var(--gs-ink); }
   .gift-reaction:hover .drawer-play { border-color: var(--gs-line); background: var(--gs-hover); }
 }
 .drawer-episodes { margin: 0; padding: 0; list-style: none; }
 .drawer-episode { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--gs-space-3); width: 100%; min-height: var(--gs-control-touch); padding: var(--gs-space-2) 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-align: left; }
 .drawer-episode:not(:has(.part-mark)) { grid-template-columns: minmax(0, 1fr) auto; }
 .drawer-episode > svg { color: var(--gs-ink-3); }
-@media (hover: hover) and (pointer: fine) { .drawer-episode:hover:not(:disabled) strong, .drawer-episode:hover:not(:disabled) > svg { color: var(--gs-mint-ink); } }
+@media (hover: hover) and (pointer: fine) { .drawer-episode:hover:not(:disabled) strong, .drawer-episode:hover:not(:disabled) > svg { color: var(--gs-ink); } }
 .drawer-episode:disabled { cursor: default; opacity: .45; }
 .drawer-episode-copy { display: flex; flex-direction: column; gap: var(--gs-space-1); min-width: 0; }
 .drawer-episode-copy strong { font-size: var(--gs-text-body); font-weight: var(--gs-weight-medium); line-height: 1.5; }

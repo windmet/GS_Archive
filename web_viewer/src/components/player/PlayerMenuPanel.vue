@@ -30,7 +30,7 @@ header button { min-width:44px; min-height:44px; border:0; background:transparen
 .player-menu-scroll { min-height:0; min-width:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; touch-action:pan-y pinch-zoom; scrollbar-gutter:stable; padding:4px 16px max(16px,env(safe-area-inset-bottom)); }
 /* Menu entries are rows on the panel, separated by hairlines — not boxes. */
 .player-menu-scroll :deep(button), .player-menu-scroll :deep(.menu-toggle) { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:8px 4px; margin:0; border:0; border-bottom:1px solid var(--gs-line); border-radius:0; background:none; color:var(--gs-ink); font:inherit; text-align:start; cursor:pointer; box-sizing:border-box; }
-@media (hover: hover) { .player-menu-scroll :deep(button:hover) { color:var(--gs-mint-ink); } }
+@media (hover: hover) { .player-menu-scroll :deep(button:hover) { background:var(--gs-hover);color:var(--gs-ink); } }
 .player-menu-scroll :deep(button b) { margin-left:auto; color:var(--gs-ink-3); font-size:var(--gs-text-meta); font-weight:500; }
 .player-menu-scroll :deep(button.active) { color:var(--gs-mint-ink); font-weight:700; box-shadow:inset 3px 0 0 var(--gs-mint); padding-inline-start:12px; }
 .player-menu-scroll :deep(.menu-toggle) { justify-content:space-between; }
