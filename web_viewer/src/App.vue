@@ -383,8 +383,77 @@
         @open-catalog="openStoryCatalog()"
       />
 
+      <div v-if="sharedPersonStoryHero" class="story-page shared-idol-story-shell" data-archive-scroll-container>
+        <ArchiveBirthdayHero
+          :subject-kind="sharedPersonStoryHero.subjectKind"
+          :code="sharedPersonStoryHero.code"
+          :name="sharedPersonStoryHero.name"
+          :kana="sharedPersonStoryHero.kana"
+          :color="sharedPersonStoryHero.color"
+          :unit-code="sharedPersonStoryHero.unitCode"
+          :unit-name="sharedPersonStoryHero.unitName"
+          :birthday-label="sharedPersonStoryHero.birthdayLabel"
+          :active-tab="sharedPersonStoryHero.activeTab"
+          :show-personal-tab="sharedPersonStoryHero.showPersonalTab"
+          :idols="bootstrapIdolSwitcher"
+          :twin-code="sharedPersonStoryHero.twinCode"
+          :twin-name="sharedPersonStoryHero.twinName"
+          @select-tab="handleSharedStoryTab"
+          @select-idol="handleSharedStoryIdol"
+          @open-unit="openArchiveUnit"
+          @open-idol="openStoryIdol"
+        />
+        <Transition name="story-pane-fade" mode="out-in">
+          <ArchiveIdolStory
+            v-if="view === 'idol_story_archive'"
+            :key="`idol-story:${currentIdolStoryPage?.idol_code || ''}`"
+            embedded-hero
+            :story="currentIdolStoryPage" :load-reading-document="loadSynopsisReadingDocument"
+            :reading-entries="readingCatalogEntries"
+            @read-episode="openIdolStoryReader"
+            :idols="bootstrapIdolSwitcher"
+            :idol-directory="archiveBootstrap.idols"
+            :idol-name="idolDisplayName"
+            :external-resources="EXTERNAL_STORY_RESOURCES_ENABLED ? currentIdolStoryExternalResources : []"
+            :focused-section-id="currentStorySection"
+            :focused-episode-id="currentEpisodeId"
+            @select-idol="selectIdolStory"
+            @play-section="playIdolStorySection"
+            @play-episode="playIdolStoryEpisode"
+            @open-communication="openStoryCommunication"
+            @open-birthday="openIdolBirthdayArchive"
+            @open-unit="openArchiveUnit"
+            @open-idol="openStoryIdol"
+          />
+          <ArchiveStoryCollection
+            v-else-if="view === 'story_collection'"
+            :key="`bday:${currentStoryCollection?.sectionId || ''}`"
+            embedded-hero
+            :collection="currentStoryCollection"
+            :load-birthday-sources="loadBirthdaySources" :idols="bootstrapIdolSwitcher"
+            :idol-directory="archiveBootstrap.idols"
+            @select-birthday="openProjectedCollection($event)"
+            @open-producer-catalog="openProducerBirthdayCatalog"
+            @open-communication="openStoryCommunication"
+            :external-resources="EXTERNAL_STORY_RESOURCES_ENABLED ? currentStoryCollectionExternalResources : []"
+            :initial-chapter-id="currentStoryCollectionChapter?.id || ''"
+            :members="currentStoryCollectionMembers" :unit-code="currentStoryCollectionUnitCode" :identity="bootstrapIdolDictionary" :manifest="bootstrapMembership"
+            @open-idol="openStoryIdol" @open-unit="openArchiveUnit"
+            :idol-name="idolDisplayName"
+            :reading-entries="readingCatalogEntries" :reader-source="currentArchiveRoute()" :load-reading-document="loadSynopsisReadingDocument"
+            @read-episode="openCollectionReader"
+            @play-chapter="playStoryCollectionChapter"
+            @play-episode="playStoryCollectionEpisode"
+            @select-chapter="selectStoryCollectionChapter"
+            @open-gasha="openGasha"
+            @open-song="openSong"
+            @open-idol-story="openBirthdayIdolStory"
+          />
+        </Transition>
+      </div>
+
       <ArchiveStoryCollection
-        v-if="view === 'story_collection'"
+        v-if="view === 'story_collection' && !sharedPersonStoryHero"
         :collection="currentStoryCollection"
         :load-birthday-sources="loadBirthdaySources" :idols="bootstrapIdolSwitcher"
         :idol-directory="archiveBootstrap.idols"
@@ -435,7 +504,7 @@
       />
 
       <ArchiveIdolStory
-        v-if="view === 'idol_story_archive'"
+        v-if="view === 'idol_story_archive' && !sharedPersonStoryHero"
         :story="currentIdolStoryPage" :load-reading-document="loadSynopsisReadingDocument"
         :reading-entries="readingCatalogEntries"
         @read-episode="openIdolStoryReader"
@@ -803,6 +872,7 @@ const ArchiveStoryCollection = defineArchivePage(archiveRouteLoaders.story_colle
 const ArchiveSeasonalCampaign = defineArchivePage(archiveRouteLoaders.seasonal_campaign)
 const ArchiveWorkStory = defineArchivePage(archiveRouteLoaders.work_archive)
 const ArchiveIdolStory = defineArchivePage(archiveRouteLoaders.idol_story_archive)
+const ArchiveBirthdayHero = defineArchivePage(() => import('./components/archive/ArchiveBirthdayHero.vue'))
 const ArchiveCardList = defineArchivePage(archiveRouteLoaders.cards)
 const ArchiveCardDetail = defineArchivePage(archiveRouteLoaders.card_detail)
 const ArchiveGashaCatalog = defineArchivePage(archiveRouteLoaders.gashas)
@@ -1332,6 +1402,67 @@ const currentStoryCollection = computed(() => {
       collection.legacySectionIds?.includes(currentStorySection.value))
     ? collection : null
 })
+
+const sharedPersonStoryHero = computed(() => {
+  const buildTwin = code => {
+    const twinCode = code === '012yus' ? '013kys' : code === '013kys' ? '012yus' : ''
+    const twinName = twinCode ? (idolDisplayName(twinCode) || (twinCode === '013kys' ? '苍井享介' : '苍井悠介')) : ''
+    return { twinCode, twinName }
+  }
+  if (view.value === 'idol_story_archive' && currentIdolStoryPage.value) {
+    const story = currentIdolStoryPage.value
+    const code = story.idol_code
+    const dir = archiveBootstrap.idols.find(row => row.id === code) || null
+    return {
+      subjectKind: 'idol',
+      code,
+      name: idolDisplayName(code, story.idol_name) || story.idol_name,
+      kana: dir?.kana || '',
+      color: story.color || dir?.color || '',
+      unitCode: story.unitCode || dir?.unitCode || '',
+      unitName: story.unitName || dir?.unitName || '',
+      birthdayLabel: story.birthday || '',
+      activeTab: 'personal',
+      showPersonalTab: Boolean(story.birthdayArchive?.entryCount),
+      ...buildTwin(code),
+    }
+  }
+  const collection = currentStoryCollection.value
+  if (view.value === 'story_collection' && collection?.domain === 'birthday' && ['idol', 'npc'].includes(collection.subject?.kind)) {
+    const subject = collection.subject
+    const code = subject.code
+    const dir = archiveBootstrap.idols.find(row => row.id === code) || null
+    return {
+      subjectKind: subject.kind,
+      code,
+      name: subject.kind === 'idol' ? (idolDisplayName(code) || subject.displayName) : subject.displayName,
+      kana: dir?.kana || '',
+      color: dir?.color || bootstrapIdolDictionary.by_idol_code?.[code]?.color || '',
+      unitCode: dir?.unitCode || bootstrapMembership.unit_membership_by_idol?.[code]?.unit_code || '',
+      unitName: dir?.unitName || bootstrapIdolDictionary.by_idol_code?.[code]?.unit_name || '',
+      birthdayLabel: collection.officialBirthdayLabel || '',
+      activeTab: 'idol',
+      showPersonalTab: subject.kind === 'idol',
+      ...buildTwin(code),
+    }
+  }
+  return null
+})
+function handleSharedStoryTab(target) {
+  const hero = sharedPersonStoryHero.value
+  if (!hero) return
+  if (target === 'personal' && hero.activeTab !== 'personal') {
+    return openBirthdayIdolStory({ idolCode: hero.code })
+  }
+  if (target === 'idol' && hero.activeTab !== 'idol') {
+    return openProjectedCollection({ domain: 'birthday', section: hero.code, parent: 'idol_story_archive', birthdayTarget: 'idol' })
+  }
+}
+function handleSharedStoryIdol(code) {
+  if (!code) return
+  if (view.value === 'idol_story_archive') return selectIdolStory(code)
+  return openProjectedCollection({ domain: 'birthday', section: code })
+}
 
 const currentBirthdayCatalogTab = ref('idol')
 let pendingProducerCatalogTab = false
@@ -2362,6 +2493,7 @@ function openPreferredDestination(request) {
   if (destination === 'cards') captureDetailSource()
   if (destination === 'cards') openPrimaryCards(idolCode)
   else if (destination === 'work') openWorkArchive(idolCode)
+  else if (destination === 'birthday') openProjectedCollection({ domain: 'birthday', section: idolCode })
   else if (destination === 'story') openIdolStoryArchive(idolCode)
   else if (destination === 'mobile') openMobileArchive({ idolCode, mode: ['personal', 'unit', 'phone', 'random'].includes(request?.mobileMode) ? request.mobileMode : 'personal' })
 }
@@ -3024,6 +3156,13 @@ onBeforeUnmount(() => {
 .preload-notice summary { cursor: pointer; min-height: 24px; }
 .preload-notice p { margin: 8px 0; }
 .preload-notice ul { margin: 0; padding-left: 20px; }
+.shared-idol-story-shell { display: flex; flex-direction: column; height: 100%; overflow-x: hidden; overflow-y: auto; container: story-page / inline-size; background: var(--gs-paper); }
+.story-pane-fade-enter-active { transition: opacity var(--gs-motion-feedback) var(--gs-ease-out); }
+.story-pane-fade-leave-active { transition: opacity var(--gs-motion-feedback) var(--gs-ease-in); }
+.story-pane-fade-enter-from, .story-pane-fade-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .story-pane-fade-enter-active, .story-pane-fade-leave-active { transition: none; }
+}
 </style>
 
 <style>

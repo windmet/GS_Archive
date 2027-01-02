@@ -1,6 +1,7 @@
 <template>
-  <article ref="storyRoot" v-if="story" class="idol-story story-page" data-archive-scroll-container :style="{ '--idol-accent': story.color }">
+  <article ref="storyRoot" v-if="story" class="idol-story story-page" :class="{ 'is-embedded': embeddedHero }" :data-archive-scroll-container="embeddedHero ? null : ''" :style="{ '--idol-accent': story.color }">
     <ArchiveBirthdayHero
+      v-if="!embeddedHero"
       subject-kind="idol"
       :code="story.idol_code"
       :name="idolName(story.idol_code, story.idol_name)"
@@ -21,8 +22,8 @@
     />
 
     <section class="story-section chapter-section" aria-label="个人剧情">
-      <!-- For 2+ chapters, replace heavy accordion chrome with a compact horizontal pill switcher. -->
-      <div v-if="story.sections.length >= 2" class="chapter-pills" role="tablist" aria-label="选择话数">
+      <!-- Recessed GS segmented track for 2+ chapters (clean figure-ground separation). -->
+      <div v-if="story.sections.length >= 2" class="chapter-switcher-track" role="tablist" aria-label="选择话数">
         <button
           v-for="section in story.sections"
           :key="section.id"
@@ -37,53 +38,53 @@
         </button>
       </div>
 
-      <div v-if="activeSection" :key="activeSection.id" class="active-chapter" :data-section-id="activeSection.id">
+      <div v-for="section in activeSections" :key="section.id" class="active-chapter" :data-section-id="section.id">
         <div class="story-section-head chapter-head">
           <div class="chapter-head-main">
-            <h3 :class="{ 'is-title-pending': sectionTitlePending(activeSection) }">
-              {{ chapterLabel(activeSection.name) }} · {{ presentProducerAddressingText(sectionTitle(activeSection)) }}
+            <h3 :class="{ 'is-title-pending': sectionTitlePending(section) }">
+              {{ chapterLabel(section.name) }} · {{ presentProducerAddressingText(sectionTitle(section)) }}
             </h3>
-            <small class="chapter-date">{{ releaseDate(activeSection.open_at) }}</small>
+            <small class="chapter-date">{{ releaseDate(section.open_at) }}</small>
           </div>
           <button
-            v-if="sectionBirthdayAligned(activeSection) && story.birthdayArchive?.entryCount"
+            v-if="sectionBirthdayAligned(section) && story.birthdayArchive?.entryCount"
             type="button"
             class="story-more birthday-head-link"
-            :data-archive-focus-id="'birthday:' + activeSection.id"
-            @click="emit('open-birthday', { target: 'idol', openAt: activeSection.open_at })"
+            :data-archive-focus-id="'birthday:' + section.id"
+            @click="emit('open-birthday', { target: 'idol', openAt: section.open_at })"
           >
             第 {{ activeYearIndex }} 年生日档案 <ChevronRight :size="15" aria-hidden="true" />
           </button>
         </div>
 
         <div class="chapter-lead">
-          <img class="chapter-art" :src="backgroundUrl(activeSection.background_resource_id)" alt="" loading="lazy" decoding="async" />
+          <img class="chapter-art" :src="backgroundUrl(section.background_resource_id)" alt="" loading="lazy" decoding="async" />
           <div class="chapter-lead-copy">
             <StorySynopsisQuote
-              v-if="activeSection.synopsis?.text"
+              v-if="section.synopsis?.text"
               class="chapter-synopsis-text archive-note"
-              :entries="sectionEntries(activeSection)"
+              :entries="sectionEntries(section)"
               :load-document="loadReadingDocument"
-              :fallback="activeSection.synopsis"
+              :fallback="section.synopsis"
             />
 
             <div class="chapter-actions" aria-label="本话观看方式">
-              <button type="button" class="story-action primary" :disabled="!firstReading(activeSection)" @click="readSection(activeSection)">
+              <button type="button" class="story-action primary" :disabled="!firstReading(section)" @click="readSection(section)">
                 <BookOpen :size="16" aria-hidden="true" />阅读本话
               </button>
-              <button type="button" class="story-action" :disabled="!activeSection.episodes[0]?.exists || !activeSection.episodes[0]?.file" @click="emit('play-section', activeSection)">
+              <button type="button" class="story-action" :disabled="!section.episodes[0]?.exists || !section.episodes[0]?.file" @click="emit('play-section', section)">
                 <Play :size="15" fill="currentColor" aria-hidden="true" />连播演出
               </button>
               <button
-                v-if="firstMainEpisode(activeSection)"
+                v-if="firstMainEpisode(section)"
                 type="button"
                 class="story-action"
-                @click="emit('read-episode', { section: activeSection, episode: firstMainEpisode(activeSection) })"
+                @click="emit('read-episode', { section, episode: firstMainEpisode(section) })"
               >
                 从正篇读起 <ChevronRight :size="15" aria-hidden="true" />
               </button>
               <a
-                v-for="resource in externalResourcesForSection(activeSection.id)"
+                v-for="resource in externalResourcesForSection(section.id)"
                 :key="resource.external_id"
                 class="story-action"
                 :href="resource.platform.canonical_url"
@@ -97,11 +98,9 @@
           </div>
         </div>
 
-        <div v-for="(group, groupIndex) in episodeGroups(activeSection)" :key="group.title" class="episode-group">
-          <div class="episode-group-head">
-            <h4 v-if="activeSection.sharedBirthdayEntries?.length">{{ group.title }}</h4>
-            <span v-else class="episode-group-label">剧情分段</span>
-            <small v-if="groupIndex === 0" class="episode-affordance-hint">点击段名阅读文字 · 右侧播放演出</small>
+        <div v-for="group in episodeGroups(section)" :key="group.title" class="episode-group">
+          <div v-if="section.sharedBirthdayEntries?.length" class="episode-group-head">
+            <h4>{{ group.title }}</h4>
           </div>
           <ol class="episode-list">
             <li
@@ -116,7 +115,7 @@
                 class="episode-reading-main"
                 :data-episode-id="episode.id"
                 :aria-label="`阅读 ${presentIdolEpisodeLabel({ sourceName: episode.name })}`"
-                @click="emit('read-episode', { section: activeSection, episode })"
+                @click="emit('read-episode', { section, episode })"
               >
                 <BookOpen :size="15" class="episode-read-icon" aria-hidden="true" />
                 <span class="episode-copy">
@@ -137,7 +136,7 @@
                 :disabled="!episode.exists"
                 :aria-label="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.name })}`"
                 :title="`播放 ${presentIdolEpisodeLabel({ sourceName: episode.name })}`"
-                @click="emit('play-episode', { section: activeSection, episode })"
+                @click="emit('play-episode', { section, episode })"
               >
                 <Play v-if="episode.exists" :size="17" fill="currentColor" /><FileWarning v-else :size="17" />
               </button>
@@ -146,15 +145,15 @@
         </div>
 
         <button
-          v-if="activeSection.communications.length"
+          v-if="section.communications.length"
           type="button"
           class="follow-up-call-row"
-          @click="emit('open-communication', activeSection.communications[0])"
+          @click="emit('open-communication', section.communications[0])"
         >
           <span class="follow-up-icon" aria-hidden="true"><PhoneCall :size="18" /></span>
           <span class="follow-up-copy">
-            <strong>后续电话 · <span :lang="communicationTitle(activeSection.communications[0].title).lang" :class="{ 'is-title-pending': communicationTitle(activeSection.communications[0].title).pending }">{{ communicationTitle(activeSection.communications[0].title).text }}</span></strong>
-            <small>读完 {{ finalEpisodeName(activeSection) }} 后解禁</small>
+            <strong>后续电话 · <span :lang="communicationTitle(section.communications[0].title).lang" :class="{ 'is-title-pending': communicationTitle(section.communications[0].title).pending }">{{ communicationTitle(section.communications[0].title).text }}</span></strong>
+            <small>读完 {{ finalEpisodeName(section) }} 后解禁</small>
           </span>
           <ChevronRight :size="18" class="follow-up-chevron" aria-hidden="true" />
         </button>
@@ -187,6 +186,7 @@ const props = defineProps({
   focusedEpisodeId: { type: [String, Number], default: '' },
   idolName: { type: Function, default: (_code, sourceName) => sourceName },
   loadReadingDocument: { type: Function, default: null },
+  embeddedHero: { type: Boolean, default: false },
 })
 const emit = defineEmits(['read-episode', 'select-idol', 'play-section', 'play-episode', 'open-communication', 'open-birthday', 'open-unit', 'open-idol'])
 
@@ -225,6 +225,7 @@ const activeSection = computed(() =>
   || props.story?.sections?.[0]
   || null,
 )
+const activeSections = computed(() => activeSection.value ? [activeSection.value] : [])
 
 const activeYearIndex = computed(() => {
   const idx = (props.story?.sections || []).findIndex(section => String(section.id) === String(activeSection.value?.id))
@@ -301,14 +302,19 @@ function externalResourcesForSection(sectionId) {
 
 <style scoped>
 .is-title-pending { visibility: hidden; }
+.idol-story.is-embedded { height: auto; overflow: visible; }
 .story-page .chapter-section { padding-top: 0; }
 
-/* Horizontal pill switcher for 2+ chapters (replaces heavy accordion). */
-.chapter-pills {
-  display: flex;
+/* Recessed GS segmented track for 2+ chapters (clean figure-ground separation). */
+.chapter-switcher-track {
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--gs-space-2);
+  gap: var(--gs-space-1);
+  max-width: 100%;
   margin-bottom: var(--gs-space-5);
+  padding: 3px;
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-paper-2);
 }
 
 .chapter-pill {
@@ -317,16 +323,16 @@ function externalResourcesForSection(sectionId) {
   gap: var(--gs-space-2);
   min-width: 0;
   max-width: 100%;
-  min-height: var(--gs-control-normal);
+  min-height: var(--gs-control-compact);
   padding: 0 var(--gs-space-4);
-  border: 1px solid var(--gs-line);
-  border-radius: var(--gs-radius-control);
-  background: var(--gs-surface);
+  border: 0;
+  border-radius: var(--gs-radius-segment);
+  background: transparent;
   color: var(--gs-ink-2);
   font: inherit;
   font-size: var(--gs-text-ui);
   cursor: pointer;
-  transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease);
+  transition: background-color var(--gs-motion-feedback) var(--gs-motion-ease), color var(--gs-motion-feedback) var(--gs-motion-ease), box-shadow var(--gs-motion-feedback) var(--gs-motion-ease);
 }
 
 .chapter-pill-no {
@@ -341,10 +347,10 @@ function externalResourcesForSection(sectionId) {
 }
 
 .chapter-pill[aria-selected='true'] {
-  border-color: transparent;
-  background: var(--gs-selected-bg);
-  color: var(--gs-selected-ink);
+  background: var(--gs-surface);
+  color: var(--gs-ink);
   font-weight: var(--gs-weight-semibold);
+  box-shadow: var(--gs-shadow-1);
 }
 
 @media (hover: hover) {
@@ -381,12 +387,13 @@ function externalResourcesForSection(sectionId) {
   font-size: var(--gs-text-meta);
 }
 
+/* Synopsis card fills the left track cleanly up to the 24px gap beside the 16:9 scene art. */
 .chapter-lead {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: minmax(0, 1fr) 296px;
   align-items: start;
   gap: var(--gs-space-6);
-  margin: var(--gs-space-3) 0 var(--gs-space-4);
+  margin: var(--gs-space-3) 0 var(--gs-space-5);
 }
 
 .chapter-lead-copy {
@@ -407,7 +414,8 @@ function externalResourcesForSection(sectionId) {
 }
 
 .chapter-synopsis-text {
-  max-width: 46em;
+  width: 100%;
+  max-width: none;
   margin: 0 0 var(--gs-space-4);
   color: var(--gs-ink-2);
   font-size: var(--gs-text-body);
@@ -420,27 +428,18 @@ function externalResourcesForSection(sectionId) {
 }
 
 .episode-group-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--gs-space-3);
   margin: var(--gs-space-4) 0 var(--gs-space-2);
 }
 
-.episode-group-head h4,
-.episode-group-label {
+.episode-group-head h4 {
   margin: 0;
   font-size: var(--gs-text-ui);
   font-weight: var(--gs-weight-semibold);
   color: var(--gs-ink-2);
 }
 
-.episode-affordance-hint {
-  color: var(--gs-ink-3);
-  font-size: var(--gs-text-caption);
-}
-
-.episode-reading-main {
+/* Higher specificity overrides archive-story.css (.story-page .episode-reading-main { display: grid }). */
+.idol-story .episode-reading-main {
   display: flex;
   flex: 1;
   align-items: center;
@@ -481,7 +480,6 @@ function externalResourcesForSection(sectionId) {
   }
 }
 
-/* Flat hairline follow-up call row (replaces .archive-ticket notched card). */
 .follow-up-call-row {
   display: flex;
   align-items: center;
@@ -560,12 +558,14 @@ function externalResourcesForSection(sectionId) {
     padding-left: 36px;
   }
 
-  .episode-affordance-hint {
-    display: none;
+  .chapter-switcher-track {
+    display: flex;
+    width: 100%;
   }
 
   .chapter-pill {
-    flex: 1 1 140px;
+    flex: 1 1 130px;
+    justify-content: center;
     min-height: var(--gs-control-touch);
     padding-inline: var(--gs-space-3);
   }

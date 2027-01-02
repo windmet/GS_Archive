@@ -1,7 +1,7 @@
 <template>
-  <article ref="birthdayRoot" v-if="collection" class="story-collection story-page" data-archive-scroll-container>
+  <article ref="birthdayRoot" v-if="collection" class="story-collection story-page" :class="{ 'is-embedded': embeddedHero }" :data-archive-scroll-container="embeddedHero ? null : ''">
     <ArchiveBirthdayHero
-      v-if="isPersonBirthday"
+      v-if="isPersonBirthday && !embeddedHero"
       :subject-kind="collection.subject.kind"
       :code="collection.subject.code"
       :name="heroDisplayName"
@@ -473,6 +473,7 @@ const props = defineProps({
   unitCode: { type: String, default: '' },
   identity: { type: Object, default: null },
   manifest: { type: Object, default: null },
+  embeddedHero: { type: Boolean, default: false },
 })
 const emit = defineEmits(['read-episode', 'retry-reading', 'play-chapter', 'play-episode', 'select-chapter', 'open-gasha', 'open-song', 'open-idol-story', 'open-communication', 'select-birthday', 'open-idol', 'open-unit', 'open-producer-catalog'])
 const expandedChapterId = ref('')
@@ -818,6 +819,8 @@ function externalResourcesForChapter(chapterId) {
 .chapter-row .chapter-synopsis :deep(.synopsis-heading), .chapter-row .chapter-synopsis :deep(strong) { display: none; }
 .chapter-row .chapter-synopsis :deep(p) { font-size: var(--gs-text-body); }
 
+/* Embedded inside App's persistent shared hero shell: outer container handles scrolling. */
+.story-collection.is-embedded { height: auto; overflow: visible; }
 /* Birthday archive: full-width year headings and unified flat hairline rows (no left rail, no ticket notches). */
 .birthday-status-note { padding-inline: max(var(--gs-space-7), calc((100% - var(--gs-content-width)) / 2)); margin-bottom: var(--gs-space-3); }
 .birthday-year-date { font-family: var(--gs-font-stage); font-variant-numeric: tabular-nums; }

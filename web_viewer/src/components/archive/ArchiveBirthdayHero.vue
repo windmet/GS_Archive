@@ -1,32 +1,37 @@
 <template>
   <div class="birthday-hero-block" :style="themeStyle">
-    <header class="birthday-hero" :class="{ 'has-figure': resolvedVisualUrl && !figureFailed, 'is-npc': isNpc }" :style="heroStyle">
+    <header class="birthday-hero" :class="{ 'has-figure': displayedVisualUrl && !figureFailed, 'is-npc': isNpc }" :style="heroStyle">
       <div class="hero-scrim" aria-hidden="true"></div>
-      <span v-if="watermarkDate && activeTab === 'idol'" class="hero-watermark" aria-hidden="true">{{ watermarkDate }}</span>
+      <Transition name="hero-watermark-fade">
+        <span v-if="watermarkDate && activeTab === 'idol'" :key="watermarkDate" class="hero-watermark" aria-hidden="true">{{ watermarkDate }}</span>
+      </Transition>
 
-      <img
-        v-if="resolvedVisualUrl && !figureFailed"
-        :key="resolvedVisualUrl"
-        class="hero-figure"
-        :class="{ 'is-wide': naturalRatio > 1.3 }"
-        :src="resolvedVisualUrl"
-        alt=""
-        decoding="async"
-        data-gs-loaded
-        @load="onFigureLoad"
-        @error="figureFailed = true"
-      />
-      <ArchiveIdolAvatar
-        v-else-if="!isNpc"
-        class="hero-avatar-fallback"
-        :idol-code="code"
-        :accent-color="accentColor"
-        ring="identity"
-        :size="88"
-        :ring-width="3"
-        decorative
-      />
-      <span v-else class="hero-npc-fallback" aria-hidden="true"><Cake :size="36" /></span>
+      <Transition name="hero-figure-swap" mode="out-in">
+        <img
+          v-if="displayedVisualUrl && !figureFailed"
+          :key="displayedVisualUrl"
+          class="hero-figure"
+          :class="{ 'is-wide': naturalRatio > 1.3 }"
+          :src="displayedVisualUrl"
+          alt=""
+          decoding="async"
+          data-gs-loaded
+          @load="onFigureLoad"
+          @error="figureFailed = true"
+        />
+        <ArchiveIdolAvatar
+          v-else-if="!isNpc"
+          key="avatar-fallback"
+          class="hero-avatar-fallback"
+          :idol-code="code"
+          :accent-color="accentColor"
+          ring="identity"
+          :size="88"
+          :ring-width="3"
+          decorative
+        />
+        <span v-else key="npc-fallback" class="hero-npc-fallback" aria-hidden="true"><Cake :size="36" /></span>
+      </Transition>
 
       <div class="hero-copy">
         <button
@@ -49,7 +54,7 @@
 
         <h2 class="hero-name">{{ name }}</h2>
         <p v-if="kana" class="hero-kana" lang="ja">{{ kana }}</p>
-        <span v-if="!isNpc && code" class="hero-sign" aria-hidden="true"></span>
+        <span v-if="!isNpc && code" :key="code" class="hero-sign" aria-hidden="true"></span>
       </div>
 
       <div class="hero-footer">
@@ -105,6 +110,7 @@ import { getCharaSignUrl, getUnitLogoUrl } from '../../utils/AssetResolver.js'
 import ArchiveIdolAvatar from './ArchiveIdolAvatar.vue'
 import ArchiveIdolSwitcher from './ArchiveIdolSwitcher.vue'
 import IdolStoryTabs from './IdolStoryTabs.vue'
+import { preloadImage } from '../../composables/useSmoothImage.js'
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 const DESKTOP_FIGURE_HEIGHT = 300
@@ -144,11 +150,30 @@ const figureFailed = ref(false)
 const unitLogoFailed = ref(false)
 const defaultRatio = code => (code === '012yus' || code === '013kys' ? 1.34 : 0.85)
 const naturalRatio = ref(defaultRatio(props.code))
+const displayedVisualUrl = ref(resolvedVisualUrl.value)
+let figureSeq = 0
 
 watch(() => props.code, code => {
-  figureFailed.value = false
   unitLogoFailed.value = false
   naturalRatio.value = defaultRatio(code)
+})
+
+// Preload new idol figure before swapping so switching idols fades smoothly; switching tabs for the same idol does nothing.
+watch(resolvedVisualUrl, async next => {
+  const token = ++figureSeq
+  if (!next) {
+    displayedVisualUrl.value = ''
+    return
+  }
+  if (!displayedVisualUrl.value || displayedVisualUrl.value === next) {
+    figureFailed.value = false
+    displayedVisualUrl.value = next
+    return
+  }
+  await preloadImage(next)
+  if (token !== figureSeq) return
+  figureFailed.value = false
+  displayedVisualUrl.value = next
 })
 
 function onFigureLoad(event) {
@@ -420,14 +445,45 @@ const heroStyle = computed(() => {
   .hero-twin-switch:hover { background: var(--gs-hover); }
 }
 
+/* Watermark fades in/out softly when switching between 个人剧情 and 生日档案 without remounting the hero. */
+.hero-watermark-fade-enter-active {
+  transition: opacity var(--gs-motion-page) var(--gs-ease-out), transform var(--gs-motion-page) var(--gs-ease-out);
+}
+.hero-watermark-fade-leave-active {
+  transition: opacity var(--gs-motion-feedback) var(--gs-ease-in), transform var(--gs-motion-feedback) var(--gs-ease-in);
+}
+.hero-watermark-fade-enter-from,
+.hero-watermark-fade-leave-to {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.hero-figure-swap-enter-active {
+  transition: opacity var(--gs-motion-feedback) var(--gs-ease-out), transform var(--gs-motion-feedback) var(--gs-ease-out);
+}
+.hero-figure-swap-leave-active {
+  transition: opacity var(--gs-motion-page) var(--gs-ease-in), transform var(--gs-motion-page) var(--gs-ease-in);
+}
+.hero-figure-swap-enter-from { opacity: 0; transform: translateX(6px); }
+.hero-figure-swap-leave-to { opacity: 0; transform: translateX(-4px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-watermark-fade-enter-active,
+  .hero-watermark-fade-leave-active,
+  .hero-figure-swap-enter-active,
+  .hero-figure-swap-leave-active {
+    transition: none;
+  }
+}
+
 .birthday-dock {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--gs-space-4);
   min-height: 52px;
-  margin-bottom: var(--gs-space-5);
-  border-bottom: 1px solid var(--gs-rule);
+  padding-top: var(--gs-space-2);
+  margin-bottom: var(--gs-space-4);
 }
 
 .birthday-dock-tabs {
@@ -538,7 +594,7 @@ const heroStyle = computed(() => {
     flex-wrap: wrap;
     gap: var(--gs-space-2) var(--gs-space-4);
     margin-inline: var(--gs-space-5);
-    margin-bottom: var(--gs-space-4);
+    margin-bottom: var(--gs-space-3);
     padding-bottom: var(--gs-space-2);
   }
 

@@ -52,15 +52,16 @@
 .archive-step-pair {
   display: inline-flex;
   flex: none;
-  align-items: center;
-  border-radius: var(--gs-radius-control);
-  background: var(--gs-current-bg);
-  box-shadow: var(--gs-current-shadow);
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--gs-line);
+  border-radius: var(--gs-radius-field);
+  background: var(--gs-surface);
 }
 .archive-step-pair > button {
-  width: var(--gs-control-normal);
-  height: var(--gs-control-normal);
-  border-radius: var(--gs-radius-control);
+  width: var(--gs-control-toolbar);
+  height: var(--gs-control-toolbar);
+  border-radius: 0;
 }
 @media (max-width: 760px) {
   .archive-step-pair > button { width: var(--gs-control-touch); height: var(--gs-control-touch); }

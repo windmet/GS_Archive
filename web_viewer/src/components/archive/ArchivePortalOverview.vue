@@ -129,6 +129,10 @@
                   <span class="dock-label-full">工作剧情</span>
                   <span class="dock-label-short" aria-hidden="true">工作</span>
                 </button>
+                <button type="button" class="overview-dock-link" aria-label="生日档案" data-archive-focus-id="portal-preferred:birthday" @click="emit('open-preferred', { action: 'birthday', idolCode: preferredReference.idolCode })">
+                  <span class="dock-label-full">生日档案</span>
+                  <span class="dock-label-short" aria-hidden="true">生日</span>
+                </button>
                 <span class="overview-dock-spacer" aria-hidden="true"></span>
                 <button v-if="preferredReference.idolCode !== savedIdolCode" type="button" class="overview-hero-fav" @click="emit('save-preferred', preferredReference.idolCode)">
                   <Star :size="13" aria-hidden="true" />

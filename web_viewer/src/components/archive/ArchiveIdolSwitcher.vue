@@ -2,8 +2,8 @@
   <div class="idol-switcher" role="group" aria-label="切换偶像">
     <ArchivePersonPicker :idols="pickerIdols" :model-value="selectedIdol" :idol-name="nameOf" :label="label" :allow-all="allowAll" @update:model-value="emit('select', $event)" />
     <div class="idol-step-group archive-step-pair">
-      <button type="button" class="idol-step" title="上一位偶像" aria-label="上一位偶像" @click="move(-1)"><ChevronLeft :size="20" /></button>
-      <button type="button" class="idol-step" title="下一位偶像" aria-label="下一位偶像" @click="move(1)"><ChevronRight :size="20" /></button>
+      <button type="button" class="idol-step" title="上一位偶像" aria-label="上一位偶像" @click="move(-1)"><ChevronLeft :size="18" /></button>
+      <button type="button" class="idol-step" title="下一位偶像" aria-label="下一位偶像" @click="move(1)"><ChevronRight :size="18" /></button>
     </div>
   </div>
 </template>
@@ -38,7 +38,7 @@ function move(delta) {
 .idol-switcher { display: flex; align-items: stretch; gap: var(--gs-space-2); min-width: 0; }
 .idol-switcher > :first-child { flex: 1; min-width: 180px; }
 .idol-step-group { display: inline-flex; flex: none; align-items: stretch; overflow: hidden;  }
-.idol-step { display: grid; flex: none; place-items: center;  padding: 0; border: 0;  background: transparent; color: var(--gs-ink-2); cursor: pointer; }
+.idol-step { display: grid; flex: none; place-items: center; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--gs-ink-2); cursor: pointer; }
 .idol-step + .idol-step { border-left: 1px solid var(--gs-line); }
 .idol-step:focus-visible { outline: var(--gs-focus-ring) solid var(--gs-mint); outline-offset: -2px; }
 @media (hover: hover) { .idol-step:hover { background: var(--gs-hover); color: var(--gs-ink); } }
