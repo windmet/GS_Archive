@@ -435,6 +435,7 @@
 </template>
 
 <script setup>
+import { birthdayIdentity } from '../../core/ReaderIdentity.js'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { communicationTitle } from './useArchiveNamedText.js'
@@ -643,8 +644,8 @@ const sourcesFailed = ref(false)
 const links = computed(() => birthdaySources.value
   ? birthdayConnections(props.collection, birthdaySources.value.page, birthdaySources.value.unitBundles) : {})
 const birthdayYearSections = computed(() => idolBirthdayChapters.value.map(chapter => {
-  const rawTitle = String(chapter.label || '').split(' · ')[0]
-  const formattedTitle = rawTitle.replace(/第(\d+)年/, '第 $1 年')
+  const year = birthdayIdentity(chapter)?.year
+  const formattedTitle = year ? `第 ${year} 年` : chapterLabel(chapter.label)
   return {
     id: chapter.id,
     title: formattedTitle,
@@ -693,8 +694,7 @@ function mainRangeLabel(section, introCount = 0) {
   return `EPISODE 01–${String(mainCount).padStart(2, '0')}`
 }
 function producerAppendixTitle(chapter) {
-  const label = String(chapter?.label || '')
-  const year = label.includes('第2年') ? 2 : label.includes('第1年') ? 1 : 0
+  const year = birthdayIdentity(chapter)?.year
   if (props.collection?.subject?.kind === 'shared') {
     return year ? `第 ${year} 年开场` : '制作人生日公共篇'
   }
@@ -710,8 +710,7 @@ function birthdayMode(chapter) {
   return episode && !episode.voiceCount ? '手机消息' : '全语音'
 }
 function birthdayChapterTitle(chapter) {
-  const label = String(chapter?.label || '')
-  const year = label.includes('第2年') ? 2 : label.includes('第1年') ? 1 : 0
+  const year = birthdayIdentity(chapter)?.year
   if (props.collection?.subject?.kind === 'shared') {
     return year ? `第 ${year} 年 · 制作人生日公共篇` : '制作人生日公共篇'
   }

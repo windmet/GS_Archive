@@ -192,6 +192,10 @@ for (const mode of ['personal', 'unit']) {
   const episodeId = 2380208, sectionId = 23802
   const source = { view: { episodeRefs: [{ id: episodeId, idolCode: '038tak', sectionId }] } }
   const context = {
+    prepareArchivePage: (view, task) => {
+      assert.equal(view, 'idol_story_archive')
+      return task
+    },
     currentMobileMode: ref(mode),
     mobileIdolReadModelDetail: ref(mode === 'personal' ? source : null),
     mobileUnitReadModelDetail: ref(mode === 'unit' ? source : null),

@@ -29,7 +29,7 @@ export function bindReaderNavigation(app, context = {}) {
   }
   for (const name of ['collectionReadModelDetail', 'eventReadModelDetail', 'workReadModelDetail',
     'idolStoryReadModelDetail', 'currentStoryCollection', 'currentEventProjection', 'currentWorkIdol', 'currentIdolStoryPage']) defaults[name] = ref(null)
-  for (const name of ['applyArchiveRoute', 'syncArchiveRoute', 'restoreDetailSource', 'openStoryCatalog', 'loadCollectionDetail', 'loadPlayerQueue']) defaults[name] = unexpected(name)
+  for (const name of ['applyArchiveRoute', 'syncArchiveRoute', 'restoreDetailSource', 'openStoryCatalog', 'loadCollectionDetail', 'loadPlayerQueue', 'loadIdolStoryDetail']) defaults[name] = unexpected(name)
   Object.assign(context, { ...defaults, ...context, useReaderNavigation })
   for (const property of binding.init.arguments[0].properties) {
     if (property.value.type !== 'Identifier') continue

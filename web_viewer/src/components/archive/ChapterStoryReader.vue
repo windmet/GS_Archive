@@ -21,6 +21,7 @@
   </div>
 </template>
 <script setup>
+import { birthdayIdentity } from '../../core/ReaderIdentity.js'
 import { ChevronRight } from '@lucide/vue'
 import GsSearchField from '../gs/GsSearchField.vue'
 import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onUpdated, ref, watch } from 'vue'
@@ -72,10 +73,11 @@ const navigation = computed(() => props.chapterNavigation && ({
 const birthday = computed(() => {
   const subject = props.readerContext?.birthdaySubject
   if (!subject || focused.value?.entry?.domain !== 'birthday') return null
-  const label = String(props.chapter.label || '')
-  const year = label.match(/第[0-9０-９]+年/u)?.[0] || ''
+  const identity = birthdayIdentity({id:props.chapter.chapterId})
+  if (!identity || identity.code !== subject.code) return null
+  const year = `第${identity.year}年`
   const isShared = subject.kind === 'shared'
-  const isProducer = isShared || label.includes('制作人生日')
+  const isProducer = identity.target === 'producer'
   const eventLabel = isShared ? '制作人生日公共篇' : isProducer ? '制作人生日' : '偶像生日'
   const name = isShared ? '公共篇'
     : props.idolNameFromSource?.(subject.displayName) || subject.displayName

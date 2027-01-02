@@ -30,7 +30,7 @@ const note = computed(() => {
   if (index < 0 || nav.chapters.length === 1) return '本篇 完'
   if (!nextChapter.value && index < nav.chapters.length - 1) return '下一' + unit.value + '暂无正文'
   const label = chapterLabel(nav.chapters[index].label)
-  if (props.readerContext?.domain === 'birthday') return (label.match(/第[0-9０-９]+年/u)?.[0] || '本篇') + ' 完'
+  if (props.readerContext?.domain === 'birthday') return (nav.chapters[index].yearLabel || '本篇') + ' 完'
   return (unit.value === '篇' ? '本篇' : label || '本话') + ' 完'
 })
 const nextLabel = computed(() => chapterLabel(nextChapter.value?.label || ''))

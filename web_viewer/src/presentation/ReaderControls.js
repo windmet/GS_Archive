@@ -18,3 +18,20 @@ export function visibleReaderDocument(rectangles, viewportTop, fallback) {
   const visible = rectangles.filter(item => item.bottom > threshold)
   return visible.find(item => item.top <= threshold)?.documentId || visible[0]?.documentId || fallback
 }
+
+// Count comparable segments only. The scroll track still covers the whole chapter.
+export function readerPosition(segments, index) {
+  if (index < 0 || !segments[index] || segments.length < 2) return ''
+  const kind = segment => {
+    if (segment.entry?.domain === 'idol_story' && segment.entry.logical_id) return segment.entry.logical_id
+    const source = segment.entry?.episode_label || segment.label || ''
+    if (/^(?:プロローグ|PROLOGUE|序章)$/iu.test(source)) return 'intro'
+    if (/^(?:スモールトーク|SMALL TALK)\s*\d+$/u.test(source)) return 'talk'
+    if (/^(?:エピソード|EP(?:ISODE)?)\s*\d+$/u.test(source)) return 'episode'
+    return 'other'
+  }
+  const active = kind(segments[index])
+  if (active === 'intro') return ''
+  const group = segments.filter(segment => kind(segment) === active)
+  return group.length > 1 ? `${group.indexOf(segments[index]) + 1} / ${group.length}` : ''
+}

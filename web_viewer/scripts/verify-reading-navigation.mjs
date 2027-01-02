@@ -98,9 +98,9 @@ assert.equal(readerChapterNavigation({chapters:[...collection.chapters,{id:'dupl
 const ambiguous = readerChapterNavigation(collection,[...chapterEntries,{...chapterEntries[1],document_id:'duplicate'}],'first')
 assert.equal(ambiguous.chapters[1].documentId,'','ambiguous target sources never unlock navigation')
 const scopes = []
-function setupReader({ loadDirectory = async () => { throw Error('optional directory unavailable') } } = {}) {
+function setupReader({ loadIdolStoryDetail, loadDirectory = async () => { throw Error('optional directory unavailable') } } = {}) {
   const nav = createArchiveNavigationCoordinator(), routes = [], syncs = []
-  const context = { ...useArchiveNavigationState(), navigation:nav, isDirectScenarioEntry,
+  const context = { ...useArchiveNavigationState(), navigation:nav, isDirectScenarioEntry, loadIdolStoryDetail,
     currentScenario:ref({old:true}), loading:ref(true), loadingPurpose:ref('archive-data'),
     captureActiveArchiveView() {}, primeArchiveRouteComponent() {}, readModelClient:transport.readModelClient,
     loadCollectionDetail:(...args)=>loadDirectory(...args),
@@ -180,6 +180,33 @@ try {
   fromCollection.collectionReadModelDetail.value=detail
   await fromCollection.applyArchiveRoute({view:'reader',reading:'second',readingScope:'chapter',storyType:'main',storySection:'101',story:'two.json'})
   assert.equal(fromCollection.readingChapterNavigation.value.chapterId,'two','verified directory is reused on collection entry')
+  // Real personal-story locators, including the short-talk to main-EP boundary.
+  const personal = JSON.parse(readFileSync(new URL('../public/data/reading/manifest.json', import.meta.url))).entries
+    .filter(e => e.directory_id?.startsWith('idol-story-section:235'))
+    .sort((a,b) => a.directory_order - b.directory_order)
+    .map(e => transport.register(JSON.parse(readFileSync(new URL('../public/data/reading/' + e.file, import.meta.url))), e))
+  const sections = [23501,23502].map(id => {
+    const group = personal.filter(e => e.directory_id === 'idol-story-section:' + id)
+    for (const entry of group) transport.locators.set(entry.document_id,group)
+    return {id, episodes:group.map(e => ({file:e.source_file, exists:true}))}
+  })
+  const idol = setupReader({loadIdolStoryDetail:async code => ({view:{page:{idol_code:code,sections},readingEntries:personal}})}).context
+  await idol.applyArchiveRoute({view:'reader',reading:'1_2_035_01_a',readingScope:'chapter'})
+  assert.equal(idol.readingChapterNavigation.value.chapterId,'23501')
+  idol.selectReaderDocument('1_2_035_01_d')
+  const fourth = idol.currentArchiveRoute()
+  assert.equal(fourth.episode,'2350104')
+  assert.equal(fourth.story,'episodes/1_2_035_01_d.json')
+  await idol.applyArchiveRoute({...fourth,episode:'2350101',story:'episodes/1_2_035_01_a.json'})
+  assert.equal(idol.currentArchiveRoute().episode,'2350104')
+  await idol.selectReaderChapter('23502')
+  assert.equal(idol.currentArchiveRoute().reading,'1_2_035_12_a')
+  assert.equal(idol.currentArchiveRoute().episode,'2350201')
+  idol.selectReaderDocument('1_2_035_02_a')
+  assert.equal(idol.currentArchiveRoute().episode,'2350204')
+  assert.equal(idol.currentArchiveRoute().storySection,'23502')
+  await idol.selectReaderChapter('23501')
+  assert.equal(idol.currentArchiveRoute().episode,'2350101')
   const before=syncs.length
   context.updateReadingMode('original')
   assert.equal(storyContentMode.value,'original');assert.equal(context.readingMode.value,'original');assert.equal(syncs.length,before+1)

@@ -49,3 +49,18 @@ export function readingBranchAnchorPath(nodes, anchor, path = []) {
   }
   return null
 }
+
+// A choice is part of its communication interval, including in a full phone call.
+export function nodeMedium(node) {
+  const item = node.kind === 'row' ? node.item : node.options?.[0]?.choice
+  if (!item || item.phoneHeading || item.mergedTitle) return ''
+  const medium = item.row.presentation
+  return medium === 'talk' || medium === 'call' ? medium : ''
+}
+
+export function branchNote(option) {
+  if (option.retry) return '选错将返回重答'
+  if (option.terminal) return '本段在此结束'
+  if (option.shared) return '接下来的剧情相同'
+  return ''
+}

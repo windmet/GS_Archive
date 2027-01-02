@@ -32,8 +32,8 @@
     </div>
     <nav class="reader-floating-dock" :class="{ 'is-single': !hasDirectory && !hasChapters, 'is-tucked': dockTucked && !panel }" aria-label="阅读浮动导航">
       <button v-if="segments.length > 1" class="icon-button" :disabled="!previousSegment" :aria-label="previousTitle || '已到开头'" :title="previousTitle || '已到开头'" @click="emit('select', previousSegment)"><ChevronLeft :size="21" aria-hidden="true" /></button>
-      <button v-if="hasDirectory || hasChapters" class="dock-directory" :aria-label="[activeLabel, activePosition, '目录'].join(' ')" aria-haspopup="dialog" :aria-expanded="panel === 'directory' || panel === 'chapters'" @click="openPanel('directory', $event)"><span class="dock-episode"><ListOrdered :size="14" aria-hidden="true" /><span>{{ activeLabel }}</span></span>
-        <span v-if="segments.length > 1" class="dock-position" aria-hidden="true">{{ activeIndex + 1 }} / {{ segments.length }}</span>
+      <button v-if="hasDirectory || hasChapters" class="dock-directory" :aria-label="[activeLabel, position, '目录'].filter(Boolean).join(' ')" aria-haspopup="dialog" :aria-expanded="panel === 'directory' || panel === 'chapters'" @click="openPanel('directory', $event)"><span class="dock-episode"><ListOrdered :size="14" aria-hidden="true" /><span>{{ activeLabel }}</span></span>
+        <span v-if="position" class="dock-position" aria-hidden="true">{{ position }}</span>
         <span v-if="segments.length > 1" class="dock-track" aria-hidden="true"><span :style="{ width: progress }" /></span>
         </button>
       <button v-if="segments.length > 1" class="icon-button" :disabled="!nextSegment" :aria-label="nextTitle || '已到末尾'" :title="nextTitle || '已到末尾'" @click="emit('select', nextSegment)"><ChevronRight :size="21" aria-hidden="true" /></button>
@@ -74,7 +74,7 @@ import ReaderStoryNavigation from './ReaderStoryNavigation.vue'
 import ReaderTocRail from './ReaderTocRail.vue'
 import { readerSize, READER_THEMES, readerTheme, setReaderTheme } from '../../presentation/ReaderTheme.js'
 import { presentIdolEpisodeLabel } from '../../presentation/idolEpisodeLabel.js'
-import { readerSegmentNeighbour } from '../../presentation/ReaderControls.js'
+import { readerPosition, readerSegmentNeighbour } from '../../presentation/ReaderControls.js'
 import { useSheetDrag } from '../../composables/useSheetDrag.js'
 const props = defineProps({ headingContext:Object, birthday:Object, returnLabel:{type:String,default:"返回来源页"}, title:String, titlePending:Boolean, subtitle:String, segments:{type:Array,default:()=>[]}, documentId:String, activeDocumentId:String, chapterNavigation:{type:Object,default:null}, mode:String, searchable:{type:Boolean,default:true}, allowUnlinked:Boolean })
 const emit = defineEmits(['back','chapter','select','mode'])
@@ -111,6 +111,7 @@ const headerTail = computed(() => props.title?.slice(headerLead.value.length))
 const birthdaySubtitle = computed(() => props.birthday ? [props.birthday.eventLabel, props.birthday.year].filter(Boolean).join(' · ') : '')
 const birthdayPosition = computed(() => [props.birthday?.name, props.birthday?.year].filter(Boolean).join(' · '))
 const activeLabel = computed(() => birthdayPosition.value || segmentLabel(props.segments[activeIndex.value] || {label:props.subtitle}) || '目录')
+const position = computed(() => readerPosition(props.segments, activeIndex.value))
 const activePosition = computed(() => {
   if (activeIndex.value < 0 || props.segments.length < 2) return ''
   if (props.headingContext?.event || props.headingContext?.personal) {
@@ -122,7 +123,7 @@ const activePosition = computed(() => {
     if (props.headingContext.event) counts.unshift(labels[0])
     return counts.filter(Boolean).join(' · ')
   }
-  return `${activeIndex.value + 1} / ${props.segments.length}`
+  return position.value
 })
 const progress = computed(() => Math.max(activeIndex.value + 1, 1) / Math.max(props.segments.length, 1) * 100 + '%')
 const panelTitle = computed(() => shownPanel.value === 'size' ? '正文字号' : shownPanel.value === 'directory' || shownPanel.value === 'chapters' ? '目录' : shownPanel.value === 'search' ? '篇内查找' : shownPanel.value === 'producer' ? 'P 名字' : '阅读设置')

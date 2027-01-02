@@ -39,6 +39,26 @@ try {
   assert(escapedHtml.includes('&lt;script&gt;') && !escapedHtml.includes('<script>'), 'Other text is escaped, not executed')
   const producerOnlyHtml = await renderToString(createSSRApp(ControlBar,{producerOnly:true,mode:'bilingual'}))
   assert.ok(producerOnlyHtml.includes('P 名字') && !producerOnlyHtml.includes('正文语言') && !producerOnlyHtml.includes('阅读主题') && !producerOnlyHtml.includes('篇内查找'),'desktop Producer panel does not duplicate inline reading controls')
+  const renderSegment = async (documentId, props = {}) => {
+    const document = JSON.parse(readFileSync(new URL('../public/data/reading/' + documentId + '.json',import.meta.url)))
+    return renderToString(createSSRApp(ChapterSegment, {
+      segment:{documentId,document,status:'ready'},mode:'original',...props,
+    }))
+  }
+  const call = await renderSegment('001tom_307_2_3_001_07_09_a',{headingContext:{call:true}})
+  assert.doesNotMatch(call,/reader-medium-block/)
+  assert.match(call,/接下来的剧情相同/)
+  assert.match(await renderSegment('022nat_305_2_3_022_05_09_a',{headingContext:{call:true}}),/本段在此结束/)
+  assert.match(await renderSegment('036rui_402_2_4_036_02_09_a',{headingContext:{call:true}}),/reader-single-reply/)
+  const birthdayCall = await renderSegment('1_x_021jun_1_8_021_01',{birthdayYear:'第1年'})
+  assert.match(birthdayCall,/第1年 · 电话通信/)
+  assert.doesNotMatch(birthdayCall,/reader-medium-block/)
+  const sms = await renderSegment('1_3_10003_01_e')
+  assert.equal(sms.match(/is-talk reader-medium-block/g)?.length,1)
+  assert.match(sms,/is-talk reader-medium-block[\s\S]+reader-branch/)
+  const quiz = await renderSegment('1_4_001_04_g',{anchor:'1_4_001_04_g:step-17:option-1'})
+  assert.match(quiz,/retry-cta/)
+  assert.match(quiz,/branch-continuation[^>]*display:none/)
   const branchDoc = JSON.parse(readFileSync(new URL('../public/data/reading/1_4_001_03_d.json',import.meta.url)))
   const fork = branchDoc.controls.find(control => control.fork).fork
   const compact = value => value.replace(/\s+/g, '')

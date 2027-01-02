@@ -616,13 +616,14 @@
       :initial-step="currentScenarioInitialStep"
       :intro-step="currentScenarioIntroStep"
       :handoff-pending="playbackController.inHandoff.value"
-      :next-target="playbackController.nextTarget.value"
-      :position-label="[playerEpisodeLabel(playbackController.continuation.value?.currentLabel), presentIdolEpisodeLabel({ sourceName:playbackController.queue.current.value?.label, format:'player' })].filter(Boolean).join(' · ')"
+      :next-target="playerLabels.nextTarget"
+      :position-label="playerLabels.position.badge"
+      :menu-position-label="playerLabels.position.title"
       :return-label="({ reader: '返回阅读页', mobile_archive: '返回通信', idol_detail: '返回偶像资料', card_detail: '返回卡片', unused_archive: '返回其他语音' })[returnViewAfterPlayer] || '返回来源目录'"
       :transition-pending="loading && Boolean(playbackController.pendingEntry.value)"
       :recovery-open="Boolean(playbackError || playbackReadiness?.status === 'blocked') && !loading"
       :queue-status="playbackController.queueStatus.value"
-      :queue-snapshot="playbackController.queue.snapshot.value" @select-episode="selectPlayerEpisode"
+      :queue-snapshot="playerLabels.snapshot" @select-episode="selectPlayerEpisode"
       :queue-error="playbackController.queueError.value"
       @retry-queue="playbackController.ensureQueue({ retry: true })"
       :continuous-playback="playbackController.continuationOverride.value ?? continuousPlayback"
@@ -720,7 +721,9 @@ import ArchiveStageIdolSwitch from './components/archive/ArchiveStageIdolSwitch.
 import { useArchivePortalData } from './components/archive/useArchivePortalData.js'
 import { buildIdolReference } from './presentation/IdolReferencePresentation.js'
 import { IDOL_THEME_TOKENS, STAGE_LIGHT_TOKENS, idolStageLightProperties, idolThemeProperties } from './presentation/idolStageLight.js'
-import { presentIdolEpisodeLabel, queueEpisodeLabel, playerEpisodeLabel } from './presentation/idolEpisodeLabel.js'
+import { playerHeadings } from './presentation/PlayerHeadings.js'
+import { useReaderTitles } from './components/archive/useReaderTitles.js'
+import { queueEpisodeLabel, playerEpisodeLabel } from './presentation/idolEpisodeLabel.js'
 import { resolveMobileArchiveUnit } from './core/mobileArchiveIdentity.js'
 import {
   loadArchiveUserPreferences,
@@ -1163,6 +1166,9 @@ const playbackController = useStoryPlaybackController({
 })
 const { currentScenario, currentScenarioInstance, error: playbackError,
   preloadStatus, playbackBuffering, playbackReadiness } = playbackController
+const translatePlayerTitle = useReaderTitles()
+const playerLabels = computed(() => playerHeadings(playbackController.queue.snapshot.value,
+  playbackController.continuation.value, playbackController.nextTarget.value, uiLocale.value, translatePlayerTitle))
 // Keep a quick automatic cut black. A slow one still offers cancel and progress.
 const briefHandoff = ref(false)
 watch(playbackController.inHandoff, (pending, _, onCleanup) => {
@@ -1639,7 +1645,7 @@ const {
   prepareArchivePage,
   prepareReturnRoute: prepareRouteData,
   loadSeasonalLedger: () => loadSeasonalLedgerOnly(),
-  loadIdolStoryDetail: idol => loadIdolStoryDetail(idol),
+  loadIdolStoryDetail,
   seasonalParticipantName: participant => (participant.participant_type === 'idol' && idolDisplayName(participant.participant_code, participant.display_name)) || participant.display_name,
 })
 const pickerPreparing = ref(false)
@@ -2908,7 +2914,11 @@ async function restorePlaybackDestination(destination, route) {
 async function loadPlayerQueue(route, request) {
   return withLoadDeadline(async signal => {
     const options = { signal, priority: 'background' }
-    if (['story_collection', 'reader'].includes(route.view) && route.storyType && route.storySection) {
+    if (route.view === 'reader' && route.storyType === 'idol_story' && route.idol) {
+      const detail = await loadIdolStoryDetail(route.idol, options)
+      return selectCollectionContinuation(detail.view.page, request.file, { ...request, verifiedWholeFile:true })
+    }
+    if (['story_collection', 'reader'].includes(route.view) && route.storyType && route.storyType !== 'seasonal_campaign' && route.storySection) {
       const detail = await loadCollectionDetail(route.storyType, route.storySection, options)
       return selectCollectionContinuation(detail.view.collection, request.file, { ...request, verifiedWholeFile:route.view === 'reader' })
     }

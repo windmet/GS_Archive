@@ -1,3 +1,4 @@
+import { sameBirthdayTrack } from './ReaderIdentity.js'
 import { normalizeArchiveRoute } from './archiveRoute.js'
 
 /** Route identifiers, not archive payloads. A return destination is not an entry dependency.
@@ -28,7 +29,9 @@ export function selectPlayerQueue(groups, file, range = {}) {
 // Collection order is canonical. Never skip an unavailable adjacent chapter.
 export function selectCollectionContinuation(collection, file, range = {}) {
   const personal = Array.isArray(collection?.sections)
-  const chapters = personal ? collection.sections : collection?.chapters || []
+  const all = personal ? collection.sections : collection?.chapters || []
+  const owner = collection?.domain === 'birthday' && all.find(c => c.episodes?.some(ep => ep.file === file))
+  const chapters = owner ? all.filter(c => c === owner || sameBirthdayTrack(c, owner)) : all
   const episodes = selectPlayerQueue(chapters, file, range)
   const index = chapters.findIndex(chapter => (chapter.episodes || []).some(e => episodes.includes(e)))
   const chapter = chapters[index]

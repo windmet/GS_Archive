@@ -526,6 +526,7 @@
 </template>
 
 <script setup>
+import { birthdayIdentity } from '../../core/ReaderIdentity.js'
 import GsSegmented from '../gs/GsSegmented.vue'
 import GsTabs from '../gs/GsTabs.vue'
 import { chapterLabel } from '../../presentation/chapterLabel.js'
@@ -759,8 +760,7 @@ function producerDetailRows(code) {
   const chapters = (view.collection.chapters || []).filter(chapter => isProducerBirthdayChapter(chapter))
   return chapters.map(chapter => {
     const episode = chapter.episodes?.[0] || null
-    const label = String(chapter.label || '')
-    const year = label.includes('第2年') ? 2 : label.includes('第1年') ? 1 : 0
+    const year = birthdayIdentity(chapter)?.year
     const heading = code === 'producer_birthday_common'
       ? (year ? `第 ${year} 年开场` : '制作人生日开场')
       : (year ? `第 ${year} 年问候` : '制作人生日问候')

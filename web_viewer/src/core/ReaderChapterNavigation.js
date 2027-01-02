@@ -1,3 +1,4 @@
+import { birthdayIdentity, sameBirthdayTrack } from './ReaderIdentity.js'
 // Only formal membership in the current collection can unlock cross-chapter navigation.
 export function readerChapterNavigation(collection, entries, documentId, chapterFile = '') {
   const focused = entries.filter(entry => entry.document_id === documentId)
@@ -8,16 +9,16 @@ export function readerChapterNavigation(collection, entries, documentId, chapter
   const fileOf = chapter => chapter.story?.file || chapter.file || ''
   if (chapterFile && fileOf(owners[0]) !== chapterFile) return null
   // Producer birthday greetings and idol birthday wishes are separate tracks; never cross-jump at chapter end.
-  const trackOf = chapter => String(chapter?.label || '').includes('制作人生日') ? 'producer' : 'idol'
   const scoped = collection?.domain === 'birthday'
-    ? formal.filter(chapter => trackOf(chapter) === trackOf(owners[0]))
+    ? formal.filter(chapter => chapter === owners[0] || sameBirthdayTrack(chapter, owners[0]))
     : formal
   return { chapterId: owners[0].id, chapters: scoped.map(chapter => {
     const first = (chapter.episodes || []).map(episode => {
       const matches = entries.filter(entry => entry.source_file === episode.file)
       return matches.length === 1 && matches[0].status === 'ready' ? matches[0] : null
     }).find(Boolean)
-    return { id: chapter.id, label: chapter.label, title: chapter.title,
+    const identity = collection.domain === 'birthday' && birthdayIdentity(chapter)
+    return { ...(identity ? { yearLabel:`第${identity.year}年` } : {}), id: chapter.id, label: chapter.label, title: chapter.title,
       storyFile: fileOf(chapter), documentId: first?.document_id || '', revision:first?.sha256 || '' }
   }) }
 }

@@ -27,7 +27,9 @@ const props = defineProps({ headingContext:Object, priorSynopsis:String, birthda
 const emit = defineEmits(['play', 'retry', 'before-layout', 'after-layout'])
 const label = computed(() => presentIdolEpisodeLabel({ sourceName: props.segment.label, format:'reader' }))
 const sectionContext = computed(() => props.headingContext?.event || props.headingContext?.personal ? '' : props.headingContext?.label)
-const headingText = computed(() => props.birthdayYear || label.value || sectionContext.value || props.sourceTitle)
+const birthdayCall = computed(() => props.birthdayYear && rows.value.length > 0 &&
+  rows.value.every(item => item.row.presentation === 'call'))
+const headingText = computed(() => birthdayCall.value ? props.birthdayYear + ' · 电话通信' : props.birthdayYear || label.value || sectionContext.value || props.sourceTitle)
 const showInlineContext = computed(() => !props.birthdayYear && Boolean(label.value && sectionContext.value))
 const document = computed(() => props.segment.status === 'ready' ? props.segment.document : null)
 const { localization, presentedRows: rows, translationPending } = useReadingPresentation(document, computed(() => props.mode))
@@ -41,7 +43,7 @@ const presentedRows = computed(() => {
   return rows.value.map(item => {
     if (item.row.kind === 'synopsis' && props.priorSynopsis && item.row.source_text === props.priorSynopsis &&
         item.row.anchor.row_id !== props.anchor) return { ...item, mergedTitle:true }
-    if (props.headingContext?.call) return { ...item, phoneHeading:true }
+    if (props.headingContext?.call || birthdayCall.value) return { ...item, phoneHeading:true }
     return item.frontMatter && item.row.kind === 'title' && [item.row.source_text, item.view.primary.text, item.view.secondary?.text].some(text => headings.has(normalize(text)))
       ? { ...item, mergedTitle:true } : item
   })

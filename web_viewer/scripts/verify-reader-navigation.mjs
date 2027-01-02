@@ -349,7 +349,7 @@ try {
       assert.equal(t.state.currentStoryDomain.value, 'work')
     } else if (domain === 'idol') {
       t.state.view.value = 'idol_story_archive'; t.state.currentIdolStoryPage.value = { idol_code: '001tom' }
-      t.state.idolStoryReadModelDetail.value = { view: { readingEntries: [entries[0]] } }
+      t.state.idolStoryReadModelDetail.value = { view: { page:t.state.currentIdolStoryPage.value, readingEntries: [entries[0]] } }
       await t.openIdolStoryReader({ section: { id: 17 }, episode: { id: 18, file: entries[0].source_file, exists: true } })
       assert.equal(t.state.currentStorySection.value, '17'); assert.equal(t.state.currentEpisodeId.value, '18')
       assert.equal(readArchiveSourceRoute(t.state.detailSourceRoute.value).episode, '18')

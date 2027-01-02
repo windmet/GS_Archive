@@ -1,3 +1,4 @@
+import { readerLocation, sameBirthdayTrack } from '../core/ReaderIdentity.js'
 import { ref, shallowRef, computed } from 'vue'
 import { chapterReadingPlan, createChapterReadingSession, directoryReadingPlan } from '../core/ChapterReadingPlan.js'
 import { readerReturnDecision, readerReturnLabel } from '../core/ReaderReturnPolicy.js'
@@ -144,9 +145,27 @@ export function useReaderNavigation({
       storySection: currentStorySection.value, story: chapter.story?.file || chapter.file || '', readingScope:'chapter' })
   }
 
+  function withReaderLocation(route) {
+    const location = readerLocation(route.reading)
+    if (!location) return route
+    const source = readArchiveSourceRoute(route.sourceRoute || '')
+    const sameIdol = location.idol && source.view === 'idol_story_archive' && source.idol === location.idol
+    const sameBirthday = location.storyType === 'birthday' && source.view === 'story_collection' &&
+      source.storyType === 'birthday' && source.storySection === location.storySection
+    const sourceRoute = sameIdol || sameBirthday ? buildArchiveSourceQuery({ ...source, ...location }) : route.sourceRoute
+    return { ...route, ...location, sourceRoute }
+  }
+
   function selectReaderDocument(documentId) {
     const segment = readingScope.value === 'chapter' && chapterReadingState.value?.segments.find(item => item.documentId === documentId)
     if (!segment) return openStoryReader(documentId)
+    if (readerLocation(documentId)) {
+      const route = withReaderLocation({reading:documentId, sourceRoute:detailSourceRoute.value})
+      currentEpisodeId.value = route.episode || ''
+      currentStoryFile.value = route.story
+      currentStorySection.value = route.storySection
+      detailSourceRoute.value = route.sourceRoute || ''
+    }
     // A pinned version belongs to the document it was linked with.
     if (documentId !== readingDocumentId.value) readingRevisionPinned.value = false
     readingDocumentId.value = documentId; readingRowId.value = ''; readingRevision.value = segment.entry?.sha256 || ''
@@ -165,12 +184,6 @@ export function useReaderNavigation({
     if (context.storyType === 'seasonal_campaign') {
       context.idol = chapterId
       if (source.view === 'seasonal_campaign') context.sourceRoute = buildArchiveSourceQuery({ ...source, idol: chapterId })
-    }
-    // Personal story chapters map to storySection IDs; clear the stale episode pointer.
-    if (context.storyType === 'idol_story') {
-      context.storySection = chapterId
-      context.episode = ''
-      if (source.view === 'idol_story_archive') context.sourceRoute = buildArchiveSourceQuery({ ...source, storySection: chapterId, episode: '' })
     }
     const pending = applyArchiveRoute({ ...context, view:'reader', story:target.storyFile,
       reading:target.documentId, readingRow:'', readingRev:'' }, { restoring:false })
@@ -263,6 +276,21 @@ export function useReaderNavigation({
       story: file, workMode: currentWorkMode.value })
   }
 
+  // Personal episodes live in the idol detail, not in the generic collection
+  // endpoint. Reader and Player must agree on the same formal chapter order.
+  async function playbackDirectory(route, options) {
+    if (route.storyType === 'idol_story' && route.idol && loadIdolStoryDetail) {
+      const { view } = await loadIdolStoryDetail(route.idol, options)
+      if (view.page.idol_code !== route.idol) throw Error('个人剧情归属不一致')
+      return { chapters:view.page.sections, entries:view.readingEntries }
+    }
+    const { view } = await loadCollectionDetail(route.storyType, route.storySection, options)
+    const chapters = view.collection.chapters
+    if (route.storyType !== 'birthday') return { chapters, entries:view.readingEntries }
+    const owner = chapters.find(ch => ch.episodes.some(ep => ep.file === route.story))
+    return { chapters:chapters.filter(ch => sameBirthdayTrack(ch, owner)), entries:view.readingEntries }
+  }
+
   async function openReaderPlayback(rowId, { intent: inherited, route, fullDocument = false } = {}) {
     return navigation.run(async intent => {
       readingPlaybackNotice.value = ''
@@ -283,11 +311,11 @@ export function useReaderNavigation({
           if (!entry || revision !== entry.sha256) throw Error('阅读版本已变化，请重新打开本篇正文后再演出。')
           let candidates = readingState.value.entries.filter(item => item.source_file === route.scenario)
           if (!candidates.length && route.storyType && route.storySection) {
-            const detail=await loadCollectionDetail(route.storyType,route.storySection,{signal:intent.signal,priority:'foreground'})
+            const detail = await playbackDirectory(route, {signal:intent.signal,priority:'foreground'})
             if (!intent.isCurrent()) return false
-            const memberships=detail.view.collection.chapters.filter(chapter=>!chapter.canonicalRelation)
+            const memberships=detail.chapters.filter(chapter=>!chapter.canonicalRelation)
               .flatMap(chapter=>chapter.episodes.filter(episode=>episode.file === route.scenario && episode.exists !== false))
-            if (memberships.length === 1) candidates=detail.view.readingEntries.filter(item=>item.source_file === route.scenario)
+            if (memberships.length === 1) candidates=detail.entries.filter(item=>item.source_file === route.scenario)
           }
           if (candidates.length !== 1 || ![0,1].includes(route.initialStep || 0)) throw Error('选集来源或演出定位不一致。')
           const selectedEntry = candidates[0]
@@ -342,15 +370,14 @@ export function useReaderNavigation({
     const mountedFile = currentScenarioFile.value
     let entries = (await readingRepository.locator(returnRoute.reading || readingDocumentId.value)).entries
     if (!entries.some(entry => entry.source_file === file) && returnRoute.storyType && returnRoute.storySection) {
-      const detail = await loadCollectionDetail(returnRoute.storyType, returnRoute.storySection, { priority:'background' })
-      const chapters=detail.view.collection.chapters
+      const { chapters, entries: members } = await playbackDirectory(returnRoute, { priority:'background' })
       const owners=chapters.map((chapter,index)=>({chapter,index})).filter(({chapter})=>!chapter.canonicalRelation && chapter.episodes.some(episode=>episode.file === mountedFile))
       if (owners.length !== 1) throw Error('后续演出缺少唯一正式话目来源')
       const {chapter,index}=owners[0], adjacent=chapters[index+1]
       const allowed=chapter.episodes.some(episode=>episode.file === file && episode.exists !== false) ||
-        (!adjacent?.canonicalRelation && adjacent?.exists && adjacent.episodes[0]?.exists && adjacent.episodes[0].file === file)
+        (!adjacent?.canonicalRelation && adjacent?.exists !== false && adjacent?.episodes[0]?.exists && adjacent.episodes[0].file === file)
       if (!allowed) throw Error('后续演出不是当前话目或相邻话目的明确入口')
-      entries=detail.view.readingEntries
+      entries=members
     }
     const candidates = entries.filter(entry => entry.source_file === file)
     if (candidates.length !== 1) throw Error('后续演出缺少唯一正文来源')
@@ -362,7 +389,7 @@ export function useReaderNavigation({
   }
 
   async function applyReaderRoute(route, intent) {
-    route = { ...route, readingScope:readerScopeForViewport(route) }
+    route = withReaderLocation({ ...route, readingScope:readerScopeForViewport(route) })
     // Reuse only this mounted collection's verified membership. Keep the
     // chapter component mounted while changing its plan; never flash through
     // the generic single-document loading page between two chapters.
@@ -401,7 +428,7 @@ export function useReaderNavigation({
       // episodes, an idol story's 话, a work story). If neither forms, read the one document.
       let plan = null, detail = null
       try {
-        if (route.storyType && route.storySection && !route.event) {
+        if (route.storyType && !['idol_story','seasonal_campaign'].includes(route.storyType) && route.storySection && !route.event) {
           detail = reusableDirectory || await loadCollectionDetail(route.storyType, route.storySection, { signal:intent.signal, priority:'foreground' }).catch(() => null)
           if (!intent.isCurrent()) return
           try { if (detail) plan = chapterReadingPlan(detail.view.collection, detail.view.readingEntries, route.reading, route.story || '') }
@@ -424,7 +451,7 @@ export function useReaderNavigation({
         await readingSession.open(route.reading, intent, knownReadingLocator(reusableDirectory, route.reading))
       }
     } else {
-      const directory = !reusableDirectory && route.storyType && route.storySection ? loadCollectionDetail(route.storyType, route.storySection, { signal:intent.signal, priority:'background' })
+      const directory = !reusableDirectory && route.storyType && !['idol_story','seasonal_campaign'].includes(route.storyType) && route.storySection ? loadCollectionDetail(route.storyType, route.storySection, { signal:intent.signal, priority:'background' })
         .then(detail => { if (intent.isCurrent()) readerCollectionDetail.value = detail })
         .catch(() => { /* Optional chapter navigation must not block a readable document. */ }) : Promise.resolve()
       await readingSession.open(route.reading, intent, knownReadingLocator(reusableDirectory, route.reading))

@@ -1,6 +1,7 @@
+import { birthdayIdentity } from '../core/ReaderIdentity.js'
 // Join only the active subject's published leaves. Never pick a chat by month/day alone.
 export function isProducerBirthdayChapter(chapter) {
-  return chapter?.episodes?.[0]?.resourceId?.startsWith('1_8_') || chapter?.label?.includes('制作人生日') || false
+  return birthdayIdentity(chapter)?.target === 'producer'
 }
 
 export function birthdayConnections(collection, page, unitBundles) {

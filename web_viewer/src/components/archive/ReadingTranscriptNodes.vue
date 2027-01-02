@@ -41,8 +41,9 @@
         :aria-labelledby="`reading-${entry.node.options[selected(entry.node)].choice.row.anchor.row_id}`"
         class="branch-panel" :class="{ 'is-empty': !entry.node.options[selected(entry.node)].nodes.length && !entry.node.options[selected(entry.node)].retry }">
         <ReadingTranscriptNodes :nodes="entry.node.options[selected(entry.node)].nodes" :inside-medium="insideMedium" :selection="selection" :mode="mode" :anchor="anchor" :idol-directory="idolDirectory" :search-match-ids="searchMatchIds" @select="emit('select', $event)" />
+        <p v-if="!entry.node.options[selected(entry.node)].retry && branchNote(entry.node.options[selected(entry.node)])" class="branch-note" role="status">{{ branchNote(entry.node.options[selected(entry.node)]) }}</p>
         <div v-if="entry.node.options[selected(entry.node)].retry" class="retry-bar">
-          <span>选错将返回重答</span>
+          <span>{{ branchNote(entry.node.options[selected(entry.node)]) }}</span>
           <button v-if="forwardOption(entry.node)" type="button" class="retry-cta" @click="selectForward(entry.node)">改选「{{ forwardLabel(entry.node) }}」继续阅读 →</button>
         </div>
       </div>
@@ -50,6 +51,7 @@
   </template>
 </template>
 <script setup>
+import { nodeMedium, branchNote } from '../../presentation/ReadingBranchTabs.js'
 import { computed, nextTick } from 'vue'
 import { MessageSquare, Phone } from '@lucide/vue'
 import ReadingTranscriptRow from './ReadingTranscriptRow.vue'
@@ -59,19 +61,6 @@ const emit = defineEmits(['select'])
 const selected = node => props.selection[node.choice] ?? 0
 const speakerKey = item => item.row.kind === 'dialogue' && !item.mergedTitle && item.view.speaker.display ? `${item.avatar || ''}|${item.view.speaker.display}` : ''
 const continuesSpeaker = (previous, node) => previous?.kind === 'row' && Boolean(speakerKey(node.item)) && speakerKey(previous.item) === speakerKey(node.item)
-
-function nodeMedium(node) {
-  if (node.kind === 'row') {
-    if (node.item.phoneHeading || node.item.mergedTitle) return ''
-    const pres = node.item.row.presentation
-    return pres === 'talk' || pres === 'call' ? pres : ''
-  }
-  if (node.kind === 'branch') {
-    const pres = node.options[0]?.choice?.row?.presentation
-    return pres === 'talk' || pres === 'call' ? pres : ''
-  }
-  return ''
-}
 
 function groupCallSpeaker(groupNodes) {
   const names = new Set()
@@ -132,7 +121,9 @@ const forwardLabel = node => {
 }
 function selectForward(node) {
   const opt = forwardOption(node)
-  if (opt) emit('select', { choice: node.choice, index: opt.index })
+  if (!opt) return
+  emit('select', { choice: node.choice, index: opt.index })
+  nextTick(() => document.getElementById('reading-' + opt.choice.row.anchor.row_id)?.focus())
 }
 async function moveTab(event, node, index) {
   const direction = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
@@ -173,6 +164,7 @@ async function moveTab(event, node, index) {
   min-width: 0;
   margin: var(--gs-space-4) 0;
 }
+.branch-note { margin:var(--gs-space-2) 0; color:var(--reader-text-sub); font-size:var(--gs-text-meta); }
 .branch-label {
   margin: 0 0 var(--gs-space-2);
   color: var(--reader-text-sub);

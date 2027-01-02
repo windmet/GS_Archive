@@ -31,7 +31,7 @@ const displayTitle = useReaderTitles()
 const railEyebrow = computed(() => props.birthday ? props.birthday.eventLabel : props.chapterLabel)
 const railTitle = computed(() => props.birthday ? (props.birthday.kind === 'shared' ? '公共篇' : props.birthday.name) : (props.title || '剧情阅读'))
 function formatChapterBadge(chapter) {
-  if (props.birthday) return chapter.label.match(/第[0-9０-９]+年/u)?.[0] || presentChapter(chapter.label)
+  if (props.birthday) return chapter.yearLabel || presentChapter(chapter.label)
   return presentChapter(chapter.label)
 }
 function formatChapterPreview(chapter) {

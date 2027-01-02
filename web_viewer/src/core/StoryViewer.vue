@@ -173,7 +173,7 @@
         <PlayerEpisodePicker v-if="pickerOpen" :snapshot="queueSnapshot" :status="queueStatus" :pending="transitioning" @back="pickerOpen = false" @select="selectEpisode" @retry="emit('retry-queue')" />
         <template v-else>
         <button @click="pickerOpen = true">{{ uiText('player.picker.title') }}</button>
-        <p v-if="positionLabel" class="menu-position">{{ positionLabel }}</p>
+        <p v-if="menuPositionLabel || positionLabel" class="menu-position">{{ menuPositionLabel || positionLabel }}</p>
         <button v-if="nextTarget?.available" :disabled="transitioning" @click="requestNextEpisode()"><SkipForward :size="19" /><span>{{ nextLabel }}</span></button>
         <button v-if="queueStatus === 'error'" @click="emit('retry-queue')">{{ uiText('player.queue.retry') }}</button>
         <p v-else-if="queueStatus === 'loading' || queueStatus === 'idle'" role="status">{{ uiText('player.queue.loading') }}</p>
@@ -306,6 +306,7 @@ const props = defineProps({
   endStep: { type: Number, default: null },
   introStep: { type: Number, default: null },
   nextTarget: { type: Object, default: null },
+  menuPositionLabel: { type: String, default: '' },
   positionLabel: { type: String, default: '' },
   // The host formats episode labels; the player kernel does not know archive presentation.
   formatEpisodeLabel: { type: Function, default: label => label },
@@ -454,6 +455,7 @@ const endBarOpen = computed(() => episodeFinished.value && !completionDismissed.
 const nextLabel = computed(() => {
   const target = props.nextTarget
   if (!target) return ''
+  if (target.kind === 'chapter' && target.preview) return [uiText('player.complete.nextEpisode'), target.preview].join(' · ')
   const first = target.kind === 'chapter' && target.episodes?.[0]
   return [uiText(target.kind === 'chapter' ? 'player.complete.nextEpisode' : 'player.complete.nextSegment'), props.formatEpisodeLabel(target.label),
     first && props.formatEpisodeLabel(first.label || first.name)].filter(Boolean).join(' · ')
