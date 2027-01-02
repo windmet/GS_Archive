@@ -44,6 +44,22 @@ for (const entry of ready) {
   const text = readerTitle(index, owner, entry.title)
   assert.ok(text && !/[ぁ-ヿ]/u.test(text.replaceAll('●●●●プロデューサー','')), entry.document_id)
 }
+// A telephone has a separate communication title. Never confuse it with the
+// opening line that remains available to fallbacks and source projections.
+const contexts = JSON.parse(fs.readFileSync(new URL('../src/data/readerContext.json',import.meta.url)))
+const callTitles = JSON.parse(fs.readFileSync(new URL('../public/translations/zh-CN/archive-general/card-lines.json',import.meta.url))).entries['call-title'].title
+for (const entry of ready) {
+  if (entry.domain === 'card_scenarios') {
+    const [speaker, source] = contexts.calls[entry.source_file]
+    assert.ok(speaker && callTitles[source], entry.document_id)
+  }
+  if (entry.domain === 'event') {
+    const binding = index.documents[readerHeadingOwner(entry, ready).document_id]
+    assert.equal(contexts.events[entry.logical_id], (binding.record || index.titles[binding.title]).source)
+  }
+  if (entry.domain === 'idol_story') assert.ok(contexts.personal[entry.directory_id]?.[1])
+}
+assert.equal(callTitles[contexts.calls['001tom_307_2_3_001_07_09_a.json'][1]], '抓住胜利！')
 const winter = ready.find(entry => entry.document_id === '1_x_021jun_1_8_021_01')
 const producer = {entry:winter, label:'プロデューサー 誕生日エピソード'}
 assert.equal(readerSegmentLabel(producer, null, 'zh-CN'), '制作人生日问候')
